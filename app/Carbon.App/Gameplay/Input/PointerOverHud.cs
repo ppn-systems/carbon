@@ -10,7 +10,7 @@ using Carbon.App.Input;
 namespace Carbon.App.Gameplay.Input;
 
 /// <summary>Where the pointer is: on a window, on a plate of the HUD or on the world behind them.</summary>
-internal sealed class PointerOverHud(IWorldCombatView combat, HudOverlayRenderer hud)
+internal sealed class PointerOverHud(IWorldCombatView combat, HudOverlay hud)
 {
     /// <summary>Returns what is under <paramref name="mouse"/>, in window pixels.</summary>
     public PointerPlace PlaceOf(Vector2 mouse, int width, int height)
@@ -21,7 +21,7 @@ internal sealed class PointerOverHud(IWorldCombatView combat, HudOverlayRenderer
             return PointerPlace.Window;
         }
 
-        HudUiState state = hud.State;
+        HudState state = hud.State;
         if (state.IsVisible && state.Windows.HasOpen)
         {
             if (!hud.Input.IsPointInActiveModal(mouse, width, height))

@@ -125,7 +125,7 @@ internal sealed class CraftRecipePane
             : default;
     }
 
-    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout, CraftingRecipe recipe)
+    public void CollectFocus(FocusTargets targets, in PlayerModalLayout layout, CraftingRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(targets);
         ArgumentNullException.ThrowIfNull(recipe);

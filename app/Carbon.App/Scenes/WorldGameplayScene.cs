@@ -39,7 +39,7 @@ namespace Carbon.App.Scenes;
 
 /// <summary>
 /// Primary playable 2.5D MMORPG world scene orchestrating input polling, <see cref="IWorldSession"/> updates,
-/// <see cref="CameraRig2D"/> tracking, <see cref="WorldSceneRenderer"/> passes, <see cref="HudOverlayRenderer"/> HUD/Minimap,
+/// <see cref="CameraRig2D"/> tracking, <see cref="WorldSceneRenderer"/> passes, <see cref="HudOverlay"/> HUD/Minimap,
 /// modal routing, telemetry, and capture hooks.
 /// </summary>
 public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
@@ -55,9 +55,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private CameraRig2D? _cameraRig;
     private WorldSceneRenderer? _worldRenderer;
-    private HudOverlayRenderer? _hudRenderer;
+    private HudOverlay? _hudOverlay;
     private readonly WindowKeyboard _windowKeyboard = new();
-    private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
+    private HudState _hudState = new(); // the HUD's window state; the HUD only reads it (audit OOP-3)
     private readonly PressOwners _presses = new();
     private PointerOverHud? _pointer;
     private ArenaGroundFeed? _arenaGround;
@@ -119,9 +119,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     }
 
     /// <summary>Gets the HUD's window state (tests).</summary>
-    internal HudUiState HudState => _hudState;
+    internal HudState HudState => _hudState;
 
-    internal HudOverlayRenderer? HudRenderer => _hudRenderer;
+    internal HudOverlay? HudOverlay => _hudOverlay;
 
     /// <summary>Gets the buttons over the world (tests).</summary>
     internal HudButtonPresses? HudButtons => _hudButtons;
@@ -138,13 +138,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     }
 
     // Whether the world and the HUD hear the player: not while the flight covers them.
-    private bool Listens => _hudRenderer?.Flight.CoversWorld != true;
+    private bool Listens => _hudOverlay?.Flight.CoversWorld != true;
 
     // A death takes the frame back from the waiting row, so it waits for nothing then.
-    bool IKeyCaptureHost.IsCapturingKey => _session.Death.View is null && _hudRenderer?.SettingsWindow.IsCapturingKey == true;
+    bool IKeyCaptureHost.IsCapturingKey => _session.Death.View is null && _hudOverlay?.SettingsWindow.IsCapturingKey == true;
 
     /// <summary>Gets the HUD's UI settings (tests).</summary>
-    internal UiSettings Settings => _hudRenderer!.Settings;
+    internal UiSettings Settings => _hudOverlay!.Settings;
 
     /// <inheritdoc/>
     public override void Load(SceneContext context)
@@ -157,55 +157,55 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _options.Resources, _flow.Stage.Mods.VectorArt.Value, _flow.Stage.Mods.Roots);
         _appliedModAssetsVersion = _flow.Stage.Mods.ModAssetsVersion;
-        _hudState = new HudUiState
+        _hudState = new HudState
         {
             IsOwnWorld = _flow.Entrance.Target.IsOwnWorld,
             LocalCheatsEnabled = _flow.Entrance.Target.IsOwnWorld && _flow.Entrance.Target.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsNever = _flow.Entrance.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
             LocalCheatsUsed = _flow.Entrance.Target.IsOwnWorld && (_flow.Entrance.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Entrance.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(_session, context.Device, new HudStores(_options.Paths.MapsDirectory, _options.Resources, _flow.Files), _worldRenderer.VectorArt, _hudState, _flow.Stage.Ui);
-        _hudRenderer.Map.Place = _flow.Entrance.Target.PlayPlace;
-        _hudRenderer.Surface.Window = _flow.Stage.Window;
-        _hudRenderer.Surface.Link = _session;
-        _hudRenderer.Surface.OpenLogFolder = _flow.Stage.OpenLogFolder;
-        _hudRenderer.Surface.CopyText = text => context.Window.TrySetClipboard(text);
+        _hudOverlay = new HudOverlay(_session, context.Device, new HudStores(_options.Paths.MapsDirectory, _options.Resources, _flow.Files), _worldRenderer.VectorArt, _hudState, _flow.Stage.Ui);
+        _hudOverlay.Map.Place = _flow.Entrance.Target.PlayPlace;
+        _hudOverlay.Surface.Window = _flow.Stage.Window;
+        _hudOverlay.Surface.Link = _session;
+        _hudOverlay.Surface.OpenLogFolder = _flow.Stage.OpenLogFolder;
+        _hudOverlay.Surface.CopyText = text => context.Window.TrySetClipboard(text);
         if (_flow.Stage.Audio is not null)
         {
             _sound = new SceneSound(_flow.Stage.Audio, new WorldSoundProbe(_session), _session, _camera, _worldRenderer);
-            _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Stage.Audio.OutputDevices;
+            _hudOverlay.SettingsWindow.Widget.Audio.Devices = _flow.Stage.Audio.OutputDevices;
         }
 
-        _players = new PlayerFeatures(_session, _hudRenderer, _options.Automation, cue => _sound?.Director.OnPlayerTradeCue(cue));
+        _players = new PlayerFeatures(_session, _hudOverlay, _options.Automation, cue => _sound?.Director.OnPlayerTradeCue(cue));
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
-        _sound?.Hear(_hudRenderer, _players.Duels);
+        _sound?.Hear(_hudOverlay, _players.Duels);
 
-        _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_hudRenderer);
-        _hotkeys = new GameplayHotkeyRouter(_session, _session.Pets, _session, _hudRenderer, _hudState);
+        _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_hudOverlay);
+        _hotkeys = new GameplayHotkeyRouter(_session, _session.Pets, _session, _hudOverlay, _hudState);
         TraderSearch traders = new(_session, _session, _session.Trading);
-        _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
-            new WindowOpener(_session, _session, _session.Auction, _session.Bounties, _hudRenderer));
-        LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow.Worlds, _flow.Entrance.Target);
-        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
-        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _session, _flow.Stage.Mods.ReloadLocalModAssets));
-        _wheel = new WheelInput(_session, _session.Bag, _hudRenderer);
-        _hotbarKeys = new HotbarKeys(_session.Bag, _hudRenderer.InventoryTab, _hudState);
-        _hudRenderer.Elements.Chat.Connect(
+        _sync = new WindowSync(_session, _hudOverlay, _players, _treasure, traders, _options.Automation);
+        _worldInput = new WorldInteractionInput(_session, _hudOverlay, _interaction, traders,
+            new WindowOpener(_session, _session, _session.Auction, _session.Bounties, _hudOverlay));
+        LocalWorldSettings localWorld = new(_session, _hudOverlay, _flow.Worlds, _flow.Entrance.Target);
+        _pauseMenu = new PauseMenu(_session, _hudOverlay, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
+        _modChoices = new ModChoiceOnLeave(_hudOverlay, new ModChoiceStore(_options.Paths, _session, _session, _flow.Stage.Mods.ReloadLocalModAssets));
+        _wheel = new WheelInput(_session, _session.Bag, _hudOverlay);
+        _hotbarKeys = new HotbarKeys(_session.Bag, _hudOverlay.InventoryTab, _hudState);
+        _hudOverlay.Elements.Chat.Connect(
             new ChatSessionActions(_session.Social, _session.PlayerTrade, _hudState, _players.Duels, _players.GuildWars, _players.Party));
         _chatInput = new ChatInput(
-            _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _session.Social, _session.Chat, _session.Building, _session.Death);
-        _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
-        _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _session, _session, _hudRenderer, _treasure,
+            _hudOverlay.Elements.Chat, _hudOverlay.SocialWindow, _hudState, _session.Social, _session.Chat, _session.Building, _session.Death);
+        _accountPassword = new AccountPasswordInteraction(_hudOverlay, _flow.Entrance.SignIns);
+        _pointer = new PointerOverHud(_session, _hudOverlay);
+        _hudButtons = new HudButtonPresses(_session, _session, _session, _hudOverlay, _treasure,
             new SocialButtonPresses(_players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame));
-        _flight = new CreativeFlight(_session, _session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
-        _follow = new HeroFollow(_session, _session, _session.Death, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
-        _feeds = new SessionFeeds(new FeedSources(_session, _session.Events), _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
-        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
+        _flight = new CreativeFlight(_session, _session, _hudOverlay.Toasts.Push, _hudState, _options.Automation);
+        _follow = new HeroFollow(_session, _session, _session.Death, _options.Automation, _cameraRig, _worldRenderer, _hudOverlay.Map);
+        _feeds = new SessionFeeds(new FeedSources(_session, _session.Events), _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudOverlay.Map, _hudOverlay.Toasts, _sound?.Director);
+        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudOverlay, _cameraRig, _interaction, _arenaGround);
         _pause = new ScenePause(
-            _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudRenderer, _sound);
-        this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
+            _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudOverlay, _sound);
+        this.ApplyZoomPreset(_hudOverlay.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
 
@@ -230,7 +230,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput = null;
         ArgumentNullException.ThrowIfNull(context);
         _modChoices?.SaveOnLeave(leavingWorld: true);
-        _hudRenderer?.SettingsWindow.ReleaseSlider();
+        _hudOverlay?.SettingsWindow.ReleaseSlider();
         _follow?.Release(context.Window);
         _pause?.Release();
 
@@ -249,7 +249,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
-        if (!_session.IsReady || _cameraRig is null || _worldRenderer is null || _hudRenderer is null)
+        if (!_session.IsReady || _cameraRig is null || _worldRenderer is null || _hudOverlay is null)
         {
             _pause?.Release();
             return;
@@ -260,18 +260,18 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             _appliedModAssetsVersion = _flow.Stage.Mods.ModAssetsVersion;
             _worldRenderer.ReloadModAssets(_flow.Stage.Mods.Roots, _flow.Stage.Mods.VectorArt.Value);
-            _hudRenderer.UpdateVectorArt(_worldRenderer.VectorArt);
+            _hudOverlay.UpdateVectorArt(_worldRenderer.VectorArt);
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
         bool listens = this.Listens;
         // Whose this frame's mouse buttons are is decided before anyone reads them.
-        KeyBindings keys = _hudRenderer.Settings.Keys.Bindings;
+        KeyBindings keys = _hudOverlay.Settings.Keys.Bindings;
         MouseSnapshot mouse = context.Input.Mouse;
         PressShare share = _presses.Decide(mouse, keys, _pointer!.PlaceOf(mouse.Position, context.WindowWidth, context.WindowHeight));
         if (share.DismissesMenus && listens)
         {
-            _hudRenderer.CloseMenus();
+            _hudOverlay.CloseMenus();
         }
 
         DesktopInputFrame input = DesktopInputController.Poll(context.Input, keys, share);
@@ -291,13 +291,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldInput!.Hear(in input);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
-        if (listens && _session.Death.View is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
+        if (listens && _session.Death.View is null && _hudOverlay.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
             this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.Covered);
             return;
         }
 
-        input = _windowKeyboard.Apply(in input, _session.Death, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
+        input = _windowKeyboard.Apply(in input, _session.Death, _hudOverlay, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.
         if (_hudState.Chat.InputLine.IsTyping && _session.Death.View is not null)
@@ -305,12 +305,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Chat.InputLine.Cancel();
         }
 
-        if (DeathScreenInput.Handle(_session, _session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
+        if (DeathScreenInput.Handle(_session, _session, _hudOverlay, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
         {
             if (_hudState.Windows.HasOpen)
             {
                 _hudState.Windows.CloseAll();
-                _hudRenderer.SettingsWindow.ReleaseSlider();
+                _hudOverlay.SettingsWindow.ReleaseSlider();
             }
 
             // The frame ends here, so tell the server now rather than after the respawn, of a view that comes late too.
@@ -330,12 +330,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _accountPassword!.Update(in input);
-        bool wasSettingsOpen = _hudRenderer.SettingsWindow.IsOpen;
+        bool wasSettingsOpen = _hudOverlay.SettingsWindow.IsOpen;
         _hotkeys!.RouteEscape(in input);
         _modChoices!.SaveOnLeave();
         // A held slider follows the pointer, and is written once its window is gone, whichever way it went.
-        _hudRenderer.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
-        if (!wasSettingsOpen && _hudRenderer.SettingsWindow.IsOpen)
+        _hudOverlay.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
+        if (!wasSettingsOpen && _hudOverlay.SettingsWindow.IsOpen)
         {
             _modChoices.Load();
         }
@@ -343,15 +343,15 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _sync!.Step(_frameCount, (float)dt);
         if (listens)
         {
-            _hudRenderer.Typing.Step(context.Input.Keyboard, (float)dt);
+            _hudOverlay.Typing.Step(context.Input.Keyboard, (float)dt);
         }
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
         // A hidden HUD draws no window, so none takes input from the player who cannot see it.
-        if (_hudRenderer.SettingsWindow.IsOpen && _hudState.IsVisible)
+        if (_hudOverlay.SettingsWindow.IsOpen && _hudState.IsVisible)
         {
-            _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            _ = _hudOverlay.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _pauseMenu!.Click(in input, context.WindowWidth, context.WindowHeight);
             if (listens)
             {
@@ -379,20 +379,20 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Windows.CloseOutOfReach();
         }
 
-        _hudRenderer.RiftWindow.Sync((float)dt);
+        _hudOverlay.RiftWindow.Sync((float)dt);
 
         _wheel!.Handle(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         _hotbarKeys!.Handle(in input, context.WindowWidth, context.WindowHeight);
 
-        if (_hudRenderer?.InventoryTab.IsShowing != true)
+        if (_hudOverlay?.InventoryTab.IsShowing != true)
         {
-            _hudRenderer?.InventoryTab.Question.Close();
+            _hudOverlay?.InventoryTab.Question.Close();
         }
 
         // A covered frame is nobody's: its released buttons would end a drag or a build.
-        HudWindowInput windowInput = WindowFrames.Of(in input, context.WindowWidth, context.WindowHeight, (float)dt, _hudState.IsCapturingText);
-        if (listens && !_hudRenderer!.Input.DeliverInput(in windowInput) &&
+        WindowInput windowInput = WindowFrames.Of(in input, context.WindowWidth, context.WindowHeight, (float)dt, _hudState.IsCapturingText);
+        if (listens && !_hudOverlay!.Input.DeliverInput(in windowInput) &&
             !_hudState.Chat.InputLine.IsTyping && !chatUsedClick &&
             !_hudButtons!.Handle(in input, context.WindowWidth, context.WindowHeight))
         {
@@ -453,7 +453,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
         {
-            _hudRenderer!.Map.Exploration.FollowDeathInWorld(_session, _session, _session.Death); // ADR-122 D2
+            _hudOverlay!.Map.Exploration.FollowDeathInWorld(_session, _session, _session.Death); // ADR-122 D2
         }
         else if (end == FrameEnd.Living)
         {
@@ -471,23 +471,23 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (_exit.IsLeaving)
         {
-            if (_exit.IsShowingSavingNotice && _hudRenderer is not null)
+            if (_exit.IsShowingSavingNotice && _hudOverlay is not null)
             {
-                _exit.Draw(context, spriteBatch, _hudRenderer);
+                _exit.Draw(context, spriteBatch, _hudOverlay);
             }
 
             return;
         }
 
-        if (_picture is null || _hudRenderer is null || !_session.IsReady)
+        if (_picture is null || _hudOverlay is null || !_session.IsReady)
         {
             return;
         }
 
         // Before the world renders: with motion reduced, a figure changes places without a way between them.
-        _session.SetStillFigures(_hudRenderer.Settings.Display.ReduceMotion);
+        _session.SetStillFigures(_hudOverlay.Settings.Display.ReduceMotion);
         _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition);
-        LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Stage.Audio);
+        LuckyWheelSounds.Play(_hudOverlay.LuckyWheelWindow, _flow.Stage.Audio);
 
         base.Render(context, spriteBatch, dt);
         this.DrawOverlay(context, spriteBatch, dt);
@@ -514,7 +514,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
-        HudSurface surface = _hudRenderer!.Surface;
+        HudSurface surface = _hudOverlay!.Surface;
         (_, int width, int height) = surface.ToCanvas(Vector2.Zero, context.WindowWidth, context.WindowHeight);
         DebugOverlayFrame frame = new(
             dt, surface.LeftColumn.Bottom + 8f, ChatPanelLayout.GetPanelRect(width, height).Y - 8f, InWorld: true, surface.QualityInUse);
@@ -536,8 +536,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (disposing)
         {
-            _hudRenderer?.Dispose();
-            _hudRenderer = null;
+            _hudOverlay?.Dispose();
+            _hudOverlay = null;
             _worldRenderer?.Dispose();
             _worldRenderer = null;
         }
@@ -561,7 +561,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (this.Listens)
         {
-            _hudRenderer?.Typing.TypeChar(ch, _session.Death.View is not null);
+            _hudOverlay?.Typing.TypeChar(ch, _session.Death.View is not null);
         }
     }
 
@@ -569,7 +569,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (this.Listens)
         {
-            _hudRenderer?.Typing.Press(press);
+            _hudOverlay?.Typing.Press(press);
         }
     }
 

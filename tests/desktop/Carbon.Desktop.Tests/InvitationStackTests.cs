@@ -40,7 +40,7 @@ public sealed class InvitationStackTests
             stack[i].Key.Should().Be((ulong)i + 1, "the oldest stands on top");
         }
 
-        RectangleF minimap = HudColumnLayout.GetMinimapFrameRect(Width, stack.ColumnInset);
+        RectangleF minimap = RightColumnLayout.GetMinimapFrameRect(Width, stack.ColumnInset);
         stack.ColumnInset.Should().Be(shown * InvitationLayout.Step);
         for (int i = 0; i < shown; i++)
         {

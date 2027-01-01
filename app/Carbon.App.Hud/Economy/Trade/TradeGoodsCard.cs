@@ -28,7 +28,7 @@ internal sealed class TradeGoodsCard
     private readonly CachedLabel<(int Seconds, int Version, bool Departs)> _restock = new();
     private readonly CachedLabel<(int Left, int Version)>[] _left = CachedLabel<(int Left, int Version)>.Rows(TradeModalLayout.MaxStockRows);
 
-    public void DrawSkin(in HudWindowFrame f, in TradeView view, TradeScrollBars bars)
+    public void DrawSkin(in WindowFrame f, in TradeView view, TradeScrollBars bars)
     {
         TradeModalLayout layout = view.Layout;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Goods);
@@ -64,7 +64,7 @@ internal sealed class TradeGoodsCard
         TradeFooter.DrawSkin(in f, in view, TradeSide.Buying(in view));
     }
 
-    public void DrawIcons(in HudWindowFrame f, in TradeView view)
+    public void DrawIcons(in WindowFrame f, in TradeView view)
     {
         for (int i = 0; i < view.Layout.StockRows; i++)
         {
@@ -75,7 +75,7 @@ internal sealed class TradeGoodsCard
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in TradeView view)
+    public void DrawText(in WindowFrame f, in TradeView view)
     {
         TradeModalLayout layout = view.Layout;
         this.DrawCaption(in f, in view);
@@ -135,7 +135,7 @@ internal sealed class TradeGoodsCard
     private static float PriceMiddle(in RectangleF row) => row.Y + SecondLineY + 6f;
 
     // The caption line holds the time to new goods; a wandering trader counts down to leaving.
-    private void DrawCaption(in HudWindowFrame f, in TradeView view)
+    private void DrawCaption(in WindowFrame f, in TradeView view)
     {
         int seconds = view.Trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
         string restock = _restock.Get(

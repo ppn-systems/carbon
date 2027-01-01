@@ -27,7 +27,7 @@ internal sealed class LuckyWheelPrizeList
     private int _otherCount;
 
     /// <summary>Sorts the wheel's prizes and finds the one under the pointer: its wedge, or -1.</summary>
-    public int Read(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, out RectangleF anchor)
+    public int Read(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, out RectangleF anchor)
     {
         _grandCount = 0;
         _otherCount = 0;
@@ -69,7 +69,7 @@ internal sealed class LuckyWheelPrizeList
         return -1;
     }
 
-    public void DrawSkin(in HudWindowFrame f, in LuckyWheelLayout layout, int hovered)
+    public void DrawSkin(in WindowFrame f, in LuckyWheelLayout layout, int hovered)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.PrizeCard);
         for (int i = 0; i < _grandCount; i++)
@@ -84,7 +84,7 @@ internal sealed class LuckyWheelPrizeList
         }
     }
 
-    public void DrawIcons(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table)
+    public void DrawIcons(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table)
     {
         for (int i = 0; i < _grandCount; i++)
         {
@@ -100,7 +100,7 @@ internal sealed class LuckyWheelPrizeList
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table)
+    public void DrawText(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table)
     {
         RectangleF grandCaption = layout.GrandCaption;
         CaptionLine.Draw(f.SpriteBatch, f.Font, in grandCaption, GameText.Get("lucky_wheel.grand_prizes"));

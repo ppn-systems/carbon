@@ -50,7 +50,7 @@ internal sealed class BountyBoardModalWidget
     /// <param name="paidSince">When the moment of a contract handed in started.</param>
     /// <param name="pointerDown">Whether the pointer is held.</param>
     /// <param name="tile">The tile the board stands on, to name its village.</param>
-    public void Render(in HudWindowFrame f, in BountyPage page, in ThingStageStyle style, float paidSince, bool pointerDown, (int TileX, int TileY)? tile = null)
+    public void Render(in WindowFrame f, in BountyPage page, in ThingStageStyle style, float paidSince, bool pointerDown, (int TileX, int TileY)? tile = null)
     {
         RectangleF panel = BountyBoardLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         this.DrawSkin(in f, in page, in panel, pointerDown);
@@ -71,7 +71,7 @@ internal sealed class BountyBoardModalWidget
 
     private static int Hung(in BountyPage page) => Math.Min(page.Board.Contracts.Count, BountyBoardLayout.MaxSlots);
 
-    private void DrawSkin(in HudWindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
+    private void DrawSkin(in WindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
     {
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         RectangleF close = BountyBoardLayout.Close(in panel);
@@ -91,7 +91,7 @@ internal sealed class BountyBoardModalWidget
         f.SpriteBatch.End();
     }
 
-    private void DrawGeometry(in HudWindowFrame f, in BountyPage page, in RectangleF panel, in ThingStageStyle style, float paidSince)
+    private void DrawGeometry(in WindowFrame f, in BountyPage page, in RectangleF panel, in ThingStageStyle style, float paidSince)
     {
         f.Geometry.Begin(f.ScreenProj);
         for (int i = 0; i < Hung(in page); i++)
@@ -110,7 +110,7 @@ internal sealed class BountyBoardModalWidget
         f.Geometry.End();
     }
 
-    private void DrawText(in HudWindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown, (int TileX, int TileY)? tile)
+    private void DrawText(in WindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown, (int TileX, int TileY)? tile)
     {
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         this.DrawHeader(in f, in page, in panel, tile);
@@ -128,7 +128,7 @@ internal sealed class BountyBoardModalWidget
         f.SpriteBatch.End();
     }
 
-    private void DrawHeader(in HudWindowFrame f, in BountyPage page, in RectangleF panel, (int TileX, int TileY)? tile)
+    private void DrawHeader(in WindowFrame f, in BountyPage page, in RectangleF panel, (int TileX, int TileY)? tile)
     {
         ColorRgba outline = UiPalette.TextOutline;
         BountyBoardView board = page.Board;

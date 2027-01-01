@@ -22,7 +22,7 @@ public sealed class NightGlassHudTests
     [Fact]
     public void BuildPalette_HidesUnderAWindowOrWhileTyping()
     {
-        HudUiState state = new();
+        HudState state = new();
         state.BuildPalette.Toggle();
         state.IsBuildPaletteShown.Should().BeTrue();
 
@@ -30,7 +30,7 @@ public sealed class NightGlassHudTests
         state.IsBuildPaletteShown.Should().BeFalse("the chat line takes the palette's place");
         state.Chat.InputLine.Cancel();
 
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.State.Windows.Open(hud.ForgeWindow);
         state.IsBuildPaletteShown.Should().BeFalse("a window covers it");
     }
@@ -53,8 +53,8 @@ public sealed class NightGlassHudTests
     public void PauseFrame_CloseCrossSitsInsideTheFrame(SettingsPage page)
     {
         (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(page, 1280, 720);
-        HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        HudState state = new();
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.OpenSettings(page);
         IWorldSession session = QuietWorld.For<IWorldSession>();
 

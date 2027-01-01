@@ -17,7 +17,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>A duel from the countdown on: the banner at the top centre, the calls and the ending (ADR-084).</summary>
-internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain) : HudElementView, ITopBanner
+internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain) : ElementView, ITopBanner
 {
     private const float EnterSlide = 24f;
 
@@ -45,9 +45,9 @@ internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile pr
     }
 
     /// <summary>Follows the duel by one frame.</summary>
-    internal override void Prepare(in HudStep step)
+    internal override void Prepare(in ElementStep step)
     {
-        HudUiState state = surface.State;
+        HudState state = surface.State;
         DuelBoard board = state.DuelBoard;
         if (state.IsAlone)
         {
@@ -65,7 +65,7 @@ internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile pr
             state.FrameTime);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.Board.IsShown)
         {
@@ -78,7 +78,7 @@ internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile pr
         DuelCallPainter.DrawSkin(spriteBatch, f.Skin, this.Board, f.ViewportWidth, f.ViewportHeight);
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (!this.Board.IsShown)
         {
@@ -90,7 +90,7 @@ internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile pr
         DuelEndingPainter.DrawGeometry(f.Geometry, f.Fonts.Display, in banner, this.Board, surface.Settings.Display.ReduceMotion);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.Board.IsShown)
         {

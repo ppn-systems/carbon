@@ -46,7 +46,7 @@ public sealed class BottomBarsTests : IDisposable
     {
         VitalsLayout r = VitalsLayout.At(100f, 200f);
 
-        HudBarLayout.VitalsClusterWidth.Should().Be(526f);
+        BottomBarLayout.VitalsClusterWidth.Should().Be(526f);
         r.Hp.Should().Be(new RectangleF(100f, 200f, 230f, 18f));
         r.Mp.Should().Be(new RectangleF(336f, 200f, 230f, 18f));
         r.Stamina.Should().Be(new RectangleF(100f, 221f, 466f, 6f));
@@ -61,9 +61,9 @@ public sealed class BottomBarsTests : IDisposable
     [Fact]
     public void BottomOfTheScreen_At1280x720_NothingOverlaps()
     {
-        VitalsLayout r = VitalsLayout.At(HudBarLayout.GetVitalsStartX(1280), HudBarLayout.GetVitalsTop(720));
+        VitalsLayout r = VitalsLayout.At(BottomBarLayout.GetVitalsStartX(1280), BottomBarLayout.GetVitalsTop(720));
         List<RectangleF> parts = [r.Hp, r.Mp, r.Stamina, r.Food, r.Rest, r.Pill(128f)];
-        parts.Add(HudBarLayout.GetSkillBarFrameRect(1280, 720));
+        parts.Add(BottomBarLayout.GetSkillBarFrameRect(1280, 720));
         parts.Add(ChatPanelLayout.GetPanelRect(1280, 720));
         parts.AddRange(Enumerable.Range(0, SlotReactions.HotbarSlots).Select(i => HotbarWidget.SlotRect(i, selected: i, 1280, 720)));
 
@@ -347,8 +347,8 @@ public sealed class BottomBarsTests : IDisposable
         _session.EquippedSkills[1] = known[1];
         _session.Inner.Growth.GetSkillRank(known[1]).Returns((byte)1);
         SkillBarWidget bar = new();
-        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(1280, 720, 1);
-        RectangleF first = HudBarLayout.GetSkillBarSlotRect(in frame, 0, 1280);
+        RectangleF frame = BottomBarLayout.GetSkillBarFrameRect(1280, 720, 1);
+        RectangleF first = BottomBarLayout.GetSkillBarSlotRect(in frame, 0, 1280);
 
         bar.TryHitTestSkill(_session, new Vector2(first.X + 5f, first.Y + 5f), 1280, 720, out ushort skillId).Should().BeTrue();
 

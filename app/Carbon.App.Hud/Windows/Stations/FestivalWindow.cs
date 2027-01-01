@@ -17,7 +17,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The festival keeper's shop (ADR-109).</summary>
-public sealed class FestivalWindow : HudWindow
+public sealed class FestivalWindow : InGameWindow
 {
     // Shift asks for this many at once, as at the trader.
     private const ushort BulkBuy = 5;
@@ -57,7 +57,7 @@ public sealed class FestivalWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(UiPalette.Scrim.A);
         _rows = Offers(_season.Festivals, _season.View.Season);
@@ -74,7 +74,7 @@ public sealed class FestivalWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => FestivalWindowLayout.Panel(width, height, _rows).Contains(mouse);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         _rows = Offers(_season.Festivals, _season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight, _rows);
@@ -93,7 +93,7 @@ public sealed class FestivalWindow : HudWindow
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         _rows = Offers(_season.Festivals, _season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(width, height, _rows);

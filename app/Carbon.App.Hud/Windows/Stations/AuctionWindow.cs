@@ -19,7 +19,7 @@ using Carbon.Graphics.Windowing.Input;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The auction house window (ADR-086).</summary>
-public sealed class AuctionWindow : HudServerWindow<AuctionContents>
+public sealed class AuctionWindow : ServerWindow<AuctionContents>
 {
     private readonly HudSurface _surface;
     private readonly AuctionTooltip _tooltip;
@@ -115,7 +115,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is AuctionContents contents)
         {
@@ -123,9 +123,9 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         f.DrawScrim(UiPalette.Scrim.A);
         if (this.Displayed is AuctionContents auction)
         {
@@ -147,7 +147,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     internal override TextFieldBuffer? TextField =>
         this.View.Name.IsFocused ? this.View.Name : this.View.Price;
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (this.Content is not AuctionContents contents)
         {

@@ -11,7 +11,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>The level-up banner at the top centre with the points to spend.</summary>
-internal sealed class LevelUpBannerElement(HudSurface surface, IWorldCombatView combat) : HudElementView, ITopBanner
+internal sealed class LevelUpBannerElement(HudSurface surface, IWorldCombatView combat) : ElementView, ITopBanner
 {
     private readonly LevelUpBannerWidget _widget = new();
     private byte _lastSeenRealmTier;
@@ -35,7 +35,7 @@ internal sealed class LevelUpBannerElement(HudSurface surface, IWorldCombatView 
         _widget.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         if (combat.Progression?.Current?.PowerRealms.Resolve(combat.LocalPlayerPower) is { } realm)
         {
@@ -56,7 +56,7 @@ internal sealed class LevelUpBannerElement(HudSurface surface, IWorldCombatView 
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (_widget.IsVisible && !this.IsWaiting)
         {
@@ -65,7 +65,7 @@ internal sealed class LevelUpBannerElement(HudSurface surface, IWorldCombatView 
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.IsWaiting)
         {

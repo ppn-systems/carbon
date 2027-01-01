@@ -86,7 +86,7 @@ internal sealed class PetChoice(TimeProvider time)
     }
 
     /// <summary>Lists what can be pressed, in reading order: no free place, no Feed with an empty hand.</summary>
-    public static void Collect(HudFocusTargets targets, IWorldInventoryView inventory, IPetSession petsFeature, in PetWindowLayout layout)
+    public static void Collect(FocusTargets targets, IWorldInventoryView inventory, IPetSession petsFeature, in PetWindowLayout layout)
     {
         int pets = Math.Min(petsFeature.View.Slots.Count, PetWindowLayout.Cells);
         for (int i = 0; i < pets; i++)

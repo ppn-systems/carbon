@@ -19,7 +19,7 @@ internal sealed class TradeHeader
 {
     private const float TitleWidth = 324f;
 
-    public void DrawSkin(in HudWindowFrame f, in TradeView view)
+    public void DrawSkin(in WindowFrame f, in TradeView view)
     {
         TradeModalLayout layout = view.Layout;
         UiWindowFrame.Draw(f.SpriteBatch, f.Skin, layout.Window, UiButton.Resolve(layout.Close, view.Mouse, view.PointerDown));
@@ -37,7 +37,7 @@ internal sealed class TradeHeader
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, new Vector2(Price(in f, in view, wallet), wallet.Y + (wallet.Height * 0.5f)), view.Trader.UsesDiamonds);
     }
 
-    public void DrawText(in HudWindowFrame f, in TradeView view)
+    public void DrawText(in WindowFrame f, in TradeView view)
     {
         TradeModalLayout layout = view.Layout;
         float left = layout.Window.X + UiMetrics.WindowInset + UiMetrics.Space1;
@@ -71,12 +71,12 @@ internal sealed class TradeHeader
         return layout.Wallet(buttons);
     }
 
-    private static float Price(in HudWindowFrame f, in TradeView view, in RectangleF wallet) =>
+    private static float Price(in WindowFrame f, in TradeView view, in RectangleF wallet) =>
         MathF.Floor(wallet.Right - MoneyText.Measure(f.Skin, f.Font, view.Balance));
 
-    private static void DrawButton(in HudWindowFrame f, in TradeView view, RectangleF bounds) =>
+    private static void DrawButton(in WindowFrame f, in TradeView view, RectangleF bounds) =>
         UiButton.Draw(f.SpriteBatch, f.Skin, in bounds, UiButtonKind.Secondary, UiButton.Resolve(in bounds, view.Mouse, view.PointerDown));
 
-    private static void DrawLabel(in HudWindowFrame f, in TradeView view, string label, in RectangleF bounds) =>
+    private static void DrawLabel(in WindowFrame f, in TradeView view, string label, in RectangleF bounds) =>
         UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in bounds, UiButton.Resolve(in bounds, view.Mouse, view.PointerDown));
 }

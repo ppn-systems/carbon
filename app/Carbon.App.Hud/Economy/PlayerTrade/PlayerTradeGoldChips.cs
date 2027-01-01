@@ -43,7 +43,7 @@ internal sealed class PlayerTradeGoldChips
         return _labels[step];
     }
 
-    public void DrawSkin(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, bool pointerDown)
     {
         float side = UiPixelGlyphs.Side(f.Skin.PixelScale);
         for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
@@ -68,7 +68,7 @@ internal sealed class PlayerTradeGoldChips
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, bool pointerDown)
+    public void DrawText(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, bool pointerDown)
     {
         float coin = UiPixelGlyphs.Side(f.Skin.PixelScale) + CoinGap;
         for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
@@ -83,6 +83,6 @@ internal sealed class PlayerTradeGoldChips
         }
     }
 
-    private static UiButtonState State(in HudWindowFrame f, in RectangleF chip, PlayerTradeView trade, bool pointerDown) =>
+    private static UiButtonState State(in WindowFrame f, in RectangleF chip, PlayerTradeView trade, bool pointerDown) =>
         UiButton.Resolve(in chip, f.Mouse, pointerDown, !trade.MyLocked);
 }

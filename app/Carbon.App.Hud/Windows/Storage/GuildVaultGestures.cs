@@ -29,7 +29,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
 
     private GuildVaultViewState View => window.View;
 
-    public void Handle(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, in WindowInput input)
     {
         Vector2 mouse = input.Mouse;
         GuildVaultLayout layout = GuildVaultLayout.For(input.ViewportWidth, input.ViewportHeight);
@@ -136,7 +136,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
     }
 
     // The wheel moves the log three lines; its scroll bar pages or drags and keeps the pointer while it does.
-    private bool ScrollLog(GuildVaultContents vault, in HudWindowInput input, Vector2 mouse, GuildVaultLayout layout)
+    private bool ScrollLog(GuildVaultContents vault, in WindowInput input, Vector2 mouse, GuildVaultLayout layout)
     {
         ScrollRange range = this.View.LogRange;
         range.Resize(vault.Log.Count, GuildVaultLayout.LogRows);

@@ -8,14 +8,14 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The ping at the top of the screen, faint, while the player wants it; the player's own world has none.</summary>
-internal sealed class PingLineElement(HudSurface surface) : HudElementView
+internal sealed class PingLineElement(HudSurface surface) : ElementView
 {
     // It stays over the game all the time, so the world shows through.
     private const float Opacity = 0.65f;
 
     private readonly PingChip _chip = new();
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryGet(in f, out PingReading reading, out RectangleF rect))
         {
@@ -23,7 +23,7 @@ internal sealed class PingLineElement(HudSurface surface) : HudElementView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryGet(in f, out PingReading reading, out RectangleF rect))
         {
@@ -37,7 +37,7 @@ internal sealed class PingLineElement(HudSurface surface) : HudElementView
     private bool Shows(in PingReading reading) =>
         surface.Settings.Display.ShowPing && !surface.State.IsOwnWorld && reading.State != PingState.None;
 
-    private bool TryGet(in HudFrame f, out PingReading reading, out RectangleF rect)
+    private bool TryGet(in ElementFrame f, out PingReading reading, out RectangleF rect)
     {
         reading = surface.Ping;
         rect = PingLinePlace.Rect(f.ViewportWidth);

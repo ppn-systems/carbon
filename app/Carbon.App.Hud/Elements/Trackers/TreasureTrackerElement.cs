@@ -8,7 +8,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The running treasure hunt (ADR-088).</summary>
-internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn column, IWorldTerrainView terrain) : HudElementView
+internal sealed class TreasureTrackerElement(HudSurface surface, RightColumn column, IWorldTerrainView terrain) : ElementView
 {
     private readonly TreasureTrackerWidget _widget = new();
 
@@ -20,7 +20,7 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
             : PlateKind.None;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (terrain.Treasure.View is { IsShown: true } card)
         {
@@ -28,7 +28,7 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (terrain.Treasure.View is { IsShown: true } hunt)
         {

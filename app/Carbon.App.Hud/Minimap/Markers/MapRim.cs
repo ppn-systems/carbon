@@ -15,7 +15,7 @@ internal static class MapRim
 {
     public const float Brass = 3f;
 
-    public static readonly ColorRgba Lit = HudCardColors.Brass;
+    public static readonly ColorRgba Lit = CardColors.Brass;
     public static readonly ColorRgba Shade = new(138, 116, 74, 255);
 
     private const float Line = 1f;

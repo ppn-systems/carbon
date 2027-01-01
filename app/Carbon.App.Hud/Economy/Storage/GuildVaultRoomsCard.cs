@@ -42,7 +42,7 @@ internal sealed class GuildVaultRoomsCard
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in GuildVaultLayout layout, GuildVaultViewState view)
+    public void DrawSkin(in WindowFrame f, in GuildVaultLayout layout, GuildVaultViewState view)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Body);
         RectangleF bar = layout.TabBar;
@@ -57,7 +57,7 @@ internal sealed class GuildVaultRoomsCard
         }
     }
 
-    public void DrawIcons(in HudWindowFrame f, in GuildVaultLayout layout, GuildVaultViewState view)
+    public void DrawIcons(in WindowFrame f, in GuildVaultLayout layout, GuildVaultViewState view)
     {
         if (!view.ShowLog)
         {
@@ -65,7 +65,7 @@ internal sealed class GuildVaultRoomsCard
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in GuildVaultLayout layout, GuildVaultContents vault, GuildVaultViewState view)
+    public void DrawText(in WindowFrame f, in GuildVaultLayout layout, GuildVaultContents vault, GuildVaultViewState view)
     {
         RectangleF bar = layout.TabBar;
         UiTabStrip.DrawText(f.SpriteBatch, f.Font, GameText.Get("guild_vault.tab.items"), in bar, 0, GuildVaultLayout.Tabs, !view.ShowLog);
@@ -105,7 +105,7 @@ internal sealed class GuildVaultRoomsCard
         return null;
     }
 
-    private static void DrawLog(in HudWindowFrame f, in GuildVaultLayout layout, GuildVaultViewState view)
+    private static void DrawLog(in WindowFrame f, in GuildVaultLayout layout, GuildVaultViewState view)
     {
         ReadOnlySpan<string> lines = view.Labels.Log;
         if (lines.IsEmpty)
@@ -127,7 +127,7 @@ internal sealed class GuildVaultRoomsCard
         }
     }
 
-    private static void Line(in HudWindowFrame f, string text, in RectangleF row, ColorRgba color) =>
+    private static void Line(in WindowFrame f, string text, in RectangleF row, ColorRgba color) =>
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, text, new Vector2(row.X, row.Y), row.Width, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
 }

@@ -27,7 +27,7 @@ namespace Carbon.App.Gameplay.Parties;
 /// <param name="hud">HUD that draws the party frame.</param>
 /// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_PARTY</c>).</param>
 /// <param name="time">The clock a second click is waited for by.</param>
-internal sealed class PartyInteraction(IWorldTerrainView terrain, IPartySession parties, IChatSession chat, HudOverlayRenderer hud, AutomationOptions options, TimeProvider? time = null)
+internal sealed class PartyInteraction(IWorldTerrainView terrain, IPartySession parties, IChatSession chat, HudOverlay hud, AutomationOptions options, TimeProvider? time = null)
 {
     /// <summary>How long a frame button waits for its second click.</summary>
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(3);
@@ -37,7 +37,7 @@ internal sealed class PartyInteraction(IWorldTerrainView terrain, IPartySession 
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly IPartySession _parties = parties ?? throw new ArgumentNullException(nameof(parties));
     private readonly IChatSession _chat = chat ?? throw new ArgumentNullException(nameof(chat));
-    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly HudOverlay _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly AskFirst<(PartyButton Button, string Name)> _ask = new(ConfirmWindow.TotalSeconds);

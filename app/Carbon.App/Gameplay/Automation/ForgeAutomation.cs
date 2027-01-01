@@ -16,11 +16,11 @@ namespace Carbon.App.Gameplay.Automation;
 /// </summary>
 internal sealed class ForgeAutomation
 {
-    private readonly HudWindowRegistry _windows;
+    private readonly WindowRegistry _windows;
     private readonly ForgeWindow _window;
     private string? _preview;
 
-    public ForgeAutomation(HudWindowRegistry windows, ForgeWindow window, AutomationOptions options)
+    public ForgeAutomation(WindowRegistry windows, ForgeWindow window, AutomationOptions options)
     {
         _windows = windows;
         _window = window;

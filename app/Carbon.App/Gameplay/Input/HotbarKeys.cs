@@ -8,7 +8,7 @@ using Carbon.App.Input;
 namespace Carbon.App.Gameplay.Input;
 
 /// <summary>The number keys: a hotbar slot, the hovered bag slot bound to it, or a creative catalog item put in it.</summary>
-internal sealed class HotbarKeys(IBagRequests bag, InventoryTab inventoryTab, HudUiState hudState)
+internal sealed class HotbarKeys(IBagRequests bag, InventoryTab inventoryTab, HudState hudState)
 {
     public void Handle(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {

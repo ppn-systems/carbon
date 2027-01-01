@@ -41,7 +41,7 @@ internal static class GemShelf
         return false;
     }
 
-    public static void CollectFocus(HudFocusTargets targets, in ForgeContext context)
+    public static void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         for (int kind = 0; kind < Gem.Kinds; kind++)
         {

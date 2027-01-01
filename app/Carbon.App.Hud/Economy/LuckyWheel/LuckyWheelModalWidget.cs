@@ -163,7 +163,7 @@ internal sealed class LuckyWheelModalWidget
         }
     }
 
-    public void Render(in HudWindowFrame f, bool pointerDown)
+    public void Render(in WindowFrame f, bool pointerDown)
     {
         LuckyWheelTable table = _inventory.Items.Rules.LuckyWheel;
         _spin.Advance(_luckyWheel, table, f.AnimTime);
@@ -221,7 +221,7 @@ internal sealed class LuckyWheelModalWidget
     }
 
     private void DrawSkin(
-        in HudWindowFrame f, in LuckyWheelLayout layout, int hovered, bool pending, bool pointerDown)
+        in WindowFrame f, in LuckyWheelLayout layout, int hovered, bool pending, bool pointerDown)
     {
         RectangleF panel = layout.Window;
         RectangleF close = layout.Close;
@@ -240,7 +240,7 @@ internal sealed class LuckyWheelModalWidget
         Button(in f, layout.SpinMany, UiButtonKind.Primary, pointerDown, ready && !_lacksMulti);
     }
 
-    private void DrawIcons(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, int onWheel)
+    private void DrawIcons(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, int onWheel)
     {
         RectangleF panel = layout.Window;
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
@@ -265,7 +265,7 @@ internal sealed class LuckyWheelModalWidget
 
     // Returns whether the status line is cut, so that the caller tells it whole.
     private bool DrawText(
-        in HudWindowFrame f,
+        in WindowFrame f,
         in LuckyWheelLayout layout,
         LuckyWheelTable table,
         bool showcase,
@@ -307,7 +307,7 @@ internal sealed class LuckyWheelModalWidget
     }
 
     // The card of an item, or the two lines of a currency, beside the prize under the pointer.
-    private void DrawCard(in HudWindowFrame f, LuckyWheelTable table, int hovered, in RectangleF anchor)
+    private void DrawCard(in WindowFrame f, LuckyWheelTable table, int hovered, in RectangleF anchor)
     {
         if ((uint)hovered >= (uint)table.Wedges.Length)
         {
@@ -328,7 +328,7 @@ internal sealed class LuckyWheelModalWidget
         this.DrawCurrencyTip(in f, wedge, in anchor);
     }
 
-    private void DrawCurrencyTip(in HudWindowFrame f, LuckyWheelWedge wedge, in RectangleF anchor)
+    private void DrawCurrencyTip(in WindowFrame f, LuckyWheelWedge wedge, in RectangleF anchor)
     {
         int version = GameText.Current.Version;
         if (_cachedCurrencyTipWedge != wedge.Index || _cachedCurrencyTipLocale != version)
@@ -349,10 +349,10 @@ internal sealed class LuckyWheelModalWidget
         f.SpriteBatch.End();
     }
 
-    private static void Button(in HudWindowFrame f, RectangleF rect, UiButtonKind kind, bool pointerDown, bool enabled) =>
+    private static void Button(in WindowFrame f, RectangleF rect, UiButtonKind kind, bool pointerDown, bool enabled) =>
         UiButton.Draw(f.SpriteBatch, f.Skin, in rect, kind, UiButton.Resolve(in rect, f.Mouse, pointerDown, enabled));
 
-    private static void Label(in HudWindowFrame f, RectangleF rect, string label, bool pointerDown, bool enabled) =>
+    private static void Label(in WindowFrame f, RectangleF rect, string label, bool pointerDown, bool enabled) =>
         UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in rect, UiButton.Resolve(in rect, f.Mouse, pointerDown, enabled));
 
     private static LuckyWheelSpinCheck CheckSpin(IWorldCombatView combat, IWorldInventoryView inventory, LuckyWheelTable table, int cost, int spins)

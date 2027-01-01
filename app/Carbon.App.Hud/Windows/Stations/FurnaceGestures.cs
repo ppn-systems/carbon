@@ -44,7 +44,7 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
     }
 
     /// <summary>Handles the pointer over the open window, once a frame.</summary>
-    public void Handle(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceView furnace, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceView furnace, in WindowInput input)
     {
         Vector2 mouse = input.Mouse;
         bool released = _wasDown && !input.LeftHeld;

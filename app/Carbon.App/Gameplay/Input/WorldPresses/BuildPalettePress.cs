@@ -6,7 +6,7 @@ using Carbon.App.Hud.Composition;
 namespace Carbon.App.Gameplay.Input.WorldPresses;
 
 /// <summary>A click on the open build palette is the palette's.</summary>
-internal sealed class BuildPalettePress(IWorldConstructionView construction, HudOverlayRenderer hud) : IPressHandler
+internal sealed class BuildPalettePress(IWorldConstructionView construction, HudOverlay hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press) =>
         press.HudShown && hud.Elements.BuildPalette.TryHandleBuildPaletteClick(construction, press.Input.MouseScreenPosition, press.Width, press.Height);

@@ -18,7 +18,7 @@ using Carbon.Items.Containers;
 namespace Carbon.App.Hud.Windows.Storage;
 
 /// <summary>The guild vault window (ADR-085).</summary>
-public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
+public sealed class GuildVaultWindow : ServerWindow<GuildVaultContents>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card;
@@ -78,7 +78,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
         }
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is GuildVaultContents vault)
         {
@@ -86,9 +86,9 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         if (this.Displayed is GuildVaultContents vault)
         {
             _widget.Render(in f, vault, this.View, state.PointerDown);
@@ -105,7 +105,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => GuildVaultLayout.For(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         GuildVaultLayout layout = GuildVaultLayout.For(width, height);
         if (this.View.ConfirmDonate >= 0)

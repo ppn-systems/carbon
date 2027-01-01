@@ -14,7 +14,7 @@ internal sealed class ResultsLook(IPartySession parties, IForgeSession forge, IR
     private readonly WindowNumbering _windows = new();
 
     /// <summary>The results as they stand, with the window on top.</summary>
-    public WindowResults Of(HudWindow? window) => new(
+    public WindowResults Of(InGameWindow? window) => new(
         window is not null,
         window is TradeWindow,
         _windows.Look(window),

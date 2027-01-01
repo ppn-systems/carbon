@@ -18,6 +18,6 @@ internal static class Interactions
         session.Quests,
         new InteractionRequests(session, session.Building, session.Smelting, session.Storage, session.Trading, session.Mail, session.Social));
 
-    public static WindowOpener Opener(IWorldSession session, HudOverlayRenderer hud) =>
+    public static WindowOpener Opener(IWorldSession session, HudOverlay hud) =>
         new(session, session, session.Auction, session.Bounties, hud);
 }

@@ -21,7 +21,7 @@ internal sealed class SettingsAccountPage : SettingsPageView
     // On this page the password change is the one primary action.
     public override UiButtonKind DoneKind => UiButtonKind.Secondary;
 
-    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public override void CollectStops(FocusTargets targets, float ox, float oy)
     {
         for (int i = 0; i < SettingsAccountForm.StopCount; i++)
         {

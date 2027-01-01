@@ -258,20 +258,20 @@ public sealed class OfferClosingTests
 
     private sealed class Rig : IDisposable
     {
-        private readonly HudOverlayRenderer _hud;
+        private readonly HudOverlay _hud;
 
         public Rig()
         {
-            _hud = new HudOverlayRenderer(this.Session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), this.State);
+            _hud = new HudOverlay(this.Session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), this.State);
             this.Wars = new GuildWarInteraction(this.Session, this.Session.GuildWars, _hud, new AutomationOptions());
             this.Party = new PartyInteraction(this.Session, this.Session.Parties, this.Session.Chat, _hud, new AutomationOptions(), this.Clock);
         }
 
         public ManualClock Clock { get; } = new();
 
-        public HudOverlayRenderer Hud => _hud;
+        public HudOverlay Hud => _hud;
 
-        public HudUiState State { get; } = new();
+        public HudState State { get; } = new();
 
         public IWorldSession Session { get; } = QuietWorld.For<IWorldSession>();
 

@@ -20,7 +20,7 @@ using Carbon.Maps.Building;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The waystone window: where the stone can take the player (ADR-126).</summary>
-public sealed class WaystoneWindow : HudWindow, IWaystoneStone
+public sealed class WaystoneWindow : InGameWindow, IWaystoneStone
 {
     private readonly HudSurface _surface;
     private readonly WaystoneModalWidget _widget;
@@ -56,7 +56,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 
     internal override int FocusPage => this.Page;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(138);
         _widget.Render(
@@ -85,7 +85,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
         this.Registry.Open(this);
     }
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         WaystoneView view = _travel.Waystones;
         if (!WaystoneWindowModel.IsFor(in view, this.Tile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
@@ -109,7 +109,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 
     internal override bool Contains(Vector2 mouse, int width, int height) => WaystoneWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         RectangleF panel = WaystoneWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         WaystoneView view = _travel.Waystones;
@@ -162,7 +162,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 
     internal override TextFieldBuffer? TextField => this.Name;
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         WaystoneView view = _travel.Waystones;
         RectangleF panel = WaystoneWindowLayout.Panel(width, height);

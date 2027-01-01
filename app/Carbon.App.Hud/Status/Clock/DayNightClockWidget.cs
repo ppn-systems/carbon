@@ -17,7 +17,7 @@ using Carbon.Primitives.Math;
 namespace Carbon.App.Hud.Status.Clock;
 
 /// <summary>
-/// One plate of the right-hand HUD column (<see cref="HudColumnLayout.GetClockRect"/>: under the minimap, or at the
+/// One plate of the right-hand HUD column (<see cref="RightColumnLayout.GetClockRect"/>: under the minimap, or at the
 /// top-right corner when the minimap is hidden): a sun/moon dial, the world time, the calendar day and the player's tile.
 /// A second line names the phase and the moon, only at night and during a night event.
 /// All time, lunar, and event values come from the server; the widget holds no clock of its own and hides while offline.
@@ -47,10 +47,10 @@ internal sealed class DayNightClockWidget
     /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (ADR-059).</summary>
     public float ColumnInset { get; set; }
 
-    /// <summary>Gets how much taller than <see cref="HudColumnLayout.ClockHeight"/> the plate is for its second line.</summary>
+    /// <summary>Gets how much taller than <see cref="RightColumnLayout.ClockHeight"/> the plate is for its second line.</summary>
     internal static float ExtraHeight(float? hour, bool? isNight, NightEventKind nightEvent, NightEventPhase nightEventPhase) =>
         hour is float h && ShowsSecondLine(WorldClock.GetPhase(h, isNight == true), nightEvent, nightEventPhase)
-            ? HudColumnLayout.ClockNightLineHeight
+            ? RightColumnLayout.ClockNightLineHeight
             : 0f;
 
     private static bool ShowsSecondLine(DayPhase phase, NightEventKind nightEvent, NightEventPhase nightEventPhase) =>
@@ -82,7 +82,7 @@ internal sealed class DayNightClockWidget
 
     private RectangleF GetPlate(int viewportWidth, bool showMinimap, float? hour, bool? isNight, NightEventKind nightEvent, NightEventPhase nightEventPhase)
     {
-        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = RightColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         return new RectangleF(rect.X, rect.Y, rect.Width, rect.Height + ExtraHeight(hour, isNight, nightEvent, nightEventPhase));
     }
 
@@ -153,7 +153,7 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = RightColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
         float textY = rect.Y + MathF.Floor((rect.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f);
 
@@ -235,7 +235,7 @@ internal sealed class DayNightClockWidget
 
     private Vector2 GetDialCenter(int viewportWidth, bool showMinimap)
     {
-        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = RightColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         return new Vector2(rect.X + DialInsetX, rect.Y + (rect.Height * 0.5f));
     }
 

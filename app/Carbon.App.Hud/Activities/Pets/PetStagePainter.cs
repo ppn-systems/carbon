@@ -33,10 +33,10 @@ internal sealed class PetStagePainter(TimeProvider time)
 
     public static float SizeOf(int level) => PetSizes.StepOf(level) switch { 0 => 112f, 1 => 128f, _ => 144f };
 
-    public static void DrawSkin(in HudWindowFrame f, in PetWindowLayout layout) =>
+    public static void DrawSkin(in WindowFrame f, in PetWindowLayout layout) =>
         ThingStage.DrawWell(f.SpriteBatch, f.Skin, layout.Stage);
 
-    public void DrawFigure(in HudWindowFrame f, in PetWindowLayout layout, in PetSlotView pet, int slot, PetMoments moments, in ThingStageStyle style)
+    public void DrawFigure(in WindowFrame f, in PetWindowLayout layout, in PetSlotView pet, int slot, PetMoments moments, in ThingStageStyle style)
     {
         if (f.Art is null)
         {
@@ -59,7 +59,7 @@ internal sealed class PetStagePainter(TimeProvider time)
         CreatureFigure.Draw(f.Geometry, f.Art, pet.Species, met: true, center, size, in stage, pet.KnockedOutUntil is null ? f.AnimTime : 0f);
     }
 
-    public void DrawText(in HudWindowFrame f, in PetWindowLayout layout, in PetSlotView pet)
+    public void DrawText(in WindowFrame f, in PetWindowLayout layout, in PetSlotView pet)
     {
         if (pet.KnockedOutUntil is not { } until)
         {
@@ -91,7 +91,7 @@ internal sealed class PetStagePainter(TimeProvider time)
     }
 
     // A ring of square cells: the world's own shape for light.
-    private static void Ring(in HudWindowFrame f, Vector2 center, float radius, ColorRgba color, in RectangleF stage)
+    private static void Ring(in WindowFrame f, Vector2 center, float radius, ColorRgba color, in RectangleF stage)
     {
         for (int i = 0; i < RingCells; i++)
         {

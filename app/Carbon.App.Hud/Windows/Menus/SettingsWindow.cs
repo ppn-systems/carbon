@@ -18,7 +18,7 @@ using Carbon.Graphics.Windowing.Input;
 namespace Carbon.App.Hud.Windows.Menus;
 
 /// <summary>The System Settings &amp; Controls window.</summary>
-public sealed class SettingsWindow : HudWindow
+public sealed class SettingsWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly SettingsModalWidget _widget;
@@ -76,7 +76,7 @@ public sealed class SettingsWindow : HudWindow
 
     internal override int FocusPage => ((int)_widget.CurrentPage << 1) | (this.IsAsking ? 1 : 0);
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         IGraphicsDevice device = _surface.Resources.Device;
         f.DrawScrim(160);
@@ -210,10 +210,10 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Writes a held slider, as when the world is left.</summary>
     public void ReleaseSlider() => _widget.Audio.Release();
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches) =>
+    internal override bool HandleWheel(in WindowInput p, int notches) =>
         _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsOwnWorld);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (this.IsAsking)
         {

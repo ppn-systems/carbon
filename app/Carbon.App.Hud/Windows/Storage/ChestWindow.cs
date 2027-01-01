@@ -18,7 +18,7 @@ using Carbon.Items.Containers;
 namespace Carbon.App.Hud.Windows.Storage;
 
 /// <summary>The storage chest window (ADR-072).</summary>
-public sealed class ChestWindow : HudServerWindow<ChestView>
+public sealed class ChestWindow : ServerWindow<ChestView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card;
@@ -85,7 +85,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         }
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is ChestView chest)
         {
@@ -93,9 +93,9 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         if (this.Displayed is ChestView chest)
         {
             _widget.Render(in f, chest, this.DragBagSlot, this.DragChestSlot, state.PointerDown);
@@ -111,7 +111,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => this.Layout(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         ChestLayout layout = this.Layout(width, height);
         targets.Add(layout.TakeAll);

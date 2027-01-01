@@ -116,7 +116,7 @@ public sealed class TradeModalWidget
     }
 
     /// <summary>Draws the window over a dimmed screen, then the bag item being dragged (or -1) under the pointer.</summary>
-    internal void Render(in HudWindowFrame f, TraderView trader, TradeBasket basket, int draggedSlot, int stockScrollOffset, bool pointerDown)
+    internal void Render(in WindowFrame f, TraderView trader, TradeBasket basket, int draggedSlot, int stockScrollOffset, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(basket);

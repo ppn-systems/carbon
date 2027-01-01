@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Tests;
 internal sealed class SettingsPagesWorld : IDisposable
 {
     private readonly UiScaleState _ui = new(static () => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly bool _solo;
 
@@ -36,8 +36,8 @@ internal sealed class SettingsPagesWorld : IDisposable
         this.Path = stage.PathOf($"world-{Guid.NewGuid():N}.ini");
         PlayerFiles files = SettingsFiles.At(this.Path);
         this.Settings = files.Settings.Settings;
-        HudUiState state = new() { IsOwnWorld = solo };
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, files), Substitute.For<IVectorArtLibrary>(), state, _ui);
+        HudState state = new() { IsOwnWorld = solo };
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, files), Substitute.For<IVectorArtLibrary>(), state, _ui);
         _ui.Choice = null;
         this.Window = SettingsPagesStage.Window();
         _hud.Surface.Window = this.Window;
@@ -58,7 +58,7 @@ internal sealed class SettingsPagesWorld : IDisposable
 
     public IReadOnlyList<RectangleF> Stops()
     {
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         _hud.SettingsWindow.CollectFocus(targets, SettingsPagesStage.Width, SettingsPagesStage.Height);
         List<RectangleF> stops = new(targets.Count);
         for (int i = 0; i < targets.Count; i++)

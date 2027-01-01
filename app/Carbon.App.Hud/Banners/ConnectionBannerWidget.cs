@@ -60,7 +60,7 @@ internal sealed class ConnectionBannerWidget
     public string Text => TextKey(_state) is { } key ? _text.Format(key, new TextArg("seconds", this.DownSeconds)) : string.Empty;
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.ConnectionTop;
+    public float Top { get; set; } = TopCardStack.ConnectionTop;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>

@@ -15,7 +15,7 @@ namespace Carbon.App.Hud.Economy.Storage;
 /// <summary>How far the guild is to its next level, and the gold buttons that bring it there.</summary>
 internal sealed class GuildVaultLevelCard
 {
-    public void DrawSkin(in HudWindowFrame f, in GuildVaultLayout layout, GuildVaultContents vault, GuildVaultViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in GuildVaultLayout layout, GuildVaultContents vault, GuildVaultViewState view, bool pointerDown)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Level);
         // The bar reads like the numbers above it: all the gold given, out of the next level's total.
@@ -39,7 +39,7 @@ internal sealed class GuildVaultLevelCard
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in GuildVaultLayout layout, GuildVaultContents vault, GuildVaultViewState view, bool pointerDown)
+    public void DrawText(in WindowFrame f, in GuildVaultLayout layout, GuildVaultContents vault, GuildVaultViewState view, bool pointerDown)
     {
         GuildVaultLabels labels = view.Labels;
         RectangleF line = layout.Progress;
@@ -60,6 +60,6 @@ internal sealed class GuildVaultLevelCard
         }
     }
 
-    private static UiButtonState State(in HudWindowFrame f, GuildVaultContents vault, int index, in RectangleF button, bool pointerDown) =>
+    private static UiButtonState State(in WindowFrame f, GuildVaultContents vault, int index, in RectangleF button, bool pointerDown) =>
         UiButton.Resolve(in button, f.Mouse, pointerDown, GuildVaultText.DonateAmount(vault, index) > 0L);
 }

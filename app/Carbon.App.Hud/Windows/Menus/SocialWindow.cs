@@ -21,7 +21,7 @@ using Carbon.Social.Guilds;
 namespace Carbon.App.Hud.Windows.Menus;
 
 /// <summary>The Social hub window: friends, guild, directory, invites, blocked (ADR-060, ADR-066).</summary>
-public sealed class SocialWindow : HudWindow
+public sealed class SocialWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly SocialModalWidget _widget;
@@ -64,9 +64,9 @@ public sealed class SocialWindow : HudWindow
 
     internal override int FocusPage => ((int)this.State.ActiveTab << 1) | (this.State.HasConfirmDialog ? 1 : 0);
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         if (!state.IsAlone)
         {
             f.DrawScrim(138);
@@ -133,9 +133,9 @@ public sealed class SocialWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.State.FocusedInput;
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
-        if (p.Button != HudMouseButton.Left || _surface.State.IsAlone)
+        if (p.Button != ClickButton.Left || _surface.State.IsAlone)
         {
             return false;
         }
@@ -143,7 +143,7 @@ public sealed class SocialWindow : HudWindow
         return _widget.HandleClick(_social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, _chat, _economy.LocalPlayerGold);
     }
 
-    internal override void HandleDrag(in HudWindowInput p)
+    internal override void HandleDrag(in WindowInput p)
     {
         if (!_surface.State.IsAlone)
         {
@@ -151,7 +151,7 @@ public sealed class SocialWindow : HudWindow
         }
     }
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         if (!_surface.State.IsAlone)
         {
@@ -161,7 +161,7 @@ public sealed class SocialWindow : HudWindow
         return true;
     }
 
-    internal override void HandleConfirm(in HudWindowInput p)
+    internal override void HandleConfirm(in WindowInput p)
     {
         if (this.IsOpen)
         {
@@ -171,7 +171,7 @@ public sealed class SocialWindow : HudWindow
 
     internal override void CycleTextFields() => _ = this.State.CycleCreateInputs();
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (this.State.HasConfirmDialog)
         {

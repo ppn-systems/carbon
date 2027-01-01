@@ -223,7 +223,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
     public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state) =>
         _ = _bar.HandlePointer(new CodexAchievementsLayout(layout).Track, state.AchievementScroll, point, pressed: false, down);
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state)
+    public void CollectFocus(FocusTargets targets, in CodexModalLayout modal, CodexModalState state)
     {
         CodexAchievementsLayout layout = new(modal);
         this.Read(modal, state);

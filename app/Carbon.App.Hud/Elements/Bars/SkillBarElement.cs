@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>Class skill bar (right edge), under the minimap/clock column and the status strip.</summary>
-public sealed class SkillBarElement : HudElementView
+public sealed class SkillBarElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldCombatView _combat;
@@ -26,13 +26,13 @@ public sealed class SkillBarElement : HudElementView
 
     private ushort _hoveredSkill; // found by the geometry pass, described by the text pass
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) =>
         _skillBar.DrawSkin(spriteBatch, f.Skin, _combat, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown, reduceFlashes: _surface.Settings.Display.ReduceFlashes);
 
-    internal override void DrawGeometry(in HudFrame f) =>
+    internal override void DrawGeometry(in ElementFrame f) =>
         _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, _combat, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown, rings: _surface.QualityInUse != GraphicsQuality.Low);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         _skillBar.DrawText(spriteBatch, f.Fonts, _combat, f.ViewportWidth, f.ViewportHeight, _hoveredSkill, hideBar: _surface.State.IsBuildPaletteShown);
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
@@ -48,9 +48,9 @@ public sealed class SkillBarElement : HudElementView
             return false;
         }
 
-        Span<ushort> equipped = stackalloc ushort[HudBarLayout.SkillBarSlotCount];
+        Span<ushort> equipped = stackalloc ushort[BottomBarLayout.SkillBarSlotCount];
         int shown = SkillBarSlots.CountShown(combat, equipped);
-        return shown > 0 && HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, shown).Contains(mousePos);
+        return shown > 0 && BottomBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, shown).Contains(mousePos);
     }
 
     /// <summary>Hit-tests screen-space coordinates against the 5-slot active skill bar above vitals.</summary>

@@ -25,8 +25,8 @@ namespace Carbon.App.Hud.Social.Party;
 /// </summary>
 internal sealed class PartyFrameWidget
 {
-    private const float X = HudColumnLayout.EdgeMargin;
-    private const float Width = HudColumnLayout.ColumnWidth;
+    private const float X = RightColumnLayout.EdgeMargin;
+    private const float Width = RightColumnLayout.ColumnWidth;
     private const float HeaderHeight = 24f;
     private const float Foot = 4f;
     private const float Pad = 10f;
@@ -214,7 +214,7 @@ internal sealed class PartyFrameWidget
 
     private static void DrawBar(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF bar, int value, int max, ColorRgba fill, float alpha)
     {
-        skin.DrawFill(spriteBatch, in bar, HudCardColors.Track.WithAlphaFactor(alpha));
+        skin.DrawFill(spriteBatch, in bar, CardColors.Track.WithAlphaFactor(alpha));
         float ratio = Math.Clamp(value / MathF.Max(1f, max), 0f, 1f);
         skin.DrawFill(spriteBatch, bar with { Width = MathF.Round(bar.Width * ratio) }, fill.WithAlphaFactor(alpha));
     }

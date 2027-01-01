@@ -31,7 +31,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     }
 
     /// <summary>Takes this frame's input on the slots, in canvas units.</summary>
-    public void Handle(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, IBagRequests bag, in WindowInput input)
     {
         if (tab.CarriedSlot < 0)
         {
@@ -62,7 +62,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
         return true;
     }
 
-    private void PickUp(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
+    private void PickUp(IWorldInventoryView inventory, IBagRequests bag, in WindowInput input)
     {
         if (input.LeftPressed)
         {
@@ -83,7 +83,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
         }
     }
 
-    private void Press(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input, ushort slot)
+    private void Press(IWorldInventoryView inventory, IBagRequests bag, in WindowInput input, ushort slot)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
@@ -115,7 +115,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     }
 
     // The button that picked the stack up is still down, or has just been let go.
-    private void Release(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
+    private void Release(IWorldInventoryView inventory, IBagRequests bag, in WindowInput input)
     {
         if (input.LeftHeld)
         {
@@ -139,7 +139,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     }
 
     // Carried by a click: the next one puts it in a slot, drops it beside the window or lets it go.
-    private void Place(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
+    private void Place(IWorldInventoryView inventory, IBagRequests bag, in WindowInput input)
     {
         bool inside = tab.IsOverBag(input.Mouse, input.ViewportWidth, input.ViewportHeight);
         if (input.LeftPressed)

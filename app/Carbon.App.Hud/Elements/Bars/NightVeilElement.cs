@@ -12,22 +12,22 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The screen while a night is slept (ADR-200 D7): over the HUD and every window.</summary>
-internal sealed class NightVeilElement(HudSurface surface, IWorldCombatView combat) : HudElementView
+internal sealed class NightVeilElement(HudSurface surface, IWorldCombatView combat) : ElementView
 {
     private readonly NightFade _fade = new();
 
     internal override bool IsShown => _fade.Darkness > 0f;
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         NightSleepView night = combat.Pose.Sleep.Night;
         _fade.Step(in night, step.FrameDt, surface.Settings.Display.ReduceMotion);
     }
 
-    internal override void DrawGeometry(in HudFrame f) =>
+    internal override void DrawGeometry(in ElementFrame f) =>
         NightVeil.Draw(f.Geometry, f.ViewportWidth, f.ViewportHeight, _fade.Darkness, _fade.IsMorning);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         float darkness = _fade.Darkness;
         if (darkness < 0.5f || _fade.IsMorning)

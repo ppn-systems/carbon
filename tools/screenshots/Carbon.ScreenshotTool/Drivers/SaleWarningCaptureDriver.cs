@@ -13,7 +13,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 internal sealed class SaleWarningCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Automation.CaptureModal == "sale_warning")
 {
     private readonly IWorldSession _session = setup.Session;
-    private readonly HudOverlayRenderer _hud = setup.Hud;
+    private readonly HudOverlay _hud = setup.Hud;
     private bool _staged;
 
     protected override void TakeStep(in CaptureFrame view)

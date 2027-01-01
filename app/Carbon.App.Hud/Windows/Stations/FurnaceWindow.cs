@@ -16,7 +16,7 @@ using Carbon.Items.Containers;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The furnace window (ADR-053).</summary>
-public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
+public sealed class FurnaceWindow : ServerWindow<FurnaceView>
 {
     private readonly HudSurface _surface;
     private DateTimeOffset _now;
@@ -64,7 +64,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
         }
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is FurnaceView furnace)
         {
@@ -72,9 +72,9 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         if (this.Displayed is FurnaceView furnace)
         {
             _widget.Render(in f, furnace, this.DragSlot, _now, state.PointerDown);
@@ -90,6 +90,6 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => FurnaceLayout.For(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+    internal override void CollectFocus(FocusTargets targets, int width, int height) =>
         targets.Add(FurnaceLayout.For(width, height).Close);
 }
