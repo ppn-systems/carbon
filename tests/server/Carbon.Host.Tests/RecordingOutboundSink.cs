@@ -225,17 +225,9 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(int TileX, int TileY, byte Stage, float Progress, bool IsDeconstruction)> ConstructionChanges { get; } = [];
 
-    public override void SendConstructionChanged(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte rotation,
-        byte stage,
-        byte size,
-        float progress,
-        bool isDeconstruction) =>
-        this.ConstructionChanges.Add((tileX, tileY, stage, progress, isDeconstruction));
+    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction) =>
+        this.ConstructionChanges.Add(
+            (construction.TileX, construction.TileY, construction.Stage, construction.Progress, construction.IsDeconstruction));
 
     public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit)
     {

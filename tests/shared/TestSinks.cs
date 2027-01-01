@@ -124,7 +124,7 @@ internal class TestSinks :
 
     public virtual void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) => this.OnSend();
 
-    public virtual void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) => this.OnSend();
+    public virtual void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction) => this.OnSend();
 
     public virtual void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot) => this.OnSend();
 

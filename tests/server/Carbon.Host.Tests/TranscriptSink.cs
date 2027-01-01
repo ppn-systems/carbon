@@ -79,8 +79,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
         this.Record(nameof(SendStructureChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, doorState, isDamaged, noRoof);
 
-    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
-        this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction);
+    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction) =>
+        this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), construction.TileX, construction.TileY, construction.StructureType, construction.Rotation, construction.Stage, construction.Size, construction.Progress, construction.IsDeconstruction);
 
     public override void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot) =>
         this.Record(nameof(SendInventorySlotChangedEvent), connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.Stack.Quantity, slot.Stack.Durability, slot.Stack.UpgradeLevel, slot.FreshnessSeconds, slot.Stack.EnchantLines, slot.Stack.EnchantCount, slot.Stack.Sockets);

@@ -44,15 +44,9 @@ internal static class LandSends
         sinks.Environment.SendWorldEnvironment(m.ConnectionId, in snapshot);
     }
 
-    public static void ConstructionChange(in OutboundConstructionChange m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Mutations.SendConstructionChanged(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
-            m.TileX,
-            m.TileY,
-            m.StructureType,
-            m.Rotation,
-            m.Stage,
-            m.Size,
-            m.Progress,
-            m.IsDeconstruction);
+    public static void ConstructionChange(in OutboundConstructionChange m, OutboundBatch batch, WorldSinks sinks)
+    {
+        ConstructionSnapshot construction = m.Construction;
+        sinks.Mutations.SendConstructionChanged(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in construction);
+    }
 }

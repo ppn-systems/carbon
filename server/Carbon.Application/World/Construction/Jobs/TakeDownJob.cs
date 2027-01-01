@@ -37,7 +37,7 @@ internal sealed class TakeDownJob(
         }
         else if (!BuildPauses.Holds(result.Code))
         {
-            feed.Change(x, y, type, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+            feed.Change(Footprint.Tile(x, y), type, StructureRotation.North, ConstructionStage.Removed, 0f, isDeconstruction: true);
             orders.Next(job);
         }
 

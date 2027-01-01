@@ -7,6 +7,7 @@ using Carbon.Application.World.Players.Ports;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Construction.Jobs;
 
@@ -111,7 +112,7 @@ internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed 
             }
         }
 
-        feed.Change(job.TileX, job.TileY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+        feed.Change(Footprint.Tile(job.TileX, job.TileY), StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 0f, isDeconstruction: true);
     }
 
     private void Start(BuildJob job, BuildJobKind kind, int anchorX, int anchorY)

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages.Scene;
@@ -84,7 +85,7 @@ internal sealed class ConstructionFeed(
 
         job.LastPushedBucket = bucket;
         job.LastPushedStage = site.Stage;
-        this.Change(ax, ay, site.Type, site.Rotation, site.Stage, site.Footprint.Width, site.Footprint.Height, progress, isDeconstruction: false);
+        this.Change(new Footprint(ax, ay, site.Footprint.Width, site.Footprint.Height), site.Type, site.Rotation, site.Stage, progress, isDeconstruction: false);
     }
 
     /// <summary>Pushes the stage and progress of a site nobody works on.</summary>
@@ -94,7 +95,7 @@ internal sealed class ConstructionFeed(
             building.Catalog.TryGet(site.Type, out StructureDefinition definition))
         {
             float progress = definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
-            this.Change(ax, ay, site.Type, site.Rotation, site.Stage, site.Footprint.Width, site.Footprint.Height, progress, isDeconstruction: false);
+            this.Change(new Footprint(ax, ay, site.Footprint.Width, site.Footprint.Height), site.Type, site.Rotation, site.Stage, progress, isDeconstruction: false);
         }
     }
 
@@ -112,22 +113,19 @@ internal sealed class ConstructionFeed(
         StructureRotation rotation = building.Records.TryGetRecord(result.Footprint.AnchorX, result.Footprint.AnchorY, out StructureRecord record)
             ? record.Rotation
             : StructureRotation.North;
-        this.Change(result.Footprint.AnchorX, result.Footprint.AnchorY, type, rotation, ConstructionStage.Complete, result.Footprint.Width, result.Footprint.Height, result.Progress, isDeconstruction: true);
+        this.Change(result.Footprint, type, rotation, ConstructionStage.Complete, result.Progress, isDeconstruction: true);
     }
 
     /// <summary>Pushes one construction change to the players near its anchor.</summary>
     public void Change(
-        int anchorX,
-        int anchorY,
+        in Footprint footprint,
         StructureKind type,
         StructureRotation rotation,
         ConstructionStage stage,
-        int width,
-        int height,
         float progress,
         bool isDeconstruction)
     {
-        (int offset, int count) = appendTileRecipients(anchorX, anchorY);
+        (int offset, int count) = appendTileRecipients(footprint.AnchorX, footprint.AnchorY);
         if (count == 0)
         {
             return;
@@ -136,13 +134,14 @@ internal sealed class ConstructionFeed(
         outbound.Pending.ConstructionChanges.Add(new OutboundConstructionChange(
             offset,
             count,
-            anchorX,
-            anchorY,
-            (byte)type,
-            (byte)rotation,
-            (byte)stage,
-            (byte)(Math.Clamp(width, 1, 15) | (Math.Clamp(height, 1, 15) << 4)),
-            Math.Clamp(progress, 0f, 1f),
-            isDeconstruction));
+            new ConstructionSnapshot(
+                TileX: footprint.AnchorX,
+                TileY: footprint.AnchorY,
+                StructureType: (byte)type,
+                Rotation: (byte)rotation,
+                Stage: (byte)stage,
+                Size: (byte)(Math.Clamp(footprint.Width, 1, 15) | (Math.Clamp(footprint.Height, 1, 15) << 4)),
+                Progress: Math.Clamp(progress, 0f, 1f),
+                IsDeconstruction: isDeconstruction)));
     }
 }

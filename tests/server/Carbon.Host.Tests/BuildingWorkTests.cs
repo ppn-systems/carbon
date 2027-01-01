@@ -83,7 +83,8 @@ public sealed class BuildingWorkTests
         h.ChunkWorld.Buildings.TryGetStructure(4, 5, out _).Should().BeFalse();
         h.Outbound.Pending.StructureChanges.Should().ContainSingle(c => c.TileX == 4 && c.TileY == 5)
             .Which.StructureType.Should().Be((byte)StructureKind.None);
-        h.Outbound.Pending.ConstructionChanges.Should().ContainSingle(c => c.TileX == 4 && c.TileY == 5 && c.IsDeconstruction);
+        h.Outbound.Pending.ConstructionChanges.Should()
+            .ContainSingle(c => c.Construction.TileX == 4 && c.Construction.TileY == 5 && c.Construction.IsDeconstruction);
         h.DirtyChunks.Should().NotBeEmpty();
     }
 

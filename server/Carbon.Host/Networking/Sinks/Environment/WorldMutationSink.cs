@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Building.S2C;
@@ -36,7 +37,7 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, noRoof, _sender);
+            _ = this.DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, noRoof);
         }
     }
 
@@ -50,20 +51,11 @@ internal sealed class WorldMutationSink : IWorldMutationSink
     }
 
     /// <inheritdoc/>
-    public void SendConstructionChanged(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte rotation,
-        byte stage,
-        byte size,
-        float progress,
-        bool isDeconstruction)
+    public void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchConstructionChangedAsync(targets!, tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction, _sender);
+            _ = DispatchConstructionChangedAsync(targets!, construction, _sender);
         }
     }
 
@@ -114,15 +106,14 @@ internal sealed class WorldMutationSink : IWorldMutationSink
         }
     }
 
-    private static async Task DispatchStructureChangedAsync(
+    private async Task DispatchStructureChangedAsync(
         List<IConnection> targets,
         int tileX,
         int tileY,
         byte structureType,
         byte doorState,
         bool isDamaged,
-        bool noRoof,
-        StreamSender sender)
+        bool noRoof)
     {
         try
         {
@@ -134,11 +125,11 @@ internal sealed class WorldMutationSink : IWorldMutationSink
             pkt.DoorState = doorState;
             pkt.IsDamaged = isDamaged;
             pkt.NoRoof = noRoof;
-            await sender.BroadcastAsync(targets, pkt, nameof(MapStructureChangedEvent)).ConfigureAwait(false);
+            await _sender.BroadcastAsync(targets, pkt, nameof(MapStructureChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(MapStructureChangedEvent), ex);
+            _sender.Report(nameof(MapStructureChangedEvent), ex);
         }
         finally
         {
@@ -148,28 +139,21 @@ internal sealed class WorldMutationSink : IWorldMutationSink
 
     private static async Task DispatchConstructionChangedAsync(
         List<IConnection> targets,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte rotation,
-        byte stage,
-        byte size,
-        float progress,
-        bool isDeconstruction,
+        ConstructionSnapshot construction,
         StreamSender sender)
     {
         try
         {
             using PacketScope<MapConstructionChangedEvent> lease = PacketFactory<MapConstructionChangedEvent>.Acquire();
             MapConstructionChangedEvent pkt = lease.Value;
-            pkt.TileX = tileX;
-            pkt.TileY = tileY;
-            pkt.StructureType = structureType;
-            pkt.Rotation = rotation;
-            pkt.Stage = stage;
-            pkt.Size = size;
-            pkt.Progress = progress;
-            pkt.IsDeconstruction = isDeconstruction;
+            pkt.TileX = construction.TileX;
+            pkt.TileY = construction.TileY;
+            pkt.StructureType = construction.StructureType;
+            pkt.Rotation = construction.Rotation;
+            pkt.Stage = construction.Stage;
+            pkt.Size = construction.Size;
+            pkt.Progress = construction.Progress;
+            pkt.IsDeconstruction = construction.IsDeconstruction;
             await sender.BroadcastAsync(targets, pkt, nameof(MapConstructionChangedEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

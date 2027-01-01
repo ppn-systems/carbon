@@ -187,7 +187,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("MapStructureChangedEvent", () => sink.SendStructureChanged(to, 3, 4, 5, 1, true, true));
         pin("MutationResult", () => sink.SendBuildRefusal(Connection, (OpStatus)2));
         pin("FarmPlotsChangedEvent", () => sink.SendFarmPlot(to, new FarmPlotWire { TileX = 3, TileY = 4, Crop = (CropKind)2, Marks = FarmPlotMarks.Roofed, GrownSeconds = 100, WateredSeconds = 50 }));
-        pin("MapConstructionChangedEvent", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
+        pin("MapConstructionChangedEvent", () => sink.SendConstructionChanged(to, new ConstructionSnapshot(3, 4, 5, 1, 2, 3, 0.5f, true)));
     }
 
     private static void SendPlayerState(WorldSinks sinks, Action<string, Action> pin)
