@@ -39,7 +39,7 @@ internal static class CommandStep
         _ = monitoring.Stop.Token.Register(() => door?.End());
 
         (CommandDispatcher dispatcher, LocalWorldControls? controls) = CommandComposition.Create(
-            new CommandSession(launch.LocalWorld, monitoring.Stop, pause, door),
+            new CommandRun(launch.LocalWorld, monitoring.Stop, pause, door),
             new CommandWorld(worlds.Directory, community.Chat, worlds.Wire.Sinks.Commands, community.Modding, worlds.Config, community.Evidence),
             new CommandAccounts(worlds.Roles, accounts.Stores.Accounts, accounts.Stores.RememberTokens, worlds.Wire.Transports, accounts.Kicked),
             new CommandOperations(monitoring.Countdown, monitoring.Status, monitoring.Backups), logger);

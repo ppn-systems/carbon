@@ -7,4 +7,4 @@ using Carbon.Runtime.Lifecycle.LocalWorld;
 namespace Carbon.Runtime.Composition.Commands;
 
 /// <summary>What kind of run the commands are in: a local world's sidecar or a public server, and what stops it.</summary>
-internal sealed record CommandSession(LocalWorldLaunch? LocalWorld, CancellationTokenSource Stop, WorldPause? Pause = null, LocalWorldDoor? Door = null);
+internal sealed record CommandRun(LocalWorldLaunch? LocalWorld, CancellationTokenSource Stop, WorldPause? Pause = null, LocalWorldDoor? Door = null);

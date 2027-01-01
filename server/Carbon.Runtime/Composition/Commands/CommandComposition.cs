@@ -20,7 +20,7 @@ internal static class CommandComposition
 {
     /// <summary>Creates the server <see cref="CommandDispatcher"/> and the controls of a local world.</summary>
     internal static (CommandDispatcher Dispatcher, LocalWorldControls? Controls) Create(
-        CommandSession session,
+        CommandRun run,
         CommandWorld game,
         CommandAccounts accounts,
         CommandOperations operations,
@@ -28,8 +28,8 @@ internal static class CommandComposition
     {
         RoleCatalogLoader.BindHotReload(game.Config, accounts.Roles);
         // Guests are told why before the host stops, however it is asked to (ADR-203 D7).
-        Action? farewell = session.Door is { } door ? door.Close : null;
-        ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop, farewell);
+        Action? farewell = run.Door is { } door ? door.Close : null;
+        ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), run.Stop, farewell);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = game.World.Operator,
@@ -57,10 +57,10 @@ internal static class CommandComposition
             ModScriptRolls = game.Modding.Rolls,
         });
 
-        LocalWorldControls? controls = session.LocalWorld is { } local
+        LocalWorldControls? controls = run.LocalWorld is { } local
             ? new LocalWorldControls(
                 accounts.Roles, commandDispatcher, logger, game.World.Operator,
-                new LocalWorldTerms(local.GameMode, CheatsNever: !local.Rules.AllowsCheats), session.Pause, session.Door)
+                new LocalWorldTerms(local.GameMode, CheatsNever: !local.Rules.AllowsCheats), run.Pause, run.Door)
             : null;
 
         return (commandDispatcher, controls);
