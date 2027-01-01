@@ -62,11 +62,11 @@ internal sealed class MeleeSwing(
         if (state.Bout is not null)
         {
             // No wear in a duel.
-            _ = _duel.Strike(state, origin, aimDir, reach, StrikeTargets.SwingHalfAngle, damage, critical, KnockbackSpeed, weaponStrike: true, DamageKind.Physical);
+            _ = _duel.Strike(state, new PlayerBlow(From: origin, Aim: aimDir, Damage: damage, IsCritical: critical, KnockbackSpeed: KnockbackSpeed, IsWeaponStrike: true), reach, StrikeTargets.SwingHalfAngle, DamageKind.Physical);
             return;
         }
 
-        bool anyDamaged = _monsters.ApplyMonsterHits(state, origin, aimDir, found, damage, critical, knockbackSpeed: KnockbackSpeed, weaponStrike: true);
+        bool anyDamaged = _monsters.ApplyMonsterHits(state, found, new PlayerBlow(From: origin, Aim: aimDir, Damage: damage, IsCritical: critical, KnockbackSpeed: KnockbackSpeed, IsWeaponStrike: true));
         if (anyDamaged && strike.DurabilityLoss > 0f)
         {
             _wear.WearHeldAndSend(state, in held, strike.DurabilityLoss);

@@ -47,8 +47,9 @@ internal sealed class PetBite
         _target[0] = monster;
         aim.BeginBite(now + SimulationTicks.CutOff(rules.Settings.BiteSeconds, _tickRate));
         _ = _monsters.ApplyMonsterHits(
-            owner, ownerPosition, Vector2.Zero, _target, rules.BiteDamage(strike, pet.Level), isCritical: false, knockbackSpeed: 0f,
-            strikerNetworkId: owner.Companion.Body.NetworkId);
+            owner,
+            _target,
+            new PlayerBlow(From: ownerPosition, Aim: Vector2.Zero, Damage: rules.BiteDamage(strike, pet.Level), IsCritical: false, KnockbackSpeed: 0f, StrikerNetworkId: owner.Companion.Body.NetworkId));
         aim.EndBite();
         _slow.ApplyLocked(owner, rules, pet, monster);
     }

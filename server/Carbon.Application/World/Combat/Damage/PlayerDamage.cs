@@ -65,7 +65,15 @@ internal sealed class PlayerDamage(
         else
         {
             simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            survived.LeaveLocked(victim, targetEntity, targetNetId, attackerNetId, defPos, kind, dealt, hp.Max, blow);
+            Wound wound = new(
+                Target: targetEntity,
+                TargetNetworkId: targetNetId,
+                AttackerNetworkId: attackerNetId,
+                Position: defPos,
+                Kind: kind,
+                Dealt: dealt,
+                MaxHealth: hp.Max);
+            survived.LeaveLocked(victim, in wound, blow);
         }
 
         simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);

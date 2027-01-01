@@ -44,6 +44,6 @@ internal sealed class ThornsReflection(WorldSimulation simulation, Dictionary<ul
         Vector2 away = attackerPos - defPos;
         Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
         _struck[0] = attacker;
-        _ = monsters.ApplyMonsterHits(victim, defPos, dir, _struck, whole, isCritical: false, knockbackSpeed: 0f, leavesOneHealth: true);
+        _ = monsters.ApplyMonsterHits(victim, _struck, new PlayerBlow(From: defPos, Aim: dir, Damage: whole, IsCritical: false, KnockbackSpeed: 0f, LeavesOneHealth: true));
     }
 }

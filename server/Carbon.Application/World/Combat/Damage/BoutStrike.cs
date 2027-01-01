@@ -37,12 +37,7 @@ internal sealed class BoutStrike(
     public bool StrikeOpponentLocked(
         PlayerState attacker,
         PlayerState defender,
-        Vector2 attackerPos,
-        Vector2 aimDir,
-        float damage,
-        bool isCritical,
-        float knockbackSpeed,
-        bool weaponStrike,
+        in PlayerBlow blow,
         DamageKind kind)
     {
         // ADR-124 D2: a protected fighter is not reached.
@@ -51,6 +46,7 @@ internal sealed class BoutStrike(
             return false;
         }
 
+        float damage = blow.Damage;
         Entity target = defender.Entity;
         if (!simulation.Entities.HasTransform(target))
         {
@@ -58,7 +54,7 @@ internal sealed class BoutStrike(
         }
 
         Vector2 targetPos = simulation.Entities.GetTransform(target).Position;
-        if (!LineOfSight.IsClear(physics, attackerPos, targetPos))
+        if (!LineOfSight.IsClear(physics, blow.From, targetPos))
         {
             return false;
         }
@@ -70,7 +66,7 @@ internal sealed class BoutStrike(
 
         ulong attackerId = attacker.Session.PlayerNetworkId;
         ulong targetId = defender.Session.PlayerNetworkId;
-        if (weaponStrike)
+        if (blow.IsWeaponStrike)
         {
             damage = enchantHooks.ScaleDamage(attacker, target, targetId, damage);
         }
@@ -93,19 +89,19 @@ internal sealed class BoutStrike(
         attacker.LastCombatDamageTick = clock.CurrentTick;
         defender.LastCombatDamageTick = clock.CurrentTick;
         defender.IsStatsDirty = true;
-        if (weaponStrike)
+        if (blow.IsWeaponStrike)
         {
             enchantHooks.OnHit(attacker, target, targetId, hp.Current - remaining, killed: false);
         }
 
-        if (!finishing && knockbackSpeed > 0f && simulation.Entities.HasVelocity(target))
+        if (!finishing && blow.KnockbackSpeed > 0f && simulation.Entities.HasVelocity(target))
         {
             ref Velocity2D velocity = ref simulation.Entities.GetVelocity(target);
-            velocity.Linear = aimDir * knockbackSpeed;
+            velocity.Linear = blow.Aim * blow.KnockbackSpeed;
             simulation.MarkDirty(target, EntityDirtyMask.Velocity);
         }
 
-        announcer.QueueCombatHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
+        announcer.QueueCombatHit(targetPos, attackerId, targetId, dealt, remaining, blow.IsCritical, false);
         if (finishing)
         {
             defeat.DefeatLocked(defender, byEnemy: true);

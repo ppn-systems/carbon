@@ -40,7 +40,7 @@ public sealed class MonsterDamageTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
 
-        bool damaged = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: true, knockbackSpeed: 135f);
+        bool damaged = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: true, KnockbackSpeed: 135f));
 
         damaged.Should().BeTrue();
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(40f);
@@ -66,7 +66,7 @@ public sealed class MonsterDamageTests
         _ = h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(h.Player.Entity, static () => new StatusEffectBuffer())
             .ApplyOrRefresh(new StatusApplication(weakness, Entity.Null, StatusSource.Monster, 106, Level: 2).ToEffect(30, 0f));
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 0f));
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().BeApproximately(43.5f, 1e-4f, "weakness II deals 65 % of 10");
         h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Hit.Damage.Should().BeApproximately(6.5f, 1e-4f);
@@ -79,7 +79,7 @@ public sealed class MonsterDamageTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
         h.Simulation.Entities.SetComponent(mob, new CombatStateComponent(CrowdControlMask.Invulnerable));
 
-        bool damaged = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        bool damaged = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 0f));
 
         damaged.Should().BeFalse("player hits go through CombatDamage.TryResolve, which honours invulnerability (audit DOM-1)");
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(50f);
@@ -95,7 +95,7 @@ public sealed class MonsterDamageTests
         sheet.SetBase(StatKind.Defense, 100f);
         float expected = new ArmorDamageMitigation().Mitigate(h.Simulation, mob, 100f);
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 100f, IsCritical: false, KnockbackSpeed: 0f));
 
         expected.Should().BeApproximately(50f, 1e-3f);
         h.Simulation.Entities.GetHealth(mob).Current.Should().BeApproximately(500f - expected, 1e-3f);
@@ -107,7 +107,7 @@ public sealed class MonsterDamageTests
         Harness h = new() { Tick = 4321UL };
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 0f));
 
         h.Player.LastCombatDamageTick.Should().Be(4321UL, "attacking pauses out-of-combat regeneration just like being hit");
     }
@@ -119,7 +119,7 @@ public sealed class MonsterDamageTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
         h.Physics.WallHit = true;
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 0f));
 
         h.Player.LastCombatDamageTick.Should().Be(0UL);
     }
@@ -131,7 +131,7 @@ public sealed class MonsterDamageTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
         Entity ally = h.SpawnMonster(501UL, new Vector2(60f, 0f), health: 50f);
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 0f));
 
         h.Simulation.Entities.GetComponent<AiBrainComponent>(ally).State.Should().Be(AiState.Chase);
         h.Simulation.Entities.GetHealth(ally).Current.Should().Be(50f, "packmates are alerted, not hit");
@@ -143,7 +143,7 @@ public sealed class MonsterDamageTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 5f);
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 135f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 135f));
 
         h.Kills.Should().Equal((500UL, new Vector2(20f, 0f)));
         h.Damages.Should().Equal((500UL, 5f, true));
@@ -157,7 +157,7 @@ public sealed class MonsterDamageTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 18f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 18f, IsCritical: false, KnockbackSpeed: 0f));
 
         h.Damages.Should().Equal((500UL, 18f, false));
         h.Kills.Should().BeEmpty();
@@ -169,7 +169,7 @@ public sealed class MonsterDamageTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 20.3f);
 
-        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, false, 0f, leavesOneHealth: true);
+        _ = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 100f, IsCritical: false, KnockbackSpeed: 0f, LeavesOneHealth: true));
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
         h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Hit.IsKilled.Should().BeFalse();
@@ -183,7 +183,7 @@ public sealed class MonsterDamageTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 1f);
         Entity ally = h.SpawnMonster(501UL, new Vector2(60f, 0f), health: 50f);
 
-        bool damaged = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 0f, leavesOneHealth: true);
+        bool damaged = h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 0f, LeavesOneHealth: true));
 
         damaged.Should().BeFalse();
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
@@ -201,7 +201,7 @@ public sealed class MonsterDamageTests
         h.Physics.WallHit = true;
         Entity mob = h.SpawnMonster(500UL, new Vector2(40f, 0f), health: 50f);
 
-        h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 135f).Should().BeFalse();
+        h.Damage.ApplyMonsterHits(h.Player, [mob], new PlayerBlow(From: Vector2.Zero, Aim: Vector2.UnitX, Damage: 10f, IsCritical: false, KnockbackSpeed: 135f)).Should().BeFalse();
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(50f);
         h.Outbound.Pending.CombatHits.Should().BeEmpty();
