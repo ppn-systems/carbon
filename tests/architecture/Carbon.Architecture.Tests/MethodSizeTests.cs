@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Carbon.Architecture.Tests;
@@ -14,11 +15,12 @@ namespace Carbon.Architecture.Tests;
 /// <summary>
 /// A method of <c>engine/</c> or <c>server/</c> takes at most seven parameters. One that takes more passes values that travel together,
 /// or does more than one job: name the values as a <c>readonly record struct</c>, split the method, or give a chain
-/// that hands the same values on a type that holds them. Not counted: what the compiler makes, and overrides and
+/// that hands the same values on a type that holds them. Not counted: what the compiler makes, a method that carries
+/// <c>[LoggerMessage]</c> (the generator gives its shape: one parameter for each named value), and overrides and
 /// implementations whose shape a type outside these two layers gives. The methods that were over when the rule came to
 /// <c>server/</c> are listed, and that list only shrinks.
 /// </summary>
-public sealed class MethodSizeTests
+public sealed partial class MethodSizeTests
 {
     private const int MostParameters = 7;
     private const string AllowlistPath = "tests/architecture/Carbon.Architecture.Tests/MethodSizeAllowlist.txt";
@@ -57,6 +59,7 @@ public sealed class MethodSizeTests
     [InlineData(typeof(Takers), nameof(Takers.Take), false)]
     [InlineData(typeof(Overriding), nameof(Overriding.Shaped), false)]
     [InlineData(typeof(Carried), "Deconstruct", false)]
+    [InlineData(typeof(Logging), nameof(Logging.Eight), false)]
     public void Guard_CountsTheParametersOfAMethodDeclaredInSource(Type type, string method, bool oversized)
     {
         ArgumentNullException.ThrowIfNull(type);
@@ -81,6 +84,7 @@ public sealed class MethodSizeTests
     private static bool IsOversized(MethodInfo method, Assembly[] owned) =>
         method.GetParameters().Length > MostParameters
         && !method.IsDefined(typeof(CompilerGeneratedAttribute), false)
+        && !method.IsDefined(typeof(LoggerMessageAttribute), false)
         && method.Name is not ("BeginInvoke" or "EndInvoke")
         && method.GetBaseDefinition() == method
         && !IsShapedOutside(method, owned);
@@ -101,6 +105,12 @@ public sealed class MethodSizeTests
             .Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
     private record Carried(int A, int B, int C, int D, int E, int F, int G, int H);
+
+    private static partial class Logging
+    {
+        [LoggerMessage(Level = LogLevel.Debug, Message = "{A} {B} {C} {D} {E} {F} {G}")]
+        public static partial void Eight(ILogger logger, int a, int b, int c, int d, int e, int f, int g);
+    }
 
     private abstract class Base
     {

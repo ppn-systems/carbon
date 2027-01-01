@@ -22,7 +22,7 @@ other players to see both. This changes the wire layout, so AGENTS rule 5 requir
   field keeps the contract flat and aligned with the weapon fields; the saving of 4 bytes does not justify bit-packing.
 - **D2 — Version 16.** `WireProtocol.Version` goes from 15 to 16. The login check refuses any other client (ADR-039:
   no compatibility before release).
-- **D3 — Server.** `EquipmentCapture.Of` reads the four armour slots and fills an `ArmorFxSnapshot`. It flows through
+- **D3 — Server.** `EquipmentLook.Of` reads the four armour slots and fills an `ArmorFxSnapshot`. It flows through
   `OutboundEquipmentChange`, `SpawnIdentity`, `EntitySpawnSnapshot` and `IEntityReplicationSink.SendEntityEquipmentChanged`
   into pooled packets (`PacketFactory<T>.Acquire()`). Forging or enchanting a worn armour slot already triggers an
   `EntityEquipmentChanged` broadcast to the area of interest (the slot is at or above `BagLimit`); a test pins it.
