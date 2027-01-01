@@ -36,7 +36,7 @@ internal sealed class LocalWorldSettings(IWorldCombatView combat, HudOverlayRend
     // A paused world answers only when it goes on, so the menu shows what was asked until then (ADR-199 D6).
     private bool TrySetGameMode(GameMode mode)
     {
-        bool sent = worlds.Host.TrySetGameMode(mode);
+        bool sent = worlds.Host?.TrySetGameMode(mode) == true;
         if (sent && hud.State.IsWorldHeld)
         {
             hud.State.AskedGameMode = mode;
@@ -54,7 +54,7 @@ internal sealed class LocalWorldSettings(IWorldCombatView combat, HudOverlayRend
 
         HudUiState state = hud.State;
         bool allowed = !state.LocalCheatsEnabled;
-        if (!worlds.Host.TrySetCheatsEnabled(allowed))
+        if (worlds.Host?.TrySetCheatsEnabled(allowed) != true)
         {
             return;
         }

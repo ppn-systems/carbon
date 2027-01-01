@@ -36,7 +36,10 @@ internal sealed class StartScene : MenuScene
     public StartScene(MenuFlow flow)
         : base(nameof(StartScene), flow, "start")
     {
-        _buttons = new TitleButtons(flow.Stage.Audio, new TitleHeroChip(new HeroFace(flow.Files, flow.Stage.Mods, () => flow.Races)));
+        _buttons = new TitleButtons(
+            flow.Stage.Audio,
+            new TitleHeroChip(new HeroFace(flow.Files, flow.Stage.Mods, () => flow.Races)),
+            offersSingleplayer: flow.Worlds.Host is not null);
         _auto = new TitleAutoStart(flow.Options.Server.AutoLogin, () => flow.Authentication.InitializeAsync(), this.TryStartCapture, this.EnterWorld);
         _title = new TitlePainter(flow.Stage.Splash);
     }

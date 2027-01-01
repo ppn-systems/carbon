@@ -41,6 +41,9 @@ internal sealed class MenuFlowBuilder
 
     public ILocalWorld? LocalWorld { get; init; }
 
+    /// <summary>Gets whether the machine offers no local world, so the flow is handed none.</summary>
+    public bool OffersNoLocalWorld { get; init; }
+
     public ModAssetRoots ModAssets { get; init; } = ModAssetRoots.Empty;
 
     public GameAudio? Audio { get; init; }
@@ -66,8 +69,8 @@ internal sealed class MenuFlowBuilder
             mods = new EffectiveModAssets(this.Session, this.Options.Paths, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings, this.CompileArt);
             MenuNotice notice = new();
             PlayTarget target = new(this.Options.Server, this.Servers);
-            LocalWorlds worlds = new(
-                this.Worlds ?? new FileLocalWorldStore(this.Options.Paths.WorldsDirectory), this.LocalWorld ?? Substitute.For<ILocalWorld>());
+            Carbon.App.Menu.LocalWorlds worlds = new(
+                this.Worlds ?? new FileLocalWorldStore(this.Options.Paths.WorldsDirectory), this.OffersNoLocalWorld ? null : this.LocalWorld ?? Substitute.For<ILocalWorld>());
             MenuStage stage = new(this.Camera, ui, this.Audio, mods, this.Options, this.Files, new TitleSplash(this.Splash));
             PlayEntrance entrance = new(
                 this.Session,

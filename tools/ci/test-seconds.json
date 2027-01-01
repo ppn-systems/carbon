@@ -272,7 +272,7 @@
  "Carbon.Desktop.Tests.HeroMovementTests": 11.1,
  "Carbon.Desktop.Tests.HeroVisualRigTests": 0.2,
  "Carbon.Desktop.Tests.HitReactionTests": 0.2,
- "Carbon.Desktop.Tests.HostLandSettingsTests": 0.1,
+ "Carbon.Desktop.Tests.LocalServerLandSettingsTests": 0.1,
  "Carbon.Desktop.Tests.HotbarSlotLayoutTests": 0.0,
  "Carbon.Desktop.Tests.HouseSurveyTests": 8.3,
  "Carbon.Desktop.Tests.HouseThingTests": 29.2,
