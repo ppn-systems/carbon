@@ -1,27 +1,33 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Chat;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Connection;
 using Carbon.App.Abstractions.Identity;
 using Carbon.App.Abstractions.Singleplayer.Lan;
 using Carbon.App.Networking.Session;
 using Carbon.App.Networking.Singleplayer;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Days;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
+using Nalix.SDK.Transport.Extensions;
 using Xunit;
 
 namespace Carbon.Desktop.Tests.Live;
@@ -74,9 +80,8 @@ public sealed class LanDoorLiveTests : IDisposable
                 world.TrySetCheatsEnabled(true).Should().BeTrue();
                 await this.UntilAsync(() => owner.Client.Chat.AvailableCommands.Any(c => c.Name == "give"), "the owner may give").ConfigureAwait(true);
                 guest.Client.Chat.AvailableCommands.Should().NotContain(c => c.Name == "give");
-                guest.Client.Chat.TrySendCommand("/give wood_log 3").Should().BeTrue();
-                owner.Client.Chat.TrySendCommand("/give wood_log 3").Should().BeTrue();
-                await this.UntilAsync(() => Holds(owner), "the owner is given the item").ConfigureAwait(true);
+                (await this.AnswerAsync(guest, "/give wood_log 3").ConfigureAwait(true)).IsCommandError.Should().BeTrue("cheats are the owner's");
+                await this.CommandAsync(owner, "/give wood_log 3", () => Holds(owner), "the owner is given the item").ConfigureAwait(true);
 
                 await this.FormAPartyAsync(owner, guest).ConfigureAwait(true);
                 await this.GiveOverATradeAsync(owner, guest).ConfigureAwait(true);
@@ -132,8 +137,7 @@ public sealed class LanDoorLiveTests : IDisposable
                 await this.GoToOpenGroundAsync(owner).ConfigureAwait(true);
                 ((int X, int Y) west, (int X, int Y) east) = await this.PlaceTwoBedsAsync(owner).ConfigureAwait(true);
                 await this.BringToTheBedsAsync(owner, guest, west, east).ConfigureAwait(true);
-                owner.Client.Chat.TrySendCommand("/time set 22").Should().BeTrue();
-                await this.UntilAsync(() => owner.Client.Sky.TimeHour is >= 22f, "night falls").ConfigureAwait(true);
+                await this.CommandAsync(owner, "/time set 22", () => owner.Client.Sky.TimeHour is >= 22f, "night falls").ConfigureAwait(true);
 
                 owner.Client.Growth.TryToggleRest().Should().BeTrue();
                 guest.Client.Growth.TryToggleRest().Should().BeTrue();
@@ -153,8 +157,20 @@ public sealed class LanDoorLiveTests : IDisposable
 
     private async Task CommandAsync(LiveHeroClient client, string command, Func<bool> done, string what)
     {
-        client.Client.Chat.TrySendCommand(command).Should().BeTrue();
+        ChatLine answer = await this.AnswerAsync(client, command).ConfigureAwait(true);
+        answer.IsCommandError.Should().BeFalse("{0} was answered {1}", command, answer.CommandFeedbackCode);
         await this.UntilAsync(done, what).ConfigureAwait(true);
+    }
+
+    // The server runs one order of a connection at a time and refuses the next (ADR-137), and what an order did can show
+    // before the order has ended. Only its answer says that the next one will be taken.
+    private async Task<ChatLine> AnswerAsync(LiveHeroClient client, string command)
+    {
+        IEnumerable<ChatLine> answers = client.Lines.Where(l => l.CommandFeedbackCode != CommandFeedbackCode.None);
+        int before = answers.Count();
+        client.Client.Chat.TrySendCommand(command).Should().BeTrue();
+        await this.UntilAsync(() => answers.Count() > before, $"{command} is answered").ConfigureAwait(true);
+        return answers.Last();
     }
 
     // A bed each, for one bed holds one sleeper (ADR-206 D3).
@@ -166,21 +182,32 @@ public sealed class LanDoorLiveTests : IDisposable
         return (west, await this.PlaceABedAsync(builder, x, y, s_eastBedOffsets).ConfigureAwait(true));
     }
 
+    // Until the bed shows or the server refuses the site: how long that takes says nothing.
     private async Task<(int X, int Y)> PlaceABedAsync(LiveHeroClient builder, int x, int y, (int X, int Y)[] offsets)
     {
+        ConcurrentQueue<OpStatus> refusals = new();
+        using IDisposable replies = builder.Client.Connection.Tcp!.On<MutationResult>(reply =>
+        {
+            if (reply.RequestOpCode == MapOpCode.PlaceStructure && reply.Status != OpStatus.Ok)
+            {
+                refusals.Enqueue(reply.Status);
+            }
+        });
         foreach ((int dx, int dy) in offsets)
         {
             (int X, int Y) site = (x + dx, y + dy);
+            int refused = refusals.Count;
             builder.Client.Building.TryPlaceStructure(site.X, site.Y, StructureKind.WoodBed).Should().BeTrue();
-            int frames = 0;
-            await this.UntilAsync(() => Stands(builder, site, StructureKind.WoodBed) || ++frames > 90, "the server has had time to answer").ConfigureAwait(true);
+            await this.UntilAsync(
+                () => Stands(builder, site, StructureKind.WoodBed) || refusals.Count > refused, "the server places the bed or refuses it")
+                .ConfigureAwait(true);
             if (Stands(builder, site, StructureKind.WoodBed))
             {
                 return site;
             }
         }
 
-        Assert.Fail("the ground here takes no bed");
+        Assert.Fail("the ground here takes no bed: " + string.Join(", ", refusals));
         return default;
     }
 
@@ -201,8 +228,8 @@ public sealed class LanDoorLiveTests : IDisposable
     // Away from the arrival ground, where nothing is built while the door is open.
     private async Task GoToOpenGroundAsync(LiveHeroClient owner)
     {
-        owner.Client.Chat.TrySendCommand("/tp owner overworld").Should().BeTrue();
-        await this.UntilAsync(() => owner.Client.WorldId == LiveWorld.Overworld, "the owner stands in the overworld").ConfigureAwait(true);
+        await this.CommandAsync(owner, "/tp owner overworld", () => owner.Client.WorldId == LiveWorld.Overworld, "the owner stands in the overworld")
+            .ConfigureAwait(true);
         await this.CommandAsync(owner, "/tp 2 33", () => Tile(owner) == (2, 33), "the owner steps away").ConfigureAwait(true);
     }
 
@@ -210,8 +237,8 @@ public sealed class LanDoorLiveTests : IDisposable
     // sleeper who is moved gets up.
     private async Task BringToTheBedsAsync(LiveHeroClient owner, LiveHeroClient guest, (int X, int Y) west, (int X, int Y) east)
     {
-        owner.Client.Chat.TrySendCommand("/tp friend overworld").Should().BeTrue();
-        await this.UntilAsync(() => guest.Client.WorldId == LiveWorld.Overworld, "the friend stands in the overworld").ConfigureAwait(true);
+        await this.CommandAsync(owner, "/tp friend overworld", () => guest.Client.WorldId == LiveWorld.Overworld, "the friend stands in the overworld")
+            .ConfigureAwait(true);
         // Only here: a guest enters a world in that world's mode. No monster's blow gets the friend up from a creative bed.
         await this.CommandAsync(owner, "/gamemode creative friend", () => IsCreative(guest), "the friend is creative").ConfigureAwait(true);
         (int X, int Y) left = (west.X + 1, west.Y);
