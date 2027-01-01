@@ -35,7 +35,7 @@ public static class Program
     }
 
     // The process around the server: its signals, its standard streams and the watch on its parent.
-    private static async Task<HostExitCode> StartAsync(
+    private static async Task<ServerExitCode> StartAsync(
         ServerSettings settings, ILoggerFactory loggers, ILogger logger, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         if (logger.IsEnabled(LogLevel.Information))

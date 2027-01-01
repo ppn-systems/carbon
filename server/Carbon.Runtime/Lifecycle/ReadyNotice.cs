@@ -12,7 +12,7 @@ namespace Carbon.Runtime.Lifecycle;
 /// <summary>
 /// What says the server listens: a line for the operator's log, then whoever waits for it.
 /// </summary>
-internal sealed class HostReadyNotice(ServerLaunch launch, ushort tcpPort, ushort webSocketPort, string webSocketPath, ILogger logger, Func<ServerPorts, Task>? onReady)
+internal sealed class ReadyNotice(ServerLaunch launch, ushort tcpPort, ushort webSocketPort, string webSocketPath, ILogger logger, Func<ServerPorts, Task>? onReady)
 {
     /// <summary>Writes the line and tells.</summary>
     public async Task WriteAsync()

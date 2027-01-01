@@ -3,7 +3,7 @@
 namespace Carbon.Runtime.Lifecycle;
 
 /// <summary>Every code the host ends with; a number that ends the process stands here and nowhere else.</summary>
-public enum HostExitCode
+public enum ServerExitCode
 {
     /// <summary>An orderly stop.</summary>
     Stopped = 0,

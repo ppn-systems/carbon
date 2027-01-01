@@ -85,7 +85,7 @@ public sealed class WorldTickHostedRunnerTests
         WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, stop.Cancel);
         bool appStopped = false;
 
-        HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
+        ServerExitCode exitCode = await Eventually.CompletesAsync(ServerRun.RunAsync(
             async ct =>
             {
                 await Task.Delay(Timeout.Infinite, ct).ContinueWith(_ => { }, TaskScheduler.Default).ConfigureAwait(false);
@@ -96,7 +96,7 @@ public sealed class WorldTickHostedRunnerTests
             static () => { },
             NullLogger.Instance), "the world runner stops").ConfigureAwait(true);
 
-        exitCode.Should().Be(HostExitCode.Faulted);
+        exitCode.Should().Be(ServerExitCode.Faulted);
         appStopped.Should().BeTrue("the network app ran until the failed tick stopped it");
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
@@ -108,14 +108,14 @@ public sealed class WorldTickHostedRunnerTests
         using CancellationTokenSource stop = new();
         WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, stop.Cancel);
 
-        HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
+        ServerExitCode exitCode = await Eventually.CompletesAsync(ServerRun.RunAsync(
             _ => Task.Run(() => world.WaitForTicks(3)),
             runner,
             stop,
             static () => { },
             NullLogger.Instance), "the world runner stops").ConfigureAwait(true);
 
-        exitCode.Should().Be(HostExitCode.Stopped);
+        exitCode.Should().Be(ServerExitCode.Stopped);
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
 
@@ -126,7 +126,7 @@ public sealed class WorldTickHostedRunnerTests
         using CancellationTokenSource stop = new();
         WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, stop.Cancel);
 
-        HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
+        ServerExitCode exitCode = await Eventually.CompletesAsync(ServerRun.RunAsync(
             async ct =>
             {
                 world.WaitForTicks(2);
@@ -138,7 +138,7 @@ public sealed class WorldTickHostedRunnerTests
             static () => { },
             NullLogger.Instance), "the world runner stops").ConfigureAwait(true);
 
-        exitCode.Should().Be(HostExitCode.Stopped);
+        exitCode.Should().Be(ServerExitCode.Stopped);
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
 
@@ -149,7 +149,7 @@ public sealed class WorldTickHostedRunnerTests
         using CancellationTokenSource stop = new();
         WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, stop.Cancel);
 
-        HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
+        ServerExitCode exitCode = await Eventually.CompletesAsync(ServerRun.RunAsync(
             async ct =>
             {
                 world.WaitForTicks(2);
@@ -161,7 +161,7 @@ public sealed class WorldTickHostedRunnerTests
             static () => { },
             NullLogger.Instance), "the world runner stops").ConfigureAwait(true);
 
-        exitCode.Should().Be(HostExitCode.Stopped);
+        exitCode.Should().Be(ServerExitCode.Stopped);
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
 
@@ -244,7 +244,7 @@ public sealed class WorldTickHostedRunnerTests
         using CancellationTokenSource stop = new();
         WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, stop.Cancel);
 
-        HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
+        ServerExitCode exitCode = await Eventually.CompletesAsync(ServerRun.RunAsync(
             _ =>
             {
                 world.WaitForTicks(2);
@@ -255,7 +255,7 @@ public sealed class WorldTickHostedRunnerTests
             static () => { },
             NullLogger.Instance), "the world runner stops").ConfigureAwait(true);
 
-        exitCode.Should().Be(HostExitCode.Faulted);
+        exitCode.Should().Be(ServerExitCode.Faulted);
         stop.IsCancellationRequested.Should().BeTrue("the ticks are told to stop");
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
@@ -268,14 +268,14 @@ public sealed class WorldTickHostedRunnerTests
         WorldTickRunner runner = new(
             world, NullLogger<WorldTickRunner>.Instance, stop.Cancel, flushEveryTicks: int.MaxValue, lastSave: new ShutdownSave(world, NullLogger<WorldTickRunner>.Instance, delay: TimeSpan.Zero));
 
-        HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
+        ServerExitCode exitCode = await Eventually.CompletesAsync(ServerRun.RunAsync(
             _ => throw new InvalidOperationException("the app fails too"),
             runner,
             stop,
             static () => { },
             NullLogger.Instance), "the world runner stops").ConfigureAwait(true);
 
-        exitCode.Should().Be(HostExitCode.SaveFailed, "a lost save is not hidden by why the run ended");
+        exitCode.Should().Be(ServerExitCode.SaveFailed, "a lost save is not hidden by why the run ended");
     }
 
     [Fact]

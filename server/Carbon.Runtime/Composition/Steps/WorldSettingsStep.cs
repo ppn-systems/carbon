@@ -44,7 +44,7 @@ internal static class WorldSettingsStep
         return compared.Differing.Count == 0
             ? compared
             : throw new RefusedStartException(
-                HostExitCode.TerrainMismatch,
+                ServerExitCode.TerrainMismatch,
                 $"This database holds {string.Join("; ", compared.Differing)}. Nothing in it was changed. " +
                 "Start the server with the database's values, or give it a new database.");
     }

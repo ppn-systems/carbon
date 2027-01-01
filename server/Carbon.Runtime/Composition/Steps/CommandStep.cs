@@ -53,7 +53,7 @@ internal static class CommandStep
             Controls = controls,
             Dispatcher = dispatcher,
             Roles = worlds.Roles,
-            Watcher = launch.Content.HotReload ? new ConfigHotReloadWatcher(worlds.Config, logger) : null,
+            Watcher = launch.Content.HotReload ? new ConfigWatcher(worlds.Config, logger) : null,
         };
     }
 }

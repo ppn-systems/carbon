@@ -217,7 +217,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         }
 
         clock.Advance(TimeSpan.FromMinutes(1));
-        LocalWorld failedSave = this.Running(world, (int)HostExitCode.SaveFailed, clock);
+        LocalWorld failedSave = this.Running(world, (int)ServerExitCode.SaveFailed, clock);
         await using (failedSave.ConfigureAwait(true))
         {
             LocalWorldStop stop = await failedSave.StopAsync().ConfigureAwait(true);

@@ -15,7 +15,7 @@ internal sealed record ServerCommands : IDisposable
 
     public required IConnectionRoleTracker Roles { get; init; }
 
-    public required ConfigHotReloadWatcher? Watcher { get; init; }
+    public required ConfigWatcher? Watcher { get; init; }
 
     /// <summary>Gets what the owner of a local world asks of it; a server has none.</summary>
     public LocalWorldControls? Controls { get; init; }

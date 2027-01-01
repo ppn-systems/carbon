@@ -13,7 +13,7 @@ namespace Carbon.Runtime.Lifecycle;
 /// Runs the network app and the world's tick loop together and turns how they ended into the process exit code
 /// (audit TS-5): a failed tick stops the app, and the host exits non-zero so its supervisor restarts it.
 /// </summary>
-internal static class HostLifetime
+internal static class ServerRun
 {
     /// <summary>
     /// Starts <paramref name="tickRunner"/>, runs <paramref name="runApp"/> until <paramref name="stop"/> is cancelled
@@ -26,10 +26,10 @@ internal static class HostLifetime
     /// <param name="onPortTaken">Says which port is taken; called before the ticks stop.</param>
     /// <param name="logger">Says why the app failed.</param>
     /// <returns>
-    /// How the ticks ended; when they ended well, <see cref="HostExitCode.PortTaken"/> or <see cref="HostExitCode.Faulted"/>
+    /// How the ticks ended; when they ended well, <see cref="ServerExitCode.PortTaken"/> or <see cref="ServerExitCode.Faulted"/>
     /// for an app that could not go on.
     /// </returns>
-    public static async Task<HostExitCode> RunAsync(
+    public static async Task<ServerExitCode> RunAsync(
         Func<CancellationToken, Task> runApp, WorldTickRunner tickRunner, CancellationTokenSource stop, Action onPortTaken, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(runApp);
@@ -37,7 +37,7 @@ internal static class HostLifetime
         ArgumentNullException.ThrowIfNull(stop);
         ArgumentNullException.ThrowIfNull(onPortTaken);
         ArgumentNullException.ThrowIfNull(logger);
-        HostExitCode failure = HostExitCode.Stopped;
+        ServerExitCode failure = ServerExitCode.Stopped;
         Task<WorldTickStopReason> ticks = tickRunner.RunAsync(stop.Token);
         try
         {
@@ -54,17 +54,17 @@ internal static class HostLifetime
         }
         catch (SocketException refused) when (refused.SocketErrorCode == SocketError.AddressAlreadyInUse)
         {
-            failure = HostExitCode.PortTaken;
+            failure = ServerExitCode.PortTaken;
             onPortTaken();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            failure = HostExitCode.Faulted;
+            failure = ServerExitCode.Faulted;
             logger.LogCritical(ex, "The network app failed; the world is saved and the host ends.");
         }
 
         await stop.CancelAsync().ConfigureAwait(false);
-        HostExitCode outcome = HostExitCodeExtensions.Of(await ticks.ConfigureAwait(false));
-        return outcome == HostExitCode.Stopped ? failure : outcome;
+        ServerExitCode outcome = ServerExitCodeExtensions.Of(await ticks.ConfigureAwait(false));
+        return outcome == ServerExitCode.Stopped ? failure : outcome;
     }
 }

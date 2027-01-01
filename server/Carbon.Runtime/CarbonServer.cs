@@ -52,7 +52,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     /// Gets the end of the server: by then the world is saved and the stores are closed. It fails with
     /// <see cref="RefusedStartException"/> when the server refuses to start, and with what went wrong otherwise.
     /// </summary>
-    public Task<HostExitCode> Completion { get; private set; } = null!;
+    public Task<ServerExitCode> Completion { get; private set; } = null!;
 
     /// <summary>Gets what every part of the run stops on.</summary>
     internal CancellationToken Stopping { get; private set; }
@@ -75,7 +75,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     }
 
     /// <summary>Asks for the stop and waits for it.</summary>
-    public async Task<HostExitCode> StopAsync()
+    public async Task<ServerExitCode> StopAsync()
     {
         this.RequestStop();
         return await this.Completion.ConfigureAwait(false);
@@ -114,7 +114,7 @@ public sealed class CarbonServer : ILocalWorldRequests
         }
     }
 
-    private async Task<HostExitCode> RunAsync()
+    private async Task<ServerExitCode> RunAsync()
     {
         try
         {
@@ -147,7 +147,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     }
 
     // The steps of the start in their order. What a step opens is closed here, last opened first.
-    private async Task<HostExitCode> StartPartsAsync()
+    private async Task<ServerExitCode> StartPartsAsync()
     {
         ILoggerFactory loggers = _setup.Loggers;
         ILogger logger = loggers.CreateLogger("Carbon.Host");
@@ -177,7 +177,7 @@ public sealed class CarbonServer : ILocalWorldRequests
                     AuthoritativeWorld.GeneratorVersion);
             }
 
-            return HostExitCode.Stopped;
+            return ServerExitCode.Stopped;
         }
 
         await OwnerStep.ProvisionAsync(settings, stores, accounts, _setup.Folders.Settings, logger).ConfigureAwait(false);

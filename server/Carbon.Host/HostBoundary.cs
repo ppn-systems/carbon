@@ -16,8 +16,8 @@ namespace Carbon.Host;
 internal static class HostBoundary
 {
     /// <summary>Reads the settings, opens the log and runs <paramref name="start"/> inside them.</summary>
-    public static async Task<HostExitCode> RunAsync(
-        string[] args, Func<ServerSettings, ILoggerFactory, ILogger, Task<HostExitCode>> start)
+    public static async Task<ServerExitCode> RunAsync(
+        string[] args, Func<ServerSettings, ILoggerFactory, ILogger, Task<ServerExitCode>> start)
     {
         ILoggerFactory loggers = HostLoggerFactory.Create(LogLevel.Information);
         ILogger logger = loggers.CreateLogger("Carbon.Host");
@@ -37,7 +37,7 @@ internal static class HostBoundary
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             logger.LogCritical(ex, "The server could not start.");
-            return HostExitCode.Faulted;
+            return ServerExitCode.Faulted;
         }
         finally
         {

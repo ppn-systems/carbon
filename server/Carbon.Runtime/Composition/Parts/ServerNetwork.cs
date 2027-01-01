@@ -17,7 +17,7 @@ internal sealed record ServerNetwork : IAsyncDisposable
 
     public required IReadOnlyList<ListenerPort> Ports { get; init; }
 
-    public required HostReadyNotice Ready { get; init; }
+    public required ReadyNotice Ready { get; init; }
 
     /// <summary>
     /// Opens the listeners, says that the server is ready and serves until <paramref name="stop"/> is cancelled. A listener

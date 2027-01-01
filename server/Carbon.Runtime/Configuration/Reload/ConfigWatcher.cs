@@ -12,7 +12,7 @@ namespace Carbon.Runtime.Configuration.Reload;
 /// (debounced, so an editor's save burst causes one reload). The store refuses an invalid edit and keeps the live config;
 /// nothing is thrown on the timer thread, where it would end the process.
 /// </summary>
-internal sealed class ConfigHotReloadWatcher : IDisposable
+internal sealed class ConfigWatcher : IDisposable
 {
     private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(500);
 
@@ -22,8 +22,8 @@ internal sealed class ConfigHotReloadWatcher : IDisposable
     private readonly Lock _gate = new();
     private bool _disposed;
 
-    /// <summary>Initializes a new instance of the <see cref="ConfigHotReloadWatcher"/> class and starts watching.</summary>
-    public ConfigHotReloadWatcher(GameConfigStore config, ILogger logger)
+    /// <summary>Initializes a new instance of the <see cref="ConfigWatcher"/> class and starts watching.</summary>
+    public ConfigWatcher(GameConfigStore config, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(config);
         _reloader = new ConfigReloader(config, logger);

@@ -69,7 +69,7 @@ internal static class NetworkStep
         {
             App = app,
             Ports = ports,
-            Ready = new HostReadyNotice(launch, tcpPort, webSocketPort, launch.Listeners.WebSocketPath ?? webSocket.Path, logger, onReady),
+            Ready = new ReadyNotice(launch, tcpPort, webSocketPort, launch.Listeners.WebSocketPath ?? webSocket.Path, logger, onReady),
         };
     }
 

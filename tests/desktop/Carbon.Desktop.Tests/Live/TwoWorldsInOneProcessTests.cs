@@ -62,7 +62,7 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
         }
         finally
         {
-            (await server.StopAsync().ConfigureAwait(true)).Should().Be(HostExitCode.Stopped);
+            (await server.StopAsync().ConfigureAwait(true)).Should().Be(ServerExitCode.Stopped);
         }
 
         InstanceManager.Instance.GetExistingInstance<IConnectionHub>().Should().BeNull("a stopped server leaves no hub");

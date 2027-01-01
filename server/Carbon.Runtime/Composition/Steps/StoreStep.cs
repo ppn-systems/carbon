@@ -24,7 +24,7 @@ internal static class StoreStep
             if (launch.Singleplayer is not null)
             {
                 worldLock = await WorldLock.TryAcquireAsync(launch.Database.Directory, WorldLock.OldHostWait).ConfigureAwait(false)
-                    ?? throw new RefusedStartException(HostExitCode.WorldInUse, "This world is already open in another game.");
+                    ?? throw new RefusedStartException(ServerExitCode.WorldInUse, "This world is already open in another game.");
             }
 
             try
@@ -34,7 +34,7 @@ internal static class StoreStep
             catch (SchemaVersionException refused)
             {
                 // ADR-119 D2: the operator's data is never changed or deleted to make room.
-                throw new RefusedStartException(HostExitCode.SchemaMismatch, refused.Message, refused);
+                throw new RefusedStartException(ServerExitCode.SchemaMismatch, refused.Message, refused);
             }
 
             ServerStores stores = new(worldLock, database);

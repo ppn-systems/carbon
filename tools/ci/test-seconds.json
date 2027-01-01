@@ -931,7 +931,7 @@
  "Carbon.Host.Tests.HomeBedTests": 4.1,
  "Carbon.Host.Tests.HomeStructureTests": 23.2,
  "Carbon.Host.Tests.HostBusyPortTests": 29.7,
- "Carbon.Host.Tests.HostExitCodeTests": 0.0,
+ "Carbon.Host.Tests.ServerExitCodeTests": 0.0,
  "Carbon.Host.Tests.HostRefusedStartTests": 19.2,
  "Carbon.Host.Tests.HostRestartStateTests": 18.2,
  "Carbon.Host.Tests.HostRuntimeOptionsTests": 0.3,

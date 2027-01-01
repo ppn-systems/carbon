@@ -12,7 +12,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>The codes the host ends with are the ones the operator's table names.</summary>
-public sealed class HostExitCodeTests
+public sealed class ServerExitCodeTests
 {
     [Fact]
     public void Codes_AreTheRowsOfTheOperatorsTable()
@@ -24,7 +24,7 @@ public sealed class HostExitCodeTests
                 .Where(static line => line.StartsWith("| ", StringComparison.Ordinal) && char.IsAsciiDigit(line[2])),
         ];
 
-        table.Should().Equal(Enum.GetValues<HostExitCode>().Select(static code =>
+        table.Should().Equal(Enum.GetValues<ServerExitCode>().Select(static code =>
             string.Create(CultureInfo.InvariantCulture, $"| {(int)code} | {code.Sentence()} |")));
     }
 }

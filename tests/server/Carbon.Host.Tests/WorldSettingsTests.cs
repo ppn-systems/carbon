@@ -64,7 +64,7 @@ public sealed class WorldSettingsTests
         Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL);
 
         RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
-        refused.Code.Should().Be(HostExitCode.TerrainMismatch);
+        refused.Code.Should().Be(ServerExitCode.TerrainMismatch);
         refused.Message.Should().Contain("world 'overworld' with generator version 4, not 5 (this build of the server)");
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(older);
     }
@@ -107,7 +107,7 @@ public sealed class WorldSettingsTests
         Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL);
 
         RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
-        refused.Code.Should().Be(HostExitCode.TerrainMismatch);
+        refused.Code.Should().Be(ServerExitCode.TerrainMismatch);
         refused.Message.Should().Contain("world 'skyhaven' with world seed 1, not 50501 (worlds.json)");
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(skyhaven);
     }
@@ -124,7 +124,7 @@ public sealed class WorldSettingsTests
         Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, worlds, 1001UL);
 
         RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
-        refused.Code.Should().Be(HostExitCode.TerrainMismatch);
+        refused.Code.Should().Be(ServerExitCode.TerrainMismatch);
         refused.Message.Should().Contain("generator 'procedural', not 'warfield'").And.NotContain("\n");
     }
 
@@ -141,7 +141,7 @@ public sealed class WorldSettingsTests
 
             (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "2002").ConfigureAwait(true);
 
-            second.Should().Be((int)HostExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
+            second.Should().Be((int)ServerExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
             secondLog.Should().Contain("world seed 1001, not 2002");
             SnapshotDirectory(database).Should().Equal(before);
         }
@@ -165,7 +165,7 @@ public sealed class WorldSettingsTests
 
             (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "1001", config).ConfigureAwait(true);
 
-            second.Should().Be((int)HostExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
+            second.Should().Be((int)ServerExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
             secondLog.Should().Contain("overworld").And.Contain("frequency 0.0008, not 0.0009").And.Contain("worlds.json");
             SnapshotDirectory(database).Should().Equal(before);
         }
