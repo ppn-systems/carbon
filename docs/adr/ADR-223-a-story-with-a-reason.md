@@ -1,7 +1,7 @@
 # ADR-223: Cốt truyện có lý do để đi tiếp
 
 - **Date**: 2027-01-01
-- **Status**: Proposed
+- **Status**: Accepted (the owner, 2027-01-01)
 - **Amends**: [ADR-107](ADR-107-quest-chain.md) D1, D3, D4, D7, D8; [ADR-121](ADR-121-quest-chapters-6-to-10.md) D1, D2
 - **Scope**: `contracts/`, `engine/`, `server/`, `app/`, `resources/`, `tools/`
 

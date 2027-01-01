@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-24
 - **Status**: Accepted
-- **Amended by**: [ADR-223](ADR-223-a-story-with-a-reason.md) (Proposed: D1, D2)
+- **Amended by**: [ADR-223](ADR-223-a-story-with-a-reason.md) (D1, D2)
 - **Amends**: [ADR-107](ADR-107-quest-chain.md) D1, D3, D5, D7, D8; [ADR-106](ADR-106-party-rifts.md) D6
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
 
