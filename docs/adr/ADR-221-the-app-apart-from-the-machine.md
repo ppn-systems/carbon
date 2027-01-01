@@ -1,7 +1,7 @@
 # ADR-221: The app stands apart from the machine it runs on
 
 - **Date**: 2027-01-01
-- **Status**: Proposed
+- **Status**: Accepted (the owner accepted it on 2027-01-01)
 - **Amends**: [ADR-003](ADR-003-native-aot-backend-and-desktop-architecture.md) (where the client's projects stand), [ADR-216](ADR-216-the-same-levels-in-the-client.md) (the names of the client's projects), [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md) (a second way to run the local server)
 - **Scope**: `desktop/`, `graphics/`, `server/Carbon.Host`, a new layer `app/`, `tests/`, `tools/`, `.github/workflows/`
 
