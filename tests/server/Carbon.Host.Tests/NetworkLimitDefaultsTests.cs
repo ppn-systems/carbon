@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Net;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Network;
 using FluentAssertions;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;
@@ -118,7 +118,7 @@ public sealed class NetworkLimitDefaultsTests
             File.WriteAllText(_path, content);
             this.Manager = new ConfigurationManager();
             this.Manager.SetConfigFilePath(_path, autoReload: false);
-            Startup.SeedDefaultNetworkOptions(this.Manager);
+            NetworkComposition.SeedDefaultNetworkOptions(this.Manager);
         }
 
         public ConfigurationManager Manager { get; }

@@ -4,8 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Application.World;
+using Carbon.Runtime.Composition.Modding;
 using Carbon.Runtime.Composition.Parts;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +33,7 @@ internal static class WorldBootStep
             }
         }
 
-        HostModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
+        ModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
     }
 
     /// <summary>Puts the developer's overrides on the worlds; a world, biome or place nobody has is a refused start.</summary>

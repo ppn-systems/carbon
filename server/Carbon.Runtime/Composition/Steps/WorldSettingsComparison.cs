@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.Persistence.World;
 
-namespace Carbon.Runtime.Composition.Runtime;
+namespace Carbon.Runtime.Composition.Steps;
 
 /// <summary>One pass over the worlds of this server and the rows the database keeps of them (ADR-175 D1).</summary>
 /// <param name="Differing">Each world that would grow from other values than its row, with every value that differs.</param>

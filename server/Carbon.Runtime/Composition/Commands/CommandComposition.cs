@@ -16,7 +16,7 @@ namespace Carbon.Runtime.Composition.Commands;
 /// Composes the built-in slash command engine, operational reload/shutdown port, and singleplayer
 /// world controls of a server (ADR-065).
 /// </summary>
-internal static class HostCommandComposition
+internal static class CommandComposition
 {
     /// <summary>Creates the server <see cref="CommandDispatcher"/> and the controls of a local world.</summary>
     internal static (CommandDispatcher Dispatcher, LocalWorldControls? Controls) Create(

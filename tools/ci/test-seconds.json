@@ -1111,7 +1111,7 @@
  "Carbon.Host.Tests.StaminaPacingTests": 31.0,
  "Carbon.Host.Tests.StaminaWorldTests": 21.3,
  "Carbon.Host.Tests.StandingRankTests": 0.0,
- "Carbon.Host.Tests.StartupSharedInstanceTests": 12.1,
+ "Carbon.Host.Tests.NetworkCompositionSharedInstanceTests": 12.1,
  "Carbon.Host.Tests.StatusEffectAbilityServerTests": 1.4,
  "Carbon.Host.Tests.StatusEffectLevelSinkTests": 0.0,
  "Carbon.Host.Tests.StatusEffectLifeRecordedRunTests": 0.1,

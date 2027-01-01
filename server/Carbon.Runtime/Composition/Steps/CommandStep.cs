@@ -4,9 +4,9 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.Commands;
 using Carbon.Runtime.Composition.Commands;
+using Carbon.Runtime.Composition.Modding;
 using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Composition.Parts;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Configuration.Reload;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle.Singleplayer;
@@ -38,13 +38,13 @@ internal static class CommandStep
         // ADR-203 D10: the calls stop with the word to stop, before anything of the world is taken down.
         _ = monitoring.Stop.Token.Register(() => network?.End());
 
-        (CommandDispatcher dispatcher, LocalWorldControls? controls) = HostCommandComposition.Create(
+        (CommandDispatcher dispatcher, LocalWorldControls? controls) = CommandComposition.Create(
             new CommandSession(launch.Singleplayer, monitoring.Stop, pause, network),
             new CommandWorld(worlds.Directory, community.Chat, worlds.Wire.Sinks.Commands, community.Modding, worlds.Config, community.Evidence),
             new CommandAccounts(worlds.Roles, accounts.Stores.Accounts, accounts.Stores.RememberTokens, worlds.Wire.Transports, accounts.Kicked),
             new CommandOperations(monitoring.Countdown, monitoring.Status, monitoring.Backups), logger);
 
-        HostModdingComposition.BindHotReload(worlds.Config, community.Modding, worlds.Directory.Operator, community.Chat.Roster, dispatcher, FixedTickClock.WorldTickRate, logger);
+        ModdingComposition.BindHotReload(worlds.Config, community.Modding, worlds.Directory.Operator, community.Chat.Roster, dispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
         return new ServerCommands

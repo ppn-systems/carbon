@@ -10,7 +10,6 @@ using Carbon.Runtime.Composition.Accounts;
 using Carbon.Runtime.Composition.Bindings;
 using Carbon.Runtime.Composition.Commands;
 using Carbon.Runtime.Composition.Community;
-using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Configuration.Streaming;
 using Carbon.Runtime.Launch;
@@ -31,12 +30,12 @@ using Nalix.Network.Connections;
 using Nalix.Network.Options;
 using Nalix.Observability;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Network;
 
 /// <summary>
 /// Configures dependency registrations, packet handler bindings, security, and network listeners for <c>Carbon.Host</c>.
 /// </summary>
-internal static class Startup
+internal static class NetworkComposition
 {
     /// <summary>Builds the configured <see cref="NetworkApplication"/> without starting listeners.</summary>
     /// <remarks>

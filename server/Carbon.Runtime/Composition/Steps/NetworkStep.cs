@@ -36,7 +36,7 @@ internal static class NetworkStep
     {
         ServerLaunch launch = settings.Launch;
         (ServerFolders folders, CancellationToken stop, Func<ServerPorts, Task>? onReady) = handover;
-        NetworkApplication app = Startup.Build(
+        NetworkApplication app = NetworkComposition.Build(
             new NetworkEndpoint(launch.Listeners, stop, [], ObservabilityFor(launch, folders)),
             new SignInParts(accounts.Services, accounts.Passwords, worlds.Wire.Transports, worlds.Roles, worlds.Door, worlds.Seats),
             worlds.Directory,

@@ -10,8 +10,8 @@ using Carbon.Application.Mail.Delivery;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Runtime.Composition.Modding;
 using Carbon.Runtime.Composition.Parts;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Networking.Sinks.Economy;
 using Carbon.Runtime.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
@@ -49,7 +49,7 @@ internal static class CommunityStep
                 Auction = auction,
                 Mail = mail,
                 Achievements = achievements,
-                Modding = HostModdingComposition.Create(
+                Modding = ModdingComposition.Create(
                     content, worlds.Directory, chat.Parts.Notices, worlds.Wire.Sinks.Commands, worlds.Entropy, logger),
             };
             ready = true;

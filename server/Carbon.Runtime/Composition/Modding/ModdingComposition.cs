@@ -20,13 +20,13 @@ using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Configuration.Reload;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Runtime.Composition.Runtime;
+namespace Carbon.Runtime.Composition.Modding;
 
 /// <summary>
 /// Composes the hot-reloadable community modding script runtime, <see cref="WorldScriptContext"/>, and domain
 /// lifecycle event adapter for <c>Carbon.Host</c> (ADR-069, ADR-071).
 /// </summary>
-internal static class HostModdingComposition
+internal static class ModdingComposition
 {
     public static void LogLoadedConfigAndMods(GameConfigStore config, ILogger logger)
     {

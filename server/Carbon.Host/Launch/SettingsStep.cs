@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle;
@@ -19,7 +19,7 @@ internal static class SettingsStep
     {
         // Ensure Nalix.Hosting's module initializer runs first so ConfigurationManager points to server.ini (not default.ini).
         _ = NetworkApplication.CreateBuilder();
-        Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+        NetworkComposition.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
 
         try
         {

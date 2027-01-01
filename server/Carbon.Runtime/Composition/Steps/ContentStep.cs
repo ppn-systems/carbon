@@ -11,8 +11,8 @@ using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy.Rules;
 using Carbon.Progression.Achievements;
 using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Modding;
 using Carbon.Runtime.Composition.Parts;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Launch.Settings;
@@ -53,7 +53,7 @@ internal static class ContentStep
                 modsDir,
                 operatorDocuments: OperatorDocuments,
                 rewrite: RewriteOf(launch.Singleplayer, configDir));
-            HostModdingComposition.LogLoadedConfigAndMods(config, logger);
+            ModdingComposition.LogLoadedConfigAndMods(config, logger);
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);
             DebugContentCheck.Apply(launch.Debug, game.StatusEffects, game.Economy.ItemRules);

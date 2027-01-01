@@ -507,7 +507,7 @@ public sealed class OperatorCommandTests
         public Task<CommandOutcome> ReloadAsync()
         {
             using System.Threading.CancellationTokenSource shutdown = new();
-            HostCommandComposition.ServerLifecyclePort port = new(new ConfigReloader(this.Config, NullLogger.Instance), shutdown);
+            CommandComposition.ServerLifecyclePort port = new(new ConfigReloader(this.Config, NullLogger.Instance), shutdown);
             ICommandWorld commandWorld = Substitute.For<ICommandWorld>();
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {

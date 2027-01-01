@@ -9,8 +9,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Runtime.Composition;
 using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Networking;
 using Carbon.Testing;
@@ -30,7 +30,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Dedicated servers wire <c>UseObservability</c> in <see cref="Startup.Build"/>, while local singleplayer worlds do not (ADR-190).
+/// Dedicated servers wire <c>UseObservability</c> in <see cref="NetworkComposition.Build"/>, while local singleplayer worlds do not (ADR-190).
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed class DedicatedServerObservabilityTests

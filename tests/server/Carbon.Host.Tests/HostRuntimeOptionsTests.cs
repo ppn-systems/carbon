@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Network;
 using FluentAssertions;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
@@ -252,7 +252,7 @@ public sealed class HostRuntimeOptionsTests
             using (ConfigurationManager firstRun = new())
             {
                 firstRun.SetConfigFilePath(tempPath, autoReload: false);
-                Startup.SeedDefaultNetworkOptions(firstRun);
+                NetworkComposition.SeedDefaultNetworkOptions(firstRun);
 
                 File.ReadAllText(tempPath).Should().Contain("[HostRuntime]");
                 firstRun.Get<ConnectionHubOptions>().IsEnableLatency.Should().BeFalse();
@@ -317,7 +317,7 @@ public sealed class HostRuntimeOptionsTests
 
             using ConfigurationManager secondRun = new();
             secondRun.SetConfigFilePath(tempPath, autoReload: false);
-            Startup.SeedDefaultNetworkOptions(secondRun);
+            NetworkComposition.SeedDefaultNetworkOptions(secondRun);
 
             secondRun.Get<ConnectionGuardOptions>().MaxPacketPerSecond.Should().Be(500);
             secondRun.Get<SecurityOptions>().Pbkdf2Iterations.Should().Be(25000);

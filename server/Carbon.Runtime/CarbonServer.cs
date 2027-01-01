@@ -9,6 +9,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Launch;
@@ -153,7 +154,7 @@ public sealed class CarbonServer : ILocalWorldRequests
 
         // The limits Carbon depends on, whoever starts the server: Nalix reads them from its one configuration.
         _ = NetworkApplication.CreateBuilder();
-        Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+        NetworkComposition.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
         ServerSettings settings = Checked(_setup);
 
         using ServerStores stores = await StoreStep.OpenAsync(settings.Launch).ConfigureAwait(false);

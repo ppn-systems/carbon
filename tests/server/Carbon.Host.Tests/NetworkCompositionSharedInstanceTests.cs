@@ -25,11 +25,11 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// The hub and buffer pool <c>Startup.Build</c> hands to Nalix must be the ones Carbon's pushes resolve, also when the
+/// The hub and buffer pool <c>NetworkComposition.Build</c> hands to Nalix must be the ones Carbon's pushes resolve, also when the
 /// process builds a second application. Registering another instance disposes the first, and nothing fails to compile.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
-public sealed class StartupSharedInstanceTests
+public sealed class NetworkCompositionSharedInstanceTests
 {
     [Fact]
     public async Task Build_SecondApplicationInTheProcess_KeepsOneHubAndOneBufferPool()

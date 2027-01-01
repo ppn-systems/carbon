@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence.World;
 using Carbon.Application.Data.Stores.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Lifecycle;
 
 namespace Carbon.Runtime.Composition.Steps;

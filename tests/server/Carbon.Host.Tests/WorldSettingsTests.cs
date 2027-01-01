@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Testing;

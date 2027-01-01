@@ -13,7 +13,6 @@ using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
-using Carbon.Runtime.Composition;
 using Carbon.Runtime.Composition.Accounts;
 using Carbon.Runtime.Composition.Commands;
 using Carbon.Runtime.Composition.Community;
@@ -74,7 +73,7 @@ internal sealed record TestHostNetwork(
     public NetworkApplication Build()
     {
         WorldDoor door = WorldDoor.Public();
-        return Startup.Build(
+        return NetworkComposition.Build(
         new NetworkEndpoint(this.Listeners, CancellationToken.None, this.Probe is null ? [] : [this.Probe], this.Observability),
         new SignInParts(
             this.Accounts,
