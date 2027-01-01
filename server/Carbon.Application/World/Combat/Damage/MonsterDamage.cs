@@ -141,7 +141,8 @@ internal sealed class MonsterDamage(
                 if (_simulation.Entities.HasVelocity(target) && blow.KnockbackSpeed > 0f)
                 {
                     // The AI sets velocity every tick, so the push is held by KnockbackSystem, not written here.
-                    _simulation.Entities.SetComponent(target, new KnockbackComponent(blow.Aim * blow.KnockbackSpeed, KnockbackComponent.DurationTicks));
+                    _simulation.Entities.SetComponent(target, new KnockbackComponent(
+                        blow.Aim * blow.KnockbackSpeed, KnockbackComponent.DurationTicks));
                 }
             }
             else

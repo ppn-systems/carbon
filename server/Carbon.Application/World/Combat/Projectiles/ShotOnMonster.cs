@@ -22,7 +22,13 @@ internal sealed class ShotOnMonster(PlayerRegistry players, WorldSimulation simu
             bool damaged = monsters.ApplyMonsterHits(
                 owner,
                 _struck,
-                new PlayerBlow(From: segmentStart, Aim: shotDirection, Damage: projectile.Damage, IsCritical: projectile.IsCritical, KnockbackSpeed: 85f, IsWeaponStrike: projectile.IsWeaponShot));
+                new PlayerBlow(
+                    From: segmentStart,
+                    Aim: shotDirection,
+                    Damage: projectile.Damage,
+                    IsCritical: projectile.IsCritical,
+                    KnockbackSpeed: 85f,
+                    IsWeaponStrike: projectile.IsWeaponShot));
 
             if (damaged && simulation.Entities.IsAlive(monster))
             {

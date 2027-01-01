@@ -80,7 +80,11 @@ internal sealed class FurnaceService : IClosesWithWorld, IWorldSmeltingService
                 command.TileX,
                 command.TileY,
                 (FurnaceSlot)(byte)command.Arg0,
-                new SlotTransfer(Take: (command.Arg0 & 0x100) != 0, BagSlot: command.Arg1, Quantity: (ushort)(command.Arg2 & 0xFFFF), ExpectedItemId: (ushort)((uint)command.Arg2 >> 16)));
+                new SlotTransfer(
+                    Take: (command.Arg0 & 0x100) != 0,
+                    BagSlot: command.Arg1,
+                    Quantity: (ushort)(command.Arg2 & 0xFFFF),
+                    ExpectedItemId: (ushort)((uint)command.Arg2 >> 16)));
         if (status == OpStatus.Ok)
         {
             this.Succeeded?.Invoke(command);

@@ -257,7 +257,14 @@ internal sealed class StatusEffectService : IStatusBoard
             float maxSeconds = MaxRestoreSeconds(saved.Definition, needsConfig);
             // The screenshot debug override (persistedOnly false) may hold an effect longer than one application lasts.
             float seconds = persistedOnly ? MathF.Min(saved.RemainingMs / 1000f, maxSeconds) : saved.RemainingMs / 1000f;
-            _ = this.Apply(entity, new StatusApplication(saved.Definition, Entity.Null, StatusSource.None, SourceId: 0, seconds, saved.Stacks, saved.Level));
+            _ = this.Apply(entity, new StatusApplication(
+                saved.Definition,
+                Entity.Null,
+                StatusSource.None,
+                SourceId: 0,
+                seconds,
+                saved.Stacks,
+                saved.Level));
         }
     }
 

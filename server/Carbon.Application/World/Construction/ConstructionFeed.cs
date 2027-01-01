@@ -85,7 +85,13 @@ internal sealed class ConstructionFeed(
 
         job.LastPushedBucket = bucket;
         job.LastPushedStage = site.Stage;
-        this.Change(new Footprint(ax, ay, site.Footprint.Width, site.Footprint.Height), site.Type, site.Rotation, site.Stage, progress, isDeconstruction: false);
+        this.Change(
+            new Footprint(ax, ay, site.Footprint.Width, site.Footprint.Height),
+            site.Type,
+            site.Rotation,
+            site.Stage,
+            progress,
+            isDeconstruction: false);
     }
 
     /// <summary>Pushes the stage and progress of a site nobody works on.</summary>
@@ -95,7 +101,13 @@ internal sealed class ConstructionFeed(
             building.Catalog.TryGet(site.Type, out StructureDefinition definition))
         {
             float progress = definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
-            this.Change(new Footprint(ax, ay, site.Footprint.Width, site.Footprint.Height), site.Type, site.Rotation, site.Stage, progress, isDeconstruction: false);
+            this.Change(
+                new Footprint(ax, ay, site.Footprint.Width, site.Footprint.Height),
+                site.Type,
+                site.Rotation,
+                site.Stage,
+                progress,
+                isDeconstruction: false);
         }
     }
 

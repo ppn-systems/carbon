@@ -31,7 +31,8 @@ internal static class CreatureRegistration
         if (content.Spawning.MonsterLayer != WorldLayers.Monster || content.Spawning.TargetLayerMask != WorldLayers.Player)
         {
             throw new ArgumentException(
-                $"spawning.json monsterLayer/targetLayerMask must be {WorldLayers.Monster}/{WorldLayers.Player} to match the server collision layers.",
+                $"spawning.json monsterLayer/targetLayerMask must be {WorldLayers.Monster}/{WorldLayers.Player} "
+                + "to match the server collision layers.",
                 nameof(content));
         }
 

@@ -36,7 +36,13 @@ internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, MonsterDa
                 DamageKind kind = skill.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical;
                 ReadOnlySpan<Entity> struck = _duel.Strike(
                     state,
-                    new PlayerBlow(From: shot.Center, Aim: shot.Direction, Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage), IsCritical: critical, KnockbackSpeed: skill.KnockbackSpeed, IsWeaponStrike: false),
+                    new PlayerBlow(
+                        From: shot.Center,
+                        Aim: shot.Direction,
+                        Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
+                        IsCritical: critical,
+                        KnockbackSpeed: skill.KnockbackSpeed,
+                        IsWeaponStrike: false),
                     spec.Radius,
                     halfAngle,
                     kind);
@@ -56,7 +62,12 @@ internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, MonsterDa
             _ = _monsters.ApplyMonsterHits(
                 state,
                 _targets.Found[..count],
-                new PlayerBlow(From: shot.Center, Aim: shot.Direction, Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage), IsCritical: critical, KnockbackSpeed: skill.KnockbackSpeed),
+                new PlayerBlow(
+                    From: shot.Center,
+                    Aim: shot.Direction,
+                    Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
+                    IsCritical: critical,
+                    KnockbackSpeed: skill.KnockbackSpeed),
                 _damaged,
                 out int damagedCount);
             if (damagedCount > 0)

@@ -112,7 +112,13 @@ internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed 
             }
         }
 
-        feed.Change(Footprint.Tile(job.TileX, job.TileY), StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 0f, isDeconstruction: true);
+        feed.Change(
+            Footprint.Tile(job.TileX, job.TileY),
+            StructureKind.None,
+            StructureRotation.North,
+            ConstructionStage.Removed,
+            0f,
+            isDeconstruction: true);
     }
 
     private void Start(BuildJob job, BuildJobKind kind, int anchorX, int anchorY)
