@@ -36,6 +36,7 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
@@ -192,7 +193,12 @@ public sealed partial class OutboundSinkBytesTests
     private static void SendPlayerState(WorldSinks sinks, Action<string, Action> pin)
     {
         IPlayerStateSink sink = sinks.Players;
-        pin("InventorySlotChangedEvent", () => sink.SendInventorySlotChangedEvent(Connection, 3, 7U, 4, 55f, 2, 30f, 0x0102UL, 2, 5));
+        pin("InventorySlotChangedEvent", () => sink.SendInventorySlotChangedEvent(Connection, new ItemSlotWire
+        {
+            SlotIndex = 3,
+            Stack = new ItemStackWire { ItemId = 7, Quantity = 4, Durability = 55f, UpgradeLevel = 2, EnchantLines = 0x0102UL, EnchantCount = 2, Sockets = 5 },
+            FreshnessSeconds = 30f,
+        }));
         pin("ItemDurabilityAlertEvent", () => sink.SendItemDurabilityAlertEvent(Connection, (DurabilityAlertKind)1, 7U, 2));
         pin("PlayerStatsChangedEvent", () => sink.SendPlayerStatsChangedEvent(
             Connection,

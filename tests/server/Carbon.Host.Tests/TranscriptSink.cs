@@ -14,6 +14,7 @@ using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
@@ -81,8 +82,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
         this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction);
 
-    public override void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) =>
-        this.Record(nameof(SendInventorySlotChangedEvent), connectionId, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets);
+    public override void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot) =>
+        this.Record(nameof(SendInventorySlotChangedEvent), connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.Stack.Quantity, slot.Stack.Durability, slot.Stack.UpgradeLevel, slot.FreshnessSeconds, slot.Stack.EnchantLines, slot.Stack.EnchantCount, slot.Stack.Sockets);
 
     public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look) =>
         this.Record(nameof(SendEntityEquipmentChangedEvent), recipientConnectionIds.ToArray(), look.NetworkId, look.HeadId, look.ChestId, look.LegsId, look.FeetId, look.WeaponId, look.WeaponUpgrade, look.Power, look.MaxHealth, look.WeaponEnchantLines, look.ArmorFx);

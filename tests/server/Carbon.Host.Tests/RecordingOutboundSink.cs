@@ -12,6 +12,7 @@ using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
@@ -323,11 +324,11 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
         this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));
 
-    public override void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
+    public override void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot)
     {
-        this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
-        this.DispatchOrder.Add($"slot:{connectionId}:{slotIndex}");
-        this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
+        this.SlotChanges.Add((connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.Stack.Quantity));
+        this.DispatchOrder.Add($"slot:{connectionId}:{slot.SlotIndex}");
+        this.SlotFreshness.Add((connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.FreshnessSeconds));
     }
 
     public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look)

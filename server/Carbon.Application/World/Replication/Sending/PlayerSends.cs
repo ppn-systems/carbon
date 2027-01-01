@@ -9,6 +9,7 @@ using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Application.World.Replication.Messages.Player;
 using Carbon.Application.World.Replication.Messages.Scene;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
@@ -21,17 +22,22 @@ internal static class PlayerSends
     public static void SlotChange(in OutboundSlotChange m, OutboundBatch _, WorldSinks sinks)
     {
         ItemSlot slot = m.Slot;
-        sinks.Players.SendInventorySlotChangedEvent(
-            m.ConnectionId,
-            m.SlotIndex,
-            slot.ItemId,
-            slot.Quantity,
-            slot.Durability,
-            ItemEnhancementPolicy.GetUpgradeLevel(in slot),
-            slot.FreshnessSeconds,
-            slot.Enchantments.PackedLines,
-            slot.Enchantments.AppliedCount,
-            slot.Sockets.Packed);
+        ItemSlotWire row = new()
+        {
+            SlotIndex = m.SlotIndex,
+            Stack = new ItemStackWire
+            {
+                ItemId = (ushort)slot.ItemId,
+                Quantity = slot.Quantity,
+                Durability = slot.Durability,
+                UpgradeLevel = ItemEnhancementPolicy.GetUpgradeLevel(in slot),
+                EnchantLines = slot.Enchantments.PackedLines,
+                EnchantCount = slot.Enchantments.AppliedCount,
+                Sockets = slot.Sockets.Packed,
+            },
+            FreshnessSeconds = slot.FreshnessSeconds,
+        };
+        sinks.Players.SendInventorySlotChangedEvent(m.ConnectionId, in row);
     }
 
     public static void Quest(in OutboundQuestStatus m, OutboundBatch _, WorldSinks sinks) =>

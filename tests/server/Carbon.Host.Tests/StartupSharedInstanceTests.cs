@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Contracts.Common.Items;
 using Carbon.Host.Composition.Accounts;
 using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
@@ -62,7 +63,7 @@ public sealed class StartupSharedInstanceTests
                 try
                 {
                     WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-                    sink.Players.SendInventorySlotChangedEvent(connection.ConnectionId, 0, 1U, 1, 100f);
+                    sink.Players.SendInventorySlotChangedEvent(connection.ConnectionId, new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = 1, Quantity = 1, Durability = 100f } });
 
                     connection.Frames.Should().Be(1);
                 }
