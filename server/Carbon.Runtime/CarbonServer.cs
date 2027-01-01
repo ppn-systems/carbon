@@ -31,6 +31,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     private readonly CancellationTokenSource _stop;
     private volatile HostCommands? _commands;
     private volatile StopCountdown? _countdown;
+    private bool _networkBuilt;
 
     private CarbonServer(ServerSetup setup, CancellationToken stop)
     {
@@ -38,7 +39,11 @@ public sealed class CarbonServer : ILocalWorldRequests
         _stop = CancellationTokenSource.CreateLinkedTokenSource(stop);
     }
 
-    /// <summary>Gets the ports, once the server listens. It is cancelled when the server ends without having listened.</summary>
+    /// <summary>
+    /// Gets the ports, once the server listens. A start that fails, a refusal included, fails it with the same exception as
+    /// <see cref="Completion"/>. It is cancelled when the server ends without failing and without having listened: after a
+    /// boot check, or when a port is taken, which <see cref="Completion"/> says with its code.
+    /// </summary>
     public Task<ServerPorts> Ready => _ready.Task;
 
     /// <summary>
@@ -54,7 +59,10 @@ public sealed class CarbonServer : ILocalWorldRequests
 
     internal IConnectionRoleTracker Roles => _commands!.Roles;
 
-    /// <summary>Starts a server. Cancelling <paramref name="stop"/> stops it, saving the world.</summary>
+    /// <summary>
+    /// Starts a server. Cancelling <paramref name="stop"/> stops it, saving the world. It returns before the server is
+    /// built: wait for <see cref="Ready"/> before asking anything of a local world, as a call made earlier does nothing.
+    /// </summary>
     public static CarbonServer Start(ServerSetup setup, CancellationToken stop)
     {
         ArgumentNullException.ThrowIfNull(setup);
@@ -126,6 +134,13 @@ public sealed class CarbonServer : ILocalWorldRequests
             _commands = null;
             _countdown = null;
             _stop.Dispose();
+
+            // After the stores are closed. Only for a server that built a network: a start refused earlier, as by the lock
+            // of a world in use, has nothing of its own to take out.
+            if (_networkBuilt)
+            {
+                ServerLeftovers.Remove();
+            }
         }
     }
 
@@ -174,19 +189,19 @@ public sealed class CarbonServer : ILocalWorldRequests
 
         try
         {
+            _networkBuilt = true;
             HostNetwork network = NetworkStep.Build(
                 settings, worlds, community, accounts, commands,
                 new ServerHandover(_setup.Folders, this.Stopping, this.AnnounceAsync), logger);
             await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable scope = network.ConfigureAwait(false);
             WorldTickRunner ticks = TickStep.Create(
                 _setup.TickLoop, worlds, community, monitoring, commands.Pause, _stop, loggers);
-            _setup.OnServing?.Invoke(this);
+            commands.Attendant = _setup.OnServing?.Invoke(this);
             return await RunStep.RunAsync(network, ticks, monitoring, _stop, logger).ConfigureAwait(false);
         }
         finally
         {
             _commands = null;
-            ServerLeftovers.Remove();
         }
     }
 

@@ -22,7 +22,7 @@ public sealed class RuntimeBoundaryTests
     // Types a library of the server never names.
     private static readonly HashSet<string> s_types = new(StringComparer.Ordinal)
     {
-        "Console", "Process", "PosixSignal", "PosixSignalRegistration", "AppContext", "AppDomain",
+        "Console", "Process", "ProcessStartInfo", "PosixSignal", "PosixSignalRegistration", "AppContext", "AppDomain",
     };
 
     // Members of System.Environment and others that read or change the program around the library.
@@ -62,6 +62,9 @@ public sealed class RuntimeBoundaryTests
     [InlineData("class C { string M() => AppContext.BaseDirectory; }")]
     [InlineData("class C { PosixSignalRegistration? _term; }")]
     [InlineData("class C { void M() => AppDomain.CurrentDomain.ProcessExit += null; }")]
+    [InlineData("class C { object M() => new ProcessStartInfo(\"a\"); }")]
+    [InlineData("class C { string M() => typeof(C).Assembly.Location; }")]
+    [InlineData("class C { string M() => Assembly.GetExecutingAssembly().Location; }")]
     public void Rule_WhenTheLibraryNamesWhatBelongsToTheProgram_ReportsIt(string source) => Find(source).Should().ContainSingle();
 
     [Theory]
@@ -86,6 +89,13 @@ public sealed class RuntimeBoundaryTests
             QualifiedNameSyntax qualified when qualified.Right == name => Last(qualified.Left.ToString()),
             _ => string.Empty,
         };
+        // The folder of the executable, however the assembly was reached.
+        if (word == "Location" && name.Parent is MemberAccessExpressionSyntax located && located.Name == name &&
+            located.Expression.ToString().Contains("Assembly", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         if (s_members.Contains($"{owner}.{word}"))
         {
             return true;

@@ -50,7 +50,13 @@ public static class Program
         using IDisposable termination = TerminationSignal.Register(
             stop, logger, () => server?.TryBeginStop(settings.Operations.StopNoticeSeconds) == true);
         (ServerLaunch launch, ServerFolders folders) = HostFolders.Resolve(settings.Launch);
-        ParentProcessWatchdog? watchdog = null;
+        // Ctrl+C is the same orderly stop.
+        void Interrupt(object? sender, ConsoleCancelEventArgs e)
+        {
+            e.Cancel = true;
+            stop.Cancel();
+        }
+
         try
         {
             ServerSetup setup = new()
@@ -62,20 +68,15 @@ public static class Program
                 TickLoop = tickLoop,
                 OnReady = ports => SayReadyAsync(launch, ports),
                 OnDoorChanged = static (open, guests) => Console.Out.WriteLine(SidecarLanStatus.Format(open, guests)),
-                // Ctrl+C is the same orderly stop.
-                OnBooted = _ => Console.CancelKeyPress += (_, e) =>
-                {
-                    e.Cancel = true;
-                    stop.Cancel();
-                },
-                OnServing = serving => watchdog = Attend(serving, launch, stop, logger),
+                OnBooted = _ => Console.CancelKeyPress += Interrupt,
+                OnServing = serving => Attend(serving, launch, stop, logger),
             };
             server = CarbonServer.Start(setup, stop.Token);
             return await server.Completion.ConfigureAwait(false);
         }
         finally
         {
-            watchdog?.Dispose();
+            Console.CancelKeyPress -= Interrupt;
         }
     }
 

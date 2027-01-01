@@ -8,7 +8,7 @@ using Carbon.Runtime.Lifecycle.Singleplayer;
 
 namespace Carbon.Runtime.Composition;
 
-/// <summary>The command engine and what listens beside it. Closing it stops the config watcher.</summary>
+/// <summary>The command engine and what listens beside it. Closing it stops the config watcher and the listener.</summary>
 internal sealed record HostCommands : IDisposable
 {
     public required CommandDispatcher Dispatcher { get; init; }
@@ -23,5 +23,12 @@ internal sealed record HostCommands : IDisposable
     /// <summary>Gets the pause of a local world; a server has none.</summary>
     public WorldPause? Pause { get; init; }
 
-    public void Dispose() => this.Watcher?.Dispose();
+    /// <summary>Gets or sets what the program around the server attends it with, closed with the commands.</summary>
+    public IDisposable? Attendant { get; set; }
+
+    public void Dispose()
+    {
+        this.Watcher?.Dispose();
+        this.Attendant?.Dispose();
+    }
 }

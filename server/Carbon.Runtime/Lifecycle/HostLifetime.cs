@@ -49,8 +49,8 @@ internal static class HostLifetime
         }
         catch (ObjectDisposedException) when (stop.IsCancellationRequested)
         {
-            // Nalix.Hosting's Bootstrap Console.CancelKeyPress handler disposes InstanceManager before
-            // NetworkApplication.DeactivateAsync finishes waiting on TaskManager during Ctrl+C shutdown.
+            // A stop under way may meet an instance that is disposed already. The stop was asked for, so the run goes on
+            // to the last save.
         }
         catch (SocketException refused) when (refused.SocketErrorCode == SocketError.AddressAlreadyInUse)
         {

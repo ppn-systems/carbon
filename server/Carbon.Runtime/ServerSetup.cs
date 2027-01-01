@@ -40,8 +40,11 @@ public sealed record ServerSetup
     /// <summary>Gets what runs once the worlds are loaded and the accounts of the owners are made.</summary>
     internal Action<CarbonServer>? OnBooted { get; init; }
 
-    /// <summary>Gets what runs once the server is built, before it listens.</summary>
-    internal Action<CarbonServer>? OnServing { get; init; }
+    /// <summary>
+    /// Gets what runs once the server is built, before it listens. What it returns is closed with the commands, before the
+    /// stores.
+    /// </summary>
+    internal Func<CarbonServer, IDisposable?>? OnServing { get; init; }
 
     /// <summary>Gets what stands between the tick runner and the worlds; <c>tools/load-bots</c> times the ticks there.</summary>
     internal Func<IWorldSimulationLoop, IWorldSimulationLoop> TickLoop { get; init; } = static world => world;
