@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Minimap;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

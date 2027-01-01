@@ -45,7 +45,7 @@ public sealed class RigPartTests
     [Fact]
     public void RigParts_ShouldNotReachBackIntoTheRenderer()
     {
-        string root = Path.Combine(RepositoryLayout.Root, "desktop", "Carbon.Desktop.VectorArt");
+        string root = Path.Combine(RepositoryLayout.Root, "app", "Carbon.App.VectorArt");
 
         Violations.ShouldBeEmpty(
             s_parts.SelectMany(part => Uses(File.ReadLines(Path.Combine(root, part))).Select(line => $"{part}: {line}")),

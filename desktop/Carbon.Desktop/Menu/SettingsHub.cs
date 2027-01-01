@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Settings.Pages;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Settings;
+using Carbon.App.Hud.Settings.Pages;
+using Carbon.App.Ui.Menu.Widgets;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

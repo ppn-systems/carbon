@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Common.Toasts;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
 using FluentAssertions;

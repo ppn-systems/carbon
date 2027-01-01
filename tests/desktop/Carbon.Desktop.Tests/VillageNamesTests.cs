@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;

@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.App.Hud.Minimap.Pins;
 using FluentAssertions;
 using Xunit;
 

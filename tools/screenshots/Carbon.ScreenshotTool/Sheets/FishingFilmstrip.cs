@@ -2,17 +2,17 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Fishing;
+using Carbon.App.Rendering.World.Fishing.Painters;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Rendering;
+using Carbon.App.VectorArt.Rendering.Rigs;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Desktop.Rendering.World.Fishing.Painters;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.VectorArt.Rendering.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Geometry;

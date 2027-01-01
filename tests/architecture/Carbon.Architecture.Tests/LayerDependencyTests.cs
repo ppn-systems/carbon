@@ -22,8 +22,9 @@ public sealed class LayerDependencyTests
         ["engine"] = ["contracts", "engine"],
         ["graphics"] = ["contracts", "engine", "graphics"],
         ["server"] = ["contracts", "engine", "server"],
-        ["desktop"] = ["contracts", "engine", "graphics", "desktop"],
-        ["wasm"] = ["contracts", "engine", "graphics", "wasm"],
+        ["app"] = ["contracts", "engine", "graphics", "app"],
+        ["desktop"] = ["contracts", "engine", "graphics", "app", "desktop"],
+        ["wasm"] = ["contracts", "engine", "graphics", "app", "wasm"],
     };
 
     /// <summary>Placeholder layers declared in <see cref="RepositoryLayout.Layers"/> that hold no projects yet.</summary>
@@ -32,14 +33,14 @@ public sealed class LayerDependencyTests
     /// <summary>NuGet package id prefixes that are only allowed in specific layers.</summary>
     private static readonly (string PackagePrefix, string[] AllowedLayers)[] s_restrictedPackages =
     [
-        ("Silk.NET", ["graphics", "desktop"]),
-        ("StbImageSharp", ["graphics", "desktop"]),
+        ("Silk.NET", ["graphics", "app", "desktop"]),
+        ("StbImageSharp", ["graphics", "app", "desktop"]),
         ("Nalix.Database", ["server"]),
         ("Nalix.Hosting", ["server"]),
         ("Nalix.Network", ["server"]),
         ("Nalix.Rbac", ["server"]),
         ("Nalix.Runtime", ["server"]),
-        ("Nalix.SDK", ["desktop"]),
+        ("Nalix.SDK", ["app", "desktop"]),
         ("Microsoft.Extensions.", ["server"]),
     ];
 
@@ -52,24 +53,24 @@ public sealed class LayerDependencyTests
         ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers"],
     };
 
-    /// <summary>Allowed desktop-layer project references within <c>desktop/</c>.</summary>
-    private static readonly Dictionary<string, string[]> s_allowedDesktopProjectReferences = new(StringComparer.Ordinal)
+    /// <summary>Allowed project references within the client, <c>app/</c> and <c>desktop/</c>.</summary>
+    private static readonly Dictionary<string, string[]> s_allowedClientProjectReferences = new(StringComparer.Ordinal)
     {
-        ["Carbon.Desktop.Abstractions"] = [],
-        ["Carbon.Desktop.Audio"] = ["Carbon.Desktop.Abstractions"],
-        ["Carbon.Desktop.Networking"] = ["Carbon.Desktop.Abstractions"],
-        ["Carbon.Desktop.VectorArt"] = ["Carbon.Desktop.Abstractions"],
-        ["Carbon.Desktop.Ui"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.VectorArt"],
-        ["Carbon.Desktop.Rendering"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Ui", "Carbon.Desktop.VectorArt"],
-        ["Carbon.Desktop.Hud"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Rendering", "Carbon.Desktop.Ui", "Carbon.Desktop.VectorArt"],
-        ["Carbon.Desktop"] = ["Carbon.Desktop.Abstractions", "Carbon.Desktop.Audio", "Carbon.Desktop.Hud", "Carbon.Desktop.Networking", "Carbon.Desktop.Rendering", "Carbon.Desktop.Ui", "Carbon.Desktop.VectorArt"],
+        ["Carbon.App.Abstractions"] = [],
+        ["Carbon.App.Audio"] = ["Carbon.App.Abstractions"],
+        ["Carbon.App.Networking"] = ["Carbon.App.Abstractions"],
+        ["Carbon.App.VectorArt"] = ["Carbon.App.Abstractions"],
+        ["Carbon.App.Ui"] = ["Carbon.App.Abstractions", "Carbon.App.VectorArt"],
+        ["Carbon.App.Rendering"] = ["Carbon.App.Abstractions", "Carbon.App.Ui", "Carbon.App.VectorArt"],
+        ["Carbon.App.Hud"] = ["Carbon.App.Abstractions", "Carbon.App.Rendering", "Carbon.App.Ui", "Carbon.App.VectorArt"],
+        ["Carbon.Desktop"] = ["Carbon.App.Abstractions", "Carbon.App.Audio", "Carbon.App.Hud", "Carbon.App.Networking", "Carbon.App.Rendering", "Carbon.App.Ui", "Carbon.App.VectorArt"],
     };
 
-    /// <summary>Desktop assemblies that must remain graphics-free (no <c>graphics/</c> dependencies).</summary>
-    private static readonly HashSet<string> s_graphicsFreeDesktopProjects = new(StringComparer.Ordinal)
+    /// <summary>Client assemblies that must remain graphics-free (no <c>graphics/</c> dependencies).</summary>
+    private static readonly HashSet<string> s_graphicsFreeClientProjects = new(StringComparer.Ordinal)
     {
-        "Carbon.Desktop.Abstractions",
-        "Carbon.Desktop.Networking",
+        "Carbon.App.Abstractions",
+        "Carbon.App.Networking",
     };
 
     [Fact]
@@ -226,17 +227,17 @@ public sealed class LayerDependencyTests
     }
 
     [Fact]
-    public void DesktopProjects_ShouldRespectIntraLayerDirectionAndGraphicsBoundary()
+    public void ClientProjects_ShouldRespectIntraLayerDirectionAndGraphicsBoundary()
     {
         Dictionary<string, string> assemblyByPath = RepositoryLayout.Projects
             .ToDictionary(p => Path.GetFullPath(p.ProjectPath), p => p.AssemblyName, StringComparer.OrdinalIgnoreCase);
 
         List<string> violations = [];
-        foreach (ProductionProject project in RepositoryLayout.Projects.Where(p => p.Layer == "desktop"))
+        foreach (ProductionProject project in RepositoryLayout.Projects.Where(p => p.Layer is "app" or "desktop"))
         {
-            if (!s_allowedDesktopProjectReferences.TryGetValue(project.AssemblyName, out string[]? allowed))
+            if (!s_allowedClientProjectReferences.TryGetValue(project.AssemblyName, out string[]? allowed))
             {
-                violations.Add($"{project.AssemblyName} is not registered in {nameof(s_allowedDesktopProjectReferences)}");
+                violations.Add($"{project.AssemblyName} is not registered in {nameof(s_allowedClientProjectReferences)}");
                 continue;
             }
 
@@ -245,19 +246,19 @@ public sealed class LayerDependencyTests
                 string? targetLayer = RepositoryLayout.LayerOf(reference);
                 string targetName = assemblyByPath[Path.GetFullPath(reference)];
 
-                if (targetLayer == "graphics" && s_graphicsFreeDesktopProjects.Contains(project.AssemblyName))
+                if (targetLayer == "graphics" && s_graphicsFreeClientProjects.Contains(project.AssemblyName))
                 {
                     violations.Add($"{project.AssemblyName} -> {targetName} (graphics)");
                     continue;
                 }
 
-                if (targetLayer == "desktop" && !allowed.Contains(targetName, StringComparer.Ordinal))
+                if (targetLayer is "app" or "desktop" && !allowed.Contains(targetName, StringComparer.Ordinal))
                 {
                     violations.Add($"{project.AssemblyName} -> {targetName}");
                 }
             }
         }
 
-        Violations.ShouldBeEmpty(violations, "desktop Networking and Rendering depend only on Abstractions, and Abstractions/Networking must stay graphics-free");
+        Violations.ShouldBeEmpty(violations, "app Networking and Rendering depend only on Abstractions, and Abstractions/Networking must stay graphics-free");
     }
 }

@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.App.Abstractions.World.Construction;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;

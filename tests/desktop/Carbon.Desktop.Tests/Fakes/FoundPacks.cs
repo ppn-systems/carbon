@@ -2,9 +2,9 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Hud.Settings.Mods;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Hud.Settings.Mods;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

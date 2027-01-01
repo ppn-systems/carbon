@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Player;
+using Carbon.App.Networking.World;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;

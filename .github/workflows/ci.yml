@@ -270,6 +270,10 @@ jobs:
         if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: dotnet build server/Carbon.Host.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
+      - name: Build app
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
+        run: dotnet build app/Carbon.App.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
       - name: Build desktop
         if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
         run: dotnet build desktop/Carbon.Desktop.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false

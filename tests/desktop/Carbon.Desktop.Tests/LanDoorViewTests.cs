@@ -2,8 +2,8 @@
 
 using System.Linq;
 using System.Net;
-using Carbon.Desktop.Abstractions.Singleplayer.Lan;
-using Carbon.Desktop.Networking.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Lan;
+using Carbon.App.Networking.Singleplayer;
 using Carbon.Primitives.Net;
 using FluentAssertions;
 using Xunit;

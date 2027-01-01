@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Replication;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Replication;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

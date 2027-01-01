@@ -2,12 +2,12 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Entities.Attacks.C2S;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Chunks.C2S;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;

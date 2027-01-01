@@ -2,11 +2,11 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Elements.Notices;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common.Toasts;
+using Carbon.App.Hud.Elements.Notices;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Progression.Skills;
 using FluentAssertions;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Actors.Mounts;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Rendering.World.Actors.Mounts;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using FluentAssertions;
 using Xunit;

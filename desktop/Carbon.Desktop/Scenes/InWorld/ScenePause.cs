@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Singleplayer.Lan;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Singleplayer.Lan;
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Gameplay.Pause;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Menu;
 using Carbon.Graphics.Windowing.Abstractions;
 

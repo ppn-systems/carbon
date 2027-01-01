@@ -2,10 +2,10 @@
 
 using System;
 using System.Globalization;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Windows.Stations;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Windows.Stations;
 
 namespace Carbon.Desktop.Gameplay.Automation;
 

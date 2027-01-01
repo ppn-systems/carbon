@@ -24,11 +24,11 @@ public sealed class AreaDependencyTests
     private const string Server = "Carbon.Application";
     private const string BesideWorld = "Carbon.Application beside World";
     private const string RootArea = "(root)";
-    private static readonly string[] s_guardedLayers = ["engine", "server", "desktop", "graphics"];
-    private const string Networking = "Carbon.Desktop.Networking";
-    private const string Hud = "Carbon.Desktop.Hud";
-    private const string Rendering = "Carbon.Desktop.Rendering";
-    private const string RenderingBesideWorld = "Carbon.Desktop.Rendering beside World";
+    private static readonly string[] s_guardedLayers = ["engine", "server", "app", "desktop", "graphics"];
+    private const string Networking = "Carbon.App.Networking";
+    private const string Hud = "Carbon.App.Hud";
+    private const string Rendering = "Carbon.App.Rendering";
+    private const string RenderingBesideWorld = "Carbon.App.Rendering beside World";
     private const string Serialization = "Serialization";
     private const string TheWorld = "it is the composed world or holds it: it builds the composition and drives it";
 
@@ -52,7 +52,7 @@ public sealed class AreaDependencyTests
                 ["World/WorldSet.cs"] = TheWorld,
             }),
         [Networking] = new(
-            "desktop/Carbon.Desktop.Networking",
+            "app/Carbon.App.Networking",
             Networking,
             Nest: null,
             Shared: "Core",
@@ -60,7 +60,7 @@ public sealed class AreaDependencyTests
             PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         [Hud] = new(
-            "desktop/Carbon.Desktop.Hud",
+            "app/Carbon.App.Hud",
             Hud,
             Nest: null,
             Shared: "Common",
@@ -68,7 +68,7 @@ public sealed class AreaDependencyTests
             PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         [Rendering] = new(
-            "desktop/Carbon.Desktop.Rendering",
+            "app/Carbon.App.Rendering",
             Rendering,
             Nest: "World",
             Shared: "Common",
@@ -78,7 +78,7 @@ public sealed class AreaDependencyTests
         // ADR-220 D4: the second level of the application, with everything under World as one area.
         [BesideWorld] = Plain("server", Server),
         // The same for the rendering: everything under World as one area beside the others.
-        [RenderingBesideWorld] = Plain("desktop", Rendering),
+        [RenderingBesideWorld] = Plain("app", Rendering),
         ["Carbon.AI"] = Plain("engine", "Carbon.AI"),
         ["Carbon.Combat"] = Plain("engine", "Carbon.Combat"),
         ["Carbon.Configuration"] = Plain("engine", "Carbon.Configuration"),
@@ -98,10 +98,10 @@ public sealed class AreaDependencyTests
         ["Carbon.Handlers"] = Plain("server", "Carbon.Handlers"),
         ["Carbon.Host"] = Plain("server", "Carbon.Host"),
         ["Carbon.Desktop"] = Plain("desktop", "Carbon.Desktop"),
-        ["Carbon.Desktop.Abstractions"] = Plain("desktop", "Carbon.Desktop.Abstractions"),
-        ["Carbon.Desktop.Audio"] = Plain("desktop", "Carbon.Desktop.Audio"),
-        ["Carbon.Desktop.Ui"] = Plain("desktop", "Carbon.Desktop.Ui"),
-        ["Carbon.Desktop.VectorArt"] = Plain("desktop", "Carbon.Desktop.VectorArt"),
+        ["Carbon.App.Abstractions"] = Plain("app", "Carbon.App.Abstractions"),
+        ["Carbon.App.Audio"] = Plain("app", "Carbon.App.Audio"),
+        ["Carbon.App.Ui"] = Plain("app", "Carbon.App.Ui"),
+        ["Carbon.App.VectorArt"] = Plain("app", "Carbon.App.VectorArt"),
         ["Carbon.Graphics.Animation"] = Plain("graphics", "Carbon.Graphics.Animation"),
         ["Carbon.Graphics.Assets"] = Plain("graphics", "Carbon.Graphics.Assets"),
         ["Carbon.Graphics.Audio"] = Plain("graphics", "Carbon.Graphics.Audio"),
@@ -132,7 +132,7 @@ public sealed class AreaDependencyTests
     public static TheoryData<string> Projects => [.. s_projects.Keys];
 
     [Fact]
-    public void EveryProjectOfTheFourLayers_IsInTheGuard() =>
+    public void EveryProjectOfTheGuardedLayers_IsInTheGuard() =>
         Violations.ShouldBeEmpty(
             ProjectsLeftOut(RepositoryLayout.Projects.Where(project => s_guardedLayers.Contains(project.Layer)).Select(project => project.RootNamespace)),
             "a project joins the guard of its areas (ADR-220 D1)");
@@ -378,7 +378,7 @@ public sealed class AreaDependencyTests
         s_uses.GetOrAdd(project, static name => Uses(s_projects[name], Sources(s_projects[name])));
 
     private static IEnumerable<(string File, string Text)> Sources(AreaRules rules) =>
-        RepositoryLayout.TrackedFiles(rules.Source)
+        RepositoryLayout.ScannedFiles(rules.Source)
             .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && File.Exists(Path.Combine(RepositoryLayout.Root, file)))
             .Select(file => (file[(rules.Source.Length + 1)..], File.ReadAllText(Path.Combine(RepositoryLayout.Root, file))));
 

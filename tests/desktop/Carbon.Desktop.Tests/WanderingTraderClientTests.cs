@@ -2,17 +2,17 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Chat.Messages;
+using Carbon.App.Hud.Economy.Trade;
+using Carbon.App.Hud.Minimap;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Chat.Messages;
-using Carbon.Desktop.Hud.Economy.Trade;
-using Carbon.Desktop.Hud.Minimap;
 using Carbon.Maps.Settlements;
 using Carbon.Progression.Actors;
 using FluentAssertions;

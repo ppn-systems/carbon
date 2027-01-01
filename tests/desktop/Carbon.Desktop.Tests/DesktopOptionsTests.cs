@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;

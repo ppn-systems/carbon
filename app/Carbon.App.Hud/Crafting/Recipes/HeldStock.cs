@@ -1,0 +1,16 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.Items.Containers;
+
+namespace Carbon.App.Hud.Crafting.Recipes;
+
+/// <summary>How much of an item a craft can draw on: what the bag holds and what storage in reach holds.</summary>
+internal readonly record struct HeldStock(int Bag, int Stored)
+{
+    public int Total => this.Bag + this.Stored;
+
+    public static HeldStock Of(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bag, uint itemId) =>
+        new(PlayerInventoryLayout.CountItem(bag, itemId), inventory.CountInStorage(itemId));
+}

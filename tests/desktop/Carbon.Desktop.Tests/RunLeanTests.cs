@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.VectorArt.Animation;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Items.Storage;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Storage;
 

@@ -352,7 +352,7 @@ are not in the tree.
 | First frame, world (title screen) | 1,067–1,205 |
 | Longest frame on the first world entry | 518–581 |
 
-The first rendered world frame is the largest part of world entry; it is in `desktop/Carbon.Desktop.Rendering`. A sound
+The first rendered world frame is the largest part of world entry; it is in `app/Carbon.App.Rendering`. A sound
 asked for before all sounds are in is silent.
 
 ### Cost that grows over a long run

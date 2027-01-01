@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.App.Abstractions.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

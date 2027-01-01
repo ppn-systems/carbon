@@ -33,6 +33,7 @@ LAYER_LABELS = (
     "layer:engine",
     "layer:graphics",
     "layer:server",
+    "layer:app",
     "layer:desktop",
     "layer:resources",
     "layer:tools",
@@ -144,6 +145,7 @@ LAYER_RULES = (
     ("layer:engine", ("engine/*", "tests/engine/*"), ()),
     ("layer:graphics", ("graphics/*", "tests/graphics/*"), ()),
     ("layer:server", ("server/*", "tests/server/*", "deploy/*"), ()),
+    ("layer:app", ("app/*",), ()),
     ("layer:desktop", ("desktop/*", "tests/desktop/*"), ()),
     ("layer:resources", ("resources/*",), ()),
     ("layer:tools", ("tools/*", "tests/tools/*"), ("tools/ci/*",)),
@@ -715,6 +717,10 @@ def self_test():
         }
     )
     assert res["desired"] == ["bug", "layer:desktop", "size:XL", "security", "owner-review"], res
+
+    assert "layer:app" in plan(
+        {"number": 14, "title": "fix: a bar", "files": [{"filename": "app/Carbon.App.Hud/Bar.cs", "additions": 1, "deletions": 0}]}
+    )["desired"]
 
     # 7. Resources weighting: 1000 lines of vector art = 100 weighted -> size:M, layer:resources
     res = plan(

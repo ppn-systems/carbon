@@ -2,12 +2,12 @@
 
 using System;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Crafting.Enhancing;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.Economy.Repair;
-using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Crafting.Enhancing;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.Economy.Repair;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Hud.ItemCells;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -4,11 +4,11 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
@@ -193,7 +193,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = _session,
-            Options = new Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
+            Options = new App.Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
             Camera = _context.Camera,
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = _servers,
@@ -229,7 +229,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = _session,
-            Options = new Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
+            Options = new App.Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
             Worlds = _worlds,
             LocalWorld = _localWorld,
         }.Build();
@@ -248,6 +248,6 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
     private sealed class DesktopOptionsForWorlds(string dir)
     {
-        public Abstractions.Configuration.DesktopOptions Value { get; } = new() { Paths = new() { WorldsDirectory = Path.Combine(dir, "worlds") } };
+        public App.Abstractions.Configuration.DesktopOptions Value { get; } = new() { Paths = new() { WorldsDirectory = Path.Combine(dir, "worlds") } };
     }
 }

@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
 

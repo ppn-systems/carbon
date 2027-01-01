@@ -12,7 +12,7 @@ namespace DeadCode;
 /// <param name="Name">The project's name, as the report prints it.</param>
 internal sealed record AuditProject(Compilation Compilation, string ProjectPath, string Name)
 {
-    private static readonly string[] s_productRoots = ["contracts/", "engine/", "graphics/", "server/", "desktop/"];
+    private static readonly string[] s_productRoots = ["contracts/", "engine/", "graphics/", "server/", "app/", "desktop/"];
 
     /// <summary>Gets whether only tests run this code.</summary>
     public bool IsTest => this.ProjectPath.StartsWith("tests/", StringComparison.Ordinal);

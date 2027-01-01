@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Inventory.Bags;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Inventory.Bags;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

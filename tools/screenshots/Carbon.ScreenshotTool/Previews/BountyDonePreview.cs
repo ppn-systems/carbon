@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Networking.Activities;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Networking.Activities;
 
 namespace Carbon.ScreenshotTool.Previews;
 

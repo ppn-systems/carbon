@@ -3,15 +3,15 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Networking.Economy.Crafting;
+using Carbon.App.Networking.Player.Inventory;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Networking.Economy.Crafting;
-using Carbon.Desktop.Networking.Player.Inventory;
-using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
 

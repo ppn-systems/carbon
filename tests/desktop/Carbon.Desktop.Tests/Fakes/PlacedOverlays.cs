@@ -3,14 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
-using Carbon.Desktop.Rendering.Overlays.Nameplates;
-using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Overlays;
+using Carbon.App.Rendering.Overlays.LootAndFishing;
+using Carbon.App.Rendering.Overlays.Nameplates;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 

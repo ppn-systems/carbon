@@ -3,10 +3,10 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Weathering;
+using Carbon.App.Rendering.World.Weathering.Trails;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Weathering;
-using Carbon.Desktop.Rendering.World.Weathering.Trails;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;

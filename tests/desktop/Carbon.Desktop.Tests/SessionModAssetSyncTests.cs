@@ -4,14 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Networking.Configuration;
 using Carbon.Configuration;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Config.ModAssets;
 using Carbon.Contracts.Config.ModAssets.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Networking.Configuration;
 using FluentAssertions;
 using Xunit;
 

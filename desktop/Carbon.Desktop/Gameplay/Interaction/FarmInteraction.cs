@@ -3,10 +3,10 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Ports;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;

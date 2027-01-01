@@ -2,11 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Gameplay.Duels;
 

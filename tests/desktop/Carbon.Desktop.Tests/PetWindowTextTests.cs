@@ -3,11 +3,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Activities.Pets;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.Ui.Skin;
 using Carbon.Contracts.Entities.Pets;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Activities.Pets;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
 using FluentAssertions;

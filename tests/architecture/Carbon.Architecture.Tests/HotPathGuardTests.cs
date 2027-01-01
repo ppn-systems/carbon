@@ -28,12 +28,12 @@ public sealed class HotPathGuardTests
         "server/Carbon.Application/World",
         "server/Carbon.Handlers",
         "server/Carbon.Host/Networking",
-        "desktop/Carbon.Desktop.Audio",
-        "desktop/Carbon.Desktop.Hud",
-        "desktop/Carbon.Desktop.Networking",
-        "desktop/Carbon.Desktop.Rendering",
-        "desktop/Carbon.Desktop.Ui",
-        "desktop/Carbon.Desktop.VectorArt",
+        "app/Carbon.App.Audio",
+        "app/Carbon.App.Hud",
+        "app/Carbon.App.Networking",
+        "app/Carbon.App.Rendering",
+        "app/Carbon.App.Ui",
+        "app/Carbon.App.VectorArt",
         "desktop/Carbon.Desktop/Scenes",
         "desktop/Carbon.Desktop/Gameplay",
         "desktop/Carbon.Desktop/Input",
@@ -116,7 +116,7 @@ public sealed class HotPathGuardTests
     {
         foreach (string folder in folders)
         {
-            foreach (string relative in RepositoryLayout.TrackedFiles(folder))
+            foreach (string relative in RepositoryLayout.ScannedFiles(folder))
             {
                 if (!relative.EndsWith(".cs", StringComparison.Ordinal))
                 {

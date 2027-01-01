@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Hud.Status;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.S2C;
 using Carbon.Contracts.Social.Chat;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Status;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

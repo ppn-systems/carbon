@@ -2,13 +2,13 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Core.Entities;
+using Carbon.App.Networking.Player;
+using Carbon.App.Networking.Replication;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Core.Entities;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Replication;
 using FluentAssertions;
 using Xunit;
 

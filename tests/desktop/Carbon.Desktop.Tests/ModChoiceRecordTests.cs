@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Text;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

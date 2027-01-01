@@ -2,10 +2,10 @@
 
 using System;
 using System.IO;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Hud.Status.Targeting;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Economy;
 using Carbon.Maps.Farming;
 using FluentAssertions;

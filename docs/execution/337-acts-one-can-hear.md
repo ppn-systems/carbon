@@ -5,15 +5,15 @@
 > **Depends on:** 316 (the scene), 318, 325, 326 part 1 (the season's session), 327 pull request 2, 333 (all but 316 and 326 edit the cues or the audio table)
 > **ADR:** none (ADR-057, ADR-111 and ADR-135 keep their rules; ADR-057 gets a dated line)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Audio/**`, `desktop/Carbon.Desktop/Gameplay/Audio/**`
-> - `desktop/Carbon.Desktop.Abstractions/World/Combat/ActPicture.cs`, `desktop/Carbon.Desktop.Abstractions/World/Seasons/FireworkView.cs`, `desktop/Carbon.Desktop.Networking/Session/FireworkShow.cs`, `desktop/Carbon.Desktop.Rendering/World/FireworkShape.cs`
-> - `desktop/Carbon.Desktop.Hud/Windows/CraftingTab.cs`
+> - `app/Carbon.App.Audio/**`, `desktop/Carbon.Desktop/Gameplay/Audio/**`
+> - `app/Carbon.App.Abstractions/World/Combat/ActPicture.cs`, `app/Carbon.App.Abstractions/World/Seasons/FireworkView.cs`, `app/Carbon.App.Networking/Session/FireworkShow.cs`, `app/Carbon.App.Rendering/World/FireworkShape.cs`
+> - `app/Carbon.App.Hud/Windows/CraftingTab.cs`
 > - `graphics/Carbon.Graphics.Audio/AudioEngine.cs` (who may read `SfxLoadScale`, D4)
 > - `resources/audio/audio.json`, `resources/audio/ATTRIBUTION.txt`, new files under `resources/audio/sfx/**`
 > - `tools/audio/**`
 > - `tests/desktop/Carbon.Desktop.Tests/**`, `tests/graphics/Carbon.Graphics.Audio.Tests/**`
 > - `docs/technical/audio.md`, `docs/audio/337-acts-one-can-hear.ogg` (new), `docs/adr/ADR-057-audio.md` (one dated line)
-> - Caller edits only: `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `desktop/Carbon.Desktop.Hud/HudOverlayRenderer.cs`, `desktop/Carbon.Desktop.Rendering/World/{FireworkRenderer,FireworkLights}.cs`
+> - Caller edits only: `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `app/Carbon.App.Hud/HudOverlayRenderer.cs`, `app/Carbon.App.Rendering/World/{FireworkRenderer,FireworkLights}.cs`
 
 ## Context
 

@@ -4,7 +4,7 @@
 > **Scope:** the list of local worlds, and what happens when one is left
 > **Depends on:** nothing
 > **ADR:** none
-> **Declared paths:** `desktop/Carbon.Desktop.Abstractions/`, `desktop/Carbon.Desktop.Networking/Singleplayer/`, `desktop/Carbon.Desktop/`, `resources/localization/`, `tests/desktop/`, `tests/architecture/`, `tools/screenshots/`, `docs/`
+> **Declared paths:** `app/Carbon.App.Abstractions/`, `app/Carbon.App.Networking/Singleplayer/`, `desktop/Carbon.Desktop/`, `resources/localization/`, `tests/desktop/`, `tests/architecture/`, `tools/screenshots/`, `docs/`
 
 ## Context
 
@@ -29,7 +29,7 @@ Traps found in the code:
 
 ## Tasks
 
-1. A class for the backup in `Carbon.Desktop.Abstractions/Singleplayer` with its tests, then the two buttons (`WorldFooter`, `WorldStop`, keyboard ring), then the one after leaving.
+1. A class for the backup in `Carbon.App.Abstractions/Singleplayer` with its tests, then the two buttons (`WorldFooter`, `WorldStop`, keyboard ring), then the one after leaving.
 2. Look at the page at 1280×720 and 2560×1440 in both languages.
 3. Say in `docs/technical/persistence.md` how a backup is made and brought back.
 

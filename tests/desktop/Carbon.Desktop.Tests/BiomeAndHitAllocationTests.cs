@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Atmospherics.Biomes;
-using Carbon.Desktop.Rendering.Atmospherics.Particles;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Rendering.Atmospherics.Biomes;
+using Carbon.App.Rendering.Atmospherics.Particles;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;

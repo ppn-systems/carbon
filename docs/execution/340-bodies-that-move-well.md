@@ -6,12 +6,12 @@
 > **ADR:** ADR-179 (a build lends its gestures), written here, Accepted by delegation of the owner; it amends D1, D2, D4, D5 and D7 of ADR-063
 > **Declared paths:**
 > - `resources/art/builds/**` (new), `resources/art/{characters,monsters}/**` (clips and keys, no shapes), `resources/art/README.md`
-> - `desktop/Carbon.Desktop.VectorArt/Animation/**`, `desktop/Carbon.Desktop.VectorArt/Compilation/**`, `desktop/Carbon.Desktop.VectorArt/Dtos/**`
-> - `desktop/Carbon.Desktop.VectorArt/Rendering/VectorRigRenderer.cs` (the layers it hands on)
-> - `desktop/Carbon.Desktop.Rendering/World/Actors/**` (not `ActorStatusPainter`, `GroundMarkerRenderer`, `FiguresInView`, `MonsterRankLight`)
-> - `desktop/Carbon.Desktop.Rendering/Feedback/ImpactPresenter.cs` (where a blow came from)
-> - Pets: `desktop/Carbon.Desktop.Networking/Replication/{PetSettling,PetRepose,RemoteFrameSession}.cs`, `desktop/Carbon.Desktop.Abstractions/World/{PetAct,PetPosture}.cs`
-> - Caller edits only: `desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs`, `desktop/Carbon.Desktop/Menu/Backdrop/CampFigures.cs`
+> - `app/Carbon.App.VectorArt/Animation/**`, `app/Carbon.App.VectorArt/Compilation/**`, `app/Carbon.App.VectorArt/Dtos/**`
+> - `app/Carbon.App.VectorArt/Rendering/VectorRigRenderer.cs` (the layers it hands on)
+> - `app/Carbon.App.Rendering/World/Actors/**` (not `ActorStatusPainter`, `GroundMarkerRenderer`, `FiguresInView`, `MonsterRankLight`)
+> - `app/Carbon.App.Rendering/Feedback/ImpactPresenter.cs` (where a blow came from)
+> - Pets: `app/Carbon.App.Networking/Replication/{PetSettling,PetRepose,RemoteFrameSession}.cs`, `app/Carbon.App.Abstractions/World/{PetAct,PetPosture}.cs`
+> - Caller edits only: `app/Carbon.App.Networking/Session/MultiplayerSession.cs`, `desktop/Carbon.Desktop/Menu/Backdrop/CampFigures.cs`
 > - `tests/desktop/Carbon.Desktop.Tests/**`, `tests/architecture/Carbon.Architecture.Tests/**` (names in lists)
 > - `tools/audit/art_entries.py`, `tools/screenshots/Carbon.ScreenshotTool/**`, `tools/screenshots/scenarios.txt`
 > - `docs/adr/ADR-179-*.md`, `docs/adr/ADR-063-*.md` (the pointer), `docs/art/combat-animation.md`, `docs/gameplay/pets.md`, `docs/modding/README{,.vi}.md`, `docs/screenshots/340-bodies-that-move-well/**`

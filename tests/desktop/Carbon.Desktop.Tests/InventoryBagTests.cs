@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player.Inventory;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Player.Inventory;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

@@ -1,6 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Elements.Bars;
+using Carbon.App.Hud.Social;
+using Carbon.App.Hud.Social.Tabs;
+using Carbon.App.Hud.Status.Targeting;
+using Carbon.App.Networking.Social;
+using Carbon.App.Ui.Controls.Text;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Chat;
@@ -10,16 +19,7 @@ using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Elements.Bars;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Status.Targeting;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls.Text;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

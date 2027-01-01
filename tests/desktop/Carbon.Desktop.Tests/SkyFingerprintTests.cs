@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Rendering.Atmospherics;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Composition;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Composition;
 using FluentAssertions;
 using Xunit;
 

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Input;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.App.Abstractions.Configuration.Input;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Ui.Fonts;
 
 namespace Carbon.Desktop.Menu;
 

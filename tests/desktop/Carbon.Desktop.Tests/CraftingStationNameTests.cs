@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.App.Hud.Crafting;
 using Carbon.Items.Crafting;
 using FluentAssertions;
 using Xunit;
@@ -15,7 +15,7 @@ public sealed class CraftingStationNameTests
     [InlineData("vi", "structure.alchemy_bench", "Bàn Giả Kim")]
     public void Alchemy_IsNamedAfterTheBench(string language, string bench, string said)
     {
-        Carbon.Desktop.Abstractions.Localization.Localizer text = WordingLines.In(language);
+        Carbon.App.Abstractions.Localization.Localizer text = WordingLines.In(language);
 
         string name = text.Text(CraftingStationNames.Key(CraftingStation.Alchemy));
 
@@ -27,7 +27,7 @@ public sealed class CraftingStationNameTests
     [InlineData("vi")]
     public void BlockedBrew_TellsOfTheKeeperToo(string language)
     {
-        Carbon.Desktop.Abstractions.Localization.Localizer text = WordingLines.In(language);
+        Carbon.App.Abstractions.Localization.Localizer text = WordingLines.In(language);
 
         text.Text("craft.blocked.alchemy").Should()
             .Contain(text.Text(CraftingStationNames.Key(CraftingStation.Alchemy))).And.Contain(text.Text("npc.shrine_keeper.name"));

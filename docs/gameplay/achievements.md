@@ -23,4 +23,4 @@ Achievements in groups (combat, exploration, crafting, life, social, challenge),
 | Counting, titles, saving | `server/Carbon.Application/Achievements/` |
 | World hook (`OnAchievementDeedLocked`) | `server/Carbon.Application/World/Deeds/AchievementRecorder.cs` |
 | Packets | `ListAchievements`, `SelectTitle`, `AchievementsChangedEvent`, `PlayerTitlesChangedEvent` in `contracts/Carbon.Contracts.Adventures/Achievements/` |
-| Client | `desktop/Carbon.Desktop.Hud/Codex/CodexAchievementsPage.cs`, `desktop/Carbon.Desktop.Hud/Banners/AchievementBannerWidget.cs` |
+| Client | `app/Carbon.App.Hud/Codex/CodexAchievementsPage.cs`, `app/Carbon.App.Hud/Banners/AchievementBannerWidget.cs` |

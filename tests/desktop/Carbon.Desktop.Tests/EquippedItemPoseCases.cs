@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Items.Catalog;
 

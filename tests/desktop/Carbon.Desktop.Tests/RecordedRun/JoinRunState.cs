@@ -6,10 +6,10 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Session;
 
 namespace Carbon.Desktop.Tests.RecordedRun;
 

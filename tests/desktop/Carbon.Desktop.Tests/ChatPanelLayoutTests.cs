@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Common.Frames;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

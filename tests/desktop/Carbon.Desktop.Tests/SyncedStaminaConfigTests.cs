@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.IO;
+using Carbon.App.Abstractions.Configuration.Synced;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Survival.Stamina;
 using Carbon.Testing;
 using FluentAssertions;

@@ -17,7 +17,7 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed partial class MultiplayerSessionPartsTests
 {
-    private const string Folder = "desktop/Carbon.Desktop.Networking/Session/";
+    private const string Folder = "app/Carbon.App.Networking/Session/";
 
     private const int GameplayControllerMembers = 23;
     private const int WorldReadModelMembers = 88;
@@ -104,12 +104,10 @@ public sealed partial class MultiplayerSessionPartsTests
     [InlineData("IWorldReadModel", WorldReadModelMembers)]
     public void SessionInterface_ShouldOnlyShrink(string name, int limit)
     {
-        Dictionary<string, string> sources = RepositoryLayout.Projects
-            .Where(p => p.Layer == "desktop")
-            .SelectMany(RepositoryLayout.SourceFiles)
-            .Where(path => Path.GetFileName(path).StartsWith('I'))
-            .GroupBy(path => Path.GetFileNameWithoutExtension(path), StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => File.ReadAllText(g.First()), StringComparer.Ordinal);
+        Dictionary<string, string> sources = RepositoryLayout.ClientSources()
+            .Where(source => Path.GetFileName(source.Path).StartsWith('I'))
+            .GroupBy(source => Path.GetFileNameWithoutExtension(source.Path), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Text, StringComparer.Ordinal);
 
         CountMembers(name, sources).Should().Be(
             limit,
@@ -174,10 +172,7 @@ public sealed partial class MultiplayerSessionPartsTests
         sources.Where(s => PartRegex().IsMatch(s.Text)).Select(s => s.Path);
 
     private static IEnumerable<(string Path, string Text)> DesktopSources() =>
-        RepositoryLayout.Projects
-            .Where(p => p.Layer == "desktop")
-            .SelectMany(RepositoryLayout.SourceFiles)
-            .Select(path => (RepositoryLayout.Relative(path), File.ReadAllText(path)));
+        RepositoryLayout.ClientSources();
 
     [GeneratedRegex(@"^\s*(?:(?:public|internal|sealed|unsafe)\s+)*partial\s+class\s+MultiplayerSession\b", RegexOptions.Multiline)]
     private static partial Regex PartRegex();

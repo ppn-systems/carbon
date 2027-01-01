@@ -2,9 +2,9 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.App.Networking.Player.Combat;
 using Carbon.Application.World;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;

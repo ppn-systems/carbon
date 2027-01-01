@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu.Forms;
+using Carbon.App.Ui.Menu.Widgets;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Menu.Joining;
-using Carbon.Desktop.Ui.Menu.Forms;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

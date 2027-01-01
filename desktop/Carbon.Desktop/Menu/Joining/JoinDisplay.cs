@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.App.Ui.Menu.Forms;
 
 namespace Carbon.Desktop.Menu.Joining;
 

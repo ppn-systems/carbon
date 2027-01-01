@@ -2,12 +2,12 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu.Forms;
 using Carbon.Contracts.Identity.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;

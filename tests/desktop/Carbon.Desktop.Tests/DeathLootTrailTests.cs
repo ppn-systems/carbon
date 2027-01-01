@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Minimap;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.Pins;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Minimap.Exploration;
-using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

@@ -2,11 +2,11 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Entities.Attacks.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;

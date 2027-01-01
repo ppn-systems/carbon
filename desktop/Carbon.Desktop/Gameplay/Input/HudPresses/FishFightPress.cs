@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Activities;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;

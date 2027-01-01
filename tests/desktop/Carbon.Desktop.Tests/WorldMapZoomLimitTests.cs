@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
+using Carbon.App.Hud.Minimap.WorldMap;
+using Carbon.App.Hud.Minimap.WorldMap.Painters;
 using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;

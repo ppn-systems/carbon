@@ -14,7 +14,7 @@
 >
 > **Declared paths, pull request 2 (the economy, the mods, the seconds):**
 > - `engine/Carbon.Economy/GameEconomy.cs` and new files beside it, `engine/Carbon.Economy/Loot/**`, `engine/Carbon.Economy/Simulation/EconomySimulator.cs`, `engine/Carbon.Economy/Config/Modeling/PlayerModel.cs`, `engine/Carbon.Items/Catalog/ItemRules.cs` and one new file beside it
-> - `desktop/Carbon.Desktop.Abstractions/Catalogs/SyncedItemCatalog.cs`
+> - `app/Carbon.App.Abstractions/Catalogs/SyncedItemCatalog.cs`
 > - `engine/Carbon.Configuration/Modding/*.cs`, `tools/mod-tool/**`
 > - `engine/Carbon.Primitives/Time/**` (new), and the `engine/**` files that multiply seconds by a tick rate (D9)
 > - `server/Carbon.Application/World/{War,Arenas,Duels,PlayerTrade}/**`, one new file in `server/Carbon.Application/World/Hosting/`

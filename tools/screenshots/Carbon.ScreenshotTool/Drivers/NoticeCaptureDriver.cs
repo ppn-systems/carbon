@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Economy;
 using Carbon.Contracts.Items.Smelting;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Items.Containers;
 
 namespace Carbon.ScreenshotTool.Drivers;

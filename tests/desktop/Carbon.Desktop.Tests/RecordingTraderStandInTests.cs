@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

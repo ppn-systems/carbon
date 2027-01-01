@@ -3,14 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.VectorArt;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Menu;
 

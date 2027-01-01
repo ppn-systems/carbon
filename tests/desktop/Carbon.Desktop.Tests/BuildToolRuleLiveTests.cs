@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Player;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

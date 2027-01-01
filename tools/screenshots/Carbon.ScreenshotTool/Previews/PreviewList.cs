@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Connection;
+using Carbon.App.Abstractions.Connection;
 
 namespace Carbon.ScreenshotTool.Previews;
 

@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Rendering.World.Fishing;
+using Carbon.App.Rendering.World.Fishing.Painters;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;

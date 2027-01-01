@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Localization;
 
 namespace Carbon.Desktop.Menu.Joining;
 

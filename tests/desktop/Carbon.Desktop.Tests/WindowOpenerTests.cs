@@ -2,9 +2,9 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Generators;

@@ -2,10 +2,10 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Desktop;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.ScreenshotTool;
 

@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Social.Invitations;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Entities.Duels;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Device;

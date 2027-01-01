@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Diagnostics;
+using Carbon.App.Abstractions.Diagnostics;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Testing;
 using FluentAssertions;

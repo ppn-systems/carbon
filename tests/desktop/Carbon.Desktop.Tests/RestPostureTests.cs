@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.World;
+using Carbon.App.Networking.Core.Companions;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Core.Companions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;

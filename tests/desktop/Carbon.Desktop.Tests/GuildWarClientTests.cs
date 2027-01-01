@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Hud.Social.GuildWars;
+using Carbon.App.Hud.Status;
+using Carbon.App.Networking.Social;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.S2C;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Hud.Social.GuildWars;
-using Carbon.Desktop.Hud.Status;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;

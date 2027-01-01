@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors.Motion;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Actors.Motion;
+using Carbon.App.VectorArt.Animation.Poses;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using FluentAssertions;
 using Xunit;
 

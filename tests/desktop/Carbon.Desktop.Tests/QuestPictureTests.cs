@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Hud.Activities.Quests.Presentation;
-using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Hud.Activities.Quests.Presentation;
+using Carbon.App.Networking.Configuration;
+using Carbon.App.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Progression.Quests;
 using FluentAssertions;

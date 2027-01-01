@@ -2,11 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Rendering.World.Structures.Bakers;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Terrain.Baking;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Structures.Bakers;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Baking;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building;

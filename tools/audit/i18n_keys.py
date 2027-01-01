@@ -10,7 +10,7 @@ Run (read-only, standard library only):
 What it reports, and how it relates to CI
 -----------------------------------------
 ``LocalizationTests.EnglishKeys_AreAllUsed`` (tests/architecture/Carbon.Architecture.Tests) already fails when an
-en.ini key is neither (1) a whole string literal anywhere in desktop/, graphics/ or server/ production code (plural
+en.ini key is neither (1) a whole string literal anywhere in app/, desktop/, graphics/ or server/ production code (plural
 ``.one``/``.other`` included) nor (2) in ``LocalizationRepository.DerivedKeys()`` — every item code
 (``item.<code>.name`` and ``.hint`` when ``actionHint`` is set), monster id, status-effect key (``.name`` and
 ``.desc``), BiomeType, StructureType, SkillCatalog code (``.name``/``.summary``) and NPC spec name.
@@ -41,7 +41,7 @@ import os
 import re
 import sys
 
-SOURCE_DIRS = ("desktop", "graphics", "server", "wasm", "engine", "contracts")
+SOURCE_DIRS = ("app", "desktop", "graphics", "server", "wasm", "engine", "contracts")
 DEFAULT_IN_FLIGHT = "net.reconnected_tcp*,auth.connection_failed,character.net*,death.gold_*"
 DERIVED_NAMESPACES = ("item.", "monster.", "status_effects.", "biome.", "structure.", "skill.", "npc.")
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")

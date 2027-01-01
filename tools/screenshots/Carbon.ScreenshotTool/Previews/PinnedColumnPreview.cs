@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Profiles;
 using Carbon.Items.Crafting;
 
 namespace Carbon.ScreenshotTool.Previews;

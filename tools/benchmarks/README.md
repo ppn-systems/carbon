@@ -36,5 +36,5 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | `HouseSurveyBenchmarks` | The client's house survey of a village after a door there changes, and after a wall goes up far away |
 
 Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only. The exceptions time what
-is internal: `ShapeDrawingBenchmarks`, which `Carbon.Desktop.VectorArt` lets see its painters and baker, and
-`ChunkBakeBenchmarks` and `HouseSurveyBenchmarks`, which `Carbon.Desktop.Rendering` lets see its bakers and survey.
+is internal: `ShapeDrawingBenchmarks`, which `Carbon.App.VectorArt` lets see its painters and baker, and
+`ChunkBakeBenchmarks` and `HouseSurveyBenchmarks`, which `Carbon.App.Rendering` lets see its bakers and survey.

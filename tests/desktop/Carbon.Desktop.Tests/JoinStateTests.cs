@@ -2,15 +2,15 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu.Forms;
 using Carbon.Contracts.Identity.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Menu.Forms;
 using FluentAssertions;
 using Xunit;
 

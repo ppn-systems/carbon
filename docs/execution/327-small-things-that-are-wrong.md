@@ -14,13 +14,13 @@
 > - Caller edits only: `server/Carbon.Application/World/Players/{ConnectionRelease,LingerDetach,PlayerDepartureService,DepartureCleanup}.cs`, `server/Carbon.Application/World/Death/PlayerDeathService.cs`, `server/Carbon.Application/World/{Combat/MonsterRewardService,Combat/MonsterBlowReader,Seasons/SeasonService,Treasure/TreasureLoot}.cs`, `server/Carbon.Application/World/Hosting/Composition/**`
 >
 > **Declared paths, pull request 2 (desktop):**
-> - `desktop/Carbon.Desktop.VectorArt/Characters/{ArmourStyle,LegArmorModels,HeadArmorModels,TorsoArmorModels}.cs`, `resources/art/items/{crystal_leggings,stormscale_legguards}.cvg.json` (the style only)
-> - `desktop/Carbon.Desktop.Audio/{BossVoice,HearthVoice,Surroundings,AudioCueIds}.cs`, `desktop/Carbon.Desktop/Gameplay/Audio/WorldSoundProbe.cs`, `resources/audio/audio.json`
-> - `desktop/Carbon.Desktop.Abstractions/Configuration/{DisplaySettings,HeroStore,PlayerGroupFile}.cs`, `desktop/Carbon.Desktop.Hud/Settings/**`, `desktop/Carbon.Desktop/Scenes/Profile/**`
-> - `desktop/Carbon.Desktop.Abstractions/Localization/**`, `desktop/Carbon.Desktop.Hud/Social/SocialTimeFormatter.cs`, `resources/localization/{en,vi,locales}.ini`
+> - `app/Carbon.App.VectorArt/Characters/{ArmourStyle,LegArmorModels,HeadArmorModels,TorsoArmorModels}.cs`, `resources/art/items/{crystal_leggings,stormscale_legguards}.cvg.json` (the style only)
+> - `app/Carbon.App.Audio/{BossVoice,HearthVoice,Surroundings,AudioCueIds}.cs`, `desktop/Carbon.Desktop/Gameplay/Audio/WorldSoundProbe.cs`, `resources/audio/audio.json`
+> - `app/Carbon.App.Abstractions/Configuration/{DisplaySettings,HeroStore,PlayerGroupFile}.cs`, `app/Carbon.App.Hud/Settings/**`, `desktop/Carbon.Desktop/Scenes/Profile/**`
+> - `app/Carbon.App.Abstractions/Localization/**`, `app/Carbon.App.Hud/Social/SocialTimeFormatter.cs`, `resources/localization/{en,vi,locales}.ini`
 > - `tests/desktop/Carbon.Desktop.Tests/**`, `tests/architecture/Carbon.Architecture.Tests/**`, `tools/screenshots/scenarios.txt`
 > - `docs/audio.md`, `docs/art/{graphics-quality,character-bodies}.md`, `docs/adr/ADR-141-one-way-to-write-a-number.md`, `docs/screenshots/327-small-things-that-are-wrong/**`
-> - Caller edits only: `desktop/Carbon.Desktop.Rendering/World/{WorldSceneRenderer,Weathering/SnowLand}.cs`, `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `desktop/Carbon.Desktop.Hud/{Elements/HudSurface,Windows/SettingsWindow}.cs`, `desktop/Carbon.Desktop/Menu/Joining/JoinRunner.cs`, `tools/screenshots/Carbon.ScreenshotTool/CaptureListSamples.cs`
+> - Caller edits only: `app/Carbon.App.Rendering/World/{WorldSceneRenderer,Weathering/SnowLand}.cs`, `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `app/Carbon.App.Hud/{Elements/HudSurface,Windows/SettingsWindow}.cs`, `desktop/Carbon.Desktop/Menu/Joining/JoinRunner.cs`, `tools/screenshots/Carbon.ScreenshotTool/CaptureListSamples.cs`
 
 ## Context
 

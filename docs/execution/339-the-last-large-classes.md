@@ -18,8 +18,8 @@
 > **Declared paths, pull request 3 (what a shader was last told):**
 > - `graphics/Carbon.Graphics.OpenGL/{Shaders,Abstractions}/**`
 > - `graphics/Carbon.Graphics.Batching/Sprites/SpriteBatch.cs`, `graphics/Carbon.Graphics.Batching/Geometry/GeometryBatch.cs`, `graphics/Carbon.Graphics.Batching/Shaders/BuiltinShaders.cs`
-> - `desktop/Carbon.Desktop.Rendering/PostProcessing/{WorldPostPipeline,ColorGrade}.cs` and new files beside them
-> - Caller edits only: `desktop/Carbon.Desktop.Rendering/World/Terrain/TerrainPass.cs` (its remembered matrix)
+> - `app/Carbon.App.Rendering/PostProcessing/{WorldPostPipeline,ColorGrade}.cs` and new files beside them
+> - Caller edits only: `app/Carbon.App.Rendering/World/Terrain/TerrainPass.cs` (its remembered matrix)
 >
 > **Tests:** 1 and 2: `tests/server/Carbon.Host.Tests/**`, `tests/architecture/Carbon.Architecture.Tests/**`; 3: `tests/graphics/**`, `tests/desktop/Carbon.Desktop.Tests/**`
 

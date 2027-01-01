@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Minimap.WorldMap;
+using Carbon.App.Hud.Minimap.WorldMap.Marks;
 using Carbon.Graphics.OpenGL.Abstractions;
 using NSubstitute;
 

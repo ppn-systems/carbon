@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Status.Villages;
+using Carbon.App.Hud.Banners;
+using Carbon.App.Hud.Status.Villages;
 using Carbon.Maps.Data;
 using Carbon.Testing;
 using Xunit;

@@ -1,0 +1,63 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Social;
+
+namespace Carbon.App.Abstractions.World.Ports;
+
+/// <summary>
+/// Role-segregated gameplay command dispatch port for movement, combat, harvesting, crafting, and construction (ISP).
+/// </summary>
+public interface IGameplayController : IHeroRequests
+{
+    /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
+    void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
+
+    /// <summary>Gets the requests of the bag and the hotbar (ADR-020).</summary>
+    IBagRequests Bag { get; }
+
+    /// <summary>Gets the requests of building: placing, demolishing, doors, repair, the roof mark and who may build.</summary>
+    IBuildingRequests Building { get; }
+
+    /// <summary>Gets repairing one item at a station or blacksmith (ADR-028).</summary>
+    IRepairSession Repair { get; }
+
+    /// <summary>Gets furnace smelting (ADR-053).</summary>
+    IFurnaceSession Smelting { get; }
+
+    /// <summary>Gets the auction house (ADR-086).</summary>
+    IAuctionSession Auction { get; }
+
+    /// <summary>Gets mail (ADR-110).</summary>
+    IMailSession Mail { get; }
+
+    /// <summary>Gets storage chests (ADR-072).</summary>
+    IChestSession Storage { get; }
+
+    /// <summary>Gets player-to-player trade (ADR-059).</summary>
+    IPlayerTradeSession PlayerTrade { get; }
+
+    /// <summary>Gets consensual duels (ADR-084).</summary>
+    IDuelSession Duels { get; }
+
+    /// <summary>Gets the scheduled guild wars (ADR-097).</summary>
+    IGuildWarSession GuildWars { get; }
+
+    /// <summary>Gets the party session (ADR-101).</summary>
+    IPartySession Parties { get; }
+
+    /// <summary>Gets chat (ADR-058).</summary>
+    IChatSession Chat { get; }
+
+    /// <summary>Gets friends and guilds (ADR-060).</summary>
+    ISocialSession Social { get; }
+
+    /// <summary>Gets trading with village traders (ADR-025).</summary>
+    ITraderSession Trading { get; }
+}

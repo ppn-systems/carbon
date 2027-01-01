@@ -2,17 +2,17 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Social.Invitations;
+using Carbon.App.Hud.Social.Party;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Social.Invitations;
-using Carbon.Desktop.Hud.Social.Party;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Parties;
@@ -97,7 +97,7 @@ internal sealed class PartyInteraction(IWorldTerrainView terrain, IPartySession 
             return true;
         }
 
-        Carbon.Desktop.Ui.Fonts.UiScaleState ui = _hud.UiScale;
+        Carbon.App.Ui.Fonts.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
         if (!PartyFrameWidget.Covers(_hud.State.Party, _hud.Surface.LeftColumn.Party, mouse))

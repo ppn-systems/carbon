@@ -4,12 +4,12 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Configuration;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
 

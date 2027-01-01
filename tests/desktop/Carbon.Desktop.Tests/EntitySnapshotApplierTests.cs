@@ -3,10 +3,10 @@
 using System;
 using System.Numerics;
 using System.Threading;
+using Carbon.App.Networking.Core.Entities;
+using Carbon.App.Networking.Replication;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Networking.Core.Entities;
-using Carbon.Desktop.Networking.Replication;
 using FluentAssertions;
 using Xunit;
 

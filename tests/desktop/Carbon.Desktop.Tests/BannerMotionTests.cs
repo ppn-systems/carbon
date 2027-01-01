@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Banners;
+using Carbon.App.Hud.Banners;
 using FluentAssertions;
 using Xunit;
 

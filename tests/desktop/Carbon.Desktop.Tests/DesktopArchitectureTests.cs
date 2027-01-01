@@ -5,14 +5,14 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Composition;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Networking.Session;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Skills;
@@ -40,7 +40,7 @@ public sealed class DesktopArchitectureTests
     [Fact]
     public void ItemIconsAndWearBars_AreDrawnByTheItemParts()
     {
-        string hud = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud");
+        string hud = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "app", "Carbon.App.Hud");
         string[] found = [.. Directory.EnumerateFiles(hud, "*.cs", SearchOption.AllDirectories)
             .Select(path => (Name: Path.GetRelativePath(hud, path).Replace('\\', '/'), Path: path))
             .Where(static file => !file.Name.StartsWith("ItemCells/", StringComparison.Ordinal) && !file.Name.StartsWith("obj/", StringComparison.Ordinal))
@@ -116,8 +116,8 @@ public sealed class DesktopArchitectureTests
 
         Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !IsCompilerOrCoverageType(t))];
         abstractionTypes.Select(static t => t.Namespace ?? string.Empty)
-            .Should().AllSatisfy(ns => ns.Should().StartWith("Carbon.Desktop.Abstractions."));
-        Directory.GetFiles(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Abstractions"), "*.cs", SearchOption.TopDirectoryOnly)
+            .Should().AllSatisfy(ns => ns.Should().StartWith("Carbon.App.Abstractions."));
+        Directory.GetFiles(Path.Combine(repoRoot, "app", "Carbon.App.Abstractions"), "*.cs", SearchOption.TopDirectoryOnly)
             .Should().BeEmpty("all abstractions should live inside domain subfolders");
         string scriptDir = Path.Combine(repoRoot, "script");
         string[] ps1Files =
@@ -138,9 +138,9 @@ public sealed class DesktopArchitectureTests
         string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
         string[] guardedProjects =
         [
-            Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Abstractions"),
-            Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Networking"),
-            Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Rendering"),
+            Path.Combine(repoRoot, "app", "Carbon.App.Abstractions"),
+            Path.Combine(repoRoot, "app", "Carbon.App.Networking"),
+            Path.Combine(repoRoot, "app", "Carbon.App.Rendering"),
         ];
 
         foreach (string projDir in guardedProjects)
@@ -149,7 +149,7 @@ public sealed class DesktopArchitectureTests
             rootCsFiles.Should().BeEmpty($"domain files in {Path.GetFileName(projDir)} must live in domain subfolders");
         }
 
-        string[] craftingFiles = Directory.GetFiles(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Hud", "Crafting"), "*.cs");
+        string[] craftingFiles = Directory.GetFiles(Path.Combine(repoRoot, "app", "Carbon.App.Hud", "Crafting"), "*.cs");
         craftingFiles.Should().NotBeEmpty();
         foreach (string file in craftingFiles)
         {

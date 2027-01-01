@@ -2,9 +2,9 @@
 
 using System.Collections.Generic;
 using System.IO;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
-using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Menu.Launching;
 

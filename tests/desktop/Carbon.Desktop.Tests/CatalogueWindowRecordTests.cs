@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Inventory.Catalog;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using FluentAssertions;

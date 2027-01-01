@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Structures.Lighting;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Animation;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Structures.Lighting;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

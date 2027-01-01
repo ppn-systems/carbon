@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Common.Toasts;
+using Carbon.App.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;

@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Rendering.World.Sky.Clouds;
+using Carbon.App.Rendering.World.Sky.Clouds;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

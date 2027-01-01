@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Fonts;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;

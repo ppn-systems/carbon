@@ -5,6 +5,21 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Abstractions.Connection;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Common.Characters;
@@ -13,21 +28,6 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Skills;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Connection;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
@@ -44,13 +44,13 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// inventory command it receives, in order. Members input code has no business touching throw, so a test fails
 /// loudly if a controller starts reaching into networking, rendering state or the simulation.
 /// </summary>
-internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests, IFarmingSession, Carbon.Desktop.Abstractions.World.Ports.IDeathSession
+internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbon.App.Abstractions.World.Ports.IBuildingRequests, IFarmingSession, Carbon.App.Abstractions.World.Ports.IDeathSession
 {
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
-    private global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth? _growth;
-    private global::Carbon.Desktop.Abstractions.World.Ports.IHeroPose? _pose;
-    private global::Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed? _feed;
-    private global::Carbon.Desktop.Abstractions.World.Ports.IChunkChanges? _chunkChanges;
+    private global::Carbon.App.Abstractions.World.Ports.IHeroGrowth? _growth;
+    private global::Carbon.App.Abstractions.World.Ports.IHeroPose? _pose;
+    private global::Carbon.App.Abstractions.World.Ports.ICombatEventFeed? _feed;
+    private global::Carbon.App.Abstractions.World.Ports.IChunkChanges? _chunkChanges;
 
     /// <summary>Gets the inventory commands sent so far, formatted as <c>Name(args)</c>.</summary>
     public List<string> Commands { get; } = [];
@@ -81,13 +81,13 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public bool IsInventoryLoaded { get; set; } = true;
 
-    public global::Carbon.Desktop.Abstractions.World.Economy.IChestSession? Chests { get; set; }
+    public global::Carbon.App.Abstractions.World.Economy.IChestSession? Chests { get; set; }
 
     public void CopyInventorySlots(Span<ItemSlot> destination) => _slots.AsSpan(0, Math.Min(_slots.Length, destination.Length)).CopyTo(destination);
 
     public IBagRequests Bag => this;
 
-    public Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests Building => this;
+    public Carbon.App.Abstractions.World.Ports.IBuildingRequests Building => this;
 
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => this.Record($"Move({fromSlot},{toSlot})");
 
@@ -104,17 +104,17 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     /// <summary>Gets or sets the death the death screen reads (ADR-031); <see langword="null"/> while alive.</summary>
     public DeathView? LocalDeath { get; set; }
 
-    DeathView? Carbon.Desktop.Abstractions.World.Ports.IDeathSession.View => this.LocalDeath;
+    DeathView? Carbon.App.Abstractions.World.Ports.IDeathSession.View => this.LocalDeath;
 
-    bool Carbon.Desktop.Abstractions.World.Ports.IDeathSession.IsRespawnPending => false;
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsRespawnPending => false;
 
-    bool Carbon.Desktop.Abstractions.World.Ports.IDeathSession.IsLookingOn => false;
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsLookingOn => false;
 
-    bool Carbon.Desktop.Abstractions.World.Ports.IDeathSession.LookOn() => false;
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.LookOn() => false;
 
-    int Carbon.Desktop.Abstractions.World.Ports.IDeathSession.EndedOnDay => 0;
+    int Carbon.App.Abstractions.World.Ports.IDeathSession.EndedOnDay => 0;
 
-    public Carbon.Desktop.Abstractions.World.Ports.IDeathSession Death => this;
+    public Carbon.App.Abstractions.World.Ports.IDeathSession Death => this;
 
     /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>
     public Func<RespawnMode, bool>? RespawnHandler { get; set; }
@@ -171,22 +171,22 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public IFarmingSession Farming => this;
 
-    public Carbon.Desktop.Abstractions.World.Activities.IFishingSession Fishing => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.IFishingSession Fishing => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Activities.ITreasureSession Treasure => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.ITreasureSession Treasure => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Combat.IDefenceSession Defence => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Combat.IDefenceSession Defence => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Exploration.ILightningSession Lightning => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Exploration.ILightningSession Lightning => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
     public bool TryPlant(int tileX, int tileY) => this.Record($"Plant({tileX},{tileY})");
     public bool TryWater(int tileX, int tileY) => this.Record($"Water({tileX},{tileY})");
     public bool TryHarvest(int tileX, int tileY) => this.Record($"Harvest({tileX},{tileY})");
     public bool TryClearPlot(int tileX, int tileY) => this.Record($"ClearPlot({tileX},{tileY})");
 
-    public Carbon.Desktop.Abstractions.World.Ports.ISkyView Sky => new RecordingSky(this);
+    public Carbon.App.Abstractions.World.Ports.ISkyView Sky => new RecordingSky(this);
 
     public int? DayNumber { get; set; }
 
@@ -208,12 +208,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     // ---- Everything below is outside inventory input and deliberately unsupported. ----
     public bool IsConnected => Unused<bool>();
-    public Carbon.Desktop.Abstractions.World.Exploration.ShrineView Shrines { get; set; }
+    public Carbon.App.Abstractions.World.Exploration.ShrineView Shrines { get; set; }
 
-    public global::Carbon.Desktop.Abstractions.World.Exploration.ITravelSession Travel => new RecordingTravel(this);
+    public global::Carbon.App.Abstractions.World.Exploration.ITravelSession Travel => new RecordingTravel(this);
 
     /// <summary>Gets or sets what the server last said about sleeping.</summary>
-    public global::Carbon.Desktop.Abstractions.World.Views.NightSleepView Night { get; set; }
+    public global::Carbon.App.Abstractions.World.Views.NightSleepView Night { get; set; }
 
     /// <summary>Gets how often a sleep was asked for.</summary>
     public int SleepAsks { get; private set; }
@@ -254,16 +254,16 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool LastForgeSucceeded => Unused<bool>();
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
-    public Carbon.Desktop.Abstractions.World.Ports.INeedsView Needs => Unused<Carbon.Desktop.Abstractions.World.Ports.INeedsView>();
+    public Carbon.App.Abstractions.World.Ports.INeedsView Needs => Unused<Carbon.App.Abstractions.World.Ports.INeedsView>();
 
-    public Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView Waits => new UnusedWaits();
-    public global::Carbon.Desktop.Abstractions.World.Economy.IForgeSession Forge => new RecordingForge(this);
+    public Carbon.App.Abstractions.World.Ports.ISkillWaitsView Waits => new UnusedWaits();
+    public global::Carbon.App.Abstractions.World.Economy.IForgeSession Forge => new RecordingForge(this);
 
-    public global::Carbon.Desktop.Abstractions.World.Economy.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
+    public global::Carbon.App.Abstractions.World.Economy.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession Rift => QuietFeatures.Instance;
+    public global::Carbon.App.Abstractions.World.Activities.Runs.IRiftSession Rift => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Activities.Runs.ITowerSession Tower => QuietFeatures.Instance;
+    public global::Carbon.App.Abstractions.World.Activities.Runs.ITowerSession Tower => QuietFeatures.Instance;
 
     public int GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => 0;
 
@@ -321,33 +321,33 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     {
     }
 
-    public global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession Smelting => UnusedPort<global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession>.Instance;
-    public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => UnusedPort<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>.Instance;
-    public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => UnusedPort<global::Carbon.Desktop.Abstractions.Mail.IMailSession>.Instance;
-    public global::Carbon.Desktop.Abstractions.World.Economy.IChestSession Storage => this.Chests ?? UnusedPort<global::Carbon.Desktop.Abstractions.World.Economy.IChestSession>.Instance;
-    public Carbon.Desktop.Abstractions.World.Activities.ISeasonSession Season => QuietFeatures.Instance;
+    public global::Carbon.App.Abstractions.World.Economy.IFurnaceSession Smelting => UnusedPort<global::Carbon.App.Abstractions.World.Economy.IFurnaceSession>.Instance;
+    public global::Carbon.App.Abstractions.Auction.IAuctionSession Auction => UnusedPort<global::Carbon.App.Abstractions.Auction.IAuctionSession>.Instance;
+    public global::Carbon.App.Abstractions.Mail.IMailSession Mail => UnusedPort<global::Carbon.App.Abstractions.Mail.IMailSession>.Instance;
+    public global::Carbon.App.Abstractions.World.Economy.IChestSession Storage => this.Chests ?? UnusedPort<global::Carbon.App.Abstractions.World.Economy.IChestSession>.Instance;
+    public Carbon.App.Abstractions.World.Activities.ISeasonSession Season => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession Quests => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.Runs.IQuestSession Quests => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Activities.IPetSession Pets => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.IPetSession Pets => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Activities.ICodexSession Codex => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.ICodexSession Codex => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Activities.IAchievementSession Achievements => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Activities.IAchievementSession Achievements => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession Bounties => new RecordingBounties(this);
-    public global::Carbon.Desktop.Abstractions.World.Social.IDuelSession Duels => UnusedPort<global::Carbon.Desktop.Abstractions.World.Social.IDuelSession>.Instance;
+    public global::Carbon.App.Abstractions.World.Activities.Runs.IBountySession Bounties => new RecordingBounties(this);
+    public global::Carbon.App.Abstractions.World.Social.IDuelSession Duels => UnusedPort<global::Carbon.App.Abstractions.World.Social.IDuelSession>.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession GuildWars => UnusedPort<global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession>.Instance;
+    public global::Carbon.App.Abstractions.World.Social.IGuildWarSession GuildWars => UnusedPort<global::Carbon.App.Abstractions.World.Social.IGuildWarSession>.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Social.IPartySession Parties => UnusedPort<global::Carbon.Desktop.Abstractions.World.Social.IPartySession>.Instance;
+    public global::Carbon.App.Abstractions.World.Social.IPartySession Parties => UnusedPort<global::Carbon.App.Abstractions.World.Social.IPartySession>.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession PlayerTrade => this.Trade ?? UnusedPort<global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession>.Instance;
+    public global::Carbon.App.Abstractions.World.Economy.IPlayerTradeSession PlayerTrade => this.Trade ?? UnusedPort<global::Carbon.App.Abstractions.World.Economy.IPlayerTradeSession>.Instance;
 
     /// <summary>Gets or sets the trade session, for tests of the trade.</summary>
-    public global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession? Trade { get; set; }
-    public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => UnusedPort<global::Carbon.Desktop.Abstractions.Chat.IChatSession>.Instance;
-    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => UnusedPort<global::Carbon.Desktop.Abstractions.Social.ISocialSession>.Instance;
+    public global::Carbon.App.Abstractions.World.Economy.IPlayerTradeSession? Trade { get; set; }
+    public global::Carbon.App.Abstractions.Chat.IChatSession Chat => UnusedPort<global::Carbon.App.Abstractions.Chat.IChatSession>.Instance;
+    public global::Carbon.App.Abstractions.Social.ISocialSession Social => UnusedPort<global::Carbon.App.Abstractions.Social.ISocialSession>.Instance;
     public bool TryHarvestNearbyProp() => throw NotUsed();
     public bool TryPlaceStructure(int tileX, int tileY, Carbon.Contracts.Maps.Building.StructureKind structureType, Carbon.Contracts.Maps.Building.StructureRotation rotation = Carbon.Contracts.Maps.Building.StructureRotation.North) => throw NotUsed();
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Contracts.Maps.Building.StructureKind structureType, Carbon.Contracts.Maps.Building.StructureRotation rotation = Carbon.Contracts.Maps.Building.StructureRotation.North) => throw NotUsed();
@@ -362,15 +362,15 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth Growth => _growth ??= new RecordingGrowth();
+    public global::Carbon.App.Abstractions.World.Ports.IHeroGrowth Growth => _growth ??= new RecordingGrowth();
 
-    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroPose Pose => _pose ??= new RecordingPose(this);
+    public global::Carbon.App.Abstractions.World.Ports.IHeroPose Pose => _pose ??= new RecordingPose(this);
 
-    public global::Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed Events => _feed ??= new RecordingFeed();
+    public global::Carbon.App.Abstractions.World.Ports.ICombatEventFeed Events => _feed ??= new RecordingFeed();
 
-    public global::Carbon.Desktop.Abstractions.World.Ports.IChunkChanges ChunkChanges => _chunkChanges ??= new RecordingChunkChanges();
+    public global::Carbon.App.Abstractions.World.Ports.IChunkChanges ChunkChanges => _chunkChanges ??= new RecordingChunkChanges();
 
-    private sealed class RecordingGrowth : global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth
+    private sealed class RecordingGrowth : global::Carbon.App.Abstractions.World.Ports.IHeroGrowth
     {
         public HeroArchetypeClass HeroClass => Unused<HeroArchetypeClass>();
 
@@ -405,9 +405,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryToggleRest() => Unused<bool>();
     }
 
-    private sealed class RecordingPose(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Ports.IHeroPose
+    private sealed class RecordingPose(RecordingWorldSession owner) : global::Carbon.App.Abstractions.World.Ports.IHeroPose
     {
-        public global::Carbon.Desktop.Abstractions.World.Ports.IHeroSleep Sleep { get; } = new RecordingSleep(owner);
+        public global::Carbon.App.Abstractions.World.Ports.IHeroSleep Sleep { get; } = new RecordingSleep(owner);
 
         public Vector2 Facing => Unused<Vector2>();
 
@@ -420,7 +420,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public float HitFlashTimer => Unused<float>();
     }
 
-    private sealed class RecordingFeed : global::Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed
+    private sealed class RecordingFeed : global::Carbon.App.Abstractions.World.Ports.ICombatEventFeed
     {
         public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
 
@@ -429,12 +429,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     }
 
-    private sealed class RecordingChunkChanges : global::Carbon.Desktop.Abstractions.World.Ports.IChunkChanges
+    private sealed class RecordingChunkChanges : global::Carbon.App.Abstractions.World.Ports.IChunkChanges
     {
         public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
     }
 
-    private sealed class RecordingSky(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Ports.ISkyView
+    private sealed class RecordingSky(RecordingWorldSession owner) : global::Carbon.App.Abstractions.World.Ports.ISkyView
     {
         public double? ServerSeconds => null;
 
@@ -455,7 +455,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public global::Carbon.Contracts.Maps.Environment.NightEventPhase NightEventPhase => default;
     }
 
-    private sealed class UnusedWaits : global::Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView
+    private sealed class UnusedWaits : global::Carbon.App.Abstractions.World.Ports.ISkillWaitsView
     {
         public float LockRemaining => 0f;
 
@@ -501,9 +501,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public void Close() => throw NotUsed();
     }
 
-    private sealed class RecordingSleep(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Ports.IHeroSleep
+    private sealed class RecordingSleep(RecordingWorldSession owner) : global::Carbon.App.Abstractions.World.Ports.IHeroSleep
     {
-        public global::Carbon.Desktop.Abstractions.World.Views.NightSleepView Night => owner.Night;
+        public global::Carbon.App.Abstractions.World.Views.NightSleepView Night => owner.Night;
 
         public bool TrySleep()
         {
@@ -517,13 +517,13 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         }
     }
 
-    private sealed class RecordingTravel(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Exploration.ITravelSession
+    private sealed class RecordingTravel(RecordingWorldSession owner) : global::Carbon.App.Abstractions.World.Exploration.ITravelSession
     {
-        public global::Carbon.Desktop.Abstractions.World.Exploration.WaystoneView Waystones => default;
+        public global::Carbon.App.Abstractions.World.Exploration.WaystoneView Waystones => default;
 
-        public global::Carbon.Desktop.Abstractions.World.Exploration.JourneyView Journey => default;
+        public global::Carbon.App.Abstractions.World.Exploration.JourneyView Journey => default;
 
-        public global::Carbon.Desktop.Abstractions.World.Exploration.ShrineView Shrines => owner.Shrines;
+        public global::Carbon.App.Abstractions.World.Exploration.ShrineView Shrines => owner.Shrines;
 
         public bool TryListWaystones(int tileX, int tileY) => false;
 
@@ -532,7 +532,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryPray(int tileX, int tileY) => false;
     }
 
-    private sealed class RecordingForge(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Economy.IForgeSession
+    private sealed class RecordingForge(RecordingWorldSession owner) : global::Carbon.App.Abstractions.World.Economy.IForgeSession
     {
         public float FeedbackTimer => Unused<float>();
 
@@ -542,15 +542,15 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
         public uint ForgeResultSerial => 0U;
 
-        public global::Carbon.Desktop.Abstractions.World.Views.EnchantOutcomeView LastEnchantResult => default;
+        public global::Carbon.App.Abstractions.World.Views.EnchantOutcomeView LastEnchantResult => default;
 
         public uint EnchantResultSerial => 0U;
 
-        public global::Carbon.Desktop.Abstractions.World.Views.ForgeSeriesView LastSeries => global::Carbon.Desktop.Abstractions.World.Views.ForgeSeriesView.None;
+        public global::Carbon.App.Abstractions.World.Views.ForgeSeriesView LastSeries => global::Carbon.App.Abstractions.World.Views.ForgeSeriesView.None;
 
         public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0, byte attempts = 1) => owner.Record($"Upgrade({slotIndex},{protectionItemId},{attempts})");
 
-        public global::Carbon.Desktop.Abstractions.World.Views.DrillSeriesView LastDrill => global::Carbon.Desktop.Abstractions.World.Views.DrillSeriesView.None;
+        public global::Carbon.App.Abstractions.World.Views.DrillSeriesView LastDrill => global::Carbon.App.Abstractions.World.Views.DrillSeriesView.None;
 
         public uint DrillResultSerial => 0U;
 

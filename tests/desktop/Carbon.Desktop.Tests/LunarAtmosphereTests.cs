@@ -2,16 +2,16 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Banners;
+using Carbon.App.Hud.Elements.Notices;
+using Carbon.App.Rendering.Atmospherics;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.Rendering.Overlays.Plates;
+using Carbon.App.Rendering.PostProcessing;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements.Notices;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.Rendering.Overlays.Plates;
-using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

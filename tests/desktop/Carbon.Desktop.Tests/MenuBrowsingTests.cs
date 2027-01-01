@@ -2,18 +2,18 @@
 
 using System;
 using System.IO;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Ui.Fonts;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Menu.Browsing.Servers;
 using Carbon.Desktop.Menu.Browsing.Worlds;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Worlds;
-using Carbon.Desktop.Ui.Fonts;
 using FluentAssertions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;

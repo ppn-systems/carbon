@@ -2,11 +2,11 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Terrain.Roofs;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
-using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

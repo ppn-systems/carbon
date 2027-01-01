@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Networking.Activities;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Networking.Activities;
 using FluentAssertions;
 using Xunit;
 
@@ -58,7 +58,7 @@ public sealed class SeasonExchangeTests
 
         _season.TryExchange(7UL, 1).Should().BeTrue();
 
-        _season.View.Should().Be(default(Carbon.Desktop.Abstractions.World.Activities.SeasonView));
+        _season.View.Should().Be(default(Carbon.App.Abstractions.World.Activities.SeasonView));
     }
 
     private static void Status(SeasonSession season, SeasonKind kind, long endsAt)

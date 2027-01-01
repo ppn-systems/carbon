@@ -3,10 +3,10 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Identity.Passwords;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Menu;
 

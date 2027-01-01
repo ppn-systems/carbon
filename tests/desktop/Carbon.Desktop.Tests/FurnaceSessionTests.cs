@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Networking.Economy.Crafting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting.S2C;
-using Carbon.Desktop.Networking.Economy.Crafting;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

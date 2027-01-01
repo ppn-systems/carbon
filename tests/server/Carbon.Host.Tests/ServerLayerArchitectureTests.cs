@@ -38,6 +38,7 @@ public sealed class ServerLayerArchitectureTests
                 string refName = reference.Name ?? string.Empty;
                 refName.Should().NotContain("EntityFramework", $"{asmName} must remain Native AOT pure without EF Core");
                 refName.Should().NotContain("Carbon.Graphics", $"{asmName} must never reference client graphics");
+                refName.Should().NotContain("Carbon.App.", $"{asmName} must never reference the client's app");
                 refName.Should().NotContain("Carbon.Desktop", $"{asmName} must never reference desktop runner");
                 refName.Should().NotContain("Silk.NET", $"{asmName} must never pull windowing/OpenGL dependencies");
             }

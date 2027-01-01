@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Ui.Controls.Text;
-using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.App.Ui.Controls.Text;
+using Carbon.App.Ui.Menu.Forms;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Scenes.Frame;

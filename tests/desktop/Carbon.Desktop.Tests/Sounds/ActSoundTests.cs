@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Audio.Tracking;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Audio.Tracking;
 using FluentAssertions;
 using Xunit;
 

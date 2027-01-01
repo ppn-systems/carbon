@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Rendering.Cells;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Menu.Backdrop.Scenery;
-using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

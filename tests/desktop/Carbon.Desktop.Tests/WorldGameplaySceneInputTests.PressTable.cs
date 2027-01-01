@@ -5,15 +5,15 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Input;
+using Carbon.App.Abstractions.StatusEffects;
+using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Input;
-using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
@@ -302,9 +302,9 @@ public sealed partial class WorldGameplaySceneInputTests
 
         _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Ping, InputBinding.Of(InputKey.Y));
         _scene.Settings.Display.ShowMinimap = true;
-        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
-        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
-        _session.Skills.Returns(new Abstractions.Configuration.Synced.SyncedSkillCatalog());
+        _session.Items.Returns(new App.Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Foods.Returns(new App.Abstractions.Catalogs.SyncedFoodCatalog());
+        _session.Skills.Returns(new App.Abstractions.Configuration.Synced.SyncedSkillCatalog());
         _session.LocalStatusEffects.Returns(new List<LocalStatusEffect>());
         this.Frame();
         if (by is By.Held or By.RightWhileHeld)
@@ -440,8 +440,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
             // Two features name their command alike, so the feature asked stands in front.
             Type? feature = call.GetMethodInfo().DeclaringType;
-            string owner = feature == typeof(Abstractions.World.Activities.Runs.IRiftSession) ? "Rift."
-                : feature == typeof(Abstractions.World.Activities.Runs.ITowerSession) ? "Tower."
+            string owner = feature == typeof(App.Abstractions.World.Activities.Runs.IRiftSession) ? "Rift."
+                : feature == typeof(App.Abstractions.World.Activities.Runs.ITowerSession) ? "Tower."
                 : string.Empty;
             effects.Add($"{owner}{name}({string.Join(',', shown)})");
         }

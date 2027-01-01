@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.Atmospherics.Particles;
+using Carbon.App.Rendering.Atmospherics.Particles;
 using FluentAssertions;
 using Xunit;
 

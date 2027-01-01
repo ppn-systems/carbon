@@ -27,13 +27,13 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
-        <ProjectReference Include="..\Carbon.Desktop.Audio\Carbon.Desktop.Audio.csproj" />
-        <ProjectReference Include="..\Carbon.Desktop.Hud\Carbon.Desktop.Hud.csproj" />
-        <ProjectReference Include="..\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
-        <ProjectReference Include="..\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
-        <ProjectReference Include="..\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
-        <ProjectReference Include="..\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.Abstractions\Carbon.App.Abstractions.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.Audio\Carbon.App.Audio.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.Hud\Carbon.App.Hud.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.Networking\Carbon.App.Networking.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.Rendering\Carbon.App.Rendering.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.Ui\Carbon.App.Ui.csproj" />
+        <ProjectReference Include="..\..\app\Carbon.App.VectorArt\Carbon.App.VectorArt.csproj" />
         <ProjectReference Include="..\..\engine\Carbon.Economy\Carbon.Economy.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />

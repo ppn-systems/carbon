@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;

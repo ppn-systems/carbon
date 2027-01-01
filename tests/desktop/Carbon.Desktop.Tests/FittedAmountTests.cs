@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Character;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;

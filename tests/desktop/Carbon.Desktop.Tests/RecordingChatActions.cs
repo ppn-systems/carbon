@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Chat;
+using Carbon.App.Hud.Chat;
 
 namespace Carbon.Desktop.Tests;
 

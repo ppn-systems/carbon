@@ -3,9 +3,9 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors.Motion;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Actors.Motion;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Progression.Actors;
 

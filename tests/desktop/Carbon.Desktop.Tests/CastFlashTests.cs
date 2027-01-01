@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Player.Combat;
-using Carbon.Desktop.Rendering.Effects.Skills;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Networking.Player.Combat;
+using Carbon.App.Rendering.Effects.Skills;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Skills;
 using FluentAssertions;

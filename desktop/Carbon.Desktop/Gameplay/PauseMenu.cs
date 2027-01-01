@@ -3,11 +3,11 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Graphics.Windowing.Input;

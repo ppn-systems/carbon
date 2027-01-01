@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.App.Hud.Common.Frames;
 
 namespace Carbon.ScreenshotTool.Previews;
 

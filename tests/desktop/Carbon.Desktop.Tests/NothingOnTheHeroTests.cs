@@ -3,26 +3,26 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Status.Targeting;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.Rendering.Overlays;
+using Carbon.App.Rendering.Overlays.LootAndFishing;
+using Carbon.App.Rendering.Overlays.Nameplates;
+using Carbon.App.Rendering.Overlays.Plates;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Status.Targeting;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
-using Carbon.Desktop.Rendering.Overlays.Nameplates;
-using Carbon.Desktop.Rendering.Overlays.Plates;
-using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -692,7 +692,7 @@ public sealed class NothingOnTheHeroTests
             isSolid: true,
             new PropColors(Primary: 0x166534FF, Secondary: 0x78350FFF));
 
-        RectangleF crown = Carbon.Desktop.VectorArt.Rendering.Props.PropStance.CrownBox(in oak, HeroArt.Library);
+        RectangleF crown = Carbon.App.VectorArt.Rendering.Props.PropStance.CrownBox(in oak, HeroArt.Library);
 
         crown.Width.Should().BeInRange(30f, 90f);
         (crown.Y + crown.Height).Should().BeLessThan(oak.GroundFootprintY);

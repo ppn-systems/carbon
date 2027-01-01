@@ -3,15 +3,15 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Social.Mail;
-using Carbon.Desktop.Hud.Windows.Menus;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Social.Mail;
+using Carbon.App.Hud.Windows.Menus;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
@@ -85,7 +85,7 @@ public sealed class MailRequestRecordTests : IDisposable
         this.Window.View.HasAttachments.Should().BeFalse();
     }
 
-    private static RectangleF UiPagerNext(MailLayout layout) => Carbon.Desktop.Ui.Controls.UiPager.NextRect(layout.Pager);
+    private static RectangleF UiPagerNext(MailLayout layout) => Carbon.App.Ui.Controls.UiPager.NextRect(layout.Pager);
 
     private static MailEntry Letter(ulong id, bool read, long gold) => new(id, read, false, "Ann", "hi", gold, 3_600, []);
 

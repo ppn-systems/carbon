@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Controls.Layout;
-using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Ui.Controls;
+using Carbon.App.Ui.Controls.Layout;
+using Carbon.App.Ui.Menu;
+using Carbon.App.Ui.Skin;
+using Carbon.App.Ui.Skin.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;

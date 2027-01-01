@@ -2,9 +2,9 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
 

@@ -25,7 +25,7 @@ A boat is art like a mount ([ADR-094](../adr/ADR-094-boats.md)): `resources/art/
 - The wake stays on the water where the boat was, starts as wide as the hull, spreads at `WakeFoam.OpeningDegrees` and is gone after `BoatWake.Seconds`.
 - Reduce Motion stops bob, heel, hop and stroke, and a wake fades where it lies. Of many boats, only the nearest (`BoatWake.Boats`) leave a wake. Low draws the hull and one picture of sail and oars, without foam or wake.
 
-The code is in `desktop/Carbon.Desktop.Rendering/World/Boats/`; other players' boats take the same path as one's own. `tools/screenshots/filmstrip.sh` draws `boats_wood.png` and `boats_sail.png`.
+The code is in `app/Carbon.App.Rendering/World/Boats/`; other players' boats take the same path as one's own. `tools/screenshots/filmstrip.sh` draws `boats_wood.png` and `boats_sail.png`.
 
 ## Wear
 

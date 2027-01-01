@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.App.Abstractions.World.Combat;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Creatures.Definitions;
-using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

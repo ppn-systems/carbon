@@ -2,9 +2,9 @@
 
 using System;
 using BenchmarkDotNet.Attributes;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Baking;
-using Carbon.Desktop.VectorArt;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Terrain.Baking;
+using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.Device;

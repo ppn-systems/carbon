@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Networking.Player;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Config;
 
 namespace Carbon.ScreenshotTool.Previews;

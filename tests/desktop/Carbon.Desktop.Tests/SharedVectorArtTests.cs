@@ -4,8 +4,8 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.VectorArt;
 using FluentAssertions;
 using Xunit;
 

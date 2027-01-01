@@ -5,12 +5,12 @@
 > **Depends on:** 169 (all parts: window input), 206 (all parts: files and words of the bounty board), 297 and 316 (capture tool, HUD in parts), 317 and 327 (language files, `QuestGoalGlyph`), 319 (all parts: `CreatureFigure`, language files, `hud-ui.md`), 324 (all parts: the shared stage under `ItemCells`, language files, `hud-ui.md`)
 > **ADR:** none (docs/art/look.md, ADR-024, ADR-107, ADR-111, ADR-121 and ADR-147 keep their rules; docs/art/hud-ui.md gets the changes named in task 7)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Hud/Quests/**` (not `QuestTrackerWidget.cs`)
-> - `desktop/Carbon.Desktop.Hud/Bounties/**` (not `BountyTrackerWidget.cs`), `desktop/Carbon.Desktop.Hud/{Mail,Auction}/**`, `desktop/Carbon.Desktop.Hud/Pets/**` (not `PetFrameWidget.cs`)
-> - `desktop/Carbon.Desktop.Hud/Windows/{QuestWindow,BountyBoardWindow,MailWindow,AuctionWindow,PetsWindow}.cs`
-> - `desktop/Carbon.Desktop.Hud/ItemCells/**` (one new shared part, D1)
+> - `app/Carbon.App.Hud/Quests/**` (not `QuestTrackerWidget.cs`)
+> - `app/Carbon.App.Hud/Bounties/**` (not `BountyTrackerWidget.cs`), `app/Carbon.App.Hud/{Mail,Auction}/**`, `app/Carbon.App.Hud/Pets/**` (not `PetFrameWidget.cs`)
+> - `app/Carbon.App.Hud/Windows/{QuestWindow,BountyBoardWindow,MailWindow,AuctionWindow,PetsWindow}.cs`
+> - `app/Carbon.App.Hud/ItemCells/**` (one new shared part, D1)
 > - `resources/localization/en.ini`, `resources/localization/vi.ini`
-> - Caller edits only: `desktop/Carbon.Desktop.Hud/{Rift/RiftModalWidget,Tower/TowerModalWidget,LuckyWheel/LuckyWheelDisc,LuckyWheel/LuckyWheelPrize,Codex/CreatureFigure}.cs`, `desktop/Carbon.Desktop/Gameplay/Automation/MailAutomation.cs`, `tests/architecture/Carbon.Architecture.Tests/NumberWritingTests.cs` (file names in its list)
+> - Caller edits only: `app/Carbon.App.Hud/{Rift/RiftModalWidget,Tower/TowerModalWidget,LuckyWheel/LuckyWheelDisc,LuckyWheel/LuckyWheelPrize,Codex/CreatureFigure}.cs`, `desktop/Carbon.Desktop/Gameplay/Automation/MailAutomation.cs`, `tests/architecture/Carbon.Architecture.Tests/NumberWritingTests.cs` (file names in its list)
 > - `tests/desktop/Carbon.Desktop.Tests/**`
 > - `tools/screenshots/scenarios.txt`, `tools/screenshots/Carbon.ScreenshotTool/**` (samples only)
 > - `docs/art/hud-ui.md`, `docs/gameplay/quests.md`, `docs/social/mail.md`, `docs/social/auction-house.md`, `docs/gameplay/pets.md`, `docs/screenshots/334-windows-not-yet-beautiful/**`

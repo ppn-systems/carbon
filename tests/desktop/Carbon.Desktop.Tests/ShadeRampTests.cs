@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

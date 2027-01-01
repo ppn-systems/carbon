@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Audio.Tracking;
+using Carbon.App.Audio.Voices.Combat;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Audio.Tracking;
-using Carbon.Desktop.Audio.Voices.Combat;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

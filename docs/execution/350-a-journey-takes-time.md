@@ -9,7 +9,7 @@
 > - `contracts/Carbon.Contracts.Maps/**`, `contracts/**/ActorVisualEffectMask.cs`
 > - `engine/Carbon.Maps/**` (travel rules, `Worlds/`, `Building/`), `engine/Carbon.Combat/Statuses/**` (one effect)
 > - `server/Carbon.Application/World/{FastTravel,Hosting,Players,Shrines,Construction,Acts}/**`, `server/Carbon.Application/World/{WorldTransfers,WorldDirectory}.cs`, `server/Carbon.Handlers/Maps/**`, `server/Carbon.Host/Networking/Sinks/**`, `server/Carbon.Abstractions/World/**`; where the recall scroll is used, only that use
-> - `desktop/Carbon.Desktop.Networking/World/**` (journeys), `desktop/Carbon.Desktop.Hud/{Travel,TownFlight.cs,Targeting,Build}`, `desktop/Carbon.Desktop.Rendering/World/{Flight,Structures}/**`, `desktop/Carbon.Desktop.Rendering/World/AirshipBalloonRenderer.cs`, `desktop/Carbon.Desktop/Gameplay/Interaction/**`
+> - `app/Carbon.App.Networking/World/**` (journeys), `app/Carbon.App.Hud/{Travel,TownFlight.cs,Targeting,Build}`, `app/Carbon.App.Rendering/World/{Flight,Structures}/**`, `app/Carbon.App.Rendering/World/AirshipBalloonRenderer.cs`, `desktop/Carbon.Desktop/Gameplay/Interaction/**`
 > - `resources/config/{structures,status_effects,worlds,items}.json`, `resources/maps/skyhaven.json`, `resources/localization/{en,vi}.ini`, `resources/art/structures/**`, `resources/art/icons/**`, `resources/audio/**` (only existing sounds used)
 > - `tests/**`, `tools/**` (bots and captures that travel)
 > - `docs/adr/ADR-187-*.md`, `docs/adr/README.md`, one dated line in the amended ADRs, the gameplay documents that speak of travel, `docs/screenshots/350-a-journey/**`

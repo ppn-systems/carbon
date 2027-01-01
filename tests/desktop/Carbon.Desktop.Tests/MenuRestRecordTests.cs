@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using Carbon.Testing;
 using FluentAssertions;

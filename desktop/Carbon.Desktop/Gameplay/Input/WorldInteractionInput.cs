@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;

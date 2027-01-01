@@ -4,7 +4,7 @@ The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md
 
 The contest of a catch ([fishing](../world/fishing.md#what-one-sees)) is not a window but an instrument in the world, as the ring of the minimap is: it has a frame, fittings and a reel, so rules 1 and 12 do not bind it, and its hint is a word and a key cap.
 
-The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Desktop.Ui/Controls`. Use them instead of drawing chrome in a window.
+The shared parts are in `app/Carbon.App.Ui/Skin` and `app/Carbon.App.Ui/Controls`. Use them instead of drawing chrome in a window.
 
 ## Rules
 
@@ -21,7 +21,7 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Des
 11. **Lacking**: an unaffordable price, a missing material or an unmet requirement carries a red cross (`UiGlyphs.DrawLacking`) or the shortfall in words, never the colour alone. Before a price the cross stands left of the coin (`MoneyText.DrawCross`).
 12. **No instructions**: a window carries no sentence telling the player what to click. Use a key glyph (`UiKeyCap`), an empty-slot outline or the control itself.
 
-**Shared parts** (`desktop/Carbon.Desktop.Ui/Controls`, `desktop/Carbon.Desktop.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
+**Shared parts** (`app/Carbon.App.Ui/Controls`, `app/Carbon.App.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
 
 `DesktopArchitectureTests` keeps the HUD from drawing an item box outside the item parts. Most windows draw their own tabs, chips, list rows and prices; a window that is changed takes the parts.
 

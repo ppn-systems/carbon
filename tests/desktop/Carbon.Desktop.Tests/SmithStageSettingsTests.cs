@@ -2,13 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Rendering.Effects;
+using Carbon.App.Rendering.Effects.Forge;
+using Carbon.App.Rendering.Effects.Forge.Outcomes;
+using Carbon.App.Rendering.Effects.Forge.Sculpting;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Effects.Forge;
-using Carbon.Desktop.Rendering.Effects.Forge.Outcomes;
-using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
-using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Enchanting;

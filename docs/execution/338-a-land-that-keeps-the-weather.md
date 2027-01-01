@@ -5,17 +5,17 @@
 > **Depends on:** 322, 326 part 2 (it gives the sky a view of its own), 327 pull request 2 (`SnowLand`, `graphics-quality.md`), 333 (fires, motes, the chunk baker, the frame's clocks). It waits for neither 317 nor 324; 325 comes before it through 333
 > **ADR:** none (no wire, pass, layer or store changes; ADR-026, ADR-043, ADR-051, ADR-091 and ADR-111 keep their rules)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Rendering/World/Weathering/**`
-> - `desktop/Carbon.Desktop.Rendering/Atmospherics/{WindField,FallingLeaves,RainField,BiomeParticles,OverheadSky,SkyFrame,WorldSky}.cs`, new files for the wind beside them
-> - `desktop/Carbon.Desktop.Rendering/World/Passes/{FrameClocks,FrameComposer,WorldFrame,CanopyPass,TerrainMeshPass,GroundEffectsPass}.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Terrain/{TerrainShader,TerrainPass,ChunkTerrainRenderer,ChunkGeometryBaker}.cs`, `World/Terrain/Roofs/{ChimneyPainter,RectRoofPainter,RoofRenderer}.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Structures/{StationFires,PixelFlame,FireScene,StructureTileBaker}.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Arenas/{FlagCloth,WarFlagPainter,WarFlagPresenter}.cs`, `World/Actors/ActorAnimationTracker.cs`
-> - `desktop/Carbon.Desktop.VectorArt/Dtos/CvgShapeDto.cs`, `CompiledVectorShape.cs`, the class of `Compilation/` that fills it, and the one that stamps shapes into a chunk (`Rendering/VectorMeshBaker.cs`, or what 322 made of it)
+> - `app/Carbon.App.Rendering/World/Weathering/**`
+> - `app/Carbon.App.Rendering/Atmospherics/{WindField,FallingLeaves,RainField,BiomeParticles,OverheadSky,SkyFrame,WorldSky}.cs`, new files for the wind beside them
+> - `app/Carbon.App.Rendering/World/Passes/{FrameClocks,FrameComposer,WorldFrame,CanopyPass,TerrainMeshPass,GroundEffectsPass}.cs`
+> - `app/Carbon.App.Rendering/World/Terrain/{TerrainShader,TerrainPass,ChunkTerrainRenderer,ChunkGeometryBaker}.cs`, `World/Terrain/Roofs/{ChimneyPainter,RectRoofPainter,RoofRenderer}.cs`
+> - `app/Carbon.App.Rendering/World/Structures/{StationFires,PixelFlame,FireScene,StructureTileBaker}.cs`
+> - `app/Carbon.App.Rendering/World/Arenas/{FlagCloth,WarFlagPainter,WarFlagPresenter}.cs`, `World/Actors/ActorAnimationTracker.cs`
+> - `app/Carbon.App.VectorArt/Dtos/CvgShapeDto.cs`, `CompiledVectorShape.cs`, the class of `Compilation/` that fills it, and the one that stamps shapes into a chunk (`Rendering/VectorMeshBaker.cs`, or what 322 made of it)
 > - `graphics/Carbon.Graphics.Batching/Procedural/{ChunkMeshBuilder,GroundVertex}.cs`
 > - `resources/art/structures/{market_stall,banner,guard_post}.cvg.json` (one word per shape of cloth, no new shape), `resources/art/README.md` (that word)
-> - `desktop/Carbon.Desktop.Networking/Replication/EnvironmentSession.cs` and the view of the sky of 326 part 2 (one member, D1)
-> - Caller edits only: whoever hands a time to `WindField` today (`World/{Props,Farming,Boats,Flight,Sky}/**`), `World/{WorldSceneRenderer,AirshipBalloonRenderer}.cs`, `World/Actors/{LocalActorPresenter,RemoteActorPresenter}.cs`, `desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs`, `desktop/Carbon.Desktop/Menu/Backdrop/CampFigures.cs`, `tools/screenshots/Carbon.ScreenshotTool/Sheets/**`
+> - `app/Carbon.App.Networking/Replication/EnvironmentSession.cs` and the view of the sky of 326 part 2 (one member, D1)
+> - Caller edits only: whoever hands a time to `WindField` today (`World/{Props,Farming,Boats,Flight,Sky}/**`), `World/{WorldSceneRenderer,AirshipBalloonRenderer}.cs`, `World/Actors/{LocalActorPresenter,RemoteActorPresenter}.cs`, `app/Carbon.App.Networking/Session/MultiplayerSession.cs`, `desktop/Carbon.Desktop/Menu/Backdrop/CampFigures.cs`, `tools/screenshots/Carbon.ScreenshotTool/Sheets/**`
 > - `tests/desktop/Carbon.Desktop.Tests/**`, `tests/graphics/**`
 > - `tools/screenshots/scenarios.txt`, `docs/art/{look,graphics-quality}.md`, `docs/technical/performance.md`, `docs/screenshots/338-a-land-that-keeps-the-weather/**`
 
@@ -104,7 +104,7 @@ The owner's coordinator decided the following; do not ask, and do not widen it. 
 
 - [ ] Every decision is done, or the pull request says why not.
 - [ ] The tests of task 1 pass, and those that name a fault failed before.
-- [ ] No method of the wind takes a time from its caller (an age is not one), and no other class of `desktop/Carbon.Desktop.Rendering` computes a gust; the shader takes its numbers from the rule.
+- [ ] No method of the wind takes a time from its caller (an age is not one), and no other class of `app/Carbon.App.Rendering` computes a gust; the shader takes its numbers from the rule.
 - [ ] The count of bakes over dry, rain and dry again on a still view is the same as without rain (`A_change_of_weather_bakes_no_chunk` or its successor).
 - [ ] The whole-frame allocation tests hold dry, in rain, after rain and in snow: 0 bytes, no higher ceiling of draw calls, vertices inside D10; one case has four walkers in snow.
 - [ ] Reduce Motion and Low do what D9 says, each with a test or a capture.

@@ -2,13 +2,13 @@
 
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.VectorArt;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;
 using NSubstitute;

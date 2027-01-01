@@ -2,18 +2,18 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Diagnostics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Diagnostics;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Settings.Diagnostics;
+using Carbon.App.Networking.Connection;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;

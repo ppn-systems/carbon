@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Desktop.Abstractions.Diagnostics;
+using Carbon.App.Abstractions.Diagnostics;
 
 namespace Carbon.Desktop.Diagnostics;
 

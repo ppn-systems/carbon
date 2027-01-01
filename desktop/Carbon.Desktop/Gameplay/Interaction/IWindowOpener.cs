@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Exploration;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

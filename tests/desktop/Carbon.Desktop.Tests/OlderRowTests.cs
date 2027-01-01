@@ -2,16 +2,16 @@
 
 using System.Linq;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Configuration;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
+using Carbon.App.Networking.World.Lifecycle;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;

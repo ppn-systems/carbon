@@ -11,7 +11,7 @@ internal static class SidePaths
 {
     public static Side Of(string path) =>
         path.StartsWith("server/", StringComparison.Ordinal) ? Side.Server
-        : path.StartsWith("desktop/", StringComparison.Ordinal) || path.StartsWith("wasm/", StringComparison.Ordinal) || path.StartsWith("graphics/", StringComparison.Ordinal) ? Side.Client
+        : path.StartsWith("app/", StringComparison.Ordinal) || path.StartsWith("desktop/", StringComparison.Ordinal) || path.StartsWith("wasm/", StringComparison.Ordinal) || path.StartsWith("graphics/", StringComparison.Ordinal) ? Side.Client
         : Side.Shared;
 
     /// <summary>The side of the source that declares <paramref name="member"/>; shared for a library member.</summary>

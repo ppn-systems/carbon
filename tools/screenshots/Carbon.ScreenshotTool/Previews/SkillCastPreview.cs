@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Networking.Session;
 
 namespace Carbon.ScreenshotTool.Previews;
 

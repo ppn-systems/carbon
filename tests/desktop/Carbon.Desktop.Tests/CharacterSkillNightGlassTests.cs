@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Character.Skills;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Ui.Skin.Panels;
+using Carbon.App.Hud.Character;
+using Carbon.App.Hud.Character.Skills;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

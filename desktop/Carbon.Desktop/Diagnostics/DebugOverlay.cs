@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Hud.Settings.Diagnostics;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Hud.Settings.Diagnostics;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;

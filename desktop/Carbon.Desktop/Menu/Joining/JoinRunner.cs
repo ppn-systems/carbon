@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Identity;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Identity;
 
 namespace Carbon.Desktop.Menu.Joining;
 

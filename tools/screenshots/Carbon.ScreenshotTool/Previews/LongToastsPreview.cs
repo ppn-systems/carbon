@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 
 namespace Carbon.ScreenshotTool.Previews;
 

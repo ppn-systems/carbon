@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Desktop.Rendering.Common.Mines;
+using Carbon.App.Rendering.Common.Mines;
 using Carbon.Maps.Caverns.Kinds;
 using FluentAssertions;
 using Xunit;

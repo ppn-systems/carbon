@@ -5,15 +5,15 @@
 > **Depends on:** 285, 304, 322, 333, 338. 340 edits some of the same art files: whoever comes second merges
 > **ADR:** none (ADR-027, ADR-051, ADR-111 and docs/art/look.md keep their rules)
 > **Declared paths, part 1 (feet and shrines):**
-> - `desktop/Carbon.Desktop.VectorArt/Rendering/{PropBody,VectorPropRenderer}.cs`, `desktop/Carbon.Desktop.Rendering/World/Props/{PropsPainter,PropsInView}.cs`
+> - `app/Carbon.App.VectorArt/Rendering/{PropBody,VectorPropRenderer}.cs`, `app/Carbon.App.Rendering/World/Props/{PropsPainter,PropsInView}.cs`
 > - `resources/art/props/ancient_shrine.cvg.json`
 >
 > **Declared paths, part 2 (houses and the ground before them):**
 > - `resources/art/houses/**` (new), `resources/art/catalog.cvg.json`
 > - `resources/art/structures/{forge_anvil,workbench,campfire,market_stall,stove,furnace,bounty_board}.cvg.json` (their traces only, D7)
-> - `desktop/Carbon.Desktop.VectorArt/Dtos/{CvgStructureBlueprintDto,CvgJsonContext}.cs`, `desktop/Carbon.Desktop.VectorArt/Dtos/Catalogs/**`, `desktop/Carbon.Desktop.VectorArt/{CompiledStructureArt,IVectorArtLibrary,VectorArtLibrary}.cs`, `desktop/Carbon.Desktop.VectorArt/Compilation/{ArtKind,StructureArtCompiler,VectorArtCatalogLoader,VectorArtValidator}.cs`, new files beside them
-> - `desktop/Carbon.Desktop.Rendering/World/Terrain/{HouseFrontLayout,FacadeRenderer,ChunkGeometryBaker}.cs`, `desktop/Carbon.Desktop.Rendering/World/Terrain/Roofs/**`
-> - `desktop/Carbon.Desktop.Rendering/World/Structures/StructureTileBaker.cs` and new files beside it
+> - `app/Carbon.App.VectorArt/Dtos/{CvgStructureBlueprintDto,CvgJsonContext}.cs`, `app/Carbon.App.VectorArt/Dtos/Catalogs/**`, `app/Carbon.App.VectorArt/{CompiledStructureArt,IVectorArtLibrary,VectorArtLibrary}.cs`, `app/Carbon.App.VectorArt/Compilation/{ArtKind,StructureArtCompiler,VectorArtCatalogLoader,VectorArtValidator}.cs`, new files beside them
+> - `app/Carbon.App.Rendering/World/Terrain/{HouseFrontLayout,FacadeRenderer,ChunkGeometryBaker}.cs`, `app/Carbon.App.Rendering/World/Terrain/Roofs/**`
+> - `app/Carbon.App.Rendering/World/Structures/StructureTileBaker.cs` and new files beside it
 > - `tools/audit/art_entries.py`, `resources/art/README.md`, `docs/world/villages-and-traders.md`
 >
 > **Both:** `tests/desktop/Carbon.Desktop.Tests/**`, `tools/screenshots/scenarios.txt`, `tools/screenshots/Carbon.ScreenshotTool/Sheets/**` (one new sheet), `docs/art/look.md` (one section), `docs/screenshots/347-places-worth-a-second-look/**`

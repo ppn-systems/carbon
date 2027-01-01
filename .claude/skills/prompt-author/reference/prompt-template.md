@@ -6,7 +6,7 @@ Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. A
 # <N> — <imperative title>
 
 > **Type:** feat | fix | refactor | perf | test | docs | ci | chore
-> **Scope:** <area, e.g. `server/world`, `desktop/hud`, `engine/items`>
+> **Scope:** <area, e.g. `server/world`, `app/hud`, `engine/items`>
 > **Depends on:** <prompt numbers that must be merged first, or `none`; name prompts that run in parallel on nearby files>
 > **Declared paths:**
 > - `<path or glob this prompt may create or edit, one per line>`

@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Boats;
-using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Boats;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.Tests;

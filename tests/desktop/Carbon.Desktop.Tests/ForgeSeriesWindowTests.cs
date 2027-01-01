@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Crafting.Enhancing;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Rendering.Effects.Forge;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Crafting.Enhancing;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;

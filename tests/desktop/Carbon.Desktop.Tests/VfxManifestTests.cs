@@ -4,8 +4,8 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.App.Rendering.Effects.Sheets;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Desktop.Rendering.Effects.Sheets;
 using FluentAssertions;
 using Xunit;
 

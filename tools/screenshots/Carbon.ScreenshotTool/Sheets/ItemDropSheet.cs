@@ -2,10 +2,10 @@
 
 using System.Globalization;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Items;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Definitions;

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;

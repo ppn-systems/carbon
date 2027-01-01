@@ -3,12 +3,12 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Ui.Controls.Text;
+using Carbon.App.Ui.Skin;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Ui.Controls.Text;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -4,9 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Inventory.Catalog;
-using Carbon.Desktop.Hud.Windows.PlayerTabs;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Inventory.Catalog;
+using Carbon.App.Hud.Windows.PlayerTabs;
 using FluentAssertions;
 using Xunit;
 

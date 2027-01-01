@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Networking.Player;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Characters;
 
 namespace Carbon.ScreenshotTool.Previews;

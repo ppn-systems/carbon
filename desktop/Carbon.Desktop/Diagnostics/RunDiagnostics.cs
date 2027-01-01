@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Diagnostics;
+using Carbon.App.Abstractions.Diagnostics;
 
 namespace Carbon.Desktop.Diagnostics;
 

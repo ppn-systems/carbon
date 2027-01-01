@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Input;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements.Notices;
+using Carbon.App.Abstractions.Configuration.Input;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Banners;
+using Carbon.App.Hud.Elements.Notices;
 using FluentAssertions;
 using Xunit;
 

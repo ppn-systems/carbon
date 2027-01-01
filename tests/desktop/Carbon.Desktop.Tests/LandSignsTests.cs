@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Minimap.Land;
+using Carbon.App.Hud.Minimap;
+using Carbon.App.Hud.Minimap.Land;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

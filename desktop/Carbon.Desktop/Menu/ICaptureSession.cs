@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.Desktop.CaptureHooks;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Graphics.Scenes.Base;
 
 namespace Carbon.Desktop.Menu;

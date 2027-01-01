@@ -12,7 +12,7 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// A class of <c>engine/</c>, <c>server/</c>, <c>graphics/</c> or <c>desktop/</c> takes at most seven constructor
+/// A class of <c>engine/</c>, <c>server/</c>, <c>graphics/</c>, <c>app/</c> or <c>desktop/</c> takes at most seven constructor
 /// parameters; records, which only carry values, are not counted. A class that takes more does more than one job: split it by the groups it already holds.
 /// The classes that were over when the rule came are listed, and that list only shrinks.
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class ConstructorSizeTests
     }
 
     private static IEnumerable<string> OversizedClasses() =>
-        RepositoryLayout.AssembliesIn("engine", "server", "graphics", "desktop")
+        RepositoryLayout.AssembliesIn("engine", "server", "graphics", "app", "desktop")
             .SelectMany(a => RepositoryLayout.GetTypesSafe(a.Assembly))
             .Where(IsOversized)
             .Select(type => type.FullName!);

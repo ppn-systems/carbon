@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
 
 namespace Carbon.Desktop.Tests;
 

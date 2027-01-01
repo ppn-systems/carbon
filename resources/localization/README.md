@@ -33,7 +33,7 @@ Player-facing text for the desktop client ([ADR-023](../../docs/adr/ADR-023-clie
    - For text drawn every frame, keep a `CachedText` field and call `_label.Format(...)`. It re-formats only when an argument or the language changes.
    - For names derived from an id in a widget, keep a `DerivedTextCache` field, such as `new("skill.", ".name")`. It builds each key once. Pass decimals as `new TextArg("cd", seconds, decimals: 1)`.
 
-   The namespace is `Carbon.Desktop.Abstractions.Localization`.
+   The namespace is `Carbon.App.Abstractions.Localization`.
 3. Numbers ([ADR-141](../../docs/adr/ADR-141-one-way-to-write-a-number.md)): a value never picks a culture or a format itself.
    - In a text, pass a `TextArg`: `new TextArg("gold", gold)` is grouped, `TextArg.Compact("power", power)` reads `1.9M`, `TextArg.Ungrouped("id", id)` is for a coordinate, seed, port or id.
    - Alone, write it with `GameText.Numbers`; write a time with `DurationTextFormatter`.

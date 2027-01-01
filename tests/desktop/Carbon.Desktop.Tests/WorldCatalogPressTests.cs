@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.App.Hud.Inventory.Catalog;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Desktop.Tests.WorldGameplaySceneInputTests;

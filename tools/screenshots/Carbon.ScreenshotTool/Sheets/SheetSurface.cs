@@ -3,10 +3,10 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Capture;
-using Carbon.Desktop.Rendering.Effects.Sheets;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.VectorArt;
+using Carbon.App.Rendering.Capture;
+using Carbon.App.Rendering.Effects.Sheets;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

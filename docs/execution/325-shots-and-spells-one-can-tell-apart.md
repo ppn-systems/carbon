@@ -5,17 +5,17 @@
 > **Depends on:** 318 (monsters with blows of their own)
 > **ADR:** ADR-164 "What strikes shows its element and its side" (written here, Accepted by delegation of the owner); it amends ADR-036 D10
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Rendering/World/ProjectileRenderer.cs`, new files in a new folder `desktop/Carbon.Desktop.Rendering/World/Shots/`
-> - `desktop/Carbon.Desktop.Rendering/Effects/**` (not `Forge/`, `Moments/`)
-> - `desktop/Carbon.Desktop.Rendering/Feedback/{StatusEffectTints,MonsterEffectTints,DebrisParticleEmitter,ImpactPresenter}.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Actors/{ActorStatusPainter,GroundMarkerRenderer}.cs`
-> - `desktop/Carbon.Desktop.Rendering/Overlays/{NameplateLayout,WorldEntityOverlayRenderer,CatchPlateRenderer}.cs`, `desktop/Carbon.Desktop.Rendering/World/Passes/{ScreenPass,SpriteVfxPass}.cs`
-> - `desktop/Carbon.Desktop.Abstractions/Events/WorldVfxEvent.cs`
+> - `app/Carbon.App.Rendering/World/ProjectileRenderer.cs`, new files in a new folder `app/Carbon.App.Rendering/World/Shots/`
+> - `app/Carbon.App.Rendering/Effects/**` (not `Forge/`, `Moments/`)
+> - `app/Carbon.App.Rendering/Feedback/{StatusEffectTints,MonsterEffectTints,DebrisParticleEmitter,ImpactPresenter}.cs`
+> - `app/Carbon.App.Rendering/World/Actors/{ActorStatusPainter,GroundMarkerRenderer}.cs`
+> - `app/Carbon.App.Rendering/Overlays/{NameplateLayout,WorldEntityOverlayRenderer,CatchPlateRenderer}.cs`, `app/Carbon.App.Rendering/World/Passes/{ScreenPass,SpriteVfxPass}.cs`
+> - `app/Carbon.App.Abstractions/Events/WorldVfxEvent.cs`
 > - `resources/config/monsters.json` (`projectileVisual` and `visualVfxId` only), `resources/config/skills.json` (`projectileVisual` only)
 > - `tests/desktop/Carbon.Desktop.Tests/**`
 > - `tools/screenshots/Carbon.ScreenshotTool/Sheets/**` (one new sheet), `tools/screenshots/scenarios.txt`
 > - `docs/art/combat-animation.md`, `docs/art/look.md`, `docs/gameplay/monsters.md`, `docs/adr/ADR-164-*.md`, `docs/adr/ADR-036*.md` (one dated line), `docs/screenshots/325-*/**`
-> - Caller edits only: `GroundPass.cs`, `WorldSceneRenderer.cs`, `WorldEffectsPass.cs`, `WorldActorRenderer.cs`, `RemoteActorPresenter.cs`, `LocalActorPresenter.cs` (all in `desktop/Carbon.Desktop.Rendering/World/**`), `desktop/Carbon.Desktop.Rendering/Feedback/CombatFeedbackTracker.cs` (it alone takes the events of a hit and a heal), `desktop/Carbon.Desktop.Networking/{Replication/CombatHitSession,Session/MultiplayerSession}.cs`, `desktop/Carbon.Desktop.Audio/Playback/WorldSoundCues.cs`
+> - Caller edits only: `GroundPass.cs`, `WorldSceneRenderer.cs`, `WorldEffectsPass.cs`, `WorldActorRenderer.cs`, `RemoteActorPresenter.cs`, `LocalActorPresenter.cs` (all in `app/Carbon.App.Rendering/World/**`), `app/Carbon.App.Rendering/Feedback/CombatFeedbackTracker.cs` (it alone takes the events of a hit and a heal), `app/Carbon.App.Networking/{Replication/CombatHitSession,Session/MultiplayerSession}.cs`, `app/Carbon.App.Audio/Playback/WorldSoundCues.cs`
 
 ## Context
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Hud.Chat;
 using Carbon.Contracts.Social.Chat;
-using Carbon.Desktop.Hud.Chat;
 
 namespace Carbon.ScreenshotTool.Previews;
 

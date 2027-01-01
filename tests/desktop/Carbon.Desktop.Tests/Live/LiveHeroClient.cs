@@ -5,13 +5,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using FluentAssertions;
 

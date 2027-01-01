@@ -2,12 +2,12 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Overlays;
+using Carbon.App.Rendering.Overlays.LootAndFishing;
+using Carbon.App.Rendering.Overlays.Nameplates;
+using Carbon.App.Rendering.Overlays.Plates;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
-using Carbon.Desktop.Rendering.Overlays.Nameplates;
-using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

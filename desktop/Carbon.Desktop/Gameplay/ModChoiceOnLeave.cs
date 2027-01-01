@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Settings.Mods;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Settings;
+using Carbon.App.Hud.Settings.Mods;
 using Carbon.Desktop.Menu.ModPacks;
 
 namespace Carbon.Desktop.Gameplay;
