@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using Carbon.App.Abstractions.Diagnostics;
 using Carbon.App.Abstractions.Localization;
+using Carbon.App.Diagnostics;
 
 namespace Carbon.Desktop.Diagnostics;
 

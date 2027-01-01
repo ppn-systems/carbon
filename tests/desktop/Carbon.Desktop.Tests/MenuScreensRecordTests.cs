@@ -14,7 +14,7 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;

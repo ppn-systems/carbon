@@ -27,24 +27,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\app\Carbon.App\Carbon.App.csproj" />
         <ProjectReference Include="..\..\app\Carbon.App.Abstractions\Carbon.App.Abstractions.csproj" />
-        <ProjectReference Include="..\..\app\Carbon.App.Audio\Carbon.App.Audio.csproj" />
-        <ProjectReference Include="..\..\app\Carbon.App.Hud\Carbon.App.Hud.csproj" />
         <ProjectReference Include="..\..\app\Carbon.App.Networking\Carbon.App.Networking.csproj" />
-        <ProjectReference Include="..\..\app\Carbon.App.Rendering\Carbon.App.Rendering.csproj" />
-        <ProjectReference Include="..\..\app\Carbon.App.Ui\Carbon.App.Ui.csproj" />
-        <ProjectReference Include="..\..\app\Carbon.App.VectorArt\Carbon.App.VectorArt.csproj" />
-        <ProjectReference Include="..\..\engine\Carbon.Economy\Carbon.Economy.csproj" />
-        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
-        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
-        <ProjectReference Include="..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
-        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Scenes\Carbon.Graphics.Scenes.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Nalix.Codec" />
-        <PackageReference Include="Nalix.Framework" />
+        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Windowing.Silk\Carbon.Graphics.Windowing.Silk.csproj" />
     </ItemGroup>
 
     <ItemGroup>

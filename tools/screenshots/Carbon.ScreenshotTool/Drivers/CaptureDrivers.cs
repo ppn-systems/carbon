@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.World.Views;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 
 namespace Carbon.ScreenshotTool.Drivers;
 

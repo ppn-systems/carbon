@@ -7,6 +7,7 @@
   <Project Path="../contracts/Carbon.Contracts.Items/Carbon.Contracts.Items.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Maps/Carbon.Contracts.Maps.csproj" />
   <Project Path="../contracts/Carbon.Contracts.Social/Carbon.Contracts.Social.csproj" />
+  <Project Path="../app/Carbon.App/Carbon.App.csproj" />
   <Project Path="../app/Carbon.App.Abstractions/Carbon.App.Abstractions.csproj" />
   <Project Path="../app/Carbon.App.Audio/Carbon.App.Audio.csproj" />
   <Project Path="../app/Carbon.App.Hud/Carbon.App.Hud.csproj" />
@@ -38,6 +39,7 @@
   <Project Path="../graphics/Carbon.Graphics.Scenes/Carbon.Graphics.Scenes.csproj" />
   <Project Path="../graphics/Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj" />
   <Project Path="../graphics/Carbon.Graphics.Windowing/Carbon.Graphics.Windowing.csproj" />
+  <Project Path="../graphics/Carbon.Graphics.Windowing.Silk/Carbon.Graphics.Windowing.Silk.csproj" />
   <Project Path="../server/Carbon.Abstractions/Carbon.Abstractions.csproj" />
   <Project Path="../server/Carbon.Application/Carbon.Application.csproj" />
   <Project Path="../server/Carbon.Handlers/Carbon.Handlers.csproj" />

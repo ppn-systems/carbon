@@ -22,7 +22,7 @@ public sealed class AccountTextTests
         {
             foreach (PasswordChangeCode? code in new PasswordChangeCode?[] { null, PasswordChangeCode.Ok, PasswordChangeCode.WrongPassword })
             {
-                string key = Gameplay.AccountPasswordInteraction.StatusKey(code, signOutOnly: false);
+                string key = App.Gameplay.AccountPasswordInteraction.StatusKey(code, signOutOnly: false);
                 GameText.Get(key).Should().NotBe(key);
             }
         }

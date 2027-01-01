@@ -7,7 +7,7 @@ using Carbon.App.Abstractions.Identity;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Ui.Menu.Forms;
 using Carbon.Contracts.Identity.Profiles;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;

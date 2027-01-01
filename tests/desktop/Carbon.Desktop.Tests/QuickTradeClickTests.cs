@@ -10,7 +10,7 @@ using Carbon.App.Hud.Economy.PlayerTrade;
 using Carbon.App.Hud.Elements;
 using Carbon.App.VectorArt;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;

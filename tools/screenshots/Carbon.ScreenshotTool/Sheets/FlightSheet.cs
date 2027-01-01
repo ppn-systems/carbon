@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Diagnostics;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -13,7 +14,6 @@ using Carbon.App.VectorArt.Characters;
 using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Diagnostics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Abstractions;

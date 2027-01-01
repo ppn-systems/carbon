@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Ui.Menu;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

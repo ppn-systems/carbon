@@ -13,7 +13,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `WorldSoundDirector` | same | Keeps the order in which the voices speak in a frame, and the frame before. |
 | The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
 | `SightMemory`, `SightedRound` | same | Who is in sight, just come or gone, and one look at them shown to each voice that speaks of them. |
-| `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
+| `WorldSoundProbe` | `app/Carbon.App/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
 ## Loading
 

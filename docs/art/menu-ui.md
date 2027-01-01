@@ -1,7 +1,7 @@
 # Menu & Profile UI: Design Rules
 
 Binding rules for the title, profile, singleplayer, server browser, and in-world auth screens ([ADR-064](../adr/ADR-064-offline-singleplayer-and-multiplayer-server-browser.md), [ADR-074](../adr/ADR-074-profile-first-skin-and-direct-world-entry.md), [ADR-075](../adr/ADR-075-direct-server-entry-and-in-world-profile-auth.md)).
-Code: `app/Carbon.App.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Review: `tools/screenshots/capture.sh` (`menu_*`).
+Code: `app/Carbon.App.Ui/Menu/`, `app/Carbon.App/Scenes/`. Review: `tools/screenshots/capture.sh` (`menu_*`).
 
 ## 1. Visual Language
 
@@ -35,7 +35,7 @@ A single player world is **paused** while the Esc menu is open, and, unless **Pa
 
 ## 3. Backdrop, Motion & UI Scale
 
-8. **Title scene (`MenuBackdrop`, `desktop/Carbon.Desktop/Menu/Backdrop/`)**: every menu has one picture behind it, a camp on a lake shore at night, complete from the first frame without a server or a generated world. Its rules:
+8. **Title scene (`MenuBackdrop`, `app/Carbon.App/Menu/Backdrop/`)**: every menu has one picture behind it, a camp on a lake shore at night, complete from the first frame without a server or a generated world. Its rules:
    - **One grid.** A cell is a whole number of window pixels that follows the height (`CellGrid`) and every edge lies on it, also of the moon, the ridges and the smoke. The grid, the cell canvas, its shapes and dither, and the GPU pictures live in `app/Carbon.App.Rendering/Cells/` (`CellGrid`, `ICellCanvas`, `CellSurfaces`); the flight between worlds uses them too.
    - **Back to front** (`TitleScene.Layers`, one class each): banded sky that is warm at dusk, stars and a shooting star, moon and clouds, snow range and darker range, two rows of pines with mist between, the lake with the moon's path, then the camp (tent, pack, sword, log, campfire, the player's hero) and the cottage (lit windows, lantern, waystone, smoke), fireflies and front grass.
    - **Catalog art** draws the figures and props, so a mod that replaces their art changes the camp. It is compiled on a worker; until then the picture shows without them.

@@ -3,7 +3,7 @@
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Menu.Browsing;
+using Carbon.App.Menu.Browsing;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

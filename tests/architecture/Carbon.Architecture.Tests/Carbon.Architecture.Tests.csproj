@@ -17,6 +17,7 @@
         <ProjectReference Include="..\..\..\app\Carbon.App.Rendering\Carbon.App.Rendering.csproj" />
         <ProjectReference Include="..\..\..\app\Carbon.App.Ui\Carbon.App.Ui.csproj" />
         <ProjectReference Include="..\..\..\app\Carbon.App.VectorArt\Carbon.App.VectorArt.csproj" />
+        <ProjectReference Include="..\..\..\app\Carbon.App\Carbon.App.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop\Carbon.Desktop.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.AI\Carbon.AI.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Combat\Carbon.Combat.csproj" />
@@ -42,6 +43,7 @@
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Scenes\Carbon.Graphics.Scenes.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Ui\Carbon.Graphics.Ui.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing.Silk\Carbon.Graphics.Windowing.Silk.csproj" />
         <ProjectReference Include="..\..\..\tools\audit\WireAudit\WireAudit.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
