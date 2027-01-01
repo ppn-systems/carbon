@@ -145,7 +145,8 @@ Carbon enforces strict compile-time and test-time rules so the codebase stays fa
   - `engine/` depends **only** on `contracts/`.
   - `graphics/` depends **only** on `contracts/` and `engine/` (never referenced by `server/`).
   - `server/` consumes `contracts/` and `engine/`.
-  - `desktop/` and `wasm/` consume `contracts/`, `engine/`, and `graphics/`.
+  - `app/` consumes `contracts/`, `engine/`, and `graphics/` (never referenced by `server/`).
+  - `desktop/` and `wasm/` consume `contracts/`, `engine/`, `graphics/`, and `app/`.
 - **Zero-Allocation Hot Paths**: Tick loops and packet dispatching must avoid heap allocations (`struct` components, `Span<T>`, pooled packets via `PacketFactory<T>.Acquire()`).
 - **Naming Conventions** (enforced by `NamingConventionTests`):
   - Namespace matches `<ProjectRoot>.<FolderPath>`.

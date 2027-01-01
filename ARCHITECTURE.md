@@ -13,17 +13,23 @@ flowchart LR
     engine["engine/"]
     graphics["graphics/"]
     server["server/"]
+    app["app/"]
     desktop["desktop/"]
 
     nalix --> contracts
     nalix --> server
+    nalix --> app
     nalix --> desktop
     contracts --> engine
     contracts --> server
+    contracts --> app
     contracts --> desktop
     engine --> server
+    engine --> app
     engine --> desktop
+    graphics --> app
     graphics --> desktop
+    app --> desktop
 ```
 
 | Layer | Solution | Projects |
@@ -32,10 +38,12 @@ flowchart LR
 | `engine/` | `engine/Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration`, `Carbon.Social` |
 | `graphics/` | `graphics/Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
 | `server/` | `server/Carbon.Host.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Handlers`, `Carbon.Host` |
-| `desktop/` | `desktop/Carbon.Desktop.slnx` | `Carbon.Desktop.Abstractions`, `Carbon.Desktop.Audio`, `Carbon.Desktop.Hud`, `Carbon.Desktop.Networking`, `Carbon.Desktop.Rendering`, `Carbon.Desktop.Ui`, `Carbon.Desktop.VectorArt`, `Carbon.Desktop` |
+| `app/` | `app/Carbon.App.slnx` | `Carbon.App.Abstractions`, `Carbon.App.Audio`, `Carbon.App.Hud`, `Carbon.App.Networking`, `Carbon.App.Rendering`, `Carbon.App.Ui`, `Carbon.App.VectorArt` |
+| `desktop/` | `desktop/Carbon.Desktop.slnx` | `Carbon.Desktop` |
 
 - `contracts/` depends on no other layer; inside it, only `Carbon.Contracts.Common` is referenced by other contracts.
-- `graphics/` may reference `contracts/` and `engine/`, and no graphics project does. `server/` never references `graphics/` or `desktop/`.
+- `graphics/` may reference `contracts/` and `engine/`, and no graphics project does. `server/` never references `graphics/`, `app/` or `desktop/`.
+- `app/` may reference `contracts/`, `engine/` and `graphics/`; `desktop/` may reference those and `app/`.
 - `LayerDependencyTests` reads the project files and the built assemblies, and fails when a layer boundary is crossed.
 
 ---
@@ -198,13 +206,13 @@ The host can also listen on WebSocket (port 57206); the desktop client does not 
 ```mermaid
 flowchart TD
     prog["Carbon.Desktop (Scenes & Program)"]
-    hud["Carbon.Desktop.Hud (HudOverlayRenderer)"]
-    rend["Carbon.Desktop.Rendering (WorldSceneRenderer)"]
-    net["Carbon.Desktop.Networking (MultiplayerSession & LocalHostRun)"]
-    ui["Carbon.Desktop.Ui (Night Glass Windows)"]
-    vec["Carbon.Desktop.VectorArt (VectorArtLibrary)"]
-    aud["Carbon.Desktop.Audio"]
-    dabs["Carbon.Desktop.Abstractions"]
+    hud["Carbon.App.Hud (HudOverlayRenderer)"]
+    rend["Carbon.App.Rendering (WorldSceneRenderer)"]
+    net["Carbon.App.Networking (MultiplayerSession & LocalHostRun)"]
+    ui["Carbon.App.Ui (Night Glass Windows)"]
+    vec["Carbon.App.VectorArt (VectorArtLibrary)"]
+    aud["Carbon.App.Audio"]
+    dabs["Carbon.App.Abstractions"]
 
     gscenes["Carbon.Graphics.Scenes"]
     gwin["Carbon.Graphics.Windowing"]
