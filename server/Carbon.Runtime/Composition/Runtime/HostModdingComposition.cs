@@ -15,6 +15,7 @@ using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Configuration.Modding.Scripting.Ports;
 using Carbon.Primitives.Random;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Configuration.Reload;
 using Microsoft.Extensions.Logging;
@@ -51,8 +52,8 @@ internal static class HostModdingComposition
         }
     }
 
-    public static HostModdingRuntime Create(
-        HostContent content,
+    public static ServerModding Create(
+        ServerContent content,
         WorldDirectory world,
         ISystemNoticeService notices,
         ICommandOutboundSink outboundSink,
@@ -71,7 +72,7 @@ internal static class HostModdingComposition
         IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, rolls);
         world.Shared.LifecycleObserver.Set(observer);
 
-        return new HostModdingRuntime(content.Config, scripts, context, rolls, observer);
+        return new ServerModding(content.Config, scripts, context, rolls, observer);
     }
 
     /// <summary>
@@ -80,7 +81,7 @@ internal static class HostModdingComposition
     /// </summary>
     public static void BindHotReload(
         GameConfigStore config,
-        HostModdingRuntime modding,
+        ServerModding modding,
         IWorldAdminService world,
         IOnlinePlayerRoster roster,
         CommandDispatcher dispatcher,
@@ -114,7 +115,7 @@ internal static class HostModdingComposition
         });
     }
 
-    public static void EmitWorldStarted(HostModdingRuntime modding, WorldDirectory world)
+    public static void EmitWorldStarted(ServerModding modding, WorldDirectory world)
     {
         ArgumentNullException.ThrowIfNull(modding);
         ArgumentNullException.ThrowIfNull(world);

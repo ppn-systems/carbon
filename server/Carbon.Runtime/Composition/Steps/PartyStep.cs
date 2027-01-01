@@ -2,6 +2,7 @@
 
 using Carbon.Application.Chat;
 using Carbon.Application.Parties;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Networking.Sinks.Social;
 
 namespace Carbon.Runtime.Composition.Steps;
@@ -10,7 +11,7 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class PartyStep
 {
     /// <summary>Creates the parties.</summary>
-    public static PartyParts Create(HostWorlds worlds, ChatParts chat)
+    public static PartyParts Create(ServerWorlds worlds, ChatParts chat)
     {
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         PartyParts party = new(

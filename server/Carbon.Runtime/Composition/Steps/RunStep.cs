@@ -2,6 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch.Settings;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Runtime.Lifecycle.Operations;
@@ -15,7 +16,7 @@ internal static class RunStep
 {
     /// <summary>Runs until the stop and returns how it ended.</summary>
     public static async Task<HostExitCode> RunAsync(
-        HostNetwork network, WorldTickRunner ticks, HostMonitoring monitoring, CancellationTokenSource stop, ILogger logger)
+        ServerNetwork network, WorldTickRunner ticks, ServerMonitoring monitoring, CancellationTokenSource stop, ILogger logger)
     {
         Task operations = OperationsLoop.RunAsync(
             monitoring.Countdown, monitoring.Status, monitoring.Heartbeat, monitoring.Backups, monitoring.Sweep, logger, stop.Token);

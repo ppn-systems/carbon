@@ -7,10 +7,10 @@ using Carbon.Application.Identity.Passwords;
 using Carbon.Application.Identity.Security;
 using Carbon.Runtime.Composition.Accounts;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>The ways into an account. Closing it closes the gate passwords are hashed behind.</summary>
-internal sealed record HostAccounts : IDisposable
+internal sealed record ServerAccounts : IDisposable
 {
     public required AccountServices Services { get; init; }
 

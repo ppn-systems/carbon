@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Host.Launch;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
 
@@ -17,13 +17,13 @@ internal static class HostBoundary
 {
     /// <summary>Reads the settings, opens the log and runs <paramref name="start"/> inside them.</summary>
     public static async Task<HostExitCode> RunAsync(
-        string[] args, Func<HostSettings, ILoggerFactory, ILogger, Task<HostExitCode>> start)
+        string[] args, Func<ServerSettings, ILoggerFactory, ILogger, Task<HostExitCode>> start)
     {
         ILoggerFactory loggers = HostLoggerFactory.Create(LogLevel.Information);
         ILogger logger = loggers.CreateLogger("Carbon.Host");
         try
         {
-            HostSettings settings = SettingsStep.Read(args);
+            ServerSettings settings = SettingsStep.Read(args);
             loggers.Dispose();
             loggers = HostLoggerFactory.Create(settings.Operations.LogLevel);
             logger = loggers.CreateLogger("Carbon.Host");

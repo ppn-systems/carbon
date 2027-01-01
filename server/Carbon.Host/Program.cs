@@ -7,7 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Host.Lifecycle;
 using Carbon.Runtime;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
@@ -36,7 +36,7 @@ public static class Program
 
     // The process around the server: its signals, its standard streams and the watch on its parent.
     private static async Task<HostExitCode> StartAsync(
-        HostSettings settings, ILoggerFactory loggers, ILogger logger, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
+        ServerSettings settings, ILoggerFactory loggers, ILogger logger, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         if (logger.IsEnabled(LogLevel.Information))
         {

@@ -10,6 +10,7 @@ using Carbon.Application.Mail.Delivery;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Networking.Sinks.Economy;
 using Carbon.Runtime.Networking.Sinks.Social;
@@ -21,9 +22,9 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class CommunityStep
 {
     /// <summary>Creates the services. The caller closes what comes back.</summary>
-    public static async Task<HostCommunity> CreateAsync(HostContent content, HostStores stores, HostWorlds worlds, ILogger logger)
+    public static async Task<ServerCommunity> CreateAsync(ServerContent content, ServerStores stores, ServerWorlds worlds, ILogger logger)
     {
-        HostChat chat = ChatStep.Create(content, stores, worlds, logger);
+        ServerChat chat = ChatStep.Create(content, stores, worlds, logger);
         SocialParts social = await SocialStep.CreateAsync(stores, worlds, chat.Parts, logger).ConfigureAwait(false);
         bool ready = false;
         try
@@ -38,7 +39,7 @@ internal static class CommunityStep
             ChatRouter router = chat.Parts.Router(worlds.Directory.SendersChat, social.GuildChannel, party.Roster);
             worlds.Shared.Presence.Set(new PlayerPresenceFanout(chat.Parts.Presence, social.Presence, achievements, party.Presence));
 
-            HostCommunity community = new()
+            ServerCommunity community = new()
             {
                 Chat = chat.Parts,
                 Evidence = chat.Evidence,
@@ -64,7 +65,7 @@ internal static class CommunityStep
     }
 
     // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
-    private static AuctionService Auction(HostStores stores, HostWorlds worlds, ILogger logger)
+    private static AuctionService Auction(ServerStores stores, ServerWorlds worlds, ILogger logger)
     {
         WorldDirectory world = worlds.Directory;
         return new AuctionService(
@@ -76,7 +77,7 @@ internal static class CommunityStep
     }
 
     // ADR-110: letters live in the store; only their world steps run on the tick.
-    private static MailService Mail(HostContent content, HostStores stores, HostWorlds worlds, ChatParts chat, ILogger logger)
+    private static MailService Mail(ServerContent content, ServerStores stores, ServerWorlds worlds, ChatParts chat, ILogger logger)
     {
         WorldDirectory world = worlds.Directory;
         MailService mail = new(

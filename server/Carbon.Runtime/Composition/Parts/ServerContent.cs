@@ -8,10 +8,10 @@ using Carbon.Progression.Achievements;
 using Carbon.Runtime.Configuration;
 using Nalix.Rbac.Roles;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>Everything the operator's config folder and mods say, read and checked.</summary>
-internal sealed record HostContent
+internal sealed record ServerContent
 {
     public required GameConfigStore Config { get; init; }
 

@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Farming;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Configuration;
 using FluentAssertions;
@@ -30,7 +30,7 @@ public sealed class WorldRulesHostTests : IDisposable
     [Fact]
     public void Load_StandardRules_ServesTheDocumentsAsTheyAre()
     {
-        HostContent content = ContentStep.Load(this.Launch(), NullLogger.Instance);
+        ServerContent content = ContentStep.Load(this.Launch(), NullLogger.Instance);
         GameConfigStore untouched = GameConfigStore.Load(content.Config.Directory, ContentStep.ServerOnlyDocuments);
 
         content.Config.Entries.Select(entry => (entry.Name, entry.ContentHash)).Should()
@@ -40,8 +40,8 @@ public sealed class WorldRulesHostTests : IDisposable
     [Fact]
     public void Load_FasterRates_ServesAndRunsOnTheSameTimes()
     {
-        HostContent standard = ContentStep.Load(this.Launch(), NullLogger.Instance);
-        HostContent ruled = ContentStep.Load(
+        ServerContent standard = ContentStep.Load(this.Launch(), NullLogger.Instance);
+        ServerContent ruled = ContentStep.Load(
             this.Launch(("DIFFICULTY", "relaxed"), ("GROWTH_RATE", "4"), ("TRAINING_RATE", "5")), NullLogger.Instance);
 
         AssertTimes(standard, ruled);
@@ -58,11 +58,11 @@ public sealed class WorldRulesHostTests : IDisposable
     public async Task Create_TheWorlds_HoldTheFestivalOfTheirRules(string word, SeasonKind? held)
     {
         ServerLaunch launch = this.Launch(("FESTIVAL", word));
-        HostContent content = ContentStep.Load(launch, NullLogger.Instance);
-        using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
-        HostSettings settings = new(launch, OperationsVariables.Read(static _ => null));
+        ServerContent content = ContentStep.Load(launch, NullLogger.Instance);
+        using ServerStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
+        ServerSettings settings = new(launch, OperationsVariables.Read(static _ => null));
 
-        HostWorlds worlds = WorldStep.Create(
+        ServerWorlds worlds = WorldStep.Create(
             settings, content, stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true),
             WireStep.Create(NullLoggerFactory.Instance), NullLogger.Instance);
 
@@ -77,7 +77,7 @@ public sealed class WorldRulesHostTests : IDisposable
         act.Should().Throw<RefusedSettingException>().WithMessage("*CARBON_SINGLEPLAYER_DIFFICULTY*nightmare*");
     }
 
-    private static void AssertTimes(HostContent standard, HostContent ruled)
+    private static void AssertTimes(ServerContent standard, ServerContent ruled)
     {
         // Training: the table the server runs on, and the document a client reads.
         int[] usual = [.. standard.Game.Progression.SkillTraining.Ranks.Select(rank => rank.DurationSeconds)];
@@ -99,7 +99,7 @@ public sealed class WorldRulesHostTests : IDisposable
         ((float)berries["spoilSeconds"]!).Should().Be(kept);
     }
 
-    private static JsonNode Served(HostContent content, string document)
+    private static JsonNode Served(ServerContent content, string document)
     {
         content.Config.Catalog.TryGet(document, out Carbon.Configuration.Catalog.ConfigCatalogEntry? entry).Should().BeTrue();
         return JsonNode.Parse(entry!.Utf8.Span)!;

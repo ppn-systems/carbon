@@ -2,6 +2,7 @@
 
 using Carbon.Application.Chat;
 using Carbon.Application.Chat.Moderation;
+using Carbon.Runtime.Composition.Parts;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Runtime.Composition.Steps;
@@ -10,7 +11,7 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class ChatStep
 {
     /// <summary>Creates chat over the worlds' sinks.</summary>
-    public static HostChat Create(HostContent content, HostStores stores, HostWorlds worlds, ILogger logger)
+    public static ServerChat Create(ServerContent content, ServerStores stores, ServerWorlds worlds, ILogger logger)
     {
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
         ChatEvidenceLog evidence = new();
@@ -21,6 +22,6 @@ internal static class ChatStep
             logger: logger,
             fees: worlds.Directory.SendersChat,
             evidence: evidence);
-        return new HostChat(chat, evidence);
+        return new ServerChat(chat, evidence);
     }
 }

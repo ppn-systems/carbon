@@ -5,10 +5,10 @@ using Carbon.Application.Commands;
 using Carbon.Runtime.Lifecycle.Operations;
 using Carbon.Runtime.Lifecycle.Ticking;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>What watches over the run: the stop countdown, the statistics and their reports, the backups and the sweep.</summary>
-internal sealed record HostMonitoring
+internal sealed record ServerMonitoring
 {
     public required StopCountdown Countdown { get; init; }
 

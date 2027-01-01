@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Networking;
 using Carbon.Runtime.Networking.Sinks.Combat;
 using Carbon.Runtime.Networking.Sinks.Commands;
@@ -17,11 +18,11 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class WireStep
 {
     /// <summary>Creates the registry, the sender and the sinks.</summary>
-    public static HostWire Create(ILoggerFactory loggers)
+    public static ServerWire Create(ILoggerFactory loggers)
     {
         SessionTransportRegistry transports = new();
         StreamSender sender = new(transports, loggers.CreateLogger("Carbon.Host.Networking.StreamSender"));
-        return new HostWire(transports, sender, CreateSinks(sender, loggers.CreateLogger("Carbon.Host.Networking.DatagramSender")));
+        return new ServerWire(transports, sender, CreateSinks(sender, loggers.CreateLogger("Carbon.Host.Networking.DatagramSender")));
     }
 
     /// <summary>The sinks a world sends through, over the live connections of <paramref name="sender"/>.</summary>

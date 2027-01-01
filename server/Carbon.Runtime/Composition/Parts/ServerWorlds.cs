@@ -9,10 +9,10 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Runtime.Configuration;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>The worlds, and what they were born with that the services around them share.</summary>
-internal sealed record HostWorlds
+internal sealed record ServerWorlds
 {
     public required WorldDirectory Directory { get; init; }
 
@@ -32,7 +32,7 @@ internal sealed record HostWorlds
 
     public required ConnectionRoleTracker Roles { get; init; }
 
-    public required HostWire Wire { get; init; }
+    public required ServerWire Wire { get; init; }
 
     /// <summary>Gets what gameplay rolls are keyed with (ADR-026).</summary>
     public required GameplayEntropy Entropy { get; init; }

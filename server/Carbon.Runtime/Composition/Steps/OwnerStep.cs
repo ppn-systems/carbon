@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Application.Permissions;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Identity;
 using Microsoft.Extensions.Logging;
 
@@ -12,7 +13,8 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class OwnerStep
 {
     /// <summary>Provisions the owners; a local world has none.</summary>
-    public static async Task ProvisionAsync(HostSettings settings, HostStores stores, HostAccounts accounts, string settingsDirectory, ILogger logger)
+    public static async Task ProvisionAsync(ServerSettings settings, ServerStores stores, ServerAccounts accounts,
+        string settingsDirectory, ILogger logger)
     {
         if (settings.Launch.Singleplayer is not null)
         {

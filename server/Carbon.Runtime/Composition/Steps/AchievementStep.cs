@@ -5,6 +5,7 @@ using Carbon.Application.Achievements.State;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Application.World.Deeds;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 
@@ -14,7 +15,7 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class AchievementStep
 {
     /// <summary>Creates the ledger and fills the slots it belongs in.</summary>
-    public static AchievementLedger Create(HostContent content, HostStores stores, HostWorlds worlds, ChatParts chat, SocialParts social, ILogger logger)
+    public static AchievementLedger Create(ServerContent content, ServerStores stores, ServerWorlds worlds, ChatParts chat, SocialParts social, ILogger logger)
     {
         // ADR-108: one ledger of achievements and titles for every world, fed by the worlds, friends and guilds.
         AchievementBook book = new(content.Achievements);

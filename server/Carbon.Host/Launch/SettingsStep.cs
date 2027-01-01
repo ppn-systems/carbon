@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle;
 using Nalix.Environment.Configuration;
@@ -9,12 +10,12 @@ using Nalix.Hosting;
 
 namespace Carbon.Host.Launch;
 
-/// <summary>The first step: the file, the variables and the arguments, read into <see cref="HostSettings"/>.</summary>
+/// <summary>The first step: the file, the variables and the arguments, read into <see cref="ServerSettings"/>.</summary>
 internal static class SettingsStep
 {
     /// <summary>Reads the settings.</summary>
     /// <exception cref="RefusedStartException">The operator wrote something the server does not take.</exception>
-    public static HostSettings Read(string[] args)
+    public static ServerSettings Read(string[] args)
     {
         // Ensure Nalix.Hosting's module initializer runs first so ConfigurationManager points to server.ini (not default.ini).
         _ = NetworkApplication.CreateBuilder();
@@ -29,7 +30,7 @@ internal static class SettingsStep
                 throw new RefusedStartException(LaunchCheck.SecretRequired);
             }
 
-            return new HostSettings(launch, OperationsVariables.Read(Environment.GetEnvironmentVariable));
+            return new ServerSettings(launch, OperationsVariables.Read(Environment.GetEnvironmentVariable));
         }
         catch (RefusedSettingException refused)
         {

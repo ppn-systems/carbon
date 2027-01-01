@@ -14,7 +14,7 @@ using Carbon.Contracts.Common.Discovery;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Lifecycle.Singleplayer;
 using Carbon.Runtime.Networking;
@@ -43,9 +43,9 @@ public sealed class LanDoorWorldTests : IDisposable
         };
         ServerLaunch launch = HostFolders.Resolve(
             LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
-        using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
-        HostWorlds worlds = WorldStep.Create(
-            new HostSettings(launch, OperationsVariables.Read(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
+        using ServerStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
+        ServerWorlds worlds = WorldStep.Create(
+            new ServerSettings(launch, OperationsVariables.Read(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
             stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true), WireStep.Create(NullLoggerFactory.Instance),
             NullLogger.Instance);
         TimerClock clock = new(DateTimeOffset.UnixEpoch);
@@ -80,9 +80,9 @@ public sealed class LanDoorWorldTests : IDisposable
         };
         ServerLaunch launch = HostFolders.Resolve(
             LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
-        using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
-        HostWorlds worlds = WorldStep.Create(
-            new HostSettings(launch, OperationsVariables.Read(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
+        using ServerStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
+        ServerWorlds worlds = WorldStep.Create(
+            new ServerSettings(launch, OperationsVariables.Read(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
             stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true), WireStep.Create(NullLoggerFactory.Instance),
             NullLogger.Instance);
         // The default world is a city where nobody builds; the Overworld is where the ground of arrival matters.

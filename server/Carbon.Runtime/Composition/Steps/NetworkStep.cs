@@ -9,6 +9,7 @@ using Carbon.Runtime.Composition.Accounts;
 using Carbon.Runtime.Composition.Commands;
 using Carbon.Runtime.Composition.Community;
 using Carbon.Runtime.Composition.Network;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Runtime.Networking;
@@ -24,12 +25,12 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class NetworkStep
 {
     /// <summary>Creates the app. The caller closes what comes back.</summary>
-    public static HostNetwork Build(
-        HostSettings settings,
-        HostWorlds worlds,
-        HostCommunity community,
-        HostAccounts accounts,
-        HostCommands commands,
+    public static ServerNetwork Build(
+        ServerSettings settings,
+        ServerWorlds worlds,
+        ServerCommunity community,
+        ServerAccounts accounts,
+        ServerCommands commands,
         ServerHandover handover,
         ILogger logger)
     {
@@ -64,7 +65,7 @@ internal static class NetworkStep
             ports.Add(new(SocketType.Stream, webSocketPort, "CARBON_WS_PORT ([NetworkWebSocket] Port)"));
         }
 
-        return new HostNetwork
+        return new ServerNetwork
         {
             App = app,
             Ports = ports,

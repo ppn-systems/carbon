@@ -6,12 +6,12 @@ using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Configuration.Modding.Scripting.Ports;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>
 /// Bundled community modding collaborators wired at <c>Carbon.Host</c> startup (ADR-069, ADR-071).
 /// </summary>
-internal sealed record HostModdingRuntime(
+internal sealed record ServerModding(
     IModCatalog ModCatalog,
     ReloadableScriptRuntime Scripts,
     IScriptContext Context,

@@ -8,10 +8,10 @@ using Carbon.Runtime.Lifecycle;
 using Carbon.Runtime.Networking;
 using Nalix.Hosting;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>The built network app, its ports and what says that it listens. Closing it closes the app.</summary>
-internal sealed record HostNetwork : IAsyncDisposable
+internal sealed record ServerNetwork : IAsyncDisposable
 {
     public required NetworkApplication App { get; init; }
 

@@ -12,6 +12,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Economy.Rules;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Launch.Settings;
@@ -25,8 +26,8 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class WorldStep
 {
     /// <summary>Creates the worlds; their stored state is loaded later, by <see cref="WorldBootStep"/>.</summary>
-    public static HostWorlds Create(
-        HostSettings settings, HostContent content, HostStores stores, GameplayEntropy entropy, HostWire wire, ILogger logger)
+    public static ServerWorlds Create(
+        ServerSettings settings, ServerContent content, ServerStores stores, GameplayEntropy entropy, ServerWire wire, ILogger logger)
     {
         ServerLaunch launch = settings.Launch;
         SingleplayerSettings? singleplayer = launch.Singleplayer;
@@ -117,7 +118,7 @@ internal static class WorldStep
         });
 
         ServerGameConfig.BindHotReload(content.Config, directory);
-        return new HostWorlds
+        return new ServerWorlds
         {
             Directory = directory,
             OwnerEnd = ownerEnd,

@@ -6,10 +6,10 @@ using Carbon.Application.Commands;
 using Carbon.Runtime.Configuration.Reload;
 using Carbon.Runtime.Lifecycle.Singleplayer;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>The command engine and what listens beside it. Closing it stops the config watcher and the listener.</summary>
-internal sealed record HostCommands : IDisposable
+internal sealed record ServerCommands : IDisposable
 {
     public required CommandDispatcher Dispatcher { get; init; }
 

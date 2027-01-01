@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Application.Commands;
 using Carbon.Runtime.Composition.Commands;
 using Carbon.Runtime.Composition.Network;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Configuration.Reload;
 using Carbon.Runtime.Launch;
@@ -18,12 +19,12 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class CommandStep
 {
     /// <summary>Creates the commands. The caller closes what comes back.</summary>
-    public static HostCommands Create(
-        HostSettings settings,
-        HostWorlds worlds,
-        HostCommunity community,
-        HostAccounts accounts,
-        HostMonitoring monitoring,
+    public static ServerCommands Create(
+        ServerSettings settings,
+        ServerWorlds worlds,
+        ServerCommunity community,
+        ServerAccounts accounts,
+        ServerMonitoring monitoring,
         Action<bool, IReadOnlyList<string>>? onDoorChanged,
         ILogger logger)
     {
@@ -46,7 +47,7 @@ internal static class CommandStep
         HostModdingComposition.BindHotReload(worlds.Config, community.Modding, worlds.Directory.Operator, community.Chat.Roster, dispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
-        return new HostCommands
+        return new ServerCommands
         {
             Pause = pause,
             Controls = controls,

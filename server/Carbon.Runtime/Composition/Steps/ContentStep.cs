@@ -11,6 +11,7 @@ using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy.Rules;
 using Carbon.Progression.Achievements;
 using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch;
@@ -34,7 +35,7 @@ internal static class ContentStep
 
     /// <summary>Reads the content.</summary>
     /// <exception cref="RefusedStartException">A folder is missing or a document is refused.</exception>
-    public static HostContent Load(ServerLaunch launch, ILogger logger)
+    public static ServerContent Load(ServerLaunch launch, ILogger logger)
     {
         try
         {
@@ -56,7 +57,7 @@ internal static class ContentStep
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);
             DebugContentCheck.Apply(launch.Debug, game.StatusEffects, game.Economy.ItemRules);
-            return new HostContent
+            return new ServerContent
             {
                 Config = config,
                 Game = game,

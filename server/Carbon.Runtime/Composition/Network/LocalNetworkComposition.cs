@@ -7,6 +7,7 @@ using System.Net;
 using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Common.Discovery;
 using Carbon.Contracts.Common.Wire;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Launch.Settings;
 using Carbon.Runtime.Lifecycle.Singleplayer;
@@ -22,7 +23,7 @@ internal static class LocalNetworkComposition
 {
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The control's End disposes the caller, which disposes the wire.")]
     public static LocalNetworkControl Create(
-        HostWorlds worlds, ServerLaunch launch, Action<bool, IReadOnlyList<string>>? onDoorChanged, ILogger logger)
+        ServerWorlds worlds, ServerLaunch launch, Action<bool, IReadOnlyList<string>>? onDoorChanged, ILogger logger)
     {
         SingleplayerSettings own = launch.Singleplayer!;
         Func<IReadOnlyList<IPEndPoint>> targets = own.CallTo is { } callTo ? () => LanBroadcastTargets.Own(callTo) : LanBroadcastTargets.Read;

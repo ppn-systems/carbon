@@ -9,10 +9,10 @@ using Carbon.Application.Mail;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 
-namespace Carbon.Runtime.Composition;
+namespace Carbon.Runtime.Composition.Parts;
 
 /// <summary>The services around the worlds. Closing it closes friends and guilds.</summary>
-internal sealed record HostCommunity : IDisposable
+internal sealed record ServerCommunity : IDisposable
 {
     public required ChatParts Chat { get; init; }
 
@@ -30,7 +30,7 @@ internal sealed record HostCommunity : IDisposable
 
     public required MailService Mail { get; init; }
 
-    public required HostModdingRuntime Modding { get; init; }
+    public required ServerModding Modding { get; init; }
 
     public void Dispose() => this.Social.Dispose();
 }
