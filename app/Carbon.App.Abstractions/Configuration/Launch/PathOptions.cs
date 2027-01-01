@@ -43,7 +43,7 @@ public sealed record PathOptions
 
     /// <summary>
     /// Gets an explicit path to the local <c>Carbon.Host</c> executable for singleplayer (<c>CARBON_HOST_BINARY</c>, ADR-064).
-    /// When <see langword="null"/>, <c>LocalWorld</c> searches next to the client executable and workspace build artifacts.
+    /// When <see langword="null"/>, the machine searches next to the client executable and workspace build artifacts.
     /// </summary>
     public string? HostBinaryPath { get; init; }
 

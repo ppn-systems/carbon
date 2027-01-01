@@ -26,6 +26,7 @@ using Carbon.App.Input;
 using Carbon.App.Menu;
 using Carbon.App.Scenes;
 using Carbon.App.Scenes.Loading;
+using Carbon.Desktop.LocalWorlds;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -575,7 +576,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public async Task LocalWorld_DisposeAsync_IsIdempotentAndClearsIsRunning()
     {
-        using Carbon.App.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
+        using ProcessLocalWorld host = new(new PathOptions());
         await host.DisposeAsync().ConfigureAwait(true);
         await host.DisposeAsync().ConfigureAwait(true);
 
@@ -587,7 +588,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void LocalWorld_SyncDispose_IsIdempotent()
     {
-        using Carbon.App.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
+        using ProcessLocalWorld host = new(new PathOptions());
         host.Dispose();
         host.Dispose();
 

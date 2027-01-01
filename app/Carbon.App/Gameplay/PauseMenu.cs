@@ -88,13 +88,13 @@ internal sealed class PauseMenu(
                 world.ToggleCheats();
                 break;
             case SettingsModalAction.OpenLan:
-                this.Asked(worlds.Host.TrySetLanOpen(true));
+                this.Asked(worlds.Host?.TrySetLanOpen(true) == true);
                 break;
             case SettingsModalAction.CloseLan:
-                this.Asked(worlds.Host.TrySetLanOpen(false));
+                this.Asked(worlds.Host?.TrySetLanOpen(false) == true);
                 break;
             case SettingsModalAction.SendOutGuest:
-                this.Asked(worlds.Host.TrySendOut(hud.SettingsWindow.Widget.Lan.Chosen));
+                this.Asked(worlds.Host?.TrySendOut(hud.SettingsWindow.Widget.Lan.Chosen) == true);
                 break;
             case SettingsModalAction.None:
             case SettingsModalAction.SettingChanged:

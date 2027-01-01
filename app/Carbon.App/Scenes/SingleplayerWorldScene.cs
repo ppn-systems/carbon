@@ -6,6 +6,7 @@ using Carbon.App.Menu.Browsing;
 using Carbon.App.Menu.Browsing.Worlds;
 using Carbon.App.Scenes.Browsing;
 using Carbon.App.Scenes.Browsing.Worlds;
+using Carbon.App.Scenes.Frame;
 using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.App.Scenes;
@@ -28,7 +29,7 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         WorldDraft draft = new();
         LocalWorldList worlds = new(flow.Worlds.Store);
         _list = new WorldListPage(flow, worlds, draft, this.Show);
-        LandPictureArtist artist = new(flow.Worlds.Host.Land, () => flow.Stage.Mods.VectorArt.Value);
+        LandPictureArtist artist = new(flow.Worlds.Host?.Land, () => flow.Stage.Mods.VectorArt.Value);
         _land = NewLandPanel(flow, artist);
         _lands = new LandThumbnailTextures(artist.Draw);
         _list.Lands = _lands;
@@ -69,6 +70,13 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
     public override void Enter(SceneContext context)
     {
         base.Enter(context);
+        // A machine without a local world offers no singleplayer (ADR-221 D4).
+        if (this.Flow.Worlds.Host is null)
+        {
+            MenuSwitch.To(context, () => new StartScene(this.Flow));
+            return;
+        }
+
         _list.Reload();
     }
 

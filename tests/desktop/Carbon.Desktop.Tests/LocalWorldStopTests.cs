@@ -7,11 +7,11 @@ using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.Runtime.Launch.Settings;
 using Carbon.Runtime.Lifecycle;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
@@ -28,8 +28,8 @@ public sealed class LocalWorldStopTests : IDisposable
     [Fact]
     public void ExitCodesTheClientKnows_AreTheHosts()
     {
-        LocalHostReadinessProbe.WorldAlreadyOpenExitCode.Should().Be((int)ServerExitCode.WorldInUse);
-        LocalHostReadinessProbe.WorldOutdatedExitCode.Should().Be((int)ServerExitCode.SchemaMismatch);
+        LocalServerReadiness.WorldAlreadyOpenExitCode.Should().Be((int)ServerExitCode.WorldInUse);
+        LocalServerReadiness.WorldOutdatedExitCode.Should().Be((int)ServerExitCode.SchemaMismatch);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class LocalWorldStopTests : IDisposable
             return;
         }
 
-        using LocalWorld world = this.Running("exit 0");
+        using ProcessLocalWorld world = this.Running("exit 0");
 
         LocalWorldStop stop = await world.StopAsync().ConfigureAwait(true);
 
@@ -55,7 +55,7 @@ public sealed class LocalWorldStopTests : IDisposable
             return;
         }
 
-        using LocalWorld world = this.Running($"echo 'Final persistence flush failed' >&2; exit {(int)ServerExitCode.SaveFailed}");
+        using ProcessLocalWorld world = this.Running($"echo 'Final persistence flush failed' >&2; exit {(int)ServerExitCode.SaveFailed}");
 
         LocalWorldStop stop = await world.StopAsync().ConfigureAwait(true);
 
@@ -73,7 +73,7 @@ public sealed class LocalWorldStopTests : IDisposable
             return;
         }
 
-        using LocalWorld world = this.Running("sleep 8; exit 0");
+        using ProcessLocalWorld world = this.Running("sleep 8; exit 0");
 
         LocalWorldStop stop = await world.StopAsync().ConfigureAwait(true);
 
@@ -90,7 +90,7 @@ public sealed class LocalWorldStopTests : IDisposable
             return;
         }
 
-        using LocalWorld world = this.Running("sleep 600", TimeSpan.FromSeconds(1));
+        using ProcessLocalWorld world = this.Running("sleep 600", TimeSpan.FromSeconds(1));
         string log = Path.Combine(_dir, "host-shutdown.log");
 
         if (byDisposing)
@@ -109,17 +109,17 @@ public sealed class LocalWorldStopTests : IDisposable
     [Fact]
     public void TheClientWaits_LongerThanTheHostTakesToStop()
     {
-        using LocalWorld world = new(new PathOptions());
+        using ProcessLocalWorld world = new(new PathOptions());
 
-        LocalWorld.HostStopBudget.Should().Be(ShutdownTimeouts.WithoutNotice);
+        ProcessLocalWorld.HostStopBudget.Should().Be(ShutdownTimeouts.WithoutNotice);
         world.StopTimeout.Should().BeGreaterThan(ShutdownTimeouts.WithoutNotice);
     }
 
-    private LocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)
+    private ProcessLocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)
     {
-        LocalWorld world = stopTimeout is { } limit
-            ? new LocalWorld(new PathOptions()) { StopTimeout = limit }
-            : new LocalWorld(new PathOptions());
+        ProcessLocalWorld world = stopTimeout is { } limit
+            ? new ProcessLocalWorld(new PathOptions()) { StopTimeout = limit }
+            : new ProcessLocalWorld(new PathOptions());
         ProcessStartInfo start = new("/bin/sh")
         {
             RedirectStandardInput = true,
@@ -130,9 +130,9 @@ public sealed class LocalWorldStopTests : IDisposable
         start.ArgumentList.Add("-c");
         start.ArgumentList.Add($"cat > /dev/null; {afterInputCloses}");
         Process process = Process.Start(start)!;
-        LocalHostRun run = world.Adopt(process, _dir);
-        run.ErrorDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardError, run.StderrTail);
-        run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardOutput, run.StdoutTail);
+        LocalServerRun run = world.Adopt(process, _dir);
+        run.ErrorDrain = LocalServerReadiness.DrainStreamAsync(process.StandardError, run.StderrTail);
+        run.OutputDrain = LocalServerReadiness.DrainStreamAsync(process.StandardOutput, run.StdoutTail);
         return world;
     }
 }

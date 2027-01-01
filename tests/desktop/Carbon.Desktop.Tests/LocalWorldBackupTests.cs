@@ -10,11 +10,11 @@ using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
@@ -45,7 +45,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), dbBytes);
         File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "wal_000001.log"), walBytes);
         File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "pending.tmp"), [99]);
-        File.WriteAllText(Path.Combine(world.WorldDirectory, LocalHostShutdown.OutputFileName), "old log");
+        File.WriteAllText(Path.Combine(world.WorldDirectory, LocalServerShutdown.OutputFileName), "old log");
         string serverBackupDir = Path.Combine(world.WorldDirectory, "backups");
         _ = Directory.CreateDirectory(serverBackupDir);
         File.WriteAllBytes(Path.Combine(serverBackupDir, "server.snap"), [77]);
@@ -72,7 +72,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         File.ReadAllBytes(Path.Combine(restored.DatabaseDirectory, "snap_000001.dat")).Should().Equal(dbBytes);
         File.ReadAllBytes(Path.Combine(restored.DatabaseDirectory, "wal_000001.log")).Should().Equal(walBytes);
         File.Exists(Path.Combine(restored.DatabaseDirectory, "pending.tmp")).Should().BeFalse();
-        File.Exists(Path.Combine(restored.WorldDirectory, LocalHostShutdown.OutputFileName)).Should().BeFalse();
+        File.Exists(Path.Combine(restored.WorldDirectory, LocalServerShutdown.OutputFileName)).Should().BeFalse();
         Directory.Exists(Path.Combine(restored.WorldDirectory, "backups")).Should().BeFalse();
     }
 
@@ -162,7 +162,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         _ = Directory.CreateDirectory(world.DatabaseDirectory);
         File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
-        await using LocalWorld host = this.Running(world, exitCode: 0, clock);
+        await using ProcessLocalWorld host = this.Running(world, exitCode: 0, clock);
         LocalWorldStop stop = await host.StopAsync().ConfigureAwait(true);
 
         stop.Save.Should().Be(LocalWorldSave.Saved);
@@ -184,7 +184,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         _ = Directory.CreateDirectory(world.DatabaseDirectory);
         File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
-        LocalWorld host = this.Running(world, exitCode: 0, clock);
+        ProcessLocalWorld host = this.Running(world, exitCode: 0, clock);
         await host.DisposeAsync().ConfigureAwait(true);
 
         string backupDir = LocalWorldBackup.DirectoryFor(world);
@@ -209,7 +209,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         string existing = backup.Write(world, automatic: true);
 
         clock.Advance(TimeSpan.FromMinutes(1));
-        LocalWorld neverStarted = new(new PathOptions(), clock);
+        ProcessLocalWorld neverStarted = new(new PathOptions(), clock);
         await using (neverStarted.ConfigureAwait(true))
         {
             LocalWorldStop stop = await neverStarted.StopAsync().ConfigureAwait(true);
@@ -217,7 +217,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         }
 
         clock.Advance(TimeSpan.FromMinutes(1));
-        LocalWorld failedSave = this.Running(world, (int)ServerExitCode.SaveFailed, clock);
+        ProcessLocalWorld failedSave = this.Running(world, (int)ServerExitCode.SaveFailed, clock);
         await using (failedSave.ConfigureAwait(true))
         {
             LocalWorldStop stop = await failedSave.StopAsync().ConfigureAwait(true);
@@ -228,9 +228,9 @@ public sealed class LocalWorldBackupTests : IDisposable
         files.Should().ContainSingle().Which.Should().Be(existing);
     }
 
-    private LocalWorld Running(LocalWorldEntry entry, int exitCode, TimeProvider time)
+    private ProcessLocalWorld Running(LocalWorldEntry entry, int exitCode, TimeProvider time)
     {
-        LocalWorld world = new(new PathOptions(), time);
+        ProcessLocalWorld world = new(new PathOptions(), time);
         ProcessStartInfo start = OperatingSystem.IsWindows()
             ? new ProcessStartInfo("cmd.exe")
             {
@@ -259,9 +259,9 @@ public sealed class LocalWorldBackupTests : IDisposable
         }
 
         Process process = Process.Start(start)!;
-        LocalHostRun run = world.Adopt(process, entry);
-        run.ErrorDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardError, run.StderrTail);
-        run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardOutput, run.StdoutTail);
+        LocalServerRun run = world.Adopt(process, entry);
+        run.ErrorDrain = LocalServerReadiness.DrainStreamAsync(process.StandardError, run.StderrTail);
+        run.OutputDrain = LocalServerReadiness.DrainStreamAsync(process.StandardOutput, run.StdoutTail);
         return world;
     }
 }

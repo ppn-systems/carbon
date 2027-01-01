@@ -10,7 +10,7 @@ using Carbon.Maps.Generators;
 namespace Carbon.App.Menu.Browsing;
 
 /// <summary>Makes the picture of a seed's land: surveys it with the settings the world will have, and paints it.</summary>
-internal sealed class LandPictureArtist(ILandSettings land, Func<IVectorArtLibrary?> art)
+internal sealed class LandPictureArtist(ILandSettings? land, Func<IVectorArtLibrary?> art)
 {
     /// <summary>How many of the widest lands a picture names.</summary>
     public const int NamedLands = 3;
@@ -18,7 +18,7 @@ internal sealed class LandPictureArtist(ILandSettings land, Func<IVectorArtLibra
     /// <summary>Gets the picture of <paramref name="seed"/>; <see langword="null"/> when there is no land to show.</summary>
     public LandPicture? Draw(ulong seed, CancellationToken cancellationToken)
     {
-        if (land.Below(seed) is not { } settings)
+        if (land?.Below(seed) is not { } settings)
         {
             return null;
         }

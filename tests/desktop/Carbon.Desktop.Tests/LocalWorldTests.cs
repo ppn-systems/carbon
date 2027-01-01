@@ -8,13 +8,13 @@ using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
-using Carbon.App.Networking.Singleplayer;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Port allocation, binary discovery, and local sidecar startup tests for <see cref="LocalWorld"/> (ADR-064).</summary>
+/// <summary>Port allocation, binary discovery, and local sidecar startup tests for <see cref="ProcessLocalWorld"/> (ADR-064).</summary>
 public sealed class LocalWorldTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-host-loc-{Guid.NewGuid():N}");
@@ -30,7 +30,7 @@ public sealed class LocalWorldTests : IDisposable
     [Fact]
     public void AllocatePortPair_ReturnsAdjacentValidTcpAndUdpPorts()
     {
-        (ushort tcp, ushort udp) = LocalWorld.AllocatePortPair();
+        (ushort tcp, ushort udp) = ProcessLocalWorld.AllocatePortPair();
 
         tcp.Should().BeGreaterThan(0);
         udp.Should().Be((ushort)(tcp + 1));
@@ -39,7 +39,7 @@ public sealed class LocalWorldTests : IDisposable
     [Fact]
     public void AllocatePortPair_ReturnsDualStackBindableTcpAndUdpPorts()
     {
-        (ushort tcp, ushort udp) = LocalWorld.AllocatePortPair();
+        (ushort tcp, ushort udp) = ProcessLocalWorld.AllocatePortPair();
 
         bool useIPv6 = Socket.OSSupportsIPv6;
         AddressFamily family = useIPv6 ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork;
@@ -68,32 +68,32 @@ public sealed class LocalWorldTests : IDisposable
         _ = Directory.CreateDirectory(_dir);
         string exeName = OperatingSystem.IsWindows() ? "Carbon.Host.exe" : "Carbon.Host";
 
-        LocalWorld.ResolveHostBinary(Path.Combine(_dir, "missing.exe"), _dir).Should().BeNull();
+        ProcessLocalWorld.ResolveHostBinary(Path.Combine(_dir, "missing.exe"), _dir).Should().BeNull();
 
         string explicitExe = Path.Combine(_dir, "explicit.exe");
         File.WriteAllText(explicitExe, string.Empty);
-        LocalWorld.ResolveHostBinary(explicitExe, _dir).Should().Be(explicitExe);
+        ProcessLocalWorld.ResolveHostBinary(explicitExe, _dir).Should().Be(explicitExe);
 
         string nestedDir = Path.Combine(_dir, "host");
         _ = Directory.CreateDirectory(nestedDir);
         string nestedExe = Path.Combine(nestedDir, exeName);
         File.WriteAllText(nestedExe, string.Empty);
-        LocalWorld.ResolveHostBinary(null, _dir).Should().Be(nestedExe);
+        ProcessLocalWorld.ResolveHostBinary(null, _dir).Should().Be(nestedExe);
 
         string rootExe = Path.Combine(_dir, exeName);
         File.WriteAllText(rootExe, string.Empty);
-        LocalWorld.ResolveHostBinary(null, _dir).Should().Be(rootExe, "binary next to executable wins over host/ subfolder");
+        ProcessLocalWorld.ResolveHostBinary(null, _dir).Should().Be(rootExe, "binary next to executable wins over host/ subfolder");
     }
 
     [Fact]
     public async Task StartAsync_RealStagedHost_StartsStopsAndRestartsCleanly()
     {
-        string? hostBinary = LocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
+        string? hostBinary = ProcessLocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
         hostBinary.Should().NotBeNull("Carbon.Host binary should be present next to Carbon.Desktop.Tests output");
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Skyhaven Restart Test", 1337UL);
-        using LocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
 
         LocalWorldEndpoint firstEndpoint = await host.StartAsync(world);
         host.IsRunning.Should().BeTrue();
@@ -116,13 +116,13 @@ public sealed class LocalWorldTests : IDisposable
     [Fact]
     public async Task StartAsync_WorldOpenInAnotherHost_SaysSoAndTheWorldCannotBeDeleted()
     {
-        string? hostBinary = LocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
+        string? hostBinary = ProcessLocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
         hostBinary.Should().NotBeNull("Carbon.Host binary should be present next to Carbon.Desktop.Tests output");
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Twice", 1337UL);
-        using LocalWorld first = new(new PathOptions { HostBinaryPath = hostBinary });
-        using LocalWorld second = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld first = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld second = new(new PathOptions { HostBinaryPath = hostBinary });
         _ = await first.StartAsync(world);
 
         Func<Task> startAgain = () => second.StartAsync(world);
@@ -141,7 +141,7 @@ public sealed class LocalWorldTests : IDisposable
     [Fact]
     public async Task StartAsync_WorldOfAnotherVersion_SaysSoAndKeepsTheFile()
     {
-        string? hostBinary = LocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
+        string? hostBinary = ProcessLocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
         hostBinary.Should().NotBeNull("Carbon.Host binary should be present next to Carbon.Desktop.Tests output");
 
         FileLocalWorldStore store = new(_dir);
@@ -150,7 +150,7 @@ public sealed class LocalWorldTests : IDisposable
         string markerPath = Path.Combine(world.DatabaseDirectory, "carbon.version");
         await File.WriteAllTextAsync(markerPath, "1");
         byte[] before = await File.ReadAllBytesAsync(markerPath);
-        using LocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
 
         Func<Task> start = () => host.StartAsync(world);
 

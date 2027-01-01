@@ -8,14 +8,15 @@ using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Networking.Singleplayer;
 
-namespace Carbon.App.Networking.Singleplayer;
+namespace Carbon.Desktop.LocalWorlds;
 
 /// <summary>
 /// Waits for the local <c>Carbon.Host</c> sidecar's <c>CARBON_HOST_READY</c> stdout signal and loopback TCP listener,
 /// while buffering bounded stdout/stderr tails for startup failure diagnostics (SRP / ADR-064).
 /// </summary>
-internal static class LocalHostReadinessProbe
+internal static class LocalServerReadiness
 {
     /// <summary><c>Carbon.Host</c>'s exit code when another host has the world open.</summary>
     internal const int WorldAlreadyOpenExitCode = 3;
