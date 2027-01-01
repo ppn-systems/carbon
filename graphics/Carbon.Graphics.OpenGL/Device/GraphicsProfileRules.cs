@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-
 using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Graphics.OpenGL.Device;
