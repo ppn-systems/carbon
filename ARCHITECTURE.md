@@ -163,7 +163,7 @@ flowchart LR
     end
 
     subgraph Singleplayer["Offline Singleplayer Sidecar"]
-        dc2["Carbon.Desktop"] -->|"LocalHostRun"| host2["Local Carbon.Host (127.0.0.1 + Nalix.Database)"]
+        dc2["Carbon.Desktop"] -->|"LocalServerRun"| host2["Local Carbon.Host (127.0.0.1 + Nalix.Database)"]
     end
 ```
 
@@ -205,11 +205,11 @@ The host can also listen on WebSocket (port 57206); the desktop client does not 
 
 ```mermaid
 flowchart TD
-    prog["Carbon.Desktop (Program & Window)"]
+    prog["Carbon.Desktop (Program, Window & ProcessLocalWorld)"]
     game["Carbon.App (ComposedGame & Scenes)"]
     hud["Carbon.App.Hud (HudOverlayRenderer)"]
     rend["Carbon.App.Rendering (WorldSceneRenderer)"]
-    net["Carbon.App.Networking (MultiplayerSession & LocalHostRun)"]
+    net["Carbon.App.Networking (MultiplayerSession)"]
     ui["Carbon.App.Ui (Night Glass Windows)"]
     vec["Carbon.App.VectorArt (VectorArtLibrary)"]
     aud["Carbon.App.Audio"]

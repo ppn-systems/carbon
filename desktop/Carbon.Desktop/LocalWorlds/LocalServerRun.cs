@@ -5,10 +5,10 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Singleplayer;
 
-namespace Carbon.App.Networking.Singleplayer;
+namespace Carbon.Desktop.LocalWorlds;
 
 /// <summary>One started <c>Carbon.Host</c> process, its world and the last lines it wrote.</summary>
-internal sealed class LocalHostRun(string worldDirectory)
+internal sealed class LocalServerRun(string worldDirectory)
 {
     public required Process Process { get; init; }
 

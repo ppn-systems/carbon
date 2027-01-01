@@ -66,7 +66,7 @@ internal sealed class MenuFlowBuilder
             mods = new EffectiveModAssets(this.Session, this.Options.Paths, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings, this.CompileArt);
             MenuNotice notice = new();
             PlayTarget target = new(this.Options.Server, this.Servers);
-            LocalWorlds worlds = new(
+            Carbon.App.Menu.LocalWorlds worlds = new(
                 this.Worlds ?? new FileLocalWorldStore(this.Options.Paths.WorldsDirectory), this.LocalWorld ?? Substitute.For<ILocalWorld>());
             MenuStage stage = new(this.Camera, ui, this.Audio, mods, this.Options, this.Files, new TitleSplash(this.Splash));
             PlayEntrance entrance = new(

@@ -3,7 +3,6 @@
 using System.Linq;
 using System.Numerics;
 using Carbon.App.Abstractions.Singleplayer;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.App.Menu.Browsing.Worlds;
 using Carbon.App.Scenes;
 using Carbon.App.Scenes.Browsing;
@@ -13,6 +12,7 @@ using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
@@ -52,7 +52,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         WorldRules kept = _worlds.List().Should().ContainSingle().Which.Rules;
         kept.Should().Be(new WorldRules { Difficulty = Difficulty.Harsh, PowerRate = 2 });
         (System.Diagnostics.ProcessStartInfo start, _, _, _) =
-            LocalHostLaunchOptions.CreateStartInfo("host", ".", _worlds.List().Single());
+            LocalServerLaunch.CreateStartInfo("host", ".", _worlds.List().Single());
         start.Environment.Where(pair => pair.Key.StartsWith("CARBON_SINGLEPLAYER_", System.StringComparison.Ordinal))
             .ToDictionary(pair => pair.Key, pair => pair.Value).Should().Contain("CARBON_SINGLEPLAYER_DIFFICULTY", "harsh")
             .And.Contain("CARBON_SINGLEPLAYER_POWER_RATE", "2").And.Contain("CARBON_SINGLEPLAYER_GROWTH_RATE", "1")

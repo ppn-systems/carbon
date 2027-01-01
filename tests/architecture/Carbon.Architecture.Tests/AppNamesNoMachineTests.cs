@@ -24,19 +24,11 @@ public sealed class AppNamesNoMachineTests
     /// <summary>The library of the game itself, whose files never stand on the list.</summary>
     private const string Game = "app/Carbon.App/";
 
-    private const string Networking = "app/Carbon.App.Networking/Singleplayer/";
-
-    private const string LocalProcess = "the local world as a process of the PC (ADR-221 D8)";
-
     /// <summary>What still breaks the rule, by file, with the reason. The list only shrinks.</summary>
     private static readonly Dictionary<string, string> s_stillBreaks = new(StringComparer.Ordinal)
     {
         ["app/Carbon.App.Abstractions/Configuration/Profiles/PlayerDataFolder.cs"] = "asks the system where the player's files are kept",
         ["app/Carbon.App.Abstractions/Configuration/ResourcePathLocator.cs"] = "looks for the resources from the executable's folder",
-        [Networking + "HostLandSettings.cs"] = "reads the local host's config from beside the executable",
-        [Networking + "LocalHostLaunchOptions.cs"] = LocalProcess,
-        [Networking + "LocalHostLocator.cs"] = LocalProcess,
-        [Networking + "LocalWorld.cs"] = LocalProcess,
     };
 
     private static readonly string[] s_libraries = ["Silk.NET.Windowing", "Silk.NET.Input", "Silk.NET.GLFW"];

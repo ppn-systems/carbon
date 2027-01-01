@@ -9,18 +9,19 @@ using System.Runtime.Versioning;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.Economy.Rules;
 using Nalix.Environment.Random;
+using Carbon.App.Networking.Singleplayer;
 
-namespace Carbon.App.Networking.Singleplayer;
+namespace Carbon.Desktop.LocalWorlds;
 
 /// <summary>
 /// Builds <see cref="ProcessStartInfo"/>, loopback secrets, Unix execute permissions, and launch failure logs
 /// for the singleplayer <c>Carbon.Host</c> sidecar (SRP / ADR-064).
 /// </summary>
-internal static class LocalHostLaunchOptions
+internal static class LocalServerLaunch
 {
     internal static (string BinaryPath, string WorkingDirectory) PrepareBinary(string? configuredPath)
     {
-        string hostBinary = LocalHostLocator.ResolveHostBinary(configuredPath, AppContext.BaseDirectory)
+        string hostBinary = LocalServerLocator.ResolveHostBinary(configuredPath, AppContext.BaseDirectory)
             ?? throw new FileNotFoundException("Local server host binary could not be located.");
 
         if (!OperatingSystem.IsWindows())
@@ -28,7 +29,7 @@ internal static class LocalHostLaunchOptions
             EnsureUnixExecutePermission(hostBinary);
         }
 
-        string workingDir = LocalHostLocator.ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
+        string workingDir = LocalServerLocator.ResolveWorkingDirectory(AppContext.BaseDirectory, hostBinary);
         return (hostBinary, workingDir);
     }
 
@@ -38,7 +39,7 @@ internal static class LocalHostLaunchOptions
         LocalWorldEntry world,
         string? modsDirectory = null)
     {
-        (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair(LocalWorld.PreferredPort);
+        (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair(ProcessLocalWorld.PreferredPort);
         string secret = Convert.ToHexString(Csprng.GetBytes(32));
 
         ProcessStartInfo startInfo = new()
@@ -119,7 +120,7 @@ internal static class LocalHostLaunchOptions
     {
         try
         {
-            string detail = LocalHostReadinessProbe.FormatFailureDetail(stderrTail, stdoutTail);
+            string detail = LocalServerReadiness.FormatFailureDetail(stderrTail, stdoutTail);
             File.AppendAllText(
                 Path.Combine(worldDirectory, "host-launch.log"),
                 $"[{DateTimeOffset.UtcNow:O}] attempt={attempt} binary=\"{hostBinary}\" cwd=\"{workingDirectory}\" ports={tcpPort}/{udpPort} error=\"{ex.GetType().Name}: {ex.Message}\"{Environment.NewLine}" +

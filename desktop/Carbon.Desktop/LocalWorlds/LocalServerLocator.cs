@@ -3,12 +3,12 @@
 using System;
 using System.IO;
 
-namespace Carbon.App.Networking.Singleplayer;
+namespace Carbon.Desktop.LocalWorlds;
 
 /// <summary>
 /// Locates the integrated <c>Carbon.Host</c> sidecar executable and its runtime working directory (ADR-064).
 /// </summary>
-internal static class LocalHostLocator
+internal static class LocalServerLocator
 {
     internal static string? ResolveHostBinary(string? configuredPath, string baseDirectory)
     {

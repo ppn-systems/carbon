@@ -3,10 +3,10 @@
 using System;
 using System.IO;
 using Carbon.App.Abstractions.Configuration.Launch;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.Maps.Generators;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
@@ -27,7 +27,7 @@ public sealed class HostLandSettingsTests : IDisposable
             """{"worlds":[{"worldId":"below","frequency":0.002}]}""");
         PathOptions options = new() { ModsDirectory = Path.Combine(_root, "mods") };
 
-        WorldGenerationConfig settings = new HostLandSettings(options, _root).Below(77UL)!;
+        WorldGenerationConfig settings = new LocalServerLandSettings(options, _root).Below(77UL)!;
 
         settings.Seed.Should().Be(77UL, "the land below names no seed of its own");
         settings.Frequency.Should().Be(0.002f);
@@ -39,7 +39,7 @@ public sealed class HostLandSettingsTests : IDisposable
         this.Write(Path.Combine("config", "worlds.json"), Worlds(0.0008f, "\"worldSeed\":4242,"));
         PathOptions options = new() { ModsDirectory = Path.Combine(_root, "mods") };
 
-        new HostLandSettings(options, _root).Below(77UL)!.Seed.Should().Be(4242UL);
+        new LocalServerLandSettings(options, _root).Below(77UL)!.Seed.Should().Be(4242UL);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class HostLandSettingsTests : IDisposable
         this.Write(Path.Combine("config", "worlds.json"), "{");
         PathOptions options = new() { ModsDirectory = Path.Combine(_root, "mods") };
 
-        new HostLandSettings(options, _root).Below(77UL).Should().BeNull();
+        new LocalServerLandSettings(options, _root).Below(77UL).Should().BeNull();
     }
 
     private static string Worlds(float frequency, string seed = "") => $$"""

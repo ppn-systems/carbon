@@ -10,25 +10,25 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.IO;
 
-namespace Carbon.App.Networking.Singleplayer;
+namespace Carbon.Desktop.LocalWorlds;
 
 /// <summary>
 /// Reads <c>worlds.json</c> where the local host will read it, the overlays of the mods it will load included, so that
 /// the land shown ahead is the land the host makes (ADR-064, ADR-069).
 /// </summary>
-internal sealed class HostLandSettings : ILandSettings
+internal sealed class LocalServerLandSettings : ILandSettings
 {
     private const string WorldsFile = "worlds.json";
 
     private readonly PathOptions _options;
     private readonly string _baseDirectory;
 
-    public HostLandSettings(PathOptions options)
+    public LocalServerLandSettings(PathOptions options)
         : this(options, AppContext.BaseDirectory)
     {
     }
 
-    internal HostLandSettings(PathOptions options, string baseDirectory)
+    internal LocalServerLandSettings(PathOptions options, string baseDirectory)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _baseDirectory = baseDirectory;
@@ -50,9 +50,9 @@ internal sealed class HostLandSettings : ILandSettings
 
     private WorldTemplateCatalog Worlds()
     {
-        string? binary = LocalHostLocator.ResolveHostBinary(_options.HostBinaryPath, _baseDirectory);
+        string? binary = LocalServerLocator.ResolveHostBinary(_options.HostBinaryPath, _baseDirectory);
         string hostDirectory = (binary is null ? null : Path.GetDirectoryName(binary)) ?? _baseDirectory;
-        string workingDirectory = binary is null ? _baseDirectory : LocalHostLocator.ResolveWorkingDirectory(_baseDirectory, binary);
+        string workingDirectory = binary is null ? _baseDirectory : LocalServerLocator.ResolveWorkingDirectory(_baseDirectory, binary);
         string? configDirectory = Environment.GetEnvironmentVariable("CARBON_CONFIG_DIR")
             ?? ConfigDirectoryLocator.Find(hostDirectory, WorldsFile)
             ?? ConfigDirectoryLocator.Find(workingDirectory, WorldsFile);

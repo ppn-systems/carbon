@@ -12,13 +12,14 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Lan;
 using Carbon.App.Abstractions.Singleplayer.Storage;
+using Carbon.App.Networking.Singleplayer;
 
-namespace Carbon.App.Networking.Singleplayer;
+namespace Carbon.Desktop.LocalWorlds;
 
 /// <summary>
 /// Launches and manages an unwindowed loopback-only <c>Carbon.Host</c> sidecar process for offline singleplayer (ADR-064).
 /// </summary>
-public sealed class LocalWorld : ILocalWorld, IDisposable
+public sealed class ProcessLocalWorld : ILocalWorld, IDisposable
 {
     private const string LocalUsername = "local";
     private const int MaxStartAttempts = 2;
@@ -37,21 +38,21 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     private readonly LanDoorView _door = new(LanAddressBook.Read);
     private readonly Lock _stdinLock = new();
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_run's process is atomically exchanged and disposed in StopAsync and Dispose.")]
-    private LocalHostRun? _run;
+    private LocalServerRun? _run;
     private int _disposed;
 
-    /// <summary>Initializes a new instance of the <see cref="LocalWorld"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="ProcessLocalWorld"/> class.</summary>
     /// <param name="options">Where the host binary and the mods are.</param>
-    public LocalWorld(PathOptions options)
+    public ProcessLocalWorld(PathOptions options)
         : this(options, TimeProvider.System)
     {
     }
 
-    internal LocalWorld(PathOptions options, TimeProvider time)
+    internal ProcessLocalWorld(PathOptions options, TimeProvider time)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _backup = new LocalWorldBackup(time);
-        this.Land = new HostLandSettings(options);
+        this.Land = new LocalServerLandSettings(options);
     }
 
     /// <inheritdoc/>
@@ -90,13 +91,13 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         _ = await this.StopAsync().ConfigureAwait(false);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
-        (string hostBinary, string workingDir) = LocalHostLaunchOptions.PrepareBinary(_options.HostBinaryPath);
+        (string hostBinary, string workingDir) = LocalServerLaunch.PrepareBinary(_options.HostBinaryPath);
         _ = Directory.CreateDirectory(world.WorldDirectory);
 
         for (int attempt = 1; attempt <= MaxStartAttempts; attempt++)
         {
             (ProcessStartInfo startInfo, ushort tcpPort, ushort udpPort, string secret) =
-                LocalHostLaunchOptions.CreateStartInfo(hostBinary, workingDir, world, _options.ResolveEffectiveModsDirectory());
+                LocalServerLaunch.CreateStartInfo(hostBinary, workingDir, world, _options.ResolveEffectiveModsDirectory());
 
             Process process = new() { StartInfo = startInfo, EnableRaisingEvents = true };
             if (!process.Start())
@@ -105,20 +106,20 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
                 throw new InvalidOperationException("Failed to start local Carbon.Host process.");
             }
 
-            LocalHostRun run = this.Adopt(process, world.WorldDirectory);
+            LocalServerRun run = this.Adopt(process, world.WorldDirectory);
             if (Volatile.Read(ref _disposed) != 0)
             {
                 _ = await this.StopAsync().ConfigureAwait(false);
-                throw new ObjectDisposedException(nameof(LocalWorld));
+                throw new ObjectDisposedException(nameof(ProcessLocalWorld));
             }
 
             List<string> stderrTail = run.StderrTail;
             List<string> stdoutTail = run.StdoutTail;
-            run.ErrorDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardError, stderrTail);
+            run.ErrorDrain = LocalServerReadiness.DrainStreamAsync(process.StandardError, stderrTail);
 
             try
             {
-                await LocalHostReadinessProbe.WaitForReadyAsync(process, tcpPort, stdoutTail, stderrTail, cancellationToken).ConfigureAwait(false);
+                await LocalServerReadiness.WaitForReadyAsync(process, tcpPort, stdoutTail, stderrTail, cancellationToken).ConfigureAwait(false);
                 this.Listen(run, tcpPort);
                 run.BackupWorld = world;
                 return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
@@ -131,7 +132,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 _ = await this.StopAsync().ConfigureAwait(false);
-                LocalHostLaunchOptions.TryWriteLaunchLog(world.WorldDirectory, attempt, hostBinary, workingDir, tcpPort, udpPort, ex, stdoutTail, stderrTail);
+                LocalServerLaunch.TryWriteLaunchLog(world.WorldDirectory, attempt, hostBinary, workingDir, tcpPort, udpPort, ex, stdoutTail, stderrTail);
 
                 if (attempt < MaxStartAttempts &&
                     !cancellationToken.IsCancellationRequested &&
@@ -149,24 +150,24 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     }
 
     /// <summary>Takes over a started host: it is the one that stopping and disposing end (tests hand in a script).</summary>
-    internal LocalHostRun Adopt(Process process, string worldDirectory)
+    internal LocalServerRun Adopt(Process process, string worldDirectory)
     {
-        LocalHostRun run = new(worldDirectory) { Process = process };
+        LocalServerRun run = new(worldDirectory) { Process = process };
         Interlocked.Exchange(ref _run, run)?.Process.Dispose();
         return run;
     }
 
     /// <summary>Reads what a ready host writes from here on, the state of its door among it.</summary>
-    internal void Listen(LocalHostRun run, ushort tcpPort)
+    internal void Listen(LocalServerRun run, ushort tcpPort)
     {
         _door.Reset(tcpPort);
-        run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(run.Process.StandardOutput, run.StdoutTail, _door.Read);
+        run.OutputDrain = LocalServerReadiness.DrainStreamAsync(run.Process.StandardOutput, run.StdoutTail, _door.Read);
     }
 
     /// <summary>Takes over a started host with its world entry so a clean stop also writes an automatic backup.</summary>
-    internal LocalHostRun Adopt(Process process, LocalWorldEntry world)
+    internal LocalServerRun Adopt(Process process, LocalWorldEntry world)
     {
-        LocalHostRun run = this.Adopt(process, world.WorldDirectory);
+        LocalServerRun run = this.Adopt(process, world.WorldDirectory);
         run.BackupWorld = world;
         return run;
     }
@@ -236,7 +237,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// <inheritdoc/>
     public async Task<LocalWorldStop> StopAsync()
     {
-        LocalHostRun? run = Interlocked.Exchange(ref _run, null);
+        LocalServerRun? run = Interlocked.Exchange(ref _run, null);
         if (run is null)
         {
             return default;
@@ -246,7 +247,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         try
         {
             this.CloseStdinQuietly(run.Process);
-            stop = await LocalHostShutdown.FinishAsync(run, this.StopTimeout).ConfigureAwait(false);
+            stop = await LocalServerShutdown.FinishAsync(run, this.StopTimeout).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
@@ -270,7 +271,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     public void Dispose()
     {
         _ = Interlocked.Exchange(ref _disposed, 1);
-        LocalHostRun? run = Interlocked.Exchange(ref _run, null);
+        LocalServerRun? run = Interlocked.Exchange(ref _run, null);
         if (run is null)
         {
             return;
@@ -280,7 +281,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         try
         {
             this.CloseStdinQuietly(run.Process);
-            stop = LocalHostShutdown.Finish(run, this.StopTimeout);
+            stop = LocalServerShutdown.Finish(run, this.StopTimeout);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ObjectDisposedException)
         {
@@ -314,7 +315,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// or repository build artifacts.
     /// </summary>
     internal static string? ResolveHostBinary(string? configuredPath, string baseDirectory) =>
-        LocalHostLocator.ResolveHostBinary(configuredPath, baseDirectory);
+        LocalServerLocator.ResolveHostBinary(configuredPath, baseDirectory);
 
     /// <summary>Allocates an ephemeral loopback <c>(tcpPort, udpPort)</c> pair where <c>udpPort = tcpPort + 1</c>.</summary>
     internal static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>

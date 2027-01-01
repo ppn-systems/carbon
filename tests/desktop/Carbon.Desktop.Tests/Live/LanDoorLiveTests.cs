@@ -12,7 +12,6 @@ using Carbon.App.Abstractions.Connection;
 using Carbon.App.Abstractions.Identity;
 using Carbon.App.Abstractions.Singleplayer.Lan;
 using Carbon.App.Networking.Session;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
@@ -23,6 +22,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -49,7 +49,7 @@ public sealed class LanDoorLiveTests : IDisposable
     public async Task OpenWorld_AGuestJoinsTradesAndIsSentHome_AndIsThereTheNextTime()
     {
         ushort port = LiveServer.FreeTcpPort();
-        LocalWorld world = new(new PathOptions());
+        ProcessLocalWorld world = new(new PathOptions());
         await using (world.ConfigureAwait(true))
         {
             this.Start(world, port);
@@ -109,7 +109,7 @@ public sealed class LanDoorLiveTests : IDisposable
     public async Task OpenWorld_BothLieDown_AndBothSeeTheMorning()
     {
         ushort port = LiveServer.FreeTcpPort();
-        LocalWorld world = new(new PathOptions());
+        ProcessLocalWorld world = new(new PathOptions());
         await using (world.ConfigureAwait(true))
         {
             this.Start(world, port);
@@ -281,7 +281,7 @@ public sealed class LanDoorLiveTests : IDisposable
         await this.UntilAsync(() => guest.Count(gift) == had + 1, "the gift arrives").ConfigureAwait(true);
     }
 
-    private void Start(LocalWorld world, ushort port)
+    private void Start(ProcessLocalWorld world, ushort port)
     {
         Process host = RealLocalHost.Start(_directory, port, Secret, "--singleplayer");
         world.Listen(world.Adopt(host, _directory), port);

@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Networking.Session;
-using Carbon.App.Networking.Singleplayer;
+using Carbon.Desktop.LocalWorlds;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Testing;
 using FluentAssertions;
@@ -33,7 +33,7 @@ public sealed partial class LocalWorldPauseHostTests : IDisposable
     {
         ushort port = LiveServer.FreeTcpPort();
         await this.ShortenTheDatagramIdleTimeAsync(port).ConfigureAwait(true);
-        LocalWorld world = new(new PathOptions());
+        ProcessLocalWorld world = new(new PathOptions());
         await using (world.ConfigureAwait(true))
         {
             _ = world.Adopt(this.Start(port, "--singleplayer"), _directory);
