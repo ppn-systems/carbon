@@ -54,20 +54,11 @@ internal static class BodySends
         sinks.Fishing.SendAnglerSeenEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Cast, m.TileX, m.TileY, m.ItemId, m.Size);
 
-    public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Entities.SendEntityEquipmentChangedEvent(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
-            m.NetworkId,
-            m.HeadId,
-            m.ChestId,
-            m.LegsId,
-            m.FeetId,
-            m.WeaponId,
-            m.WeaponUpgrade,
-            m.Power,
-            m.MaxHealth,
-            m.WeaponEnchantLines,
-            m.ArmorFx);
+    public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks)
+    {
+        EquipmentLook look = m.Look;
+        sinks.Entities.SendEntityEquipmentChangedEvent(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in look);
+    }
 
     public static void AttackPhase(in OutboundAttackPhase m, OutboundBatch batch, WorldSinks sinks)
     {

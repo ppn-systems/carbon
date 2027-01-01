@@ -167,7 +167,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("EntityLeftViewEvent", () => sink.SendEntityLeftViewEvent(Connection, 101UL));
         pin("EntityDeltaBatchEvent", () => sink.SendEntityDeltaBatchEvent(
             Connection, 30UL, 4U, 10f, 20f, [new(1UL, 1f, 2f, 3f, 4f, 50f, 0.5f, 3), new(2UL, 5f, 6f, 7f, 8f, 60f)]));
-        pin("EntityEquipmentChangedEvent", () => sink.SendEntityEquipmentChangedEvent([Connection], 102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx));
+        pin("EntityEquipmentChangedEvent", () => sink.SendEntityEquipmentChangedEvent([Connection], new EquipmentLook(102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx)));
     }
 
     private static void SendCombat(ICombatEventSink combat, IStatusEffectSink statuses, Action<string, Action> pin, ulong[] to)

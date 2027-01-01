@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -124,16 +125,17 @@ internal sealed class WorldBossHold(
         outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
             count,
-            fight.NetworkId,
-            meta.HeadId,
-            meta.ChestId,
-            meta.LegsId,
-            meta.FeetId,
-            meta.WeaponId,
-            meta.WeaponUpgrade,
-            Power: 0UL,
-            meta.MaxHealth,
-            WeaponEnchantLines: 0,
-            ArmorFx: default));
+            new EquipmentLook(
+                NetworkId: fight.NetworkId,
+                HeadId: meta.HeadId,
+                ChestId: meta.ChestId,
+                LegsId: meta.LegsId,
+                FeetId: meta.FeetId,
+                WeaponId: meta.WeaponId,
+                WeaponUpgrade: meta.WeaponUpgrade,
+                Power: 0UL,
+                MaxHealth: meta.MaxHealth,
+                WeaponEnchantLines: 0,
+                ArmorFx: default)));
     }
 }

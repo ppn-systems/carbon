@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
@@ -52,7 +53,7 @@ internal sealed class SpawnIdentityLookup
     {
         if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
         {
-            EquipmentLook look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
+            EquipmentLook look = EquipmentCapture.Of(state, _tables.ItemRules.Enchantments);
             return new SpawnIdentity(
                 EntityKind.Player,
                 state.Session.CharacterName,

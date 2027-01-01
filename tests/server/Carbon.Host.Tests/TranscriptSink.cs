@@ -84,8 +84,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) =>
         this.Record(nameof(SendInventorySlotChangedEvent), connectionId, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets);
 
-    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
-        this.Record(nameof(SendEntityEquipmentChangedEvent), recipientConnectionIds.ToArray(), entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx);
+    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look) =>
+        this.Record(nameof(SendEntityEquipmentChangedEvent), recipientConnectionIds.ToArray(), look.NetworkId, look.HeadId, look.ChestId, look.LegsId, look.FeetId, look.WeaponId, look.WeaponUpgrade, look.Power, look.MaxHealth, look.WeaponEnchantLines, look.ArmorFx);
 
     public override void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
         this.Record(nameof(SendPlayerStatsChangedEvent), connectionId, snapshot, cooldowns.ToArray());

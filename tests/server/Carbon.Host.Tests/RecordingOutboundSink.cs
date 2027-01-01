@@ -330,11 +330,11 @@ internal sealed class RecordingOutboundSink : TestSinks
         this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
     }
 
-    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
+    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look)
     {
-        this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, power));
-        this.MaxHealthChanges.Add((recipientConnectionIds.ToArray(), entityNetworkId, maxHealth));
-        this.ArmorFxChanges.Add((entityNetworkId, armorFx));
+        this.EquipmentChanges.Add((look.NetworkId, look.ChestId, look.WeaponId, look.Power));
+        this.MaxHealthChanges.Add((recipientConnectionIds.ToArray(), look.NetworkId, look.MaxHealth));
+        this.ArmorFxChanges.Add((look.NetworkId, look.ArmorFx));
     }
 
     public override void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
