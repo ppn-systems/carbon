@@ -217,7 +217,8 @@ public sealed class RuntimeOptionsTests
     [Fact]
     public void Read_KeyUnderTheRuntimeSectionOfTheOperatorFile_ReachesTheLaunch()
     {
-        // The section the server reads is the one Nalix derives from the name of the class, not one a test names.
+        // The server reads the file through Nalix, which names the section after the class. The literal in FromIni is only
+        // what the tests that hand over an IniConfig bind.
         _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
         string path = Path.Combine(Directories.ConfigurationDirectory, $"runtime-section-{Guid.NewGuid():N}.ini");
         try
