@@ -18,6 +18,9 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed class OwnWorldAndAloneTests
 {
+    // The layers of the client, whose files ask.
+    private static readonly string[] s_clientLayers = ["app", "desktop"];
+
     // Whether the world is on this machine, open or not.
     private static readonly string[] s_ownWorld =
     [
