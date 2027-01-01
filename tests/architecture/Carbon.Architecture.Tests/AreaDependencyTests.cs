@@ -113,6 +113,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Graphics.Scenes"] = Plain("graphics", "Carbon.Graphics.Scenes"),
         ["Carbon.Graphics.Ui"] = Plain("graphics", "Carbon.Graphics.Ui"),
         ["Carbon.Graphics.Windowing"] = Plain("graphics", "Carbon.Graphics.Windowing"),
+        ["Carbon.Graphics.Windowing.Silk"] = Plain("graphics", "Carbon.Graphics.Windowing.Silk"),
     };
 
     private static readonly ConcurrentDictionary<string, IReadOnlySet<Use>> s_uses = new(StringComparer.Ordinal);

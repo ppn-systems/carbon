@@ -6,11 +6,11 @@ using Carbon.Graphics.Windowing.Configuration;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 
-namespace Carbon.Graphics.Windowing.Window;
+namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>
 /// The display mode of a window: the current and the last full mode, the size and place it goes back to when windowed, and
-/// the application of <see cref="DisplayModeRules"/> to the native window.
+/// the application of <see cref="MonitorRules"/> to the native window.
 /// </summary>
 internal sealed class WindowPlacement
 {
@@ -53,7 +53,7 @@ internal sealed class WindowPlacement
     {
         if (_clampSize && _window.Monitor is { } monitor)
         {
-            (int width, int height) = DisplayModeRules.ClampWindowSize(
+            (int width, int height) = MonitorRules.ClampWindowSize(
                 _windowedSize.X, _windowedSize.Y, monitor.VideoMode.Resolution ?? monitor.Bounds.Size);
             _windowedSize = new Vector2D<int>(width, height);
             _window.Size = _windowedSize;
@@ -112,9 +112,9 @@ internal sealed class WindowPlacement
         }
 
         Vector2D<int> resolution = monitor.VideoMode.Resolution ?? monitor.Bounds.Size;
-        DisplayModePlan plan = DisplayModeRules.Plan(this.DisplayMode, monitor.Bounds.Origin, resolution, _windowedSize, _resizable);
+        DisplayModePlan plan = MonitorRules.Plan(this.DisplayMode, monitor.Bounds.Origin, resolution, _windowedSize, _resizable);
         Vector2D<int> position = this.DisplayMode == WindowDisplayMode.Windowed && _windowedPosition is { } remembered
-            && DisplayModeRules.IsTitleBarOnScreen(remembered, plan.Size.X, _connectedMonitors())
+            && MonitorRules.IsTitleBarOnScreen(remembered, plan.Size.X, _connectedMonitors())
                 ? remembered
                 : plan.Position;
 

@@ -8,4 +8,5 @@
   <Project Path="Carbon.Graphics.Scenes/Carbon.Graphics.Scenes.csproj" />
   <Project Path="Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj" />
   <Project Path="Carbon.Graphics.Windowing/Carbon.Graphics.Windowing.csproj" />
+  <Project Path="Carbon.Graphics.Windowing.Silk/Carbon.Graphics.Windowing.Silk.csproj" />
 </Solution>

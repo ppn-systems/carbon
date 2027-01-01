@@ -7,12 +7,18 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Graphics.Windowing.Silk.Input;
+using Carbon.Graphics.Windowing.Window;
 using Silk.NET.Input;
+using Silk.NET.Input.Glfw;
 using Silk.NET.Maths;
 using Silk.NET.OpenGL;
 using Silk.NET.Windowing;
+using Silk.NET.Windowing.Glfw;
+using SilkMonitor = Silk.NET.Windowing.Monitor;
+using SilkWindow = Silk.NET.Windowing.Window;
 
-namespace Carbon.Graphics.Windowing.Window;
+namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>
 /// Concrete game window implementation powered by Silk.NET.Windowing and Silk.NET.OpenGL.
@@ -164,12 +170,12 @@ public sealed class GameWindow : IGameWindow
         options.IsVisible = false;
 
         // NativeAOT trims reflection-discovered platforms; register GLFW windowing and input statically.
-        Silk.NET.Windowing.Window.ShouldLoadFirstPartyPlatforms(false);
-        Silk.NET.Windowing.Glfw.GlfwWindowing.RegisterPlatform();
+        SilkWindow.ShouldLoadFirstPartyPlatforms(false);
+        GlfwWindowing.RegisterPlatform();
         InputWindowExtensions.ShouldLoadFirstPartyPlatforms(false);
-        Silk.NET.Input.Glfw.GlfwInput.RegisterPlatform();
+        GlfwInput.RegisterPlatform();
 
-        _silkWindow = Silk.NET.Windowing.Window.Create(options);
+        _silkWindow = SilkWindow.Create(options);
         _placement = new WindowPlacement(_silkWindow, this.MonitorBounds, config);
         _icon = new WindowIcon(config.IconRgba, config.IconWidth, config.IconHeight);
 
@@ -220,7 +226,7 @@ public sealed class GameWindow : IGameWindow
     private List<Rectangle<int>> MonitorBounds()
     {
         List<Rectangle<int>> bounds = [];
-        foreach (IMonitor monitor in Silk.NET.Windowing.Monitor.GetMonitors(_silkWindow))
+        foreach (IMonitor monitor in SilkMonitor.GetMonitors(_silkWindow))
         {
             bounds.Add(new Rectangle<int>(monitor.Bounds.Origin, monitor.VideoMode.Resolution ?? monitor.Bounds.Size));
         }
@@ -252,7 +258,7 @@ public sealed class GameWindow : IGameWindow
         _ = GlDebugOutput.TryEnable(gl);
 #endif
 
-        Silk.NET.Input.IInputContext silkInput = _silkWindow.CreateInput();
+        IInputContext silkInput = _silkWindow.CreateInput();
         _inputState = new InputState(silkInput);
         _inputState.FullscreenShortcutPressed += this.OnShortcut;
 
