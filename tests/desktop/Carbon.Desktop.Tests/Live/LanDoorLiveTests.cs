@@ -80,8 +80,10 @@ public sealed class LanDoorLiveTests : IDisposable
                 world.TrySetCheatsEnabled(true).Should().BeTrue();
                 await this.UntilAsync(() => owner.Client.Chat.AvailableCommands.Any(c => c.Name == "give"), "the owner may give").ConfigureAwait(true);
                 guest.Client.Chat.AvailableCommands.Should().NotContain(c => c.Name == "give");
-                (await this.AnswerAsync(guest, "/give wood_log 3").ConfigureAwait(true)).IsCommandError.Should().BeTrue("cheats are the owner's");
+                ChatLine refusal = await this.AnswerAsync(guest, "/give wood_log 3").ConfigureAwait(true);
+                refusal.CommandFeedbackCode.Should().Be(CommandFeedbackCode.PermissionDenied, "cheats are the owner's");
                 await this.CommandAsync(owner, "/give wood_log 3", () => Holds(owner), "the owner is given the item").ConfigureAwait(true);
+                guest.Count(FirstHeld(owner)).Should().Be(0, "the refused command gave the guest nothing");
 
                 await this.FormAPartyAsync(owner, guest).ConfigureAwait(true);
                 await this.GiveOverATradeAsync(owner, guest).ConfigureAwait(true);
@@ -166,12 +168,14 @@ public sealed class LanDoorLiveTests : IDisposable
     // before the order has ended. Only its answer says that the next one will be taken.
     private async Task<ChatLine> AnswerAsync(LiveHeroClient client, string command)
     {
-        IEnumerable<ChatLine> answers = client.Lines.Where(l => l.CommandFeedbackCode != CommandFeedbackCode.None);
+        // A long command says first that it started, and answers later (ADR-137 D3).
+        IEnumerable<ChatLine> answers = client.Lines.Where(
+            l => l.CommandFeedbackCode is not CommandFeedbackCode.None and not CommandFeedbackCode.CommandStarted);
         int before = answers.Count();
         await this.ReadyAsync(client).ConfigureAwait(true);
         client.Client.Chat.TrySendCommand(command).Should().BeTrue();
         await this.UntilAsync(() => answers.Count() > before, $"{command} is answered").ConfigureAwait(true);
-        return answers.Last();
+        return answers.ElementAt(before);
     }
 
     // A bed each, for one bed holds one sleeper (ADR-206 D3).
