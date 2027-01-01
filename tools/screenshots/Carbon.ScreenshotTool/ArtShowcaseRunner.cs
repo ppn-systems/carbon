@@ -6,7 +6,7 @@ using Carbon.App.Ui.Fonts;
 using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;

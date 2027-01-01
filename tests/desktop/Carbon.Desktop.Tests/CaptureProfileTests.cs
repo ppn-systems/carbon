@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.ScreenshotTool;
 using FluentAssertions;
 using Xunit;

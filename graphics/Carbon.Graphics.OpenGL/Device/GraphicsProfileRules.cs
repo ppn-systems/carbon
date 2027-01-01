@@ -2,6 +2,8 @@
 
 using System;
 
+using Carbon.Graphics.OpenGL.Abstractions;
+
 namespace Carbon.Graphics.OpenGL.Device;
 
 /// <summary>

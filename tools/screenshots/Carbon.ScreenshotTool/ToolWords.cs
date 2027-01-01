@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Session;
-using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.ScreenshotTool;
 

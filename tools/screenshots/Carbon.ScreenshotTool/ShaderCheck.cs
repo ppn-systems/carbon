@@ -6,7 +6,6 @@ using Carbon.App.Rendering.PostProcessing;
 using Carbon.App.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Silk.Window;
 

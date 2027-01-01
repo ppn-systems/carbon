@@ -10,7 +10,7 @@ using Carbon.App.Abstractions.Session;
 using Carbon.App.Diagnostics;
 using Carbon.App.Networking.Singleplayer;
 using Carbon.Configuration.Modding;
-using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.App.Menu;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Silk.Window;
