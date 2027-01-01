@@ -17,7 +17,7 @@ using StbImageSharp;
 namespace Carbon.Desktop;
 
 /// <summary>
-/// The game on the PC: makes the window and the local world, hands them to <see cref="GameClient"/> and runs the window
+/// The game on the PC: makes the window and the local world, hands them to <see cref="ComposedGame"/> and runs the window
 /// loop, with optional capture hooks.
 /// </summary>
 internal static class DesktopApplication
@@ -35,13 +35,13 @@ internal static class DesktopApplication
     {
         diagnostics ??= RunDiagnostics.None();
         ArgumentNullException.ThrowIfNull(options);
-        ClientStart start = new(options, sessionOpened);
+        GameStart start = new(options, sessionOpened);
         LocalWorld? localWorld = null;
         try
         {
             localWorld = new LocalWorld(options.Paths);
-            using GameClient client = new(options, start.ModAssets, start.Files, start.OpenSession, diagnostics, capture);
-            RunWindowLoop(client, localWorld, options);
+            using ComposedGame game = new(options, start.ModAssets, start.Files, start.OpenSession, diagnostics, capture);
+            RunWindowLoop(game, localWorld, options);
             return 0;
         }
         finally
@@ -55,7 +55,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(GameClient client, LocalWorld localWorld, DesktopOptions options)
+    private static void RunWindowLoop(ComposedGame game, LocalWorld localWorld, DesktopOptions options)
     {
         WindowSettings settings = new()
         {
@@ -69,21 +69,21 @@ internal static class DesktopApplication
         using GameWindow window = new(settings);
         try
         {
-            window.Load += w => client.Load(
+            window.Load += w => game.Load(
                 w,
                 localWorld,
                 Path.Combine(AppContext.BaseDirectory, "resources", "audio"),
                 Path.Combine(AppContext.BaseDirectory, ModDirectoryLocator.DefaultFolderName),
                 FileBrowser.Show);
-            window.Update += (_, dt) => client.Update(dt);
+            window.Update += (_, dt) => game.Update(dt);
             window.DisplayChanged += windowPreferences.Save;
-            window.FocusChanged += (_, focused) => client.SetFocused(focused);
-            window.Render += (_, dt) => client.Render(dt);
-            window.Resize += (_, width, height) => client.Resize(width, height);
+            window.FocusChanged += (_, focused) => game.SetFocused(focused);
+            window.Render += (_, dt) => game.Render(dt);
+            window.Resize += (_, width, height) => game.Resize(width, height);
             window.Closing += closing =>
             {
                 windowPreferences.Save(closing);
-                client.Dispose();
+                game.Dispose();
             };
 
             window.Run();
@@ -91,7 +91,7 @@ internal static class DesktopApplication
         finally
         {
             // Before the window goes: what load made draws with its device.
-            client.Dispose();
+            game.Dispose();
         }
     }
 

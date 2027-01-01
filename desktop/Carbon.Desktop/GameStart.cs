@@ -17,7 +17,7 @@ namespace Carbon.Desktop;
 /// What the game has before there is a window: the mod packs, the player's files, the words, the packet pools and the
 /// session, which is built while the window opens.
 /// </summary>
-internal sealed class ClientStart : IAsyncDisposable
+internal sealed class GameStart : IAsyncDisposable
 {
     private readonly ObjectPoolManager _packetPool;
     private readonly Task<MultiplayerSession> _connecting;
@@ -26,7 +26,7 @@ internal sealed class ClientStart : IAsyncDisposable
     /// <summary>Reads the player's files and starts building the session.</summary>
     /// <param name="options">How the client is started.</param>
     /// <param name="sessionOpened">Hears of the session once, before any scene: a capture composes its pictures from it.</param>
-    public ClientStart(DesktopOptions options, Action<IWorldSession>? sessionOpened = null)
+    public GameStart(DesktopOptions options, Action<IWorldSession>? sessionOpened = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _sessionOpened = sessionOpened;

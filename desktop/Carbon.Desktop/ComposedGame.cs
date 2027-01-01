@@ -38,7 +38,7 @@ namespace Carbon.Desktop;
 /// <param name="openSession">Gives the session, once, at load.</param>
 /// <param name="diagnostics">Where the run writes what happened.</param>
 /// <param name="capture">The capture hooks of the screenshot tool.</param>
-internal sealed class GameClient(
+internal sealed class ComposedGame(
     DesktopOptions options,
     ModAssetRoots modAssets,
     PlayerFiles files,
