@@ -21,14 +21,12 @@ internal sealed class Placing(
     public BuildMutationOutcome Place(
         PlayerState state,
         in BuildActor actor,
-        int tileX,
-        int tileY,
-        StructureKind type,
-        StructureRotation rotation,
+        in PiecePlacement piece,
         out bool heldBack,
         int batchPosition = 0)
     {
         heldBack = false;
+        (int tileX, int tileY, StructureKind type, StructureRotation rotation) = piece;
         if (reserved.IsReserved(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
@@ -40,6 +38,6 @@ internal sealed class Placing(
         }
 
         materials.Bind(state, (tileX, tileY));
-        return orders.Place(actor, state.Build, materials, tileX, tileY, type, rotation, batchPosition, out heldBack);
+        return orders.Place(actor, state.Build, materials, in piece, batchPosition, out heldBack);
     }
 }

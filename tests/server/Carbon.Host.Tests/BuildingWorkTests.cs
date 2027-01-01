@@ -163,7 +163,7 @@ public sealed class BuildingWorkTests
         {
             int x = i % 64;
             int y = i / 64;
-            if (h.Orders.Place(new BuildActor(1UL, x, y, 1), new BuildJob(), new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
+            if (h.Orders.Place(new BuildActor(1UL, x, y, 1), new BuildJob(), new NoMaterials(), new PiecePlacement(x, y, StructureKind.WoodFloor, StructureRotation.North), 0, out _).IsSuccess)
             {
                 open++;
             }
@@ -178,11 +178,11 @@ public sealed class BuildingWorkTests
             int y = 64 + (i / 64);
             BuildActor actor = new(1UL, x, y, 1);
             BuildJob job = new();
-            BuildMutationOutcome empty = h.Orders.Place(actor, job, new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out bool heldBack);
+            BuildMutationOutcome empty = h.Orders.Place(actor, job, new NoMaterials(), new PiecePlacement(x, y, StructureKind.WoodFloor, StructureRotation.North), 0, out bool heldBack);
             if (heldBack)
             {
                 refused = empty;
-                paid = h.Orders.Place(actor, job, new EndlessMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _);
+                paid = h.Orders.Place(actor, job, new EndlessMaterials(), new PiecePlacement(x, y, StructureKind.WoodFloor, StructureRotation.North), 0, out _);
             }
         }
 
@@ -200,7 +200,7 @@ public sealed class BuildingWorkTests
         int x = 0;
         for (; site is null && x < 64; x++)
         {
-            if (h.Orders.Place(new BuildActor(1UL, x, 0, 1), job, new NoMaterials(), x, 0, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
+            if (h.Orders.Place(new BuildActor(1UL, x, 0, 1), job, new NoMaterials(), new PiecePlacement(x, 0, StructureKind.WoodFloor, StructureRotation.North), 0, out _).IsSuccess)
             {
                 _ = h.ChunkWorld.SiteBook.TryGetSiteAt(x, 0, out _, out _, out site);
             }
