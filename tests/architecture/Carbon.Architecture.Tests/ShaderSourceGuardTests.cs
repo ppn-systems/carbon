@@ -49,7 +49,7 @@ public sealed partial class ShaderSourceGuardTests
 
         sources.Should().NotBeEmpty("the scan must find the shader sources");
         Violations.ShouldBeEmpty(
-            [.. sources.Where(path => !check.Contains(Path.GetFileNameWithoutExtension(path), StringComparison.Ordinal))],
+            [.. sources.Where(path => !Uses(check, path))],
             $"add the program to {Check}, so that CI links it in both profiles");
     }
 
@@ -60,6 +60,12 @@ public sealed partial class ShaderSourceGuardTests
         HoldsVersion(Rules, "#version 300 es").Should().BeFalse();
         Samplers("uniform sampler2D uA;\nuniform highp usampler3D uB;").Should().Equal("sampler2D", "usampler3D");
         Declares("precision highp sampler2D;", "usampler2D").Should().BeFalse();
+        const string check = "using Carbon.Graphics.Batching.Shaders;\n// Sprite.\n(nameof(BuiltinShaders) + \" sprite\", BuiltinShaders.CreateSpriteShader),\nnew CompositeShader(device)";
+        Uses(check, "graphics/A/BuiltinShaders.cs").Should().BeTrue();
+        Uses(check, "app/A/CompositeShader.Draw.cs").Should().BeTrue();
+        Uses(check, "app/A/Sprite.cs").Should().BeFalse("the name is only a part of other words, or stands in a comment");
+        Uses(check, "app/A/Shader.cs").Should().BeFalse();
+        Uses(check, "app/A/Batching.cs").Should().BeFalse("a namespace builds nothing");
         HoldsStage("        void main()\n        {").Should().BeTrue();
         HoldsStage("public static void Main()").Should().BeFalse();
     }
@@ -76,7 +82,17 @@ public sealed partial class ShaderSourceGuardTests
 
     private static bool Declares(string rules, string sampler) => rules.Contains($"precision highp {sampler};", StringComparison.Ordinal);
 
+    // The check builds the type the file declares: comments, usings and longer names that hold its name do not count.
+    private static bool Uses(string check, string file)
+    {
+        string type = Regex.Escape(Path.GetFileName(file).Split('.')[0]);
+        return Regex.IsMatch(NotCode().Replace(check, string.Empty), $@"\bnameof\({type}\)|\bnew\s+{type}\(|\b{type}\.");
+    }
+
     private static bool HoldsStage(string text) => StageEntry().IsMatch(text);
+
+    [GeneratedRegex(@"^\s*(?://|using |namespace ).*$", RegexOptions.Multiline)]
+    private static partial Regex NotCode();
 
     [GeneratedRegex(@"\buniform\s+(?:(?:lowp|mediump|highp)\s+)?([iu]?sampler\w+)")]
     private static partial Regex SamplerUniform();

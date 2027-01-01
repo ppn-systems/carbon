@@ -6,6 +6,7 @@ using Carbon.App.Rendering.PostProcessing;
 using Carbon.App.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Silk.Window;
 
@@ -39,6 +40,20 @@ internal static class ShaderCheck
         return failures.Count == 0 ? 0 : 1;
     }
 
+    /// <summary>
+    /// Gets whether a context whose <c>GL_VERSION</c> is <paramref name="version"/> is of the kind
+    /// <paramref name="profile"/> asks for, in at least its version.
+    /// </summary>
+    internal static bool Gives(string version, GraphicsProfile profile)
+    {
+        const string es = "OpenGL ES ";
+        bool isEs = version.StartsWith(es, StringComparison.Ordinal);
+        string number = (isEs ? version[es.Length..] : version).Split(' ')[0];
+        return isEs == (profile == GraphicsProfile.Es30)
+            && Version.TryParse(number, out Version? given)
+            && (given.Major, given.Minor).CompareTo(GraphicsProfileRules.ContextVersion(profile)) >= 0;
+    }
+
     private static void Check(GraphicsProfile profile, List<string> failures)
     {
         using GameWindow window = new(new WindowSettings { Title = "Carbon shader check", IsVSyncEnabled = false, Profile = profile });
@@ -49,7 +64,7 @@ internal static class ShaderCheck
             string version = w.Device.Capabilities.Version;
 
             // A driver may hand out another context than the one asked for; that check would prove nothing.
-            if (version.StartsWith("OpenGL ES", StringComparison.Ordinal) != (profile == GraphicsProfile.Es30))
+            if (!Gives(version, profile))
             {
                 failures.Add($"{profile}: the context is '{version}'");
             }

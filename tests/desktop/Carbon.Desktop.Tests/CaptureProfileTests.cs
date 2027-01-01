@@ -18,6 +18,18 @@ public sealed class CaptureProfileTests
     public void Read_ProfileWord_ChoosesTheProfile(string? word, GraphicsProfile profile) =>
         ToolWords.Read(name => name == "CARBON_GL_PROFILE" ? word : null).Profile.Should().Be(profile);
 
+    [Theory]
+    [InlineData("3.3 (Core Profile) Mesa 25.2.8", GraphicsProfile.Core33, true)]
+    [InlineData("4.6.0 NVIDIA 550.54", GraphicsProfile.Core33, true)]
+    [InlineData("3.2 (Core Profile) Mesa 25.2.8", GraphicsProfile.Core33, false)]
+    [InlineData("OpenGL ES 3.0 Mesa 25.2.8", GraphicsProfile.Core33, false)]
+    [InlineData("OpenGL ES 3.2 Mesa 25.2.8", GraphicsProfile.Es30, true)]
+    [InlineData("OpenGL ES 2.0 Mesa 25.2.8", GraphicsProfile.Es30, false)]
+    [InlineData("4.5 (Core Profile) Mesa 25.2.8", GraphicsProfile.Es30, false)]
+    [InlineData("Unknown", GraphicsProfile.Core33, false)]
+    public void ShaderCheck_Gives_TakesTheKindAskedForInAtLeastItsVersion(string version, GraphicsProfile profile, bool given) =>
+        ShaderCheck.Gives(version, profile).Should().Be(given);
+
     [Fact]
     public void Read_UnknownProfileWord_IsRefused()
     {

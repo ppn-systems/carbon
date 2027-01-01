@@ -206,10 +206,10 @@ internal static class TerrainShader
                 return false;
             }
 
-            int length = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
-            int start = int(Grain(key, 7u) * float({{s_shineStretch}} - length + 1));
-            int lit = int(floor((clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(length)) + 0.5));
-            int at = shifted - (stretch * {{s_shineStretch}}) - start - ((length - lit) / 2);
+            int run = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
+            int start = int(Grain(key, 7u) * float({{s_shineStretch}} - run + 1));
+            int lit = int(floor((clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(run)) + 0.5));
+            int at = shifted - (stretch * {{s_shineStretch}}) - start - ((run - lit) / 2);
             return lit >= {{ShineShortest}} && at >= 0 && at < lit;
         }
 

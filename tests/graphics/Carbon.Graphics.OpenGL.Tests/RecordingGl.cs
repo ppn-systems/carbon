@@ -58,10 +58,10 @@ internal static unsafe class RecordingGl
     /// <summary>Gets the uniform calls recorded on this thread since <see cref="Create"/>.</summary>
     public static List<UniformCall> UniformCalls => s_uniformCalls ??= [];
 
-    /// <summary>Creates a recording GL and clears the recorded calls.</summary>
-    /// <returns>The GL.</returns>
     public static List<string> ShaderSources => s_shaderSources ??= [];
 
+    /// <summary>Creates a recording GL and clears the recorded calls.</summary>
+    /// <returns>The GL.</returns>
     public static GL Create()
     {
         Calls.Clear();
