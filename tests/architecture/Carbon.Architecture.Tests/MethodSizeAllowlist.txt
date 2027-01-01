@@ -2,4 +2,3 @@
 Carbon.Application.Auction.AuctionService.LogDone(9)
 Carbon.Application.Commands.Resolution.AccountTargetResolver.ResolveAsync(8)
 Carbon.Application.World.Core.Spatial.SpatialAoiTracker.ComputeVisibility(8)
-Carbon.Application.World.Monsters.CreatureRegistration.Register(9)

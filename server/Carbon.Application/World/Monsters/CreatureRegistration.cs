@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.AI.Systems;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Attacks;
 using Carbon.Creatures;
 using Carbon.Creatures.Spawning;
@@ -14,22 +15,23 @@ namespace Carbon.Application.World.Monsters;
 /// <summary>Registers the creature systems of a world: where monsters are born and how they think and attack (ADR-013).</summary>
 internal static class CreatureRegistration
 {
-    /// <summary>Registers the creature systems that spawn monsters and run their attacks.</summary>
+    /// <summary>
+    /// Registers the creature systems that spawn monsters and run their attacks, on <see cref="WorldLayers.Monster"/> against
+    /// <see cref="WorldLayers.Player"/>.
+    /// </summary>
     public static CreatureSystems Register(
         WorldSimulation simulation,
         CreatureContent content,
         ChunkWorld2D chunkWorld,
         IGameplayEntropy entropy,
         float tileSize,
-        uint monsterLayer,
-        uint playerLayer,
         IAttackEffects effects,
         Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog> statusCatalogProvider)
     {
-        if (content.Spawning.MonsterLayer != monsterLayer || content.Spawning.TargetLayerMask != playerLayer)
+        if (content.Spawning.MonsterLayer != WorldLayers.Monster || content.Spawning.TargetLayerMask != WorldLayers.Player)
         {
             throw new ArgumentException(
-                $"spawning.json monsterLayer/targetLayerMask must be {monsterLayer}/{playerLayer} to match the server collision layers.",
+                $"spawning.json monsterLayer/targetLayerMask must be {WorldLayers.Monster}/{WorldLayers.Player} to match the server collision layers.",
                 nameof(content));
         }
 
@@ -41,7 +43,7 @@ internal static class CreatureRegistration
             chunkWorld.SpawnWorldPosition);
         CreatureHooks hooks = new(
             effects,
-            body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, monsterLayer),
+            body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, WorldLayers.Monster),
             statusCatalogProvider);
         LairSources lairSources = new(
             content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Maps.Caverns.ICavernPocketSites
