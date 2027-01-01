@@ -105,7 +105,7 @@ internal class TestSinks :
 
     public virtual void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) => this.OnSend();
 
-    public virtual void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) => this.OnSend();
+    public virtual void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit) => this.OnSend();
 
     public virtual void SendSkillCastEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) => this.OnSend();
 

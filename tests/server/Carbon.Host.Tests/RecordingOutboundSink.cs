@@ -236,10 +236,10 @@ internal sealed class RecordingOutboundSink : TestSinks
         bool isDeconstruction) =>
         this.ConstructionChanges.Add((tileX, tileY, stage, progress, isDeconstruction));
 
-    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel)
+    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit)
     {
-        this.CombatHits.Add((attackerNetworkId, defenderNetworkId, damage, isKilled));
-        this.DispatchOrder.Add($"hit:{defenderNetworkId}");
+        this.CombatHits.Add((hit.AttackerNetworkId, hit.DefenderNetworkId, hit.Damage, hit.IsKilled));
+        this.DispatchOrder.Add($"hit:{hit.DefenderNetworkId}");
     }
 
     public List<(ulong ConnectionId, DurabilityAlertKind Kind, uint ItemId, byte UpgradeLevel)> DurabilityAlerts { get; } = [];

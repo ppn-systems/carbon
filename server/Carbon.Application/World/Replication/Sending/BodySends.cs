@@ -32,17 +32,11 @@ internal static class BodySends
         sinks.Combat.SendPlayerActedEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Act, m.ItemId, m.AimX, m.AimY);
 
-    public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Combat.SendCombatHitEvent(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
-            m.AttackerNetworkId,
-            m.DefenderNetworkId,
-            m.Damage,
-            m.RemainingHealth,
-            m.IsCritical,
-            m.IsKilled,
-            m.StatusEffectId,
-            m.StatusEffectLevel);
+    public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks)
+    {
+        CombatHitSnapshot hit = m.Hit;
+        sinks.Combat.SendCombatHitEvent(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in hit);
+    }
 
     public static void Despawn(in OutboundDespawn m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Entities.SendEntityLeftViewEvent(m.ConnectionId, m.NetworkId);

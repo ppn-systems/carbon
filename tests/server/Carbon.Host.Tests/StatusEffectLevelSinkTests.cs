@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
@@ -35,10 +36,10 @@ public sealed class StatusEffectLevelSinkTests
     {
         using CombatHitEvent pkt = new();
 
-        CombatEventSink.PopulateCombatHitEvent(pkt, 1UL, 2UL, 2.5f, 90f, false, false, statusEffectId: 3, statusEffectLevel: 2);
+        CombatEventSink.PopulateCombatHitEvent(pkt, new CombatHitSnapshot(1UL, 2UL, 2.5f, 90f, false, false, StatusEffectId: 3, StatusEffectLevel: 2));
         (pkt.StatusEffectId, pkt.StatusEffectLevel).Should().Be((3, 2));
 
-        CombatEventSink.PopulateCombatHitEvent(pkt, 1UL, 2UL, 5f, 85f, false, false, statusEffectId: 0, statusEffectLevel: 0);
+        CombatEventSink.PopulateCombatHitEvent(pkt, new CombatHitSnapshot(1UL, 2UL, 5f, 85f, false, false));
         (pkt.StatusEffectId, pkt.StatusEffectLevel).Should().Be((0, 0), "a direct hit carries no level");
     }
 }

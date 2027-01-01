@@ -172,7 +172,7 @@ public sealed partial class OutboundSinkBytesTests
 
     private static void SendCombat(ICombatEventSink combat, IStatusEffectSink statuses, Action<string, Action> pin, ulong[] to)
     {
-        pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, 1UL, 2UL, 12.5f, 40f, true, false, 3, 2));
+        pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, new CombatHitSnapshot(1UL, 2UL, 12.5f, 40f, true, false, 3, 2)));
         pin("SkillCastEvent", () => combat.SendSkillCastEvent(to, 1UL, 2, 0.5f, -0.5f, 3));
         pin("PlayerActedEvent", () => combat.SendPlayerActedEvent(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
         pin("EntityAttackPhaseEvent", () => combat.SendEntityAttackPhaseEvent(to, new AttackPhaseSnapshot(

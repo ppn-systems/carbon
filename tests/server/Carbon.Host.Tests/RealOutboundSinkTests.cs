@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
@@ -80,7 +81,7 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
             }
 
             ReadOnlySpan<ulong> warmupRecipients = [1_000UL];
-            sink.Combat.SendCombatHitEvent(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false, 0, 0);
+            sink.Combat.SendCombatHitEvent(warmupRecipients, new CombatHitSnapshot(1UL, 2UL, 1f, 99f, false, false));
             sink.Players.SendInventorySlotChangedEvent(1_000UL, 0, 1U, 1, 100f);
             sink.Players.SendPlayerStatsChangedEvent(1_000UL, default);
             sink.Combat.SendEntityAttackPhaseEvent(warmupRecipients, default);

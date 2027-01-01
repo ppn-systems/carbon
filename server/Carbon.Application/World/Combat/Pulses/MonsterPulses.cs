@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Combat.Kills;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -27,14 +28,15 @@ internal sealed class MonsterPulses(WorldSimulation simulation, PlayerRegistry p
 
         announcer.QueueCombatHit(
             position,
-            attackerNetId,
-            monsterNetId,
-            pulse.Applied,
-            MathF.Max(0f, hp.Current),
-            false,
-            killed,
-            (ushort)pulse.EffectId,
-            pulse.Level);
+            new CombatHitSnapshot(
+                AttackerNetworkId: attackerNetId,
+                DefenderNetworkId: monsterNetId,
+                Damage: pulse.Applied,
+                RemainingHealth: MathF.Max(0f, hp.Current),
+                IsCritical: false,
+                IsKilled: killed,
+                StatusEffectId: (ushort)pulse.EffectId,
+                StatusEffectLevel: pulse.Level));
 
         if (killed)
         {

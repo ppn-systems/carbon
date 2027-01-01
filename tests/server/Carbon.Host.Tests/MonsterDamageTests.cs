@@ -49,10 +49,10 @@ public sealed class MonsterDamageTests
         h.Simulation.Entities.GetComponent<KnockbackComponent>(mob).Should().Be(new KnockbackComponent(new Vector2(135f, 0f), KnockbackComponent.DurationTicks));
         h.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(mob, out _).Should().BeTrue();
         OutboundCombatHit hit = h.Outbound.Pending.CombatHits.Should().ContainSingle().Subject;
-        hit.DefenderNetworkId.Should().Be(500UL);
-        hit.Damage.Should().Be(10f);
-        hit.IsCritical.Should().BeTrue();
-        hit.IsKilled.Should().BeFalse();
+        hit.Hit.DefenderNetworkId.Should().Be(500UL);
+        hit.Hit.Damage.Should().Be(10f);
+        hit.Hit.IsCritical.Should().BeTrue();
+        hit.Hit.IsKilled.Should().BeFalse();
         h.Kills.Should().BeEmpty();
     }
 
@@ -69,7 +69,7 @@ public sealed class MonsterDamageTests
         _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().BeApproximately(43.5f, 1e-4f, "weakness II deals 65 % of 10");
-        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Damage.Should().BeApproximately(6.5f, 1e-4f);
+        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Hit.Damage.Should().BeApproximately(6.5f, 1e-4f);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class MonsterDamageTests
         h.Kills.Should().Equal((500UL, new Vector2(20f, 0f)));
         h.Damages.Should().Equal((500UL, 5f, true));
         h.Simulation.Entities.IsAlive(mob).Should().BeFalse();
-        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.IsKilled.Should().BeTrue();
+        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Hit.IsKilled.Should().BeTrue();
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class MonsterDamageTests
         _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, false, 0f, leavesOneHealth: true);
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
-        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.IsKilled.Should().BeFalse();
+        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Hit.IsKilled.Should().BeFalse();
         h.Kills.Should().BeEmpty();
     }
 

@@ -37,17 +37,9 @@ internal sealed class StatusRecordingSink : TestSinks
     public override void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) =>
         this.StatusSyncs.Add((connectionId, entries.ToArray()));
 
-    public override void SendCombatHitEvent(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId,
-        byte statusEffectLevel) =>
-        this.CombatHits.Add((recipientConnectionIds.ToArray(), defenderNetworkId, damage, remainingHealth, statusEffectId, statusEffectLevel));
+    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit) =>
+        this.CombatHits.Add(
+            (recipientConnectionIds.ToArray(), hit.DefenderNetworkId, hit.Damage, hit.RemainingHealth, hit.StatusEffectId, hit.StatusEffectLevel));
 
     public override void SendEntityDeltaBatchEvent(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
         this.SelfPositions[connectionId] = new Vector2(selfX, selfY);

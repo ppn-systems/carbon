@@ -54,8 +54,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
         this.Record(nameof(SendTreasureChangedEvent), connectionId, treasureEvent, tier, centreX, centreY, radiusTiles);
 
-    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) =>
-        this.Record(nameof(SendCombatHitEvent), recipientConnectionIds.ToArray(), attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit) =>
+        this.Record(nameof(SendCombatHitEvent), recipientConnectionIds.ToArray(), hit.AttackerNetworkId, hit.DefenderNetworkId, hit.Damage, hit.RemainingHealth, hit.IsCritical, hit.IsKilled, hit.StatusEffectId, hit.StatusEffectLevel);
 
     public override void SendSkillCastEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) =>
         this.Record(nameof(SendSkillCastEvent), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY, skillRank);
