@@ -227,7 +227,7 @@ public sealed partial class PacketResetCoverageTests
 
     private static string ReadSinkSource() =>
         string.Concat(Directory.GetFiles(
-            Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "Networking", "Sinks"),
+            Path.Combine(RepositoryRoot(), "server", "Carbon.Runtime", "Networking", "Sinks"),
             "*.cs",
             SearchOption.AllDirectories)
             .Select(File.ReadAllText));

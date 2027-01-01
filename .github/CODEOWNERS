@@ -3,5 +3,6 @@
 /docs/adr/ @phcnguyen
 /.github/workflows/ @phcnguyen
 /server/Carbon.Host/ @phcnguyen
+/server/Carbon.Runtime/ @phcnguyen
 /Directory.Build.props @phcnguyen
 /Directory.Packages.props @phcnguyen

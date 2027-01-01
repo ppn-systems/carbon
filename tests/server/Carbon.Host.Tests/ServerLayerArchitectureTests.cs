@@ -6,8 +6,9 @@ using System.Reflection;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Handlers.Identity;
-using Carbon.Host.Networking;
-using Carbon.Host.Security;
+using Carbon.Runtime;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Security;
 using FluentAssertions;
 using Xunit;
 
@@ -24,6 +25,7 @@ public sealed class ServerLayerArchitectureTests
             typeof(AuthoritativeWorld).Assembly,
             typeof(Pbkdf2PasswordHasher).Assembly,
             typeof(SignInHandlers).Assembly,
+            typeof(CarbonServer).Assembly,
             typeof(Program).Assembly,
         ];
 
@@ -55,6 +57,7 @@ public sealed class ServerLayerArchitectureTests
         {
             string refName = reference.Name ?? string.Empty;
             refName.Should().NotBe("Carbon.Host", "Carbon.Handlers dispatches through Carbon.Abstractions and Carbon.Application only");
+            refName.Should().NotBe("Carbon.Runtime", "Carbon.Handlers dispatches through Carbon.Abstractions and Carbon.Application only");
         }
     }
 
@@ -64,6 +67,7 @@ public sealed class ServerLayerArchitectureTests
         Assembly[] serverAssemblies =
         [
             typeof(SessionTransportRegistry).Assembly,
+            typeof(Program).Assembly,
             typeof(SignInHandlers).Assembly,
         ];
 

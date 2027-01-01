@@ -107,8 +107,8 @@ SCHEMA_PATTERNS = (
 )
 SECURITY_PATTERNS = (
     ".github/workflows/security-*",
-    "server/Carbon.Host/Security/*",
-    "server/Carbon.Host/Identity/*",
+    "server/Carbon.Runtime/Security/*",
+    "server/Carbon.Runtime/Identity/*",
 )
 OWNER_REVIEW_PATTERNS = (
     "contracts/*",
@@ -117,6 +117,7 @@ OWNER_REVIEW_PATTERNS = (
     ".github/actions/*",
     ".github/CODEOWNERS",
     "server/Carbon.Host/*",
+    "server/Carbon.Runtime/*",
     "Directory.Build.props",
     "Directory.Packages.props",
     "NuGet.config",

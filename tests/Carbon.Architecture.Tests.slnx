@@ -42,5 +42,6 @@
   <Project Path="../server/Carbon.Application/Carbon.Application.csproj" />
   <Project Path="../server/Carbon.Handlers/Carbon.Handlers.csproj" />
   <Project Path="../server/Carbon.Host/Carbon.Host.csproj" />
+  <Project Path="../server/Carbon.Runtime/Carbon.Runtime.csproj" />
   <Project Path="architecture/Carbon.Architecture.Tests/Carbon.Architecture.Tests.csproj" />
 </Solution>

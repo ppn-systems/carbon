@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using Carbon.Host.Lifecycle;
+using Carbon.Runtime.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

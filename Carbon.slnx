@@ -54,6 +54,7 @@
     <Project Path="server/Carbon.Application/Carbon.Application.csproj" />
     <Project Path="server/Carbon.Handlers/Carbon.Handlers.csproj" />
     <Project Path="server/Carbon.Host/Carbon.Host.csproj" />
+    <Project Path="server/Carbon.Runtime/Carbon.Runtime.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/contracts/">
