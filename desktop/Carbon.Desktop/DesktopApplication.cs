@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Abstractions.Configuration.Settings;
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.App;
 using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Diagnostics;

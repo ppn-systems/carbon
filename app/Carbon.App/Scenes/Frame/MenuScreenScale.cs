@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;

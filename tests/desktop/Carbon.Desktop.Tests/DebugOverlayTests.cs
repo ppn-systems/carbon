@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Diagnostics;
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Settings;
@@ -8,6 +7,7 @@ using Carbon.App.Abstractions.Diagnostics;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Diagnostics;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.App.Networking.Connection;

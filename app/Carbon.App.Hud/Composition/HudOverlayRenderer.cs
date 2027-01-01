@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Profiles;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
