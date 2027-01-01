@@ -2,7 +2,7 @@
 name: carbon-engine-ecs
 description: >-
   Rules for simulation, determinism, gameplay config and client rendering. Use
-  for work in engine/, graphics/, desktop/ or resources/config/, and for
+  for work in engine/, graphics/, app/, desktop/ or resources/config/, and for
   desync or world-generation bugs.
 ---
 
@@ -36,7 +36,7 @@ Read the gameplay document in `docs/` for a system before you change it.
 
 ## Rendering
 
-- `graphics/` knows no game terms; game drawing belongs to `desktop/`.
+- `graphics/` knows no game terms; game drawing belongs to `app/`.
 - Rendering reads interpolated state and never writes simulation state.
 - Cache text drawn every frame. No player-facing literals in code.
 - Dispose GPU resources with their owner.

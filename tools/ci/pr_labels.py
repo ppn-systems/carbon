@@ -718,6 +718,10 @@ def self_test():
     )
     assert res["desired"] == ["bug", "layer:desktop", "size:XL", "security", "owner-review"], res
 
+    assert "layer:app" in plan(
+        {"number": 14, "title": "fix: a bar", "files": [{"filename": "app/Carbon.App.Hud/Bar.cs", "additions": 1, "deletions": 0}]}
+    )["desired"]
+
     # 7. Resources weighting: 1000 lines of vector art = 100 weighted -> size:M, layer:resources
     res = plan(
         {
