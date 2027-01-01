@@ -4,6 +4,7 @@
 - **Status**: Accepted (the owner accepted it on 2027-01-01)
 - **Amends**: [ADR-003](ADR-003-native-aot-backend-and-desktop-architecture.md) (where the client's projects stand), [ADR-216](ADR-216-the-same-levels-in-the-client.md) (the names of the client's projects), [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md) (a second way to run the local server)
 - **Scope**: `desktop/`, `graphics/`, `server/Carbon.Host`, a new layer `app/`, `tests/`, `tools/`, `.github/workflows/`
+- **Amended by**: [ADR-222](ADR-222-the-servers-library-is-carbon-runtime.md), which names the library of D8 `Carbon.Runtime`
 
 ## Context
 
