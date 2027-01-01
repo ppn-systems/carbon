@@ -119,7 +119,7 @@ public sealed class NalixDatabasePersistenceTests
 
             string restoreDir = Path.Combine(temp.FullName, "restored");
             _ = Directory.CreateDirectory(restoreDir);
-            File.Copy(third, Path.Combine(restoreDir, "snap_00000000000000000001.dat"));
+            File.Copy(third, Path.Combine(restoreDir, $"snap_{Path.GetFileNameWithoutExtension(third).Split('-')[^1]}.dat"));
 
             using CarbonDatabase restored = CarbonDatabase.OpenDirectory(restoreDir);
             (await restored.GameplaySecrets.GetOrCreateAsync(new byte[16]).ConfigureAwait(true)).Should().Equal(secret);
@@ -144,6 +144,46 @@ public sealed class NalixDatabasePersistenceTests
             _ = act.Should().Throw<SchemaVersionException>();
             Directory.GetFiles(temp.FullName).Should().Equal(foreignFile);
             (await File.ReadAllTextAsync(foreignFile).ConfigureAwait(true)).Should().Be("untouched");
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DatabaseGuard_OpensDirectoryThatHoldsOnlyTheLockOfAStartThatEndedBeforeItsFirstCommit()
+    {
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-lock-");
+        try
+        {
+            await File.WriteAllBytesAsync(Path.Combine(temp.FullName, "db.lock"), []).ConfigureAwait(true);
+
+            using CarbonDatabase database = CarbonDatabase.OpenDirectory(temp.FullName);
+
+            database.DirectoryPath.Should().Be(temp.FullName);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DatabaseGuard_RefusesFilesItCannotRead_AndLeavesTheDirectoryAsItWas()
+    {
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-unreadable-");
+        try
+        {
+            string snapshot = Path.Combine(temp.FullName, "snap_00000000000000000001.dat");
+            byte[] unreadable = [1, 2, 3, 4, 5, 6, 7, 8];
+            await File.WriteAllBytesAsync(snapshot, unreadable).ConfigureAwait(true);
+
+            Action act = () => CarbonDatabase.OpenDirectory(temp.FullName);
+
+            _ = act.Should().Throw<SchemaVersionException>();
+            Directory.GetFiles(temp.FullName).Should().Equal(snapshot);
+            (await File.ReadAllBytesAsync(snapshot).ConfigureAwait(true)).Should().Equal(unreadable);
         }
         finally
         {
