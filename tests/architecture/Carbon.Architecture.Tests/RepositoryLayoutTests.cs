@@ -25,6 +25,6 @@ public sealed class RepositoryLayoutTests
     {
         ((Action)(() => RepositoryLayout.ScannedFiles("app/Nowhere"))).Should().Throw<InvalidOperationException>();
         ((Action)(() => RepositoryLayout.AssembliesIn("app", "wasm"))).Should().Throw<InvalidOperationException>();
-        ((Action)(() => LocalizationStore.ParseSources("app/Nowhere").ToList())).Should().Throw<InvalidOperationException>();
+        ((Action)(() => _ = LocalizationStore.ParseSources("app/Nowhere").Count())).Should().Throw<InvalidOperationException>();
     }
 }
