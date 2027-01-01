@@ -10,7 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Players;
 using Carbon.Application.Identity.Guests;
 using Carbon.Handlers.Identity;
-using Carbon.Host.Composition.Accounts;
+using Carbon.Runtime.Composition.Accounts;
 using NSubstitute;
 using Nalix.Abstractions.Networking;
 

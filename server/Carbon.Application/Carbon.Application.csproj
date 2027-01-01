@@ -26,6 +26,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Carbon.Host" />
+        <InternalsVisibleTo Include="Carbon.Runtime" />
         <InternalsVisibleTo Include="Carbon.Host.Tests" />
         <InternalsVisibleTo Include="Carbon.BalanceSim.Tests" />
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />

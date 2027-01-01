@@ -35,11 +35,11 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Host.Configuration;
-using Carbon.Host.Launch;
-using Carbon.Host.Launch.Settings;
-using Carbon.Host.Networking;
-using Carbon.Host.Security;
+using Carbon.Runtime.Configuration;
+using Carbon.Runtime.Launch;
+using Carbon.Runtime.Launch.Settings;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Security;
 using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -157,7 +157,7 @@ public sealed class MultiplayerSessionTests
             Pbkdf2PasswordHasher hasher = new();
             using TestAccounts authService = new(db.Accounts, db.Characters, hasher, rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()

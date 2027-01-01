@@ -9,8 +9,8 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Lifecycle;
-using Carbon.Host.Lifecycle.Operations;
-using Carbon.Host.Lifecycle.Ticking;
+using Carbon.Runtime.Lifecycle.Operations;
+using Carbon.Runtime.Lifecycle.Ticking;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -249,7 +249,7 @@ public sealed partial class OperatorStatusTests
     [Fact]
     public void Options_ReadTheirDefaults()
     {
-        OperationsSettings options = OperationsSettings.FromEnvironment(_ => null);
+        OperationsSettings options = OperationsVariables.Read(_ => null);
 
         options.LogLevel.Should().Be(LogLevel.Information);
         options.StopNoticeSeconds.Should().Be(0);
@@ -267,7 +267,7 @@ public sealed partial class OperatorStatusTests
     [InlineData("CARBON_BACKUP_KEEP", "0")]
     public void Options_RefuseAValueTheyCannotHave(string name, string value)
     {
-        Action read = () => OperationsSettings.FromEnvironment(key => key == name ? value : null);
+        Action read = () => OperationsVariables.Read(key => key == name ? value : null);
 
         read.Should().Throw<InvalidOperationException>().WithMessage($"{name}*");
     }
@@ -280,9 +280,9 @@ public sealed partial class OperatorStatusTests
     [InlineData("CARBON_BACKUP_KEEP")]
     public void Options_ABlankVariable_IsNotSet(string name)
     {
-        OperationsSettings options = OperationsSettings.FromEnvironment(key => key == name ? "  " : null);
+        OperationsSettings options = OperationsVariables.Read(key => key == name ? "  " : null);
 
-        options.Should().Be(OperationsSettings.FromEnvironment(_ => null));
+        options.Should().Be(OperationsVariables.Read(_ => null));
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed partial class OperatorStatusTests
             ["CARBON_LOG_LEVEL"] = "warning",
         };
 
-        OperationsSettings options = OperationsSettings.FromEnvironment(env.GetValueOrDefault);
+        OperationsSettings options = OperationsVariables.Read(env.GetValueOrDefault);
 
         options.StopNoticeSeconds.Should().Be(15);
         options.LogLevel.Should().Be(LogLevel.Warning);

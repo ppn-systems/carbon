@@ -10,7 +10,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
-using Carbon.Host.Lifecycle;
+using Carbon.Runtime.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

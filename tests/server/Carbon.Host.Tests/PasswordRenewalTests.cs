@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Host.Security;
+using Carbon.Runtime.Security;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;

@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Host.Networking.Sinks.Replication;
+using Carbon.Runtime.Networking.Sinks.Replication;
 using FluentAssertions;
 using Xunit;
 

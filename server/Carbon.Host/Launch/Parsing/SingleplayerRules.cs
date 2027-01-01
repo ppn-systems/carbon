@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Runtime.Launch;
+
 namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>
@@ -10,14 +12,7 @@ internal static class SingleplayerRules
 {
     public static ServerLaunch Apply(LaunchDraft draft)
     {
-        ServerLaunch launch = draft.Launch;
-        return draft.AsksSingleplayer
-            ? launch with
-            {
-                Singleplayer = draft.Sidecar,
-                Listeners = launch.Listeners with { WebSocketEnabled = false, WebSocketPort = 0 },
-                Content = launch.Content with { HotReload = false },
-            }
-            : launch with { Singleplayer = null };
+        ServerLaunch launch = draft.Launch with { Singleplayer = draft.AsksSingleplayer ? draft.Sidecar : null };
+        return LaunchCheck.AsWhatItIs(launch);
     }
 }

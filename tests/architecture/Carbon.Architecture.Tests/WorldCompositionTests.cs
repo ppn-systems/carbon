@@ -49,7 +49,7 @@ public sealed class WorldCompositionTests
         WorldFolder + "/AuthoritativeWorld.cs",
         // The connection port looks a world up and takes one port out of its parts (ADR-130 D3).
         WorldFolder + "/ConnectionPort.cs",
-        "server/Carbon.Host/Composition/WorldPorts.cs",
+        "server/Carbon.Runtime/Composition/WorldPorts.cs",
         WorldFolder + "/Hosting/Composition/",
         WorldFolder + "/Hosting/WorldFeatures.cs",
         WorldFolder + "/Hosting/WorldTickOrder.cs",

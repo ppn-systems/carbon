@@ -9,8 +9,8 @@ using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy;
-using Carbon.Host.Composition.Steps;
-using Carbon.Host.Configuration;
+using Carbon.Runtime.Composition.Steps;
+using Carbon.Runtime.Configuration;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
