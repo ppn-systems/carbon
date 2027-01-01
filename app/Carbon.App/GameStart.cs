@@ -23,7 +23,10 @@ internal sealed class GameStart : IAsyncDisposable
     private readonly Task<MultiplayerSession> _connecting;
     private readonly Action<IWorldSession>? _sessionOpened;
 
-    /// <summary>Reads the player's files and starts building the session.</summary>
+    /// <summary>
+    /// Reads the player's files and starts building the session. The words are read before this
+    /// (<see cref="GameText.Load"/>); here the mod packs' words join them and the language is picked.
+    /// </summary>
     /// <param name="options">How the client is started.</param>
     /// <param name="sessionOpened">Hears of the session once, before any scene: a capture composes its pictures from it.</param>
     public GameStart(DesktopOptions options, Action<IWorldSession>? sessionOpened = null)
@@ -32,8 +35,7 @@ internal sealed class GameStart : IAsyncDisposable
         _sessionOpened = sessionOpened;
         this.ModAssets = ClientModPacks.Discover(options.Paths.ResolveEffectiveModsDirectory());
         this.Files = PlayerFiles.OfPlayer(options.Paths.PlayerFolder);
-        GameText.Load(options.Resources, this.ModAssets.Localization);
-        _ = GameText.Initialize(this.Files.Settings.Settings.General.Language, options.View.Language);
+        _ = GameText.Initialize(this.Files.Settings.Settings.General.Language, this.ModAssets.Localization, options.View.Language);
         GameText.UseKeys(this.Files.Settings.Settings.Keys.Bindings);
 
         _packetPool = new ObjectPoolManager();

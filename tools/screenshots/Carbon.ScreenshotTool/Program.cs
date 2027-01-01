@@ -19,10 +19,10 @@ public static class Program
     {
         string playerFolder = PcMachine.PlayerFolder();
         DesktopOptions options = PcMachine.Options(playerFolder);
+        GameText.Load(options.Resources);
         if (args is { Length: >= 2 } && string.Equals(args[0], "--showcase", StringComparison.OrdinalIgnoreCase))
         {
             string saved = new UiSettingsStore(UiSettingsStore.PathIn(playerFolder)).Settings.General.Language;
-            GameText.Load(options.Resources);
             _ = GameText.Initialize(saved, options.View.Language);
             return Task.FromResult(ArtShowcaseRunner.Run(
                 args[1], options.Resources, ToolWords.Read(Environment.GetEnvironmentVariable).Profile));
