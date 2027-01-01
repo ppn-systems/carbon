@@ -31,9 +31,7 @@ internal sealed class AoiReplicator : IWorldViews
     private readonly TickChanges _changes;
     private readonly ShotSides _sides;
     private readonly List<ulong> _refreshScratch = new(64);
-    private readonly List<ulong> _entered = new(64);
-    private readonly List<VisibleBody> _visible = new(128);
-    private readonly List<ulong> _exited = new(64);
+    private readonly VisibilityChanges _view = new();
 
     /// <summary>Initializes a new instance of the <see cref="AoiReplicator"/> class.</summary>
     public AoiReplicator(
@@ -86,27 +84,27 @@ internal sealed class AoiReplicator : IWorldViews
         float viewScale = _simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(self, out StatusEffectBuffer? statuses) && statuses is not null
             ? statuses.ViewRadiusMultiplier
             : 1f;
-        _tracker.ComputeVisibility(connectionId, selfNetworkId, selfPosition, _simulation, _entered, _visible, _exited, viewScale);
+        _tracker.ComputeVisibility(connectionId, selfNetworkId, selfPosition, _simulation, _view, viewScale);
         OutboundBatch pending = _outbound.Pending;
 
-        for (int i = 0; i < _entered.Count; i++)
+        for (int i = 0; i < _view.Entered.Count; i++)
         {
-            if (_picture.TryBuildSpawnSnapshot(_entered[i], out EntitySpawnSnapshot snap))
+            if (_picture.TryBuildSpawnSnapshot(_view.Entered[i], out EntitySpawnSnapshot snap))
             {
                 this.StageSpawn(connectionId, in snap);
-                this.Entered?.Invoke(connectionId, _entered[i]);
+                this.Entered?.Invoke(connectionId, _view.Entered[i]);
             }
         }
 
-        for (int i = 0; i < _exited.Count; i++)
+        for (int i = 0; i < _view.Exited.Count; i++)
         {
-            pending.Despawns.Add(new OutboundDespawn(connectionId, _exited[i]));
+            pending.Despawns.Add(new OutboundDespawn(connectionId, _view.Exited[i]));
         }
 
         int deltaOffset = pending.DeltaEntries.Count;
-        for (int i = 0; i < _visible.Count; i++)
+        for (int i = 0; i < _view.Visible.Count; i++)
         {
-            VisibleBody body = _visible[i];
+            VisibleBody body = _view.Visible[i];
             if (_simulation.Entities.IsAlive(body.Entity) && _changes.TryGetRow(body.Entity, body.NetworkId, out EntityDeltaEntry row))
             {
                 pending.DeltaEntries.Add(row);

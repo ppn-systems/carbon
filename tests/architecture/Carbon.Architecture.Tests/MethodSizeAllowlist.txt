@@ -1,4 +1,3 @@
 # Methods of server/ over seven parameters when the rule came. This list only shrinks.
 Carbon.Application.Auction.AuctionService.LogDone(9)
 Carbon.Application.Commands.Resolution.AccountTargetResolver.ResolveAsync(8)
-Carbon.Application.World.Core.Spatial.SpatialAoiTracker.ComputeVisibility(8)

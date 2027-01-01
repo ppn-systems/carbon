@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Simulation.Clock;
@@ -19,9 +18,7 @@ public sealed class SpatialAoiTrackerTests
 
     private readonly WorldSimulation _simulation = new();
     private readonly SpatialAoiTracker _tracker = new(ViewRadius);
-    private readonly List<ulong> _entered = [];
-    private readonly List<VisibleBody> _visible = [];
-    private readonly List<ulong> _exited = [];
+    private readonly VisibilityChanges _view = new();
     private ulong _tick;
 
     public SpatialAoiTrackerTests()
@@ -44,15 +41,15 @@ public sealed class SpatialAoiTrackerTests
         }
 
         this.Compute();
-        _entered.Should().HaveCount(count, "every entity in view enters on the first tick");
-        _exited.Should().BeEmpty();
+        _view.Entered.Should().HaveCount(count, "every entity in view enters on the first tick");
+        _view.Exited.Should().BeEmpty();
 
         for (int tick = 0; tick < 3; tick++)
         {
             this.Compute();
-            _exited.Should().BeEmpty("an entity that stays in view must never be despawned");
-            _entered.Should().BeEmpty("an entity that stays in view must never be respawned");
-            _visible.Should().HaveCount(count);
+            _view.Exited.Should().BeEmpty("an entity that stays in view must never be despawned");
+            _view.Entered.Should().BeEmpty("an entity that stays in view must never be respawned");
+            _view.Visible.Should().HaveCount(count);
         }
     }
 
@@ -61,30 +58,30 @@ public sealed class SpatialAoiTrackerTests
     {
         Entity mob = _simulation.SpawnNetworkEntity(42UL, new Vector2(ViewRadius - 8f, 0f), 7f);
         this.Compute();
-        _entered.Should().Equal(42UL);
+        _view.Entered.Should().Equal(42UL);
 
         // Just past the enter radius but inside the exit margin: no despawn.
         this.MoveTo(mob, new Vector2(ViewRadius + (SpatialAoiTracker.DefaultExitMargin * 0.5f), 0f));
         this.Compute();
-        _exited.Should().BeEmpty("the edge hysteresis keeps it visible");
-        _visible.Should().Contain(new VisibleBody(mob, 42UL));
+        _view.Exited.Should().BeEmpty("the edge hysteresis keeps it visible");
+        _view.Visible.Should().Contain(new VisibleBody(mob, 42UL));
 
         this.MoveTo(mob, new Vector2(ViewRadius - 8f, 0f));
         this.Compute();
-        _entered.Should().BeEmpty("it never left, so it is not spawned again");
+        _view.Entered.Should().BeEmpty("it never left, so it is not spawned again");
 
         // Beyond the exit radius it leaves, and it only comes back once inside the enter radius again.
         this.MoveTo(mob, new Vector2(ViewRadius + SpatialAoiTracker.DefaultExitMargin + 8f, 0f));
         this.Compute();
-        _exited.Should().Equal(42UL);
+        _view.Exited.Should().Equal(42UL);
 
         this.MoveTo(mob, new Vector2(ViewRadius + (SpatialAoiTracker.DefaultExitMargin * 0.5f), 0f));
         this.Compute();
-        _entered.Should().BeEmpty("re-entry needs the enter radius, not the exit radius");
+        _view.Entered.Should().BeEmpty("re-entry needs the enter radius, not the exit radius");
 
         this.MoveTo(mob, new Vector2(ViewRadius - 8f, 0f));
         this.Compute();
-        _entered.Should().Equal(42UL);
+        _view.Entered.Should().Equal(42UL);
     }
 
     /// <summary>A slot that another body took since the last round is looked at anew.</summary>
@@ -99,14 +96,14 @@ public sealed class SpatialAoiTrackerTests
 
         this.Compute();
 
-        _entered.Should().Equal(43UL);
-        _exited.Should().Equal(42UL);
+        _view.Entered.Should().Equal(43UL);
+        _view.Exited.Should().Equal(42UL);
     }
 
     private void Compute()
     {
         _tracker.StartRound();
-        _tracker.ComputeVisibility(Connection, ObserverNetId, Vector2.Zero, _simulation, _entered, _visible, _exited);
+        _tracker.ComputeVisibility(Connection, ObserverNetId, Vector2.Zero, _simulation, _view);
     }
 
     private void MoveTo(Entity entity, Vector2 position)
