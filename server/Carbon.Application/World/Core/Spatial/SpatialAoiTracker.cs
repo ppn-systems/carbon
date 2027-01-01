@@ -103,8 +103,8 @@ public sealed class SpatialAoiTracker
     }
 
     /// <summary>
-    /// Evaluates visible network entities around <paramref name="observerPosition"/>, populating
-    /// newly entered network IDs, still-visible bodies, and departed network IDs. <paramref name="radiusScale"/>
+    /// Evaluates visible network entities around <paramref name="observerPosition"/>, filling
+    /// <paramref name="changes"/> with newly entered network IDs, still-visible bodies, and departed network IDs. <paramref name="radiusScale"/>
     /// shrinks both the enter and the exit radius for this observer (blindness, ADR-036 D9). Within one round
     /// (<see cref="StartRound"/>) every body counts as standing where the first observer near it found it.
     /// </summary>
@@ -113,15 +113,14 @@ public sealed class SpatialAoiTracker
         ulong selfNetworkId,
         Vector2 observerPosition,
         WorldSimulation simulation,
-        List<ulong> enteredIds,
-        List<VisibleBody> visible,
-        List<ulong> exitedIds,
+        VisibilityChanges changes,
         float radiusScale = 1f)
     {
         ArgumentNullException.ThrowIfNull(simulation);
-        ArgumentNullException.ThrowIfNull(enteredIds);
-        ArgumentNullException.ThrowIfNull(visible);
-        ArgumentNullException.ThrowIfNull(exitedIds);
+        ArgumentNullException.ThrowIfNull(changes);
+        List<ulong> enteredIds = changes.Entered;
+        List<VisibleBody> visible = changes.Visible;
+        List<ulong> exitedIds = changes.Exited;
 
         enteredIds.Clear();
         visible.Clear();

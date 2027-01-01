@@ -73,9 +73,7 @@ internal sealed class RiftWaves(ArenaMonsters monsters, MonsterBirths births, Ga
         (int x, int y) = RiftArenaLayout.GetOrigin(run.Zone, run.Room);
         (float health, float damage, float speed) = effects.MonsterScales(run);
         monsters.SpawnMonster(
-            monsterId,
-            level,
-            rank,
+            new WaveMonster(monsterId, level, rank),
             x,
             y,
             ordinal,

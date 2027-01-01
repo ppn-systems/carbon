@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Farming;
 
@@ -30,14 +31,5 @@ public interface IWorldMutationSink
     void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotWire plot);
 
     /// <summary>Broadcasts a construction site or deconstruction stage / progress update to connections in range.</summary>
-    void SendConstructionChanged(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte rotation,
-        byte stage,
-        byte size,
-        float progress,
-        bool isDeconstruction);
+    void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction);
 }

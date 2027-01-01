@@ -70,55 +70,31 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
     }
 
     /// <inheritdoc/>
-    public void SendEntityEquipmentChangedEvent(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        ulong entityNetworkId,
-        ushort headId,
-        ushort chestId,
-        ushort legsId,
-        ushort feetId,
-        ushort weaponId,
-        byte weaponUpgrade,
-        ulong power,
-        float maxHealth = 0f,
-        byte weaponEnchantLines = 0,
-        ArmorVfxSnapshot armorFx = default)
+    public void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look)
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx, _sender);
+            _ = DispatchEquipmentChangedAsync(targets!, look, _sender);
         }
     }
 
-    private static async Task DispatchEquipmentChangedAsync(
-        List<IConnection> targets,
-        ulong entityNetworkId,
-        ushort headId,
-        ushort chestId,
-        ushort legsId,
-        ushort feetId,
-        ushort weaponId,
-        byte weaponUpgrade,
-        ulong power,
-        float maxHealth,
-        byte weaponEnchantLines,
-        ArmorVfxSnapshot armorFx,
-        StreamSender sender)
+    private static async Task DispatchEquipmentChangedAsync(List<IConnection> targets, EquipmentLook look, StreamSender sender)
     {
         try
         {
             using PacketScope<EntityEquipmentChangedEvent> lease = PacketFactory<EntityEquipmentChangedEvent>.Acquire();
             EntityEquipmentChangedEvent pkt = lease.Value;
-            pkt.NetworkId = entityNetworkId;
-            pkt.EquippedHeadId = headId;
-            pkt.EquippedChestId = chestId;
-            pkt.EquippedLegsId = legsId;
-            pkt.EquippedFeetId = feetId;
-            pkt.EquippedWeaponId = weaponId;
-            pkt.WeaponUpgradeLevel = weaponUpgrade;
-            pkt.Power = power;
-            pkt.MaxHealth = maxHealth;
-            pkt.WeaponEnchantLines = weaponEnchantLines;
+            pkt.NetworkId = look.NetworkId;
+            pkt.EquippedHeadId = look.HeadId;
+            pkt.EquippedChestId = look.ChestId;
+            pkt.EquippedLegsId = look.LegsId;
+            pkt.EquippedFeetId = look.FeetId;
+            pkt.EquippedWeaponId = look.WeaponId;
+            pkt.WeaponUpgradeLevel = look.WeaponUpgrade;
+            pkt.Power = look.Power;
+            pkt.MaxHealth = look.MaxHealth;
+            pkt.WeaponEnchantLines = look.WeaponEnchantLines;
+            ArmorVfxSnapshot armorFx = look.ArmorFx;
             EntityPackets.FillArmorFx(pkt, in armorFx);
             await sender.BroadcastAsync(targets, pkt, nameof(EntityEquipmentChangedEvent)).ConfigureAwait(false);
         }

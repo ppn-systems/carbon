@@ -188,7 +188,7 @@ public sealed class ArenaBossTests
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
         lock (WorldProbe.Gate(f.Tower))
         {
-            monsters.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
+            monsters.SpawnMonster(new WaveMonster(bossId, 60, MonsterRank.Boss), x, y, 2);
             WorldProbe.BindSpawned(f.Tower);
         }
 

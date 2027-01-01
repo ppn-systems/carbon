@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Combat.Kills;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Loot;
@@ -30,7 +31,7 @@ public sealed class KillLootTests
     {
         Harness h = new(economy: null);
 
-        h.Falls.Kill.TryRollLocked(h.Player, "slime", 1, 1UL, Vector2.Zero).Should().BeFalse();
+        h.Falls.Kill.TryRollLocked(h.Player, new FallenMonster("slime", 1, 1UL, Vector2.Zero)).Should().BeFalse();
     }
 
     [Fact]
@@ -39,8 +40,8 @@ public sealed class KillLootTests
         Harness first = new(s_shipped);
         Harness second = new(s_shipped);
 
-        first.Falls.Kill.TryRollLocked(first.Player, "slime", 3, 77UL, Vector2.Zero).Should().BeTrue();
-        second.Falls.Kill.TryRollLocked(second.Player, "slime", 3, 77UL, Vector2.Zero).Should().BeTrue();
+        first.Falls.Kill.TryRollLocked(first.Player, new FallenMonster("slime", 3, 77UL, Vector2.Zero)).Should().BeTrue();
+        second.Falls.Kill.TryRollLocked(second.Player, new FallenMonster("slime", 3, 77UL, Vector2.Zero)).Should().BeTrue();
 
         second.Book.Count.Should().Be(first.Book.Count);
         second.Player.Wallet.Gold.Should().Be(first.Player.Wallet.Gold);
@@ -58,8 +59,8 @@ public sealed class KillLootTests
         Harness second = new(s_shipped);
         for (ulong victim = 500UL; victim < 510UL; victim++)
         {
-            first.Falls.Kill.TryRollLocked(first.Player, "leviathan", 60, victim, Vector2.Zero, bonusRoll: 1).Should().BeTrue();
-            second.Falls.Kill.TryRollLocked(second.Player, "leviathan", 60, victim, Vector2.Zero, bonusRoll: 2).Should().BeTrue();
+            first.Falls.Kill.TryRollLocked(first.Player, new FallenMonster("leviathan", 60, victim, Vector2.Zero), bonusRoll: 1).Should().BeTrue();
+            second.Falls.Kill.TryRollLocked(second.Player, new FallenMonster("leviathan", 60, victim, Vector2.Zero), bonusRoll: 2).Should().BeTrue();
         }
 
         second.Piles().Should().NotEqual(first.Piles());
@@ -80,7 +81,7 @@ public sealed class KillLootTests
 
         for (int kill = 0; kill < Kills; kill++)
         {
-            h.Falls.Kill.TryRollLocked(h.Player, "leviathan", Level, 500UL + (ulong)kill, Vector2.Zero).Should().BeTrue();
+            h.Falls.Kill.TryRollLocked(h.Player, new FallenMonster("leviathan", Level, 500UL + (ulong)kill, Vector2.Zero)).Should().BeTrue();
             for (ulong id = 3001UL; id <= 3000UL + ((ulong)(kill + 1) * 16UL); id++)
             {
                 if (h.Book.TryGet(id, out GroundDrop entry) && entry.Currency == CurrencyKind.Gold && entry.SpawnTick == 50UL)

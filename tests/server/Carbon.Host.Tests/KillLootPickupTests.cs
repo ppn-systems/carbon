@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Combat.Kills;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Core.Time;
@@ -316,7 +317,7 @@ public sealed class KillLootPickupTests
             return this.CreatePlayer(3UL, 950UL, "Killer", this.Killer.Session.CharacterId);
         }
 
-        public bool Kill() => this.Falls.Kill.TryRollLocked(this.Killer, "slime", 3, 77UL, Vector2.Zero);
+        public bool Kill() => this.Falls.Kill.TryRollLocked(this.Killer, new FallenMonster("slime", 3, 77UL, Vector2.Zero));
 
         public IEnumerable<ulong> Ids() => this.LootIds().Where(id => this.Book.TryGet(id, out _));
 

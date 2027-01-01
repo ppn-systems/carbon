@@ -59,17 +59,14 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
             rows.CopyFrom(in stock);
         }
 
-        _ = DispatchOpenTraderReplyAsync(
-            conn,
-            stock.TraderNetworkId,
-            stock.Kind,
-            stock.Epoch,
-            stock.SecondsUntilRestock,
-            stock.CanRepair,
-            stock.Currency == (byte)CurrencyKind.Diamond,
-            rows,
-            _traderStockRows,
-            _sender);
+        TraderStockHeader header = new(
+            TraderNetworkId: stock.TraderNetworkId,
+            Kind: stock.Kind,
+            Epoch: stock.Epoch,
+            SecondsUntilRestock: stock.SecondsUntilRestock,
+            CanRepair: stock.CanRepair,
+            UsesDiamonds: stock.Currency == (byte)CurrencyKind.Diamond);
+        _ = this.DispatchOpenTraderReplyAsync(conn, header, rows);
     }
 
     /// <inheritdoc/>
@@ -104,22 +101,12 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
     }
 
-    private static async Task DispatchOpenTraderReplyAsync(
-        IConnection connection,
-        ulong traderNetworkId,
-        TraderKind kind,
-        long epoch,
-        int secondsUntilRestock,
-        bool canRepair,
-        bool usesDiamonds,
-        TraderStockRows rows,
-        TypedObjectPool<TraderStockRows> pool,
-        StreamSender sender)
+    private async Task DispatchOpenTraderReplyAsync(IConnection connection, TraderStockHeader header, TraderStockRows rows)
     {
         try
         {
             using PacketScope<OpenTraderReply> lease = PacketFactory<OpenTraderReply>.Acquire();
-            PopulateOpenTraderReply(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, usesDiamonds, rows);
+            PopulateOpenTraderReply(lease.Value, in header, rows);
             try
             {
                 await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
@@ -131,35 +118,27 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(OpenTraderReply), ex);
+            _sender.Report(nameof(OpenTraderReply), ex);
         }
         finally
         {
             if (!ReferenceEquals(rows, TraderStockRows.Empty))
             {
-                pool.Return(rows);
+                _traderStockRows.Return(rows);
             }
         }
     }
 
-    internal static void PopulateOpenTraderReply(
-        OpenTraderReply pkt,
-        ulong traderNetworkId,
-        TraderKind kind,
-        long epoch,
-        int secondsUntilRestock,
-        bool canRepair,
-        bool usesDiamonds,
-        TraderStockRows rows)
+    internal static void PopulateOpenTraderReply(OpenTraderReply pkt, in TraderStockHeader header, TraderStockRows rows)
     {
-        pkt.TraderNetworkId = traderNetworkId;
-        pkt.Kind = kind;
-        pkt.Epoch = epoch;
-        pkt.SecondsUntilRestock = secondsUntilRestock;
+        pkt.TraderNetworkId = header.TraderNetworkId;
+        pkt.Kind = header.Kind;
+        pkt.Epoch = header.Epoch;
+        pkt.SecondsUntilRestock = header.SecondsUntilRestock;
         pkt.Offers = rows.Offers;
         pkt.SellPrices = rows.SellPrices;
-        pkt.CanRepair = canRepair;
-        pkt.UsesDiamonds = usesDiamonds;
+        pkt.CanRepair = header.CanRepair;
+        pkt.UsesDiamonds = header.UsesDiamonds;
     }
 
     internal static void ClearTraderStockRows(OpenTraderReply pkt)

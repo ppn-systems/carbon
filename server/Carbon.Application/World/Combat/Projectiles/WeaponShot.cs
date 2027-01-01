@@ -55,18 +55,20 @@ internal sealed class WeaponShot(
 
         uint lifeTicks = (uint)Math.Max(12, SimulationTicks.RoundedUp(ranged.AttackRange / baseSpeed, tickRate));
         _ = _projectiles.Spawn(
-            state.Session.PlayerNetworkId,
-            state.Session.ConnectionId,
-            fromPlayer: true,
-            shooter: origin,
             origin + (aimDir * 10f),
-            aimDir * speed,
-            ranged.ProjectileArchetype,
-            damage,
-            critical,
-            lifeTicks,
-            isWeaponShot: true,
-            boutId: state.Bout?.BoutId ?? 0U,
-            damageKind: mastery.UsesSpellPower ? DamageKind.Magical : DamageKind.Physical);
+            new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: state.Session.PlayerNetworkId,
+                    OwnerConnectionId: state.Session.ConnectionId,
+                    FromPlayer: true,
+                    VisualArchetype: ranged.ProjectileArchetype,
+                    Damage: damage,
+                    IsCritical: critical,
+                    Velocity: aimDir * speed,
+                    RemainingTicks: lifeTicks,
+                    IsWeaponShot: true,
+                    BoutId: state.Bout?.BoutId ?? 0U,
+                    DamageKind: mastery.UsesSpellPower ? DamageKind.Magical : DamageKind.Physical,
+                    Shooter: origin));
     }
 }

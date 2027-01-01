@@ -23,7 +23,17 @@ public sealed class ProjectileServiceTests
     {
         Harness h = new();
 
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 42, 10f, true, lifetimeTicks: 0U);
+        Entity proj = h.Projectiles.Spawn(Vector2.Zero, new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: 7UL,
+                    OwnerConnectionId: 3UL,
+                    FromPlayer: true,
+                    VisualArchetype: 42,
+                    Damage: 10f,
+                    IsCritical: true,
+                    Velocity: new Vector2(100f, 0f),
+                    RemainingTicks: 0U,
+                    Shooter: Vector2.Zero));
 
         h.Projectiles.TryGet(h.FirstNetworkId, out ProjectileState state).Should().BeTrue();
         state.Entity.Should().Be(proj);
@@ -40,7 +50,17 @@ public sealed class ProjectileServiceTests
         Harness h = new();
         Entity far = h.SpawnMonster(new Vector2(30f, 2f));
         Entity near = h.SpawnMonster(new Vector2(12f, -2f));
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
+        Entity proj = h.Projectiles.Spawn(Vector2.Zero, new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: 7UL,
+                    OwnerConnectionId: 3UL,
+                    FromPlayer: true,
+                    VisualArchetype: 1,
+                    Damage: 10f,
+                    IsCritical: false,
+                    Velocity: new Vector2(100f, 0f),
+                    RemainingTicks: 30U,
+                    Shooter: Vector2.Zero));
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
 
         h.Projectiles.Step(h.Hits);
@@ -57,7 +77,17 @@ public sealed class ProjectileServiceTests
     {
         Harness h = new();
         _ = h.SpawnMonster(new Vector2(20f, 0f));
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
+        Entity proj = h.Projectiles.Spawn(Vector2.Zero, new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: 7UL,
+                    OwnerConnectionId: 3UL,
+                    FromPlayer: true,
+                    VisualArchetype: 1,
+                    Damage: 10f,
+                    IsCritical: false,
+                    Velocity: new Vector2(100f, 0f),
+                    RemainingTicks: 30U,
+                    Shooter: Vector2.Zero));
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
         h.Physics.WallHit = true;
 
@@ -75,7 +105,17 @@ public sealed class ProjectileServiceTests
     {
         Harness h = new();
         h.Hits.PlayerHitResult = playerHit;
-        Entity proj = h.Projectiles.Spawn(9UL, 0UL, fromPlayer: false, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 6f, false, 30U);
+        Entity proj = h.Projectiles.Spawn(Vector2.Zero, new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: 9UL,
+                    OwnerConnectionId: 0UL,
+                    FromPlayer: false,
+                    VisualArchetype: 1,
+                    Damage: 6f,
+                    IsCritical: false,
+                    Velocity: new Vector2(100f, 0f),
+                    RemainingTicks: 30U,
+                    Shooter: Vector2.Zero));
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
 
         h.Projectiles.Step(h.Hits);
@@ -93,7 +133,17 @@ public sealed class ProjectileServiceTests
     public void Step_NoHit_ExpiresWhenLifetimeRunsOut()
     {
         Harness h = new();
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 3U);
+        Entity proj = h.Projectiles.Spawn(Vector2.Zero, new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: 7UL,
+                    OwnerConnectionId: 3UL,
+                    FromPlayer: true,
+                    VisualArchetype: 1,
+                    Damage: 10f,
+                    IsCritical: false,
+                    Velocity: new Vector2(100f, 0f),
+                    RemainingTicks: 3U,
+                    Shooter: Vector2.Zero));
 
         h.Projectiles.Step(h.Hits);
         h.Projectiles.Step(h.Hits);
@@ -108,7 +158,17 @@ public sealed class ProjectileServiceTests
     public void Forget_DespawnedProjectile_StopsTrackingIt()
     {
         Harness h = new();
-        _ = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, Vector2.UnitX, 1, 10f, false, 30U);
+        _ = h.Projectiles.Spawn(Vector2.Zero, new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: 7UL,
+                    OwnerConnectionId: 3UL,
+                    FromPlayer: true,
+                    VisualArchetype: 1,
+                    Damage: 10f,
+                    IsCritical: false,
+                    Velocity: Vector2.UnitX,
+                    RemainingTicks: 30U,
+                    Shooter: Vector2.Zero));
 
         h.Projectiles.Forget(h.FirstNetworkId);
 

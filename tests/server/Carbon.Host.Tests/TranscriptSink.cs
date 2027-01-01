@@ -14,6 +14,7 @@ using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
@@ -54,8 +55,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
         this.Record(nameof(SendTreasureChangedEvent), connectionId, treasureEvent, tier, centreX, centreY, radiusTiles);
 
-    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) =>
-        this.Record(nameof(SendCombatHitEvent), recipientConnectionIds.ToArray(), attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit) =>
+        this.Record(nameof(SendCombatHitEvent), recipientConnectionIds.ToArray(), hit.AttackerNetworkId, hit.DefenderNetworkId, hit.Damage, hit.RemainingHealth, hit.IsCritical, hit.IsKilled, hit.StatusEffectId, hit.StatusEffectLevel);
 
     public override void SendSkillCastEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) =>
         this.Record(nameof(SendSkillCastEvent), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY, skillRank);
@@ -78,14 +79,14 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
         this.Record(nameof(SendStructureChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, doorState, isDamaged, noRoof);
 
-    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
-        this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction);
+    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction) =>
+        this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), construction.TileX, construction.TileY, construction.StructureType, construction.Rotation, construction.Stage, construction.Size, construction.Progress, construction.IsDeconstruction);
 
-    public override void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) =>
-        this.Record(nameof(SendInventorySlotChangedEvent), connectionId, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets);
+    public override void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot) =>
+        this.Record(nameof(SendInventorySlotChangedEvent), connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.Stack.Quantity, slot.Stack.Durability, slot.Stack.UpgradeLevel, slot.FreshnessSeconds, slot.Stack.EnchantLines, slot.Stack.EnchantCount, slot.Stack.Sockets);
 
-    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
-        this.Record(nameof(SendEntityEquipmentChangedEvent), recipientConnectionIds.ToArray(), entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx);
+    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look) =>
+        this.Record(nameof(SendEntityEquipmentChangedEvent), recipientConnectionIds.ToArray(), look.NetworkId, look.HeadId, look.ChestId, look.LegsId, look.FeetId, look.WeaponId, look.WeaponUpgrade, look.Power, look.MaxHealth, look.WeaponEnchantLines, look.ArmorFx);
 
     public override void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
         this.Record(nameof(SendPlayerStatsChangedEvent), connectionId, snapshot, cooldowns.ToArray());
@@ -117,9 +118,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestChangedEvent), connectionId, quest);
 
-    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId) =>
-        this.Record(nameof(SendFishingChangedEvent), connectionId, phase, tileX, tileY, itemId, isPerfect, grams, size, isRecord, baitId);
+    public override void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status) =>
+        this.Record(nameof(SendFishingChangedEvent), connectionId, status.Phase, status.TileX, status.TileY, status.ItemId, status.IsPerfect, status.Grams, status.Size, status.IsRecord, status.BaitId);
 
     public override void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) =>
         this.Record(nameof(SendFishFightStartedEvent), connectionId, setup?.ZoneSize, setup?.MarkStart, setup?.GaugeStart, setup?.Moves.Length);

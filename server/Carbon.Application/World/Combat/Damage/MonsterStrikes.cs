@@ -55,16 +55,18 @@ internal sealed class MonsterStrikes(
         }
 
         return projectiles.Spawn(
-            ownerNet.NetworkId,
-            ownerConnectionId: 0UL,
-            fromPlayer: false,
-            shooter: simulation.Entities.GetTransform(request.Owner).Position,
             request.Origin,
-            request.Velocity,
-            request.VisualArchetype,
-            request.Damage,
-            isCritical: false,
-            request.LifetimeTicks,
-            blow: blows.ReadShot(request.Owner, ownerNet.NetworkId));
+            new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: ownerNet.NetworkId,
+                    OwnerConnectionId: 0UL,
+                    FromPlayer: false,
+                    VisualArchetype: request.VisualArchetype,
+                    Damage: request.Damage,
+                    IsCritical: false,
+                    Velocity: request.Velocity,
+                    RemainingTicks: request.LifetimeTicks,
+                    Blow: blows.ReadShot(request.Owner, ownerNet.NetworkId),
+                    Shooter: simulation.Entities.GetTransform(request.Owner).Position));
     }
 }

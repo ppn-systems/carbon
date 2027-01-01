@@ -60,41 +60,37 @@ internal sealed class PlayerEntryService
     }
 
     /// <summary>
-    /// Loads <paramref name="character"/> onto <paramref name="entity"/> and returns its player state (not yet registered).
+    /// Loads <paramref name="character"/> onto the <paramref name="body"/> and returns its player state (not yet registered).
     /// A character saved dead (ADR-031) comes back with full vitals and no status effects.
     /// </summary>
-    /// <param name="connectionId">Transport connection of the session.</param>
-    /// <param name="networkId">Network id of the spawned entity.</param>
-    /// <param name="entity">The spawned player entity.</param>
+    /// <param name="body">The body spawned for the session.</param>
     /// <param name="character">The saved character; replaced by the record its inventory was loaded from.</param>
     /// <param name="spawnPos">Where the player entered.</param>
     /// <param name="diedBeforeLogout">Whether the character was saved dead.</param>
-    /// <param name="debugStartLevel">Minimum start level (debug override; 0 when off).</param>
-    /// <param name="debugStatusEffects">Status effects added on entry (debug override; empty when off).</param>
+    /// <param name="debug">The debug overrides: a minimum start level and status effects added on entry.</param>
     /// <param name="refunded">Whether an over-budget allocation was refunded (the character must be saved).</param>
     /// <param name="startHp">The health the player enters with.</param>
     /// <returns>The player state.</returns>
     public PlayerState Admit(
-        ulong connectionId,
-        ulong networkId,
-        Entity entity,
+        in ArrivingBody body,
         ref CharacterRecord character,
         Vector2 spawnPos,
         bool diedBeforeLogout,
-        ushort debugStartLevel,
-        string debugStatusEffects,
+        DebugArrival debug,
         out bool refunded,
         out float startHp)
     {
+        ArgumentNullException.ThrowIfNull(debug);
+        (ulong connectionId, ulong networkId, Entity entity) = body;
         InventoryContainer inventory = new(PlayerInventoryCapacity);
         character = StoredCharacter.LoadInventory(character, inventory);
         ItemRules itemRules = _tables.ItemRules;
         _ = StoredCharacter.ClampDurability(itemRules, inventory);
 
         ulong startPower = Math.Max(100UL, character.Power);
-        if (debugStartLevel > 1)
+        if (debug.StartLevel > 1)
         {
-            startPower = Math.Max(startPower, _derived.Config.StagePower.GetStagePowerThreshold(debugStartLevel));
+            startPower = Math.Max(startPower, _derived.Config.StagePower.GetStagePowerThreshold(debug.StartLevel));
         }
 
         byte selectedSlot = character.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? character.SelectedHotbarSlot : (byte)0;
@@ -107,9 +103,9 @@ internal sealed class PlayerEntryService
         _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
         _simulation.Entities.SetComponent(entity, _needs.Restore(character));
         _statusEffects.Restore(entity, character.StatusEffects, _needs.Config);
-        if (debugStatusEffects.Length > 0)
+        if (debug.StatusEffects.Length > 0)
         {
-            _statusEffects.Restore(entity, debugStatusEffects, _needs.Config, persistedOnly: false);
+            _statusEffects.Restore(entity, debug.StatusEffects, _needs.Config, persistedOnly: false);
         }
 
         _statusEffects.MirrorPoisonIntoNeeds(entity);

@@ -126,17 +126,15 @@ public sealed class StatusEffectAbilityServerTests
         _ = simulation.SpawnNetworkEntity(3UL, new Vector2(500f, 0f), 7f);
         SpatialAoiTracker tracker = new(768f);
         tracker.TrackConnection(5UL);
-        List<ulong> entered = [];
-        List<VisibleBody> visible = [];
-        List<ulong> exited = [];
+        VisibilityChanges view = new();
 
-        tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, entered, visible, exited, radiusScale: 0.5f);
+        tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, view, radiusScale: 0.5f);
 
-        entered.Should().Equal([2UL], "only the entity inside 384 enters");
-        tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, entered, visible, exited, radiusScale: 1f);
-        entered.Should().Equal([3UL]);
-        tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, entered, visible, exited, radiusScale: 0.5f);
-        exited.Should().Equal([3UL], "500 is beyond the 416 exit radius at half scale");
+        view.Entered.Should().Equal([2UL], "only the entity inside 384 enters");
+        tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, view, radiusScale: 1f);
+        view.Entered.Should().Equal([3UL]);
+        tracker.ComputeVisibility(5UL, 1UL, Vector2.Zero, simulation, view, radiusScale: 0.5f);
+        view.Exited.Should().Equal([3UL], "500 is beyond the 416 exit radius at half scale");
     }
 
     // Seed 42 (OxygenWorldTests): the beach at 954,-6000 faces open sea due east.

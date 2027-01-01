@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common;
@@ -415,10 +416,7 @@ public sealed class VillageChestLootTests
                 tileX,
                 tileY,
                 chestSlot,
-                take: true,
-                bagSlot: ushort.MaxValue,
-                quantity: 0,
-                expectedItemId: expectedItemId));
+                new SlotTransfer(Take: true, BagSlot: ushort.MaxValue, Quantity: 0, ExpectedItemId: expectedItemId)));
 
         private async Task<OpStatus> RunAsync(ValueTask<WorldMutationOutcome> pending)
         {

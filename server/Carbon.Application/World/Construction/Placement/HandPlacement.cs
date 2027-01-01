@@ -38,7 +38,7 @@ internal sealed class HandPlacement(BuildActors actors, TileReach reach, Sapling
             return false;
         }
 
-        BuildMutationOutcome placed = placing.Place(state, actor, x, y, type, StructureRotation.North, out bool heldBack);
+        BuildMutationOutcome placed = placing.Place(state, actor, new PiecePlacement(x, y, type, StructureRotation.North), out bool heldBack);
         if (heldBack)
         {
             pauses.Refuse(state.Session.ConnectionId, placed.Code);

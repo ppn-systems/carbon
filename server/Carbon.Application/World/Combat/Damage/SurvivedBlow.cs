@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Players;
@@ -22,38 +21,29 @@ internal sealed class SurvivedBlow(
     CreatureSystems creatures,
     IWorldClock clock)
 {
-    public void LeaveLocked(
-        PlayerState victim,
-        Entity target,
-        ulong targetNetId,
-        ulong attackerNetId,
-        Vector2 defPos,
-        DamageKind kind,
-        float dealt,
-        float maxHealth,
-        in MonsterBlow? blow)
+    public void LeaveLocked(PlayerState victim, in Wound wound, in MonsterBlow? blow)
     {
         if (blow is { } landed)
         {
             // A shot can outlive whoever fired it: the effects still land, with nobody to name as their caster.
-            _ = simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attacker);
-            lifeSteal.HealLocked(attacker, landed.AffixMask, dealt);
+            _ = simulation.TryGetEntityByNetworkId(wound.AttackerNetworkId, out Entity attacker);
+            lifeSteal.HealLocked(attacker, landed.AffixMask, wound.Dealt);
             _ = statuses.OnMonsterHit(new LandedMonsterHit(
-                target,
-                targetNetId,
+                wound.Target,
+                wound.TargetNetworkId,
                 attacker,
-                attackerNetId,
-                dealt,
-                maxHealth,
+                wound.AttackerNetworkId,
+                wound.Dealt,
+                wound.MaxHealth,
                 clock.CurrentTick,
                 creatures.Spawner.IsNight,
                 StatusDurationWard.Of(victim),
                 landed));
         }
 
-        if (kind == DamageKind.Physical && dealt > 0f)
+        if (wound.Kind == DamageKind.Physical && wound.Dealt > 0f)
         {
-            thorns.ReflectLocked(victim, attackerNetId, defPos, dealt);
+            thorns.ReflectLocked(victim, wound.AttackerNetworkId, wound.Position, wound.Dealt);
         }
     }
 }

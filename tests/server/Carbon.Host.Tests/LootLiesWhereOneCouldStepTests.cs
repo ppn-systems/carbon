@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Combat.Kills;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Players;
@@ -53,10 +54,10 @@ public sealed class LootLiesWhereOneCouldStepTests
         {
             Vector2 body = s_bodies[kill % s_bodies.Length];
             scene.Tick = 1_000UL + (ulong)kill;
-            _ = scene.Falls.Kill.TryRollLocked(scene.Killer, "death_knight", 20, (ulong)kill, body);
+            _ = scene.Falls.Kill.TryRollLocked(scene.Killer, new FallenMonster("death_knight", 20, (ulong)kill, body));
             for (int bonus = 1; bonus <= 3; bonus++)
             {
-                _ = scene.Falls.Kill.TryRollLocked(scene.Killer, "slime", 20, (ulong)kill, body, bonusRoll: bonus);
+                _ = scene.Falls.Kill.TryRollLocked(scene.Killer, new FallenMonster("slime", 20, (ulong)kill, body), bonusRoll: bonus);
             }
 
             scene.Falls.Defence.Drop(scene.Killer, 20, (ulong)kill, body);

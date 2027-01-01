@@ -23,14 +23,11 @@ internal sealed class PlayerArrival(DebugArrival debug, ArrivalSpot spot, Player
         position = spot.Choose(character, diedBeforeLogout);
         Entity entity = bodies.Spawn(connectionId, position, out ulong networkId);
         return entry.Admit(
-            connectionId,
-            networkId,
-            entity,
+            new ArrivingBody(connectionId, networkId, entity),
             ref character,
             position,
             diedBeforeLogout,
-            debug.StartLevel,
-            debug.StatusEffects,
+            debug,
             out refunded,
             out _);
     }

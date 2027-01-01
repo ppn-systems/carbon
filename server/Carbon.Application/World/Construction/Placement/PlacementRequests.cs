@@ -56,7 +56,7 @@ internal sealed class PlacementRequests(
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
 
-            BuildMutationOutcome result = placing.Place(state, actor, tileX, tileY, type, rotation, out _);
+            BuildMutationOutcome result = placing.Place(state, actor, new PiecePlacement(tileX, tileY, type, rotation), out _);
             return BuildReplies.ToOutcome(chunkWorld, in result, tileX, tileY);
         }
     }
@@ -103,7 +103,7 @@ internal sealed class PlacementRequests(
                 }
                 else
                 {
-                    result = placing.Place(state, actor, x, y, type, rotation, out heldBack, batchPosition: placedCount);
+                    result = placing.Place(state, actor, new PiecePlacement(x, y, type, rotation), out heldBack, batchPosition: placedCount);
                 }
 
                 if (heldBack && noRoom.Code == BuildOutcomeCode.Ok)

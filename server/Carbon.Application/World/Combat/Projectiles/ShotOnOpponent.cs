@@ -56,12 +56,13 @@ internal sealed class ShotOnOpponent(PlayerRegistry players, ShotPath path, Bout
         bool damaged = strike.StrikeOpponentLocked(
             shooter,
             victim,
-            segmentStart,
-            direction,
-            projectile.Damage,
-            projectile.IsCritical,
-            knockbackSpeed: 85f,
-            projectile.IsWeaponShot,
+            new PlayerBlow(
+                From: segmentStart,
+                Aim: direction,
+                Damage: projectile.Damage,
+                IsCritical: projectile.IsCritical,
+                KnockbackSpeed: 85f,
+                IsWeaponStrike: projectile.IsWeaponShot),
             projectile.DamageKind);
         if (damaged && ReferenceEquals(shooter.Bout, fighter))
         {

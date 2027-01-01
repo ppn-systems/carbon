@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Replication.Messages.Combat;
 
 namespace Carbon.Application.World.Replication;
@@ -24,9 +25,12 @@ internal sealed class CombatAnnouncer(OutboundTickBuffer outbound, Action<Vector
         float damage,
         float remainingHealth,
         bool isCritical,
-        bool isKilled,
-        ushort statusEffectId = 0,
-        byte statusEffectLevel = 0)
+        bool isKilled) =>
+        this.QueueCombatHit(
+            worldPos, new CombatHitSnapshot(attackerNetId, defenderNetId, damage, remainingHealth, isCritical, isKilled));
+
+    /// <summary>Broadcasts a hit that says more than who hit whom, as the pulse of a status effect does.</summary>
+    public void QueueCombatHit(Vector2 worldPos, in CombatHitSnapshot hit)
     {
         _collectNearbyConnections(worldPos, _recipients);
         if (_recipients.Count == 0)
@@ -36,17 +40,7 @@ internal sealed class CombatAnnouncer(OutboundTickBuffer outbound, Action<Vector
 
         OutboundBatch pending = _outbound.Pending;
         (int offset, int count) = pending.AddRecipients(CollectionsMarshal.AsSpan(_recipients));
-        pending.CombatHits.Add(new OutboundCombatHit(
-            offset,
-            count,
-            attackerNetId,
-            defenderNetId,
-            damage,
-            remainingHealth,
-            isCritical,
-            isKilled,
-            statusEffectId,
-            statusEffectLevel));
+        pending.CombatHits.Add(new OutboundCombatHit(offset, count, hit));
     }
 
     /// <summary>Broadcasts a skill or projectile cast from <paramref name="origin"/> aimed along <paramref name="aimDir"/>.</summary>

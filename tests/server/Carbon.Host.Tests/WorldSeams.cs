@@ -321,8 +321,9 @@ internal static class WorldSeams
             {
                 parts.CombatHitScratch[0] = parts.BossFight.Entity;
                 _ = parts.MonsterDamage.ApplyMonsterHits(
-                    state, parts.Simulation.Entities.GetTransform(parts.BossFight.Entity).Position, Vector2.UnitX,
-                    parts.CombatHitScratch.AsSpan(0, 1), damage, false, 0f, false);
+                    state,
+                    parts.CombatHitScratch.AsSpan(0, 1),
+                    new PlayerBlow(From: parts.Simulation.Entities.GetTransform(parts.BossFight.Entity).Position, Aim: Vector2.UnitX, Damage: damage, IsCritical: false, KnockbackSpeed: 0f, IsWeaponStrike: false));
             }
         }
     }

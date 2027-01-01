@@ -57,6 +57,6 @@ internal sealed class TowerWaves(ArenaMonsters monsters, MonsterBirths births, G
     private void Spawn(int arena, int ordinal, string monsterId, int level, MonsterRank rank, float healthScale = 1f)
     {
         (int x, int y) = TowerArenaLayout.GetOrigin(arena);
-        monsters.SpawnMonster(monsterId, level, rank, x, y, ordinal, healthScale);
+        monsters.SpawnMonster(new WaveMonster(monsterId, level, rank), x, y, ordinal, healthScale);
     }
 }

@@ -36,11 +36,11 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     }
 
     /// <inheritdoc/>
-    public void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
+    public void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchInventorySlotChangedEventAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets, _sender);
+            _ = DispatchInventorySlotChangedEventAsync(conn, slot, _sender);
         }
     }
 
@@ -176,38 +176,13 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         }
     }
 
-    private static async Task DispatchInventorySlotChangedEventAsync(
-        IConnection connection,
-        ushort slotIndex,
-        uint itemId,
-        int quantity,
-        float durability,
-        byte upgradeLevel,
-        float freshnessSeconds,
-        ulong enchantLines,
-        byte enchantCount,
-        ushort sockets,
-        StreamSender sender)
+    private static async Task DispatchInventorySlotChangedEventAsync(IConnection connection, ItemSlotWire slot, StreamSender sender)
     {
         try
         {
             using PacketScope<InventorySlotChangedEvent> lease = PacketFactory<InventorySlotChangedEvent>.Acquire();
             InventorySlotChangedEvent pkt = lease.Value;
-            pkt.Slot = new ItemSlotWire
-            {
-                SlotIndex = slotIndex,
-                Stack = new ItemStackWire
-                {
-                    ItemId = (ushort)itemId,
-                    Quantity = quantity,
-                    Durability = durability,
-                    UpgradeLevel = upgradeLevel,
-                    EnchantLines = enchantLines,
-                    EnchantCount = enchantCount,
-                    Sockets = sockets,
-                },
-                FreshnessSeconds = freshnessSeconds,
-            };
+            pkt.Slot = slot;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

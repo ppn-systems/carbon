@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;
@@ -35,16 +36,17 @@ internal sealed class BoutPulse(WorldSimulation simulation, CombatAnnouncer anno
 
         announcer.QueueCombatHit(
             simulation.Entities.GetTransform(state.Entity).Position,
-            simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster)
-                ? caster.NetworkId
-                : state.Session.PlayerNetworkId,
-            state.Session.PlayerNetworkId,
-            applied,
-            MathF.Max(1f, hp.Current),
-            false,
-            false,
-            (ushort)pulse.EffectId,
-            pulse.Level);
+            new CombatHitSnapshot(
+                AttackerNetworkId: simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster)
+                    ? caster.NetworkId
+                    : state.Session.PlayerNetworkId,
+                DefenderNetworkId: state.Session.PlayerNetworkId,
+                Damage: applied,
+                RemainingHealth: MathF.Max(1f, hp.Current),
+                IsCritical: false,
+                IsKilled: false,
+                StatusEffectId: (ushort)pulse.EffectId,
+                StatusEffectLevel: pulse.Level));
 
         // A guild war fighter who already stands down takes no further harm.
         if (hp.Current < 1f && !fighter.IsFighting && fighter is not DuelFighter)

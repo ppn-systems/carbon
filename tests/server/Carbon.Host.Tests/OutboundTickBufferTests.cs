@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Application.World.Replication.Messages.Inventory;
@@ -92,7 +93,7 @@ public sealed class OutboundTickBufferTests
         RecordingOutboundSink sink = new();
         _ = buffer.Pending.AddRecipient(7UL);
         buffer.Pending.Despawns.Add(new OutboundDespawn(7UL, 444UL));
-        buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, 10UL, 444UL, 50f, 0f, IsCritical: false, IsKilled: true, StatusEffectId: 0, StatusEffectLevel: 0));
+        buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, new CombatHitSnapshot(10UL, 444UL, 50f, 0f, IsCritical: false, IsKilled: true, StatusEffectId: 0, StatusEffectLevel: 0)));
 
         buffer.Swap();
         buffer.Dispatch(sink);
@@ -107,7 +108,7 @@ public sealed class OutboundTickBufferTests
         OutboundTickBuffer buffer = new();
         RecordingOutboundSink sink = new();
         _ = buffer.Pending.AddRecipient(7UL);
-        buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, 10UL, 444UL, 50f, 20f, IsCritical: false, IsKilled: false, StatusEffectId: 0, StatusEffectLevel: 0));
+        buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, new CombatHitSnapshot(10UL, 444UL, 50f, 20f, IsCritical: false, IsKilled: false, StatusEffectId: 0, StatusEffectLevel: 0)));
         buffer.Pending.SkillCasts.Add(new OutboundSkillCast(0, 1, 10UL, 2, 40f, 60f));
 
         buffer.Swap();

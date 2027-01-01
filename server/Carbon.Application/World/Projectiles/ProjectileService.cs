@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Core.Combat;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
@@ -53,47 +52,18 @@ internal sealed class ProjectileService
     public void Forget(ulong networkId) => _ = _byNetworkId.Remove(networkId);
 
     /// <summary>
-    /// Spawns a replicated projectile entity at <paramref name="origin"/> and starts tracking it. It leaves
-    /// <paramref name="shooter"/>: what hides the one from the other stops it in its first tick (ADR-144).
+    /// Spawns a replicated projectile entity at <paramref name="origin"/> and starts tracking <paramref name="shot"/> as it.
+    /// It leaves <see cref="ProjectileState.Shooter"/>: what hides the one from the other stops it in its first tick
+    /// (ADR-144). The entity of <paramref name="shot"/> is given here, and it flies at least two ticks.
     /// </summary>
-    public Entity Spawn(
-        ulong ownerNetworkId,
-        ulong ownerConnectionId,
-        bool fromPlayer,
-        Vector2 shooter,
-        Vector2 origin,
-        Vector2 velocity,
-        ushort visualArchetype,
-        float damage,
-        bool isCritical,
-        uint lifetimeTicks,
-        ShotAffliction affliction = default,
-        bool isWeaponShot = false,
-        uint boutId = 0U,
-        Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical,
-        MonsterBlow? blow = null)
+    public Entity Spawn(Vector2 origin, in ProjectileState shot)
     {
         ulong netId = _ids.Next();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
         _simulation.Entities.SetCollider(proj, new Collider2D(ColliderKind.Circle, 4f, true, WorldLayers.Projectile, 0U));
-        _simulation.Entities.SetVelocity(proj, new Velocity2D(velocity.X, velocity.Y, 0f));
+        _simulation.Entities.SetVelocity(proj, new Velocity2D(shot.Velocity.X, shot.Velocity.Y, 0f));
 
-        _byNetworkId[netId] = new ProjectileState(
-            proj,
-            ownerNetworkId,
-            ownerConnectionId,
-            fromPlayer,
-            visualArchetype,
-            damage,
-            isCritical,
-            velocity,
-            Math.Max(2U, lifetimeTicks),
-            affliction,
-            isWeaponShot,
-            boutId,
-            damageKind,
-            blow,
-            shooter);
+        _byNetworkId[netId] = shot with { Entity = proj, RemainingTicks = Math.Max(2U, shot.RemainingTicks) };
         return proj;
     }
 
