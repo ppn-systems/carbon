@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -11,14 +12,16 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// A method of <c>engine/</c> takes at most seven parameters. One that takes more passes values that travel together,
+/// A method of <c>engine/</c> or <c>server/</c> takes at most seven parameters. One that takes more passes values that travel together,
 /// or does more than one job: name the values as a <c>readonly record struct</c>, split the method, or give a chain
 /// that hands the same values on a type that holds them. Not counted: what the compiler makes, and overrides and
-/// implementations whose shape a type outside <c>engine/</c> gives.
+/// implementations whose shape a type outside these two layers gives. The methods that were over when the rule came to
+/// <c>server/</c> are listed, and that list only shrinks.
 /// </summary>
 public sealed class MethodSizeTests
 {
     private const int MostParameters = 7;
+    private const string AllowlistPath = "tests/architecture/Carbon.Architecture.Tests/MethodSizeAllowlist.txt";
 
     private const BindingFlags Declared =
         BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -29,8 +32,24 @@ public sealed class MethodSizeTests
     }
 
     [Fact]
-    public void Methods_ShouldTakeAtMostSevenParameters() =>
-        Violations.ShouldBeEmpty(OversizedMethods(), "a method takes at most seven parameters: group the values that travel together");
+    public void Methods_ShouldTakeAtMostSevenParameters()
+    {
+        HashSet<string> allowed = ReadAllowlist();
+
+        Violations.ShouldBeEmpty(
+            OversizedMethods().Where(name => !allowed.Contains(name)),
+            "a method takes at most seven parameters: group the values that travel together, do not add it to the list");
+    }
+
+    [Fact]
+    public void Allowlist_ShouldNameOnlyMethodsStillOverTheLimit()
+    {
+        HashSet<string> oversized = [.. OversizedMethods()];
+
+        Violations.ShouldBeEmpty(
+            ReadAllowlist().Where(name => !oversized.Contains(name)),
+            $"the list only shrinks: remove from {AllowlistPath} what is no longer over the limit");
+    }
 
     [Theory]
     [InlineData(typeof(Takers), nameof(Takers.Eight), true)]
@@ -49,13 +68,13 @@ public sealed class MethodSizeTests
 
     private static IEnumerable<string> OversizedMethods()
     {
-        Assembly[] engine = [.. RepositoryLayout.AssembliesIn("engine").Select(a => a.Assembly)];
+        Assembly[] owned = [.. RepositoryLayout.AssembliesIn("engine", "server").Select(a => a.Assembly)];
 
-        return engine
+        return owned
             .SelectMany(RepositoryLayout.GetTypesSafe)
             .Where(type => !type.IsDefined(typeof(CompilerGeneratedAttribute), false))
             .SelectMany(type => type.GetMethods(Declared))
-            .Where(method => IsOversized(method, engine))
+            .Where(method => IsOversized(method, owned))
             .Select(method => $"{method.DeclaringType!.FullName}.{method.Name}({method.GetParameters().Length})");
     }
 
@@ -75,6 +94,11 @@ public sealed class MethodSizeTests
                 .Where(contract => !owned.Contains(contract.Assembly))
                 .Any(contract => type.GetInterfaceMap(contract).TargetMethods.Contains(method));
     }
+
+    private static HashSet<string> ReadAllowlist() =>
+        [.. File.ReadAllLines(Path.Combine(RepositoryLayout.Root, AllowlistPath))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
     private record Carried(int A, int B, int C, int D, int E, int F, int G, int H);
 
