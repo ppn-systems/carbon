@@ -3,13 +3,13 @@
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.Ui.Menu.Widgets;
 using Carbon.Contracts.Identity.Profiles;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Joining;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;

@@ -2,7 +2,7 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Menu.Browsing.Servers;
 

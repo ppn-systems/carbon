@@ -2,9 +2,9 @@
 
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using FluentAssertions;

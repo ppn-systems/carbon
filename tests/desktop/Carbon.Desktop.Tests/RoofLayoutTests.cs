@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Terrain.Roofs;
+using Carbon.App.Rendering.World.Terrain.Roofs.Geometry;
+using Carbon.App.Rendering.World.Terrain.Roofs.Painters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs.Painters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;

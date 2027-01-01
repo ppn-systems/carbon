@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Discovery;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Desktop.Abstractions.Discovery;
 
 namespace Carbon.ScreenshotTool;
 

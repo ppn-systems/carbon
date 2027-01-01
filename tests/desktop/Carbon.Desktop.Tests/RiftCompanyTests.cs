@@ -2,10 +2,10 @@
 
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Rift;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Rift;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

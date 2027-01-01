@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Bars;
+using Carbon.App.Hud.Social.Party;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Elements.Bars;
-using Carbon.Desktop.Hud.Social.Party;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
@@ -93,11 +93,11 @@ public sealed class PartyClientTests
         PartyView party = Session("An", "Binh", "Chi", "Dung", "Em").Current!;
 
         HudLeftColumn column = new();
-        column.Arrange(Carbon.Desktop.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720).Y, targets: 0, party.Members.Count, pet: false);
+        column.Arrange(Carbon.App.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720).Y, targets: 0, party.Members.Count, pet: false);
 
         RectangleF frame = PartyFrameWidget.Rect(party, column.Party);
 
-        frame.Bottom.Should().BeLessThanOrEqualTo(Carbon.Desktop.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720).Y);
+        frame.Bottom.Should().BeLessThanOrEqualTo(Carbon.App.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720).Y);
         frame.Right.Should().BeLessThan(HudColumnLayout.GetMinimapFrameRect(1280).X);
     }
 

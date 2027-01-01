@@ -12,7 +12,8 @@ carbon/
 ├── engine/       # Simulation shared by server and client: ECS, physics, maps, combat, items, economy
 ├── server/       # Authoritative world, packet handlers, persistence, host process
 ├── graphics/     # Client-only, game-agnostic rendering, windowing and audio (Carbon.Graphics.*)
-├── desktop/      # Desktop client: session, HUD, scenes, game rendering
+├── app/          # The client's libraries: session with the server, HUD, game rendering, audio
+├── desktop/      # The PC executable: start, window, scenes, menus, input
 ├── resources/    # Gameplay config, localization, maps, vector art, audio
 ├── tests/        # xUnit suites per layer and the architecture guards
 ├── tools/        # CI gate, audits, balance simulation, benchmarks, screenshots, mod tool
@@ -36,7 +37,8 @@ Tests and ADRs cite these numbers.
    - `engine/` depends only on `contracts/`.
    - `graphics/` depends only on `contracts/` and `engine/`, and `server/` never references it.
    - `server/` consumes `contracts/` and `engine/`.
-   - `desktop/` and `wasm/` consume `contracts/`, `engine/` and `graphics/`.
+   - `app/` consumes `contracts/`, `engine/` and `graphics/`, and `server/` never references it.
+   - `desktop/` and `wasm/` consume `contracts/`, `engine/`, `graphics/` and `app/`.
 4. **No allocations on hot paths.** The world tick, packet dispatch and the client frame do not allocate in steady state. Every packet sent is leased from `PacketFactory<T>.Acquire()` (ADR-043).
 5. **No blind architecture changes.** A new dependency, a change to the data stores, a new layer edge or a wire protocol change needs an ADR in `docs/adr/` first.
 6. **Names say what things are.** Namespace equals project root plus folder path; no `Manager`, `Helper` or `Util` types; camelCase JSON, lower_snake ids. Details are in `csharp-style`.

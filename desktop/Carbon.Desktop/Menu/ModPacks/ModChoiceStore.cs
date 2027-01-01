@@ -3,13 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Connection;
+using Carbon.App.Hud.Settings.Mods;
+using Carbon.App.VectorArt;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Connection;
-using Carbon.Desktop.Hud.Settings.Mods;
-using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Menu.ModPacks;
 

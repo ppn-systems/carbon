@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu.Forms.Character;
+using Carbon.App.Ui.Menu.Widgets;
 using Carbon.Desktop.Scenes.Browsing;
-using Carbon.Desktop.Ui.Menu.Forms.Character;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Scenes.Profile;

@@ -2,9 +2,9 @@
 
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Characters.Armor;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Painting;
+using Carbon.App.VectorArt.Characters.Armor;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

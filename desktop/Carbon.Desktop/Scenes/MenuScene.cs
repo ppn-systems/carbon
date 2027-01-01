@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Ui.Menu;
+using Carbon.App.Ui.Menu.Widgets;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Frame;
-using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;

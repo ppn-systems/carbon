@@ -2,13 +2,13 @@
 
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Rendering.Effects;
+using Carbon.App.Rendering.World.Actors;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

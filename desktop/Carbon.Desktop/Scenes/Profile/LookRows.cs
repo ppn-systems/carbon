@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Ui.Menu.Forms.Character;
+using Carbon.App.Ui.Menu.Forms.Character;
 using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.Scenes.Profile;

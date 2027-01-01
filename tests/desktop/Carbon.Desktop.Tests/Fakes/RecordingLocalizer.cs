@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

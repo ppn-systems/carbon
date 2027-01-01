@@ -2,12 +2,12 @@
 
 using System;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Quests;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows.Stations;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Quests;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.ItemCells;
+using Carbon.App.Hud.Windows.Stations;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

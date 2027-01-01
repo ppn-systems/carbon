@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

@@ -6,9 +6,9 @@ using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Session;
 
 namespace Carbon.Desktop.Tests.RecordedRun;
 

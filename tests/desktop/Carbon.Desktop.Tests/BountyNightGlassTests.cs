@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Bounties;
+using Carbon.App.Hud.Activities.Bounties.Rendering;
+using Carbon.App.Ui.Skin.Elements;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Bounties;
-using Carbon.Desktop.Hud.Activities.Bounties.Rendering;
-using Carbon.Desktop.Ui.Skin.Elements;
-using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

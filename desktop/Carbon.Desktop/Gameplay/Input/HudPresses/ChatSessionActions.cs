@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Elements;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Elements;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 

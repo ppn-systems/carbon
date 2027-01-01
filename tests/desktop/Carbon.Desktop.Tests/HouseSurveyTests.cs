@@ -2,9 +2,9 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.World.Terrain.Roofs;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;

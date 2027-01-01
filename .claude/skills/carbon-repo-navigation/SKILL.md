@@ -18,7 +18,7 @@ description: >-
 - Needs authoritative state, a session or the tick: the server's application layer.
 - Database: an interface in the server's abstractions, implementations in its infrastructure.
 - Process, configuration or transport: the host.
-- Drawing, audio or windowing without game terms: `graphics/`. Anything that knows an item or monster: `desktop/`.
+- Drawing, audio or windowing without game terms: `graphics/`. Anything that knows an item or monster: `app/`, or `desktop/` for what only the PC has.
 - Tuning numbers and player-visible text: `resources/`.
 - Developer tooling: `tools/`, with a README.
 - No new top-level folder, and no project in a placeholder folder, without an ADR.

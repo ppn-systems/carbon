@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Crafting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;

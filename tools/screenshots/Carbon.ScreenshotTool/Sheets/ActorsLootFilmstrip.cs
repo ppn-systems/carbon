@@ -2,14 +2,14 @@
 
 using System.Globalization;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Actors;
+using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Actors.Badges;
-using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Geometry;

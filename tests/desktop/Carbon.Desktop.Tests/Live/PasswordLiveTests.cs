@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Identity.Passwords;
 using Carbon.Contracts.Identity.Passwords.C2S;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
 

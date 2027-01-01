@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.App.Abstractions.World.Combat;
 using Carbon.Progression.Actors;
 
 namespace Carbon.ScreenshotTool.Sheets;

@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Networking.Session;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

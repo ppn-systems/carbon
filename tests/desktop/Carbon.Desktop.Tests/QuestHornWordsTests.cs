@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Activities.Quests;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Activities.Quests;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Quests;
 using FluentAssertions;

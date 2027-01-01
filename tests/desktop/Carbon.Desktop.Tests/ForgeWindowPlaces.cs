@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Crafting.Enchanting;
-using Carbon.Desktop.Hud.Crafting.Enhancing;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.Crafting.Gems;
+using Carbon.App.Hud.Crafting.Enchanting;
+using Carbon.App.Hud.Crafting.Enhancing;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.Crafting.Gems;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

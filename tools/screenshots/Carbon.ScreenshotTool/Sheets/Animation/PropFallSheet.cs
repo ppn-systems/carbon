@@ -2,11 +2,11 @@
 
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.Rendering.World.Props;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.Rendering.World.Props;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

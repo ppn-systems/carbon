@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

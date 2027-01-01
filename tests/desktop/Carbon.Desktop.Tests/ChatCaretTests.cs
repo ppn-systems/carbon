@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Chat.Autocomplete;
+using Carbon.App.Hud.Chat.Input;
+using Carbon.App.Hud.Chat.Messages;
 using Carbon.Contracts.Social.Chat;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Chat.Autocomplete;
-using Carbon.Desktop.Hud.Chat.Input;
-using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Xunit;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Crafting.Drilling;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Crafting.Drilling;
 using FluentAssertions;
 using Xunit;
 

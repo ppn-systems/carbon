@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.S2C;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Economy.Storage;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Testing;

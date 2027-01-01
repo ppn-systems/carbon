@@ -4,11 +4,11 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Menu;

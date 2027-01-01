@@ -3,9 +3,9 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 

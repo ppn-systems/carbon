@@ -2,15 +2,15 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Rift;
+using Carbon.App.Networking.Activities;
+using Carbon.App.Rendering.Common.Mines;
+using Carbon.App.Rendering.World.Actors;
+using Carbon.App.Rendering.World.Underground;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.S2C;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Rift;
-using Carbon.Desktop.Networking.Activities;
-using Carbon.Desktop.Rendering.Common.Mines;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Rift;

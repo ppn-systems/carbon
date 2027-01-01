@@ -3,13 +3,13 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Session;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Chat.S2C;
 using Carbon.Contracts.Social.Commands.S2C;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.Social;
 using FluentAssertions;
 using Xunit;
 

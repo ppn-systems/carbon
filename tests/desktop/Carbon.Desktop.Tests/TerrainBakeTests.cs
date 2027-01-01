@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Baking;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Biomes;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Terrain.Baking;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

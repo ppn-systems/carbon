@@ -2,18 +2,18 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Social;
+using Carbon.App.Hud.Social.Guild;
+using Carbon.App.Hud.Social.Tabs;
+using Carbon.App.Hud.Windows.Menus;
+using Carbon.App.Networking.Social;
+using Carbon.App.Ui.Skin;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Social.Guild;
-using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Windows.Menus;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;

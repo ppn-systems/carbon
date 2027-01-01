@@ -3,8 +3,8 @@
 using System;
 using System.Globalization;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Session;
 
 namespace Carbon.ScreenshotTool;
 

@@ -29,7 +29,7 @@ One thing has one name on every screen: the catalogue's, in both languages ([que
 
 ## Shared parts
 
-The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.
+The curves are in `UiMotion` and the spring in `UiSpring` (`app/Carbon.App.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.
 
 ## Roofs
 
@@ -82,7 +82,7 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 
 ## Under the ground
 
-Dark is a colour with an edge: the walls, the floor and the landmark of a place are read by their own tones, and the brightest thing is what one came for. All of it is cosmetic; walking follows the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Underground` and `World/Terrain/Underground`. `UndergroundPlaces` says what a tile is (cave, crypt, rift room, tower arena) from the generator alone, and floor, light, air and landmark ask it.
+Dark is a colour with an edge: the walls, the floor and the landmark of a place are read by their own tones, and the brightest thing is what one came for. All of it is cosmetic; walking follows the tiles. Code is in `app/Carbon.App.Rendering/World/Underground` and `World/Terrain/Underground`. `UndergroundPlaces` says what a tile is (cave, crypt, rift room, tower arena) from the generator alone, and floor, light, air and landmark ask it.
 
 - **Walls** are `RockPainter.Tall` tall (`RockPainter.Thin` where rock is one tile thick), of large broken blocks under a lit crest two cells high; arenas and crypts are of cut stone courses. A few cells of blue-violet shade lie on the floor at the foot, and the rock behind the crest falls in three tones within two tiles. All baked.
 - **Floors**: a cave two calm tones with marks in groups of 3 to 7 and at least three bare tiles between; a crypt worn slabs with a cut border round the great hall, moss and a missing slab; a rift room dark slabs, split from wall to wall by one crack in the colour of the room's number (teal, violet, ember, crimson); a tower clean slabs, with a border cut richer with every band of five floors.
@@ -96,7 +96,7 @@ With reduced motion the drops, wisps and sparks are half as many and half as fas
 
 ## Shores and seams
 
-Where two grounds or ground and water meet, the drawn line is not the tile edge. Both are drawn in art pixels on a grid fixed to the world, so a line is the same across chunks, after a rebake and in any order of baking. All of it is cosmetic: walking and wading follow the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Terrain/Shores` and `Seams`.
+Where two grounds or ground and water meet, the drawn line is not the tile edge. Both are drawn in art pixels on a grid fixed to the world, so a line is the same across chunks, after a rebake and in any order of baking. All of it is cosmetic: walking and wading follow the tiles. Code is in `app/Carbon.App.Rendering/World/Terrain/Shores` and `Seams`.
 
 The waterline is one function of world position (`ShoreLine`): two waves of about four tiles and one and a half, and a jitter, at most `ShoreLine.Bound` art pixels into land or water, never a step of more than one. A convex corner that is not cut is rounded inside the same bound, and by deep water the line never leaves the land. The land's bands, the water's and the foam all ask it. The inner end of a wide band and the outer end of the shallows swing on longer waves of their own.
 
@@ -115,7 +115,7 @@ A seam between two land biomes at one height goes up to `SeamLine.Bound` art pix
 
 ## Water
 
-A body, a boat and the light stand on the water in whole art pixels. All of it is cosmetic. Code is in `desktop/Carbon.Desktop.Rendering/Water` and `World/Boats`.
+A body, a boat and the light stand on the water in whole art pixels. All of it is cosmetic. Code is in `app/Carbon.App.Rendering/Water` and `World/Boats`.
 
 - **A body** keeps its own picture: what lies under the water line is cut there and tinted toward the water's colour, more the deeper it is (`WaterTint.Shallow` to `WaterTint.Deepest`). Nothing outside the body is tinted. The line itself is one art pixel high, two cells wider than the body on each side, with one gap that wanders.
 - **Rings** are broken 2:1 ellipses, one every `BodyRings.MovingEvery` seconds moving and `BodyRings.RestingEvery` at rest, two at most.
@@ -128,13 +128,13 @@ Under `ReduceMotion` rings, bubbles and glints stand still at half strength. Und
 
 ## The smithy's stage
 
-The forge and repair windows show one small place: a dark back wall, one warm light from the hearth on the left, an anvil on a stump and the item lying on it, all on one grid of 2 px cells. The hammer has a few fixed poses and hangs a moment before it falls; on the hit the item dips a cell and the stage shakes a cell. An outcome is read from what happens to the item itself: heat that fills its shape, a ring and a new sheen, one grey puff, a jagged crack, pieces cut from its own picture. `ReduceMotion` keeps the hammer's poses and takes away the shake, the rise, the sparks and the flight of pieces; `ReduceFlashes` halves the forge light and drops the burst; Low throws only a few sparks a blow (`StageStyle.Sparks`), with no burst, rain or flicker. Code is in `desktop/Carbon.Desktop.Rendering/Effects/Forge`.
+The forge and repair windows show one small place: a dark back wall, one warm light from the hearth on the left, an anvil on a stump and the item lying on it, all on one grid of 2 px cells. The hammer has a few fixed poses and hangs a moment before it falls; on the hit the item dips a cell and the stage shakes a cell. An outcome is read from what happens to the item itself: heat that fills its shape, a ring and a new sheen, one grey puff, a jagged crack, pieces cut from its own picture. `ReduceMotion` keeps the hammer's poses and takes away the shake, the rise, the sparks and the flight of pieces; `ReduceFlashes` halves the forge light and drops the burst; Low throws only a few sparks a blow (`StageStyle.Sparks`), with no burst, rain or flicker. Code is in `app/Carbon.App.Rendering/Effects/Forge`.
 
 ## The balloon and the flight
 
 One painter (`BalloonPainter`) draws the airship balloon in cells, moored and in flight; only the size of a cell differs. A moored cell is the whole number of art pixels nearest `AirshipBalloonRenderer.CellWorldSize`, so the envelope keeps about the same size in the world at any window size and zoom. Its burner is the one light; while it burns, the lower envelope and the ropes are brighter, in two steps toward the mouth.
 
-The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is a film in cells of the window's grid. `FlightTimeline` alone says when and how far, in small values (`FlightMoment`); where a thing stands is a pure function (`FlightBankDrift`, `LandPlacement`, `VesselSwing`, `CelestialPath`, `FlockPath`, `WindPath`) and a class named after the thing paints it. Still pictures are painted once, one a frame, behind the closed bank of clouds. Look at `balloon.png` and the `flight_*.png` pages from `tools/screenshots/filmstrip.sh` before changing one.
+The flight between worlds (`app/Carbon.App.Rendering/World/Flight/`) is a film in cells of the window's grid. `FlightTimeline` alone says when and how far, in small values (`FlightMoment`); where a thing stands is a pure function (`FlightBankDrift`, `LandPlacement`, `VesselSwing`, `CelestialPath`, `FlockPath`, `WindPath`) and a class named after the thing paints it. Still pictures are painted once, one a frame, behind the closed bank of clouds. Look at `balloon.png` and the `flight_*.png` pages from `tools/screenshots/filmstrip.sh` before changing one.
 
 - **One sky.** The moon (`MoonDisc`, with its phase) and the three star sizes (`StarCells`) are the title's too; the banks come from `CloudBankShapes` and the birds from `BirdFlight` and `BirdPainter`.
 - **The clock places the lights.** The sun rises on one side, stands high at noon and sets on the other, wider and warmer near the horizon; the moon does the same through the night. Stars and twinkles belong to the night, and rain hides all of them.
@@ -160,7 +160,7 @@ One wind blows over a world, the same for everyone in it: it comes from the serv
 
 ## What the weather leaves
 
-The land remembers rain and snow and gives them back slowly. All of it is cosmetic, lives on the client and follows one memory per world (`desktop/Carbon.Desktop.Rendering/World/Weathering`). It keeps to the [rules](#rules): square art pixels on the world's one grid, no smooth circle or thin line on the ground, light from the upper left, shade by hue in at most three values, clusters with calm ground between them, and every mark under shades, markers, danger zones and figures.
+The land remembers rain and snow and gives them back slowly. All of it is cosmetic, lives on the client and follows one memory per world (`app/Carbon.App.Rendering/World/Weathering`). It keeps to the [rules](#rules): square art pixels on the world's one grid, no smooth circle or thin line on the ground, light from the upper left, shade by hue in at most three values, clusters with calm ground between them, and every mark under shades, markers, danger zones and figures.
 
 - **The clock.** Ordinary rain wets the ground (`GroundWeather.WetSeconds`), stands puddles and fills them (`GroundWeather.PuddleSeconds`), and covers a snow land (`GroundWeather.SnowSeconds`); a storm is faster in proportion. A dry day takes the wet (`GroundWeather.WetDrySeconds`), the puddles (`GroundWeather.PuddleDrySeconds`) and settles the snow (`GroundWeather.SnowSettleSeconds`); night is slower (`GroundWeather.NightPace`). The first word about a land after you enter it decides: in rain it is found full (wet, puddled, snowed), and in clear weather it is as you left it, or dry if you have never been.
 - **Wet ground** is the ground multiplied toward `#BCC6DB` before its brightness steps, so it stays three values. Sand darkens as much and dries faster (`GroundWeather.SandDrySeconds`). Floors under a roof and open water stay as they are. Roofs take the same tone. Wet paving in the open also gives the sky back: level runs of 3 to 8 cells on even rows, in a pale blue turned toward the hour, that shrink from both ends as it dries. A run shorter than 3 cells is gone, so long runs last longest, nothing ends as a dot and none is left at a third wet.
@@ -174,11 +174,11 @@ The land remembers rain and snow and gives them back slowly. All of it is cosmet
 
 ## The sky under a town
 
-`desktop/Carbon.Desktop.Rendering/World/Sky/` paints what surrounds Skyhaven in cells: an air colour by hour and weather, the land far below in muted tones, stars with a pin of light, three layers of cloud banks, birds, the rock hanging under every edge and the falls; petals, motes and fireflies go over the figures. It shows only where the tile is open sky with no floor on it. The island is shaped on the art pixel of the resting zoom. `TownSky` sets the order, one class draws each thing, and what hangs from the island is found once a chunk (`SkyAtlas`), never from the view. Low draws one layer of clouds and no birds, petals or bow.
+`app/Carbon.App.Rendering/World/Sky/` paints what surrounds Skyhaven in cells: an air colour by hour and weather, the land far below in muted tones, stars with a pin of light, three layers of cloud banks, birds, the rock hanging under every edge and the falls; petals, motes and fireflies go over the figures. It shows only where the tile is open sky with no floor on it. The island is shaped on the art pixel of the resting zoom. `TownSky` sets the order, one class draws each thing, and what hangs from the island is found once a chunk (`SkyAtlas`), never from the view. Low draws one layer of clouds and no birds, petals or bow.
 
 ## A cast
 
-A line in the water is read from across the screen, moment by moment ([fishing](../world/fishing.md#what-one-sees)). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing`.
+A line in the water is read from across the screen, moment by moment ([fishing](../world/fishing.md#what-one-sees)). The code is in `app/Carbon.App.Rendering/World/Fishing`.
 
 - **One story, many painters.** `CastStory` turns the server's phase and its age into a moment; the pose, float, line, water, shadow and catch read that moment and keep no clock of their own. Sounds follow the server's phase and take their delays from `CastStory`.
 - **A picture of the client's own is never a sign.** A nibble has no sound and no mark, and is smaller than a bite in every way.

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Audio;
-using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Composition;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Audio;
+using Carbon.App.Hud.Common.Toasts;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Rendering.Capture;
+using Carbon.App.Rendering.Composition;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Rendering.Capture;
-using Carbon.Desktop.Rendering.Composition;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

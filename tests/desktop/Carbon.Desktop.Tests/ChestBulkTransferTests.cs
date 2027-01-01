@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Economy.Storage;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Economy.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;

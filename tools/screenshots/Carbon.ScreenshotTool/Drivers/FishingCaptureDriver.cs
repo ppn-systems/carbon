@@ -3,14 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.World.Fishing;
+using Carbon.App.Rendering.World.Fishing.Painters;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Fishing;
 

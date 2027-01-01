@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Reflection;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Ui.Skin;
 using FluentAssertions;
 using Xunit;
 

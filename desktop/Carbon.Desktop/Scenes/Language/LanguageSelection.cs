@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Localization;
 
 namespace Carbon.Desktop.Scenes.Language;
 

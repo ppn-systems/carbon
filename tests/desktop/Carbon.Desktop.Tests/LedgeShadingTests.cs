@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Minimap.Land;
+using Carbon.App.Hud.Minimap.Land;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

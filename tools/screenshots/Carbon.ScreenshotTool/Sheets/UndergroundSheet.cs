@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Underground;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

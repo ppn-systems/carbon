@@ -6,8 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Localization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -53,7 +53,7 @@ internal static partial class LocalizationStore
 
     public static IReadOnlyDictionary<string, string> English => Tables[LocaleCatalog.FallbackLocale];
 
-    /// <summary>Every string literal in desktop/, graphics/ and server/ production code.</summary>
+    /// <summary>Every string literal in app/, desktop/, graphics/ and server/ production code.</summary>
     public static IReadOnlyList<SourceLiteral> CodeLiterals => s_codeLiterals.Value;
 
     public static bool IsWellFormedKey(string key) => KeyPattern().IsMatch(key);
@@ -255,18 +255,19 @@ internal static partial class LocalizationStore
         return key.EndsWith("." + PluralRules.Other, StringComparison.Ordinal) ? key[..^(PluralRules.Other.Length + 1)] : null;
     }
 
-    /// <summary>Parses every C# file under <paramref name="relativeDirectories"/> (excluding build output).</summary>
+    /// <summary>
+    /// Parses every C# file under <paramref name="relativeDirectories"/> (excluding build output). A folder with none
+    /// fails, <c>wasm/</c> apart, which holds no code yet.
+    /// </summary>
     public static IEnumerable<(string Path, SyntaxTree Tree)> ParseSources(params string[] relativeDirectories)
     {
         foreach (string relative in relativeDirectories)
         {
             string absolute = Path.Combine(RepositoryLayout.Root, relative);
-            if (!Directory.Exists(absolute))
-            {
-                continue;
-            }
-
-            foreach (string file in Directory.EnumerateFiles(absolute, "*.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+            bool found = false;
+            foreach (string file in Directory.Exists(absolute)
+                ? Directory.EnumerateFiles(absolute, "*.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal)
+                : Enumerable.Empty<string>())
             {
                 string repoPath = RepositoryLayout.Relative(file);
                 if (repoPath.Contains("/obj/", StringComparison.Ordinal) || repoPath.Contains("/bin/", StringComparison.Ordinal))
@@ -274,7 +275,13 @@ internal static partial class LocalizationStore
                     continue;
                 }
 
+                found = true;
                 yield return (repoPath, CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: repoPath));
+            }
+
+            if (!found && relative != "wasm")
+            {
+                throw new InvalidOperationException($"the scan found no source file under '{relative}'");
             }
         }
     }
@@ -300,7 +307,7 @@ internal static partial class LocalizationStore
     private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
     private static IReadOnlyList<SourceLiteral> ScanCodeLiterals() =>
-        [.. ParseSources("desktop", "graphics", "server").SelectMany(static s => Literals(s.Path, s.Tree))];
+        [.. ParseSources("app", "desktop", "graphics", "server").SelectMany(static s => Literals(s.Path, s.Tree))];
 
     private static LocaleManifest LoadManifest() =>
         LocaleManifest.FromIni(IniDocument.Load(Path.Combine(LocalizationDirectory, LocaleCatalog.ManifestFileName)));

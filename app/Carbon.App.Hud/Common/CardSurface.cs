@@ -1,0 +1,13 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.App.Abstractions.Configuration.Settings;
+
+namespace Carbon.App.Hud.Common;
+
+/// <summary>The frame an item card is drawn on: a window's or a page's, as each of them hands it out.</summary>
+internal readonly record struct CardSurface(
+    CardCanvas Canvas,
+    int ViewportWidth,
+    int ViewportHeight,
+    float Time,
+    GraphicsQuality Quality);

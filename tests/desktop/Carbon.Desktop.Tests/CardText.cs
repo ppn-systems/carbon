@@ -2,10 +2,10 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Ui.Controls.Text;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Ui.Controls.Text;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;

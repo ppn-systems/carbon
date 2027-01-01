@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;

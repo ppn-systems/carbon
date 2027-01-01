@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Desktop.Ui.Skin.Panels;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

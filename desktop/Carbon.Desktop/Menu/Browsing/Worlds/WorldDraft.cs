@@ -3,9 +3,9 @@
 using System;
 using System.Globalization;
 using System.IO;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Economy.Rules;
 
 namespace Carbon.Desktop.Menu.Browsing.Worlds;

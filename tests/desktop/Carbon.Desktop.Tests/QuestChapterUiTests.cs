@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Quests;
-using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows.Stations;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Quests;
+using Carbon.App.Hud.Character;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Windows.Stations;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Quests;

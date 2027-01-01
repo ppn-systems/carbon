@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.Contracts.Social.GuildVault;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Economy.Storage;
-using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;

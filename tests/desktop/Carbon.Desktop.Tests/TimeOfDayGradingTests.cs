@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.App.Rendering.PostProcessing;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

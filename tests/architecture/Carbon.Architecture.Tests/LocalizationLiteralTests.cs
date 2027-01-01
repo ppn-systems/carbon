@@ -15,17 +15,17 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// Fails on new hardcoded player-facing string literals in desktop and graphics UI code (ADR-023 D7).
+/// Fails on new hardcoded player-facing string literals in app, desktop and graphics UI code (ADR-023 D7).
 /// Existing literals are listed in <c>LocalizationLiteralAllowlist.txt</c>; that list can only shrink:
 /// a listed literal that no longer exists also fails, so delete its line when you migrate it to a key.
 /// </summary>
 public sealed partial class LocalizationLiteralTests
 {
     /// <summary>Directories scanned for UI literals.</summary>
-    private static readonly string[] s_scannedDirectories = ["desktop", "graphics/Carbon.Graphics.Ui"];
+    private static readonly string[] s_scannedDirectories = ["app", "desktop", "graphics/Carbon.Graphics.Ui"];
 
     /// <summary>Developer tooling and the localization infrastructure itself (diagnostics only).</summary>
-    private static readonly string[] s_excludedPrefixes = ["desktop/Carbon.Desktop.Abstractions/Localization/"];
+    private static readonly string[] s_excludedPrefixes = ["app/Carbon.App.Abstractions/Localization/"];
 
     /// <summary>Invocations whose string arguments are diagnostics, comparisons or identifiers, not player text.</summary>
     private static readonly HashSet<string> s_nonUiMethods = new(StringComparer.Ordinal)

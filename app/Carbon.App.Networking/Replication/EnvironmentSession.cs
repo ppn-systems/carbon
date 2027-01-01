@@ -1,0 +1,199 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.World;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Contracts.Maps.Environment.S2C;
+using Carbon.Maps.Generators;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.App.Networking.Replication;
+
+/// <summary>The server's sky: time of day, day and moon, weather and night events, as the client last heard them.</summary>
+/// <param name="clock">The server's time.</param>
+/// <param name="worldGate">The session's world lock, under which the clock moves.</param>
+/// <param name="farming">Told the weather, which waters the plots.</param>
+/// <param name="online">Whether a world is loaded and the connection is up; without it nothing is known.</param>
+internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, FarmingSession farming, Func<bool> online) : SessionFeature, ISkyView
+{
+    private readonly ServerClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    private readonly Lock _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
+    private readonly FarmingSession _farming = farming ?? throw new ArgumentNullException(nameof(farming));
+    private readonly Func<bool> _online = online ?? throw new ArgumentNullException(nameof(online));
+    private volatile State? _state;
+
+    /// <summary>Forgets the sky.</summary>
+    public void Reset() => _state = null;
+
+    /// <summary>Forgets a sky older than the zone being entered at <paramref name="serverTick"/>.</summary>
+    public void DropOlderThan(ulong serverTick)
+    {
+        if (_state is { } env && env.ServerTick < serverTick)
+        {
+            _state = null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public double? ServerSeconds => _online() && _clock.TickRate > 0 ? _clock.Time : null;
+
+    /// <inheritdoc/>
+    public float? TimeHour
+    {
+        get
+        {
+            if (!_online() || _clock.TickRate == 0)
+            {
+                return null;
+            }
+
+            State? env = _state;
+            double serverTime = _clock.Time;
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _clock.TickRate));
+            return env is not null
+                ? WorldProgression.ComputeTimeOfDayHours(
+                    baseTicks,
+                    env.TimeOffsetTicks,
+                    env.IsTimeFrozen,
+                    env.FrozenHour,
+                    _clock.TickRate)
+                : WorldProgression.ComputeTimeOfDayHours(baseTicks, _clock.TickRate);
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool? IsNight =>
+        this.TimeHour is float hour ? WorldProgression.IsNightHour(hour) : null;
+
+    /// <inheritdoc/>
+    public WeatherKind? Weather
+    {
+        get
+        {
+            if (!_online())
+            {
+                return null;
+            }
+
+            return _state?.Weather;
+        }
+    }
+
+    /// <inheritdoc/>
+    public float? RainIntensity
+    {
+        get
+        {
+            if (!_online())
+            {
+                return null;
+            }
+
+            return _state?.RainIntensity;
+        }
+    }
+
+    /// <inheritdoc/>
+    public int? DayNumber
+    {
+        get
+        {
+            if (!_online() || _clock.TickRate == 0)
+            {
+                return null;
+            }
+
+            State? env = _state;
+            double serverTime = _clock.Time;
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _clock.TickRate));
+            return WorldProgression.ComputeDayNumber(baseTicks, env?.TimeOffsetTicks ?? 0L, _clock.TickRate);
+        }
+    }
+
+    /// <inheritdoc/>
+    public MoonPhase? MoonPhase
+    {
+        get
+        {
+            if (!_online() || _clock.TickRate == 0)
+            {
+                return null;
+            }
+
+            State? env = _state;
+            if (env?.HeldMoonPhase is { } manual)
+            {
+                return manual;
+            }
+
+            double serverTime = _clock.Time;
+            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _clock.TickRate));
+            int lunarDay = WorldProgression.ComputeLunarDayIndex(baseTicks, env?.TimeOffsetTicks ?? 0L, _clock.TickRate);
+            return WorldProgression.ComputeMoonPhase(lunarDay);
+        }
+    }
+
+    /// <inheritdoc/>
+    public NightEventKind NightEvent =>
+        _online() && _state is State env
+            ? env.ActiveNightEvent
+            : NightEventKind.None;
+
+    /// <inheritdoc/>
+    public NightEventPhase NightEventPhase =>
+        _online() && _state is State env
+            ? env.NightEventPhase
+            : NightEventPhase.None;
+
+    public void OnWorldEnvironmentChangedEvent(WorldEnvironmentChangedEvent pkt)
+    {
+        if (pkt.ServerTick > 0UL && _clock.TickRate > 0)
+        {
+            lock (_worldGate)
+            {
+                _clock.Advance(pkt.ServerTick / (double)_clock.TickRate);
+            }
+        }
+
+        _state = new State(
+            pkt.TimeOffsetTicks,
+            pkt.IsTimeFrozen,
+            pkt.FrozenHour,
+            pkt.Weather,
+            pkt.RainIntensity,
+            pkt.ServerTick,
+            pkt.ActiveNightEvent,
+            pkt.NightEventPhase,
+            pkt.HasMoonPhaseOverride ? pkt.MoonPhaseOverride : null);
+        // ADR-117: the plots grow by the schedule, also while the sky shows the weather somebody set.
+        _farming.OnSchedule(pkt.ScheduleRains);
+    }
+
+    private sealed record State(
+        long TimeOffsetTicks,
+        bool IsTimeFrozen,
+        float FrozenHour,
+        WeatherKind Weather,
+        float RainIntensity,
+        ulong ServerTick,
+        NightEventKind ActiveNightEvent,
+        NightEventPhase NightEventPhase,
+        Carbon.Contracts.Maps.Environment.MoonPhase? HeldMoonPhase);
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<WorldEnvironmentChangedEvent>(this.OnWorldEnvironmentChangedEvent));
+
+    /// <summary>Forgets the sky, taking the world lock.</summary>
+    public void Forget()
+    {
+        lock (worldGate)
+        {
+            this.Reset();
+        }
+    }
+}

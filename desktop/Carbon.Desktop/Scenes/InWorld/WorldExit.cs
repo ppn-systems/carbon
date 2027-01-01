@@ -3,10 +3,10 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Composition;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;

@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
-using Carbon.Desktop.Rendering.World.Flight;
-using Carbon.Desktop.Rendering.World.Flight.Balloon;
+using Carbon.App.Rendering.World.Flight;
+using Carbon.App.Rendering.World.Flight.Balloon;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;
 using Xunit;

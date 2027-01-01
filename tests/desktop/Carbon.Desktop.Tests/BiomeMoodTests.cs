@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics.Biomes;
-using Carbon.Desktop.Rendering.Atmospherics.Particles;
-using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.App.Rendering.Atmospherics.Biomes;
+using Carbon.App.Rendering.Atmospherics.Particles;
+using Carbon.App.Rendering.PostProcessing;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;

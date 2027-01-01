@@ -4,8 +4,8 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Ui.Skin;
 using FluentAssertions;
 using Xunit;
 
@@ -45,12 +45,12 @@ public sealed partial class PixelInterfaceTests
     [Fact]
     public void FiguresAndItems_AreDrawnOnTheGridByInterfaceArtOnly()
     {
-        string desktop = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop");
-        string[] roots = ["Carbon.Desktop.Hud", "Carbon.Desktop.Ui", "Carbon.Desktop"];
+        string repository = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string[] roots = ["app/Carbon.App.Hud", "app/Carbon.App.Ui", "desktop/Carbon.Desktop"];
 
         string[] offenders = [.. roots
-            .SelectMany(root => Directory.EnumerateFiles(Path.Combine(desktop, root), "*.cs", SearchOption.AllDirectories)
-                .Select(path => (Name: Path.GetRelativePath(Path.Combine(desktop, root), path).Replace('\\', '/'), Path: path)))
+            .SelectMany(root => Directory.EnumerateFiles(Path.Combine(repository, root), "*.cs", SearchOption.AllDirectories)
+                .Select(path => (Name: Path.GetRelativePath(Path.Combine(repository, root), path).Replace('\\', '/'), Path: path)))
             .Where(static file => !file.Name.StartsWith("obj/", StringComparison.Ordinal))
             .Where(static file => !s_paintedInCellsAlready.Any(prefix => file.Name.StartsWith(prefix, StringComparison.Ordinal)))
             .Where(static file => DrawsPastTheGrid(File.ReadAllText(file.Path)))

@@ -2,11 +2,11 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Diagnostics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Diagnostics;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Hud.Settings.Diagnostics;
 
 namespace Carbon.ScreenshotTool;
 

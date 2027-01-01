@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Identity;
+using Carbon.App.Abstractions.Identity;
 
 namespace Carbon.Desktop.Menu;
 

@@ -2,10 +2,10 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Trade;

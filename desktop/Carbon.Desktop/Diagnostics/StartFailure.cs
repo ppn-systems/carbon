@@ -2,8 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Diagnostics;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Diagnostics;
+using Carbon.App.Abstractions.Localization;
 
 namespace Carbon.Desktop.Diagnostics;
 

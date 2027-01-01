@@ -72,9 +72,13 @@
   color: "b60205"
   description: "Dedicated server, authoritative world, handlers, persistence, host (server/)"
 
+- name: "layer:app"
+  color: "c2e0c6"
+  description: "The app: HUD, rendering, audio, session with the server (app/)"
+
 - name: "layer:desktop"
   color: "0e8a16"
-  description: "Native desktop client, scenes, HUD, session networking (desktop/)"
+  description: "The PC executable: start, window, scenes, menus, input (desktop/)"
 
 - name: "layer:resources"
   color: "d4a72c"

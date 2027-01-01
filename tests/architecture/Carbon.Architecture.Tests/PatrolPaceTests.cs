@@ -14,7 +14,7 @@ public sealed class PatrolPaceTests
 {
     [Fact]
     public void TheClientsPatrolShare_IsTheServers() =>
-        Constant("Carbon.Desktop.Rendering", "Carbon.Desktop.Rendering.World.Actors.Motion.PatrolPaces", "Share")
+        Constant("Carbon.App.Rendering", "Carbon.App.Rendering.World.Actors.Motion.PatrolPaces", "Share")
             .Should().Be(Constant("Carbon.AI", "Carbon.AI.States.PatrolState", "PaceShare"));
 
     private static float Constant(string assembly, string type, string field) =>

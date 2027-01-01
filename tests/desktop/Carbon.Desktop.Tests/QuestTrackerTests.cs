@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Quests;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Quests;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Quests;
 using Carbon.Testing;

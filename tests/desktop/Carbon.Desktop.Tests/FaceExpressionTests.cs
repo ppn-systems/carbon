@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Characters.Face;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.VectorArt.Characters.Face;
 using FluentAssertions;
 using Xunit;
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Activities.Festivals;
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Activities.Festivals;
 using Carbon.Economy.Seasons;
 using Carbon.Testing;
 using Xunit;

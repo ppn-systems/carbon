@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.World.Combat;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Desktop.Abstractions.World.Combat;
 using FluentAssertions;
 using Xunit;
 

@@ -50,7 +50,7 @@ public sealed class OpcodeWiringTests
     [Fact]
     public void ClientToServerPackets_ShouldHaveAClientSenderAndAServerHandler()
     {
-        HashSet<string> clientSends = Sent("desktop", "wasm");
+        HashSet<string> clientSends = Sent("app", "desktop", "wasm");
         HashSet<ushort> serverHandles = ServerHandledOpCodes();
 
         Violations.ShouldBeEmpty(
@@ -144,7 +144,7 @@ public sealed class OpcodeWiringTests
     /// <summary>Packet type names the client subscribes to, requests, or streams.</summary>
     private static HashSet<string> ClientReceived() =>
     [
-        .. LocalizationStore.ParseSources("desktop", "wasm")
+        .. LocalizationStore.ParseSources("app", "desktop", "wasm")
             .SelectMany(static s => s.Tree.GetRoot().DescendantNodes().OfType<GenericNameSyntax>())
             .Where(static g => s_clientReceiveMethods.Contains(g.Identifier.ValueText, StringComparer.Ordinal))
             .Select(TypeArgumentName),

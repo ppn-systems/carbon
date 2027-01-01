@@ -2,10 +2,10 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Hud.Minimap.Markers;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Hud.Minimap.Markers;
+using Carbon.App.Hud.Minimap.WorldMap.Marks;
+using Carbon.App.Hud.Minimap.WorldMap.Painters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

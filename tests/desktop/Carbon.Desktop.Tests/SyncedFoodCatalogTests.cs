@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.IO;
+using Carbon.App.Abstractions.Catalogs;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;

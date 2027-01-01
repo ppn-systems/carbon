@@ -3,8 +3,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Weathering.Trails;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Weathering.Trails;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;

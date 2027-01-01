@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Rendering.World.Structures;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Painting;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;

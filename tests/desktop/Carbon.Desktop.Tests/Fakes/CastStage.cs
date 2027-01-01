@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Fishing;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Fishing;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

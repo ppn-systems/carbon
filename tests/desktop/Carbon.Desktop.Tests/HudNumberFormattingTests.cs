@@ -2,7 +2,7 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.App.Abstractions.Localization.Text;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

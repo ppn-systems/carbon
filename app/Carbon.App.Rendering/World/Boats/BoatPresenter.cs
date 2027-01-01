@@ -1,0 +1,59 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.App.Rendering.Common;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.App.Rendering.World.Boats;
+
+/// <summary>
+/// Paints the boat of a <see cref="BoatScene"/>: <see cref="DrawBehind"/> what lies on the water and what the sailor
+/// stands before, <see cref="DrawFront"/> what stands before them.
+/// </summary>
+internal static class BoatPresenter
+{
+    /// <summary>Draws the water under the hull and the rig behind the sailor; call before the figure.</summary>
+    public static void DrawBehind(GeometryBatch batch, in BoatScene scene, ChunkWorld2D world)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (scene.Boat is not { } boat)
+        {
+            return;
+        }
+
+        bool detailed = batch.MinLineThickness > 0f;
+        BoatWaterPainter.DrawUnder(batch, in scene, world, detailed);
+        if (detailed && scene.View == RigView.Back)
+        {
+            BoatFoamPainter.DrawCurls(batch, in scene); // the stem stands beyond the sailor
+        }
+
+        RidePainter.Draw(batch, boat.Behind, scene.Bones, scene.Hull, scene.View, scene.Mirrored, 1f, Alpha(in scene));
+    }
+
+    /// <summary>Draws the rig before the sailor and the water the hull throws up; call after the figure.</summary>
+    public static void DrawFront(GeometryBatch batch, in BoatScene scene, ChunkWorld2D world)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (scene.Boat is not { } boat)
+        {
+            return;
+        }
+
+        RidePainter.Draw(batch, boat.Front, scene.Bones, scene.Hull, scene.View, scene.Mirrored, 1f, Alpha(in scene));
+        if (batch.MinLineThickness > 0f)
+        {
+            BoatWaterPainter.DrawWaterline(batch, in scene, world);
+            if (scene.View != RigView.Back)
+            {
+                BoatFoamPainter.DrawCurls(batch, in scene);
+            }
+
+            BoatFoamPainter.DrawDrops(batch, in scene);
+        }
+    }
+
+    private static byte Alpha(in BoatScene scene) => (byte)MathF.Round(Math.Clamp(scene.Boarding.Rise * 1.6f, 0f, 1f) * 255f);
+}

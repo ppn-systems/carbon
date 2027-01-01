@@ -72,7 +72,7 @@ def parse_enum(text: str, enum: str) -> dict[int, str]:
     return out
 
 
-def read_cs(root: str, dirs=("engine", "desktop", "graphics", "server", "contracts", "wasm")) -> dict[str, str]:
+def read_cs(root: str, dirs=("engine", "app", "desktop", "graphics", "server", "contracts", "wasm")) -> dict[str, str]:
     out: dict[str, str] = {}
     for d in dirs:
         base = os.path.join(root, d)

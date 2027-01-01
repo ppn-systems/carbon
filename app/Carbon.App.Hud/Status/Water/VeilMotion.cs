@@ -1,0 +1,9 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.App.Hud.Status.Water;
+
+/// <summary>What the moving parts of the underwater filter are drawn with.</summary>
+/// <param name="Time">Animation time in seconds.</param>
+/// <param name="Shafts">Whether the shafts of daylight are drawn (not on Low).</param>
+/// <param name="Still">Whether the shafts hold still (reduced motion).</param>
+internal readonly record struct VeilMotion(float Time, bool Shafts, bool Still);

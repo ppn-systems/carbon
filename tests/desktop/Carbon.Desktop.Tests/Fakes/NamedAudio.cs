@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Desktop.Audio.Playback;
+using Carbon.App.Audio.Playback;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;

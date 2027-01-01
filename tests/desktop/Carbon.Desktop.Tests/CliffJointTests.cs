@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain.Cliffs;
+using Carbon.App.Rendering.World.Terrain.Cliffs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;

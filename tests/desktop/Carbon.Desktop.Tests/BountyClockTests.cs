@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
+using Carbon.App.Networking.Activities;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.World;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Networking.Activities;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

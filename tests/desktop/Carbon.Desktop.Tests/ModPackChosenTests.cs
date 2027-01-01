@@ -2,8 +2,8 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using FluentAssertions;
 using Xunit;

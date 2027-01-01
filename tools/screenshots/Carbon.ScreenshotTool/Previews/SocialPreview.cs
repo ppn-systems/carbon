@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Social;
+using Carbon.App.Hud.Windows.Menus;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Windows.Menus;
-using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;
 

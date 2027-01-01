@@ -3,10 +3,10 @@
 using System;
 using System.IO;
 using System.Text;
+using Carbon.App.Abstractions.Configuration.Synced;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures.Definitions;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

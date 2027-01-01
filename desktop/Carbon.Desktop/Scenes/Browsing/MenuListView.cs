@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Audio;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Ui.Controls;
+using Carbon.App.Ui.Controls.Layout;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Scenes.Menus;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Controls.Layout;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -168,7 +168,7 @@ internal sealed class MenuListView(int leastRows, float rowHeight, float rowPitc
         if (focused && !_question.IsOpen)
         {
             RectangleF row = this.Row(index);
-            Ui.Menu.Widgets.MenuButton.DrawFocusRing(geometry, in row, time);
+            App.Ui.Menu.Widgets.MenuButton.DrawFocusRing(geometry, in row, time);
         }
     }
 

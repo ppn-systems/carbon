@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Economy.LuckyWheel;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Economy.LuckyWheel;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;

@@ -2,10 +2,10 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 

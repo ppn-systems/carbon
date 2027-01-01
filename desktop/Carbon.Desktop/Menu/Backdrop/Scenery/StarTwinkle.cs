@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Sky.Clouds;
+using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.World.Sky.Clouds;
 
 namespace Carbon.Desktop.Menu.Backdrop.Scenery;
 

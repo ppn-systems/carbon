@@ -3,12 +3,12 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Terrain.Baking;
+using Carbon.App.Rendering.World.Terrain.Marks;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Baking;
-using Carbon.Desktop.Rendering.World.Terrain.Marks;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.Device;

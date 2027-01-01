@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Inventory.Bags;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Inventory.Bags;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Device;

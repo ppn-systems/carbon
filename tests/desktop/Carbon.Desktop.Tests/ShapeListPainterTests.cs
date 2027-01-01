@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Painting;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

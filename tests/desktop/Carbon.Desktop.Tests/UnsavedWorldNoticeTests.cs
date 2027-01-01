@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Menus;
 using Carbon.Desktop.Tests.Fakes;

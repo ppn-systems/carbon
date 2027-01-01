@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Audio.Tracking;
-using Carbon.Desktop.Audio.Voices.World;
+using Carbon.App.Audio.Tracking;
+using Carbon.App.Audio.Voices.World;
 using FluentAssertions;
 using Xunit;
 

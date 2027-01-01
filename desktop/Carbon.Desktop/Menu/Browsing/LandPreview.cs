@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer;
 
 namespace Carbon.Desktop.Menu.Browsing;
 

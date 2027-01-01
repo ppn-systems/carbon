@@ -26,8 +26,7 @@ internal sealed partial class NoticeTextKeys
     public static IReadOnlyCollection<string> Find(IReadOnlyCollection<string> keys)
     {
         NoticeTextKeys finder = new(keys);
-        string desktop = Path.Combine(RepositoryPaths.Root, "desktop");
-        foreach (string file in Directory.EnumerateFiles(desktop, "*.cs", SearchOption.AllDirectories))
+        foreach (string file in RepositoryPaths.ClientFiles())
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             {

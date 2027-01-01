@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common.Toasts;
+using Carbon.App.Hud.Common.Toasts;
 using FluentAssertions;
 using Xunit;
 

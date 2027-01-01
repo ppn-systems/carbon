@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.Effects.Moments;
-using Carbon.Desktop.Rendering.Effects.Skills;
+using Carbon.App.Rendering.Effects.Moments;
+using Carbon.App.Rendering.Effects.Skills;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Config;
 using Carbon.Testing;

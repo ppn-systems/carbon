@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Ui.Fonts;
 using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Ui.Fonts;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 

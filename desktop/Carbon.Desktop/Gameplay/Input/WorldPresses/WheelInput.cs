@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 

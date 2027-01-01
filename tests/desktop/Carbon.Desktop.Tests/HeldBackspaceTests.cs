@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls.Text;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.VectorArt;
+using Carbon.App.Ui.Controls.Text;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;

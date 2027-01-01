@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
-using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;
 

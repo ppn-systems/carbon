@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Hud.Minimap.Land;
-using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.App.Hud.Minimap.Land;
+using Carbon.App.Hud.Minimap.Pins;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

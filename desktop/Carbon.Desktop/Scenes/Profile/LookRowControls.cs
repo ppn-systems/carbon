@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Ui.Menu.Widgets;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

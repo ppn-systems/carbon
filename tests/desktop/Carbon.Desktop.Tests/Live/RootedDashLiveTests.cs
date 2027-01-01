@@ -2,12 +2,12 @@
 
 using System.Linq;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Networking.Player;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using Xunit;

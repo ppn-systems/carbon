@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.VectorArt;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;

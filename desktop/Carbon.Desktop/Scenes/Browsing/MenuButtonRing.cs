@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;

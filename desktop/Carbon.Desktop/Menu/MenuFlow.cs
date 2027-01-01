@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Connection;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Session;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Connection;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Progression.Races;
 

@@ -2,18 +2,18 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Economy.Auction;
+using Carbon.App.Hud.Economy.Auction.Selling;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Ui.Skin.Elements;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Economy.Auction;
-using Carbon.Desktop.Hud.Economy.Auction.Selling;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin.Elements;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;

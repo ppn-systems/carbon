@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Rendering.World.Structures.Bakers;
+using Carbon.App.Rendering.World.Terrain.Baking;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Structures.Bakers;
-using Carbon.Desktop.Rendering.World.Terrain.Baking;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

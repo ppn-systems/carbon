@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Composition;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Composition;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Abstractions;
 

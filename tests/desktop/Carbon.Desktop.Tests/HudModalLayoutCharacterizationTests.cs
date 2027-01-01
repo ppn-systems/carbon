@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Crafting.Enchanting;
-using Carbon.Desktop.Hud.Crafting.Enhancing;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.Economy.Trade;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Crafting;
+using Carbon.App.Hud.Crafting.Enchanting;
+using Carbon.App.Hud.Crafting.Enhancing;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.Economy.Trade;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Settings;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

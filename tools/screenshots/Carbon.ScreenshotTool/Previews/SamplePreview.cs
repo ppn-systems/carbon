@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Networking.Session;
 using Carbon.ScreenshotTool.Drivers;
 
 namespace Carbon.ScreenshotTool.Previews;

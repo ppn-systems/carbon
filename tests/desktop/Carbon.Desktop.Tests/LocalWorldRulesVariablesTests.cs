@@ -2,8 +2,8 @@
 
 using System;
 using System.Diagnostics;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Networking.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Networking.Singleplayer;
 using Carbon.Economy.Rules;
 using Carbon.Host.Launch;
 using Carbon.Hosting.Launch;

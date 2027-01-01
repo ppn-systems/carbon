@@ -6,14 +6,14 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Audio.Creatures;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Audio.Tracking;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Audio.Creatures;
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Audio.Tracking;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -86,7 +86,7 @@ public sealed partial class CueCatalogueTests
     // The constants the client's source mentions, and the voices of the creature families, which are built.
     private static HashSet<string> Asked()
     {
-        IEnumerable<string> sources = Directory.EnumerateFiles(Path.Combine(RepositoryPaths.Root, "desktop"), "*.cs", SearchOption.AllDirectories)
+        IEnumerable<string> sources = RepositoryPaths.ClientFiles()
             .Where(path => Path.GetFileName(path) != "AudioCueIds.cs")
             .Select(File.ReadAllText);
         HashSet<string> asked = new(Named(sources), StringComparer.Ordinal);

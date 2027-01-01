@@ -2,9 +2,9 @@
 
 using System;
 using System.IO;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Configuration.Ini;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

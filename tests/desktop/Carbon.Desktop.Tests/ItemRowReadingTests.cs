@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Networking.Economy;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Auctions;
@@ -11,9 +14,6 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Contracts.Social.GuildVault.S2C;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Networking.Economy;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Xunit;

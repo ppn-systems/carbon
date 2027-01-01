@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Hud.Social.Duels;
 using Carbon.Contracts.Entities.Duels;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Hud.Social.Duels;
 using FluentAssertions;
 using Xunit;
 

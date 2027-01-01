@@ -5,10 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Loader;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Identity;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Identity;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
@@ -103,7 +103,7 @@ public sealed class PlayerDataFolderTests : IDisposable
     private sealed class ClientLoadContext() : AssemblyLoadContext(isCollectible: true)
     {
         protected override Assembly? Load(AssemblyName assemblyName) =>
-            assemblyName.Name is "Carbon.Desktop.Abstractions"
+            assemblyName.Name is "Carbon.App.Abstractions"
                 ? this.LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, assemblyName.Name + ".dll"))
                 : null;
     }

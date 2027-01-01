@@ -3,12 +3,12 @@
 using Carbon.Progression.Races;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Hud.Activities.Quests.Presentation;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Hud.Activities.Quests.Presentation;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Interface;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Interface;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Scenes.Frame;

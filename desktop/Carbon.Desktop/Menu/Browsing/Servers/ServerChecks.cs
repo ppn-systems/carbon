@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Ui.Menu.Server;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Ui.Menu.Server;
 
 namespace Carbon.Desktop.Menu.Browsing.Servers;
 

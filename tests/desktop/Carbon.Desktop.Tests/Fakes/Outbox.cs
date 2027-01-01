@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Core.Transport;
+using Carbon.App.Networking.Core.Transport;
 using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Tests.Fakes;

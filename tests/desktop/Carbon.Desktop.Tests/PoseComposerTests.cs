@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Animation.Motion;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Animation;
+using Carbon.App.VectorArt.Animation.Motion;
+using Carbon.App.VectorArt.Animation.Poses;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using FluentAssertions;
 using Xunit;
 

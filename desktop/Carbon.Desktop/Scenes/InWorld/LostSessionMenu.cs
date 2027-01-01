@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Connection;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.App.Abstractions.Connection;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Settings;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

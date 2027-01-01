@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Rendering.Cells;
 using Carbon.Desktop.Menu.Backdrop;
-using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

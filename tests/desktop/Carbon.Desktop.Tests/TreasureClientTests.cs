@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Hud.Activities.Treasure;
+using Carbon.App.Networking.Player.Activities;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Hud.Activities.Treasure;
-using Carbon.Desktop.Networking.Player.Activities;
 using FluentAssertions;
 using Xunit;
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Rendering.World.Structures;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

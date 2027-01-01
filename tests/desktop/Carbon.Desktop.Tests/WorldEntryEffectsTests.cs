@@ -3,7 +3,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Networking.Session;
 using Carbon.Testing;
 using Xunit;
 

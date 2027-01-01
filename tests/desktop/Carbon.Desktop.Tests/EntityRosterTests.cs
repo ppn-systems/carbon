@@ -2,10 +2,10 @@
 
 using System.Numerics;
 using System.Threading;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Core.Entities;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Core.Entities;
 using FluentAssertions;
 using Xunit;
 

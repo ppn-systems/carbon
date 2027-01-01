@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

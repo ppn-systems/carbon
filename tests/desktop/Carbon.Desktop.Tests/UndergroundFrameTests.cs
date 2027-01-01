@@ -2,15 +2,15 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Rendering.Atmospherics.Biomes;
-using Carbon.Desktop.Rendering.Atmospherics.Particles;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Common.Mines;
-using Carbon.Desktop.Rendering.World.Underground;
-using Carbon.Desktop.Rendering.World.Underground.Motherlode;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Rendering.Atmospherics.Biomes;
+using Carbon.App.Rendering.Atmospherics.Particles;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.Common.Mines;
+using Carbon.App.Rendering.World.Underground;
+using Carbon.App.Rendering.World.Underground.Motherlode;
+using Carbon.App.Rendering.World.Weathering;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;

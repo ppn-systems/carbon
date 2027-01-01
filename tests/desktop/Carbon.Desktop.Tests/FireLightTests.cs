@@ -9,34 +9,35 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
+using Carbon.App.Rendering.Atmospherics;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.Rendering.PostProcessing;
+using Carbon.App.Rendering.World.Actors;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.Rendering.World.Structures;
+using Carbon.App.Rendering.World.Structures.Lighting;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Menu.Backdrop.Camp;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -326,8 +327,8 @@ public sealed class FireLightTests
         ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
         overlay.Should().NotContain(v => IsFlame(v));
         string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
-        string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "Composition", "WorldSceneRenderer.cs"), CancellationToken.None);
-        string land = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "Composition", "Passes", "LandPass.cs"), CancellationToken.None);
+        string hub = await File.ReadAllTextAsync(Path.Combine(root, "app", "Carbon.App.Rendering", "Composition", "WorldSceneRenderer.cs"), CancellationToken.None);
+        string land = await File.ReadAllTextAsync(Path.Combine(root, "app", "Carbon.App.Rendering", "Composition", "Passes", "LandPass.cs"), CancellationToken.None);
         land.Should().Contain("sky.Ground.Draw(");
         int figures = hub.IndexOf("_standing.Draw(", StringComparison.Ordinal);
         figures.Should().BeGreaterThan(hub.IndexOf("_land.Draw(", StringComparison.Ordinal));
@@ -346,7 +347,7 @@ public sealed class FireLightTests
             spellings.Add($"({c.R}, {c.G}, {c.B}");
         }
 
-        IEnumerable<string> files = Directory.EnumerateFiles(Path.Combine(root, "desktop"), "*.cs", SearchOption.AllDirectories)
+        IEnumerable<string> files = RepositoryPaths.ClientFiles()
             .Concat(Directory.EnumerateFiles(Path.Combine(root, "graphics"), "*.cs", SearchOption.AllDirectories))
             .Concat(Directory.EnumerateFiles(Path.Combine(root, "resources", "art"), "*.json", SearchOption.AllDirectories))
             .Where(path => Path.GetFileName(path) != "FlamePalette.cs");

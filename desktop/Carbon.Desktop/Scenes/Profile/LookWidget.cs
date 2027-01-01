@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Ui.Menu.Widgets;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;

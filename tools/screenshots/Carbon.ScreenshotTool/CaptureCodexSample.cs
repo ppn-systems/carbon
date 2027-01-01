@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Codex;
+using Carbon.App.Networking.Activities;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Networking.Activities;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 
 namespace Carbon.ScreenshotTool;

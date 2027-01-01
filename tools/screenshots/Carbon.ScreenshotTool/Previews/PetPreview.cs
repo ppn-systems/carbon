@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Networking.Activities;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
-using Carbon.Desktop.Networking.Activities;
 
 namespace Carbon.ScreenshotTool.Previews;
 

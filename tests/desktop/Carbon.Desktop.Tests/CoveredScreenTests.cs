@@ -3,25 +3,25 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Input;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Social.GuildWars;
+using Carbon.App.Hud.Windows.Menus;
+using Carbon.App.Hud.Windows.Stations;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Input;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Social.GuildWars;
-using Carbon.Desktop.Hud.Windows.Menus;
-using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
@@ -182,10 +182,10 @@ public sealed class CoveredScreenTests : IDisposable
         this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
         this.Draw();
 
-        this.Hud.Chat.Add(new Carbon.Desktop.Abstractions.Chat.ChatLine { Channel = Contracts.Social.Chat.ChatChannel.World, SenderName = "Bo", Text = "hello" });
+        this.Hud.Chat.Add(new Carbon.App.Abstractions.Chat.ChatLine { Channel = Contracts.Social.Chat.ChatChannel.World, SenderName = "Bo", Text = "hello" });
         this.Frame();
 
-        this.Hud.Chat.Log.Unread(Carbon.Desktop.Abstractions.Chat.ChatTab.World).Should().Be(1);
+        this.Hud.Chat.Log.Unread(Carbon.App.Abstractions.Chat.ChatTab.World).Should().Be(1);
     }
 
     [Fact]

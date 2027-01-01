@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.App.Hud.ItemCells;
+using Carbon.App.Ui.Controls;
+using Carbon.App.Ui.Controls.Layout;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

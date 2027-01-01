@@ -3,13 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 

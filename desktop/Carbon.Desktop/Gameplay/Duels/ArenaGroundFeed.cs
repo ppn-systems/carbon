@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Rendering.World.Arenas;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Rendering.World.Arenas;
 
 namespace Carbon.Desktop.Gameplay.Duels;
 

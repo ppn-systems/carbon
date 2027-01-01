@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Crafting;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Ui.Controls;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

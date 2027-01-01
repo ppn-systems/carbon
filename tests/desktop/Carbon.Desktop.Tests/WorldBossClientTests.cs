@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Chat.Messages;
+using Carbon.App.Networking.Activities;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Chat.Messages;
-using Carbon.Desktop.Networking.Activities;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

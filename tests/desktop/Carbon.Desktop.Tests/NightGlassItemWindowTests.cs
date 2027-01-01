@@ -6,20 +6,20 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.Economy.PlayerTrade;
-using Carbon.Desktop.Hud.Economy.Repair;
-using Carbon.Desktop.Hud.Economy.Smelting;
-using Carbon.Desktop.Hud.Economy.Storage;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.Economy.PlayerTrade;
+using Carbon.App.Hud.Economy.Repair;
+using Carbon.App.Hud.Economy.Smelting;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Ui.Controls.Layout;
+using Carbon.App.Ui.Skin.Elements;
+using Carbon.App.Ui.Skin.Panels;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls.Layout;
-using Carbon.Desktop.Ui.Skin.Elements;
-using Carbon.Desktop.Ui.Skin.Panels;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
@@ -189,7 +189,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void TradeWindow_DrawsStringsWithAWidthAndPaletteColoursOnly()
     {
-        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Economy", "Trade");
+        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "app", "Carbon.App.Hud", "Economy", "Trade");
 
         foreach (string file in Directory.GetFiles(folder, "*.cs"))
         {

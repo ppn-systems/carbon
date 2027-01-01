@@ -9,11 +9,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
@@ -40,7 +40,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
     private static readonly string s_expected = Path.Combine(
         RepositoryPaths.Root, "tests", "desktop", "Carbon.Desktop.Tests", "TestData", "menu-screens.txt");
 
-    public void Dispose() => _ = Abstractions.Localization.GameText.Initialize("en");
+    public void Dispose() => _ = App.Abstractions.Localization.GameText.Initialize("en");
 
     [Theory]
     [InlineData("en", 1280, 720)]

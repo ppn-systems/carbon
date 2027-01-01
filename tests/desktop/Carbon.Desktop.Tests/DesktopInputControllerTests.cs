@@ -3,9 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Input;
+using Carbon.App.Hud.Settings;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Abstractions.Configuration.Input;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;

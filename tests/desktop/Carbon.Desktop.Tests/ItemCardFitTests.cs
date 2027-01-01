@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Ui.Controls.Layout;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls.Layout;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;

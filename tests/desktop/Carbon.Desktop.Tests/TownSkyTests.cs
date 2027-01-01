@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Sky;
+using Carbon.App.Rendering.World.Sky.Islands;
+using Carbon.App.Rendering.World.Sky.Motes;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Sky;
-using Carbon.Desktop.Rendering.World.Sky.Islands;
-using Carbon.Desktop.Rendering.World.Sky.Motes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
@@ -18,7 +18,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using ChunkSky = Carbon.Desktop.Rendering.World.Sky.ChunkSky;
+using ChunkSky = Carbon.App.Rendering.World.Sky.ChunkSky;
 
 namespace Carbon.Desktop.Tests;
 

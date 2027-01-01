@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Overlays.LootAndFishing;
+using Carbon.App.Ui.Fonts;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;

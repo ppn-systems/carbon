@@ -30,7 +30,7 @@
 ## Checklist (Carbon Standards)
 
 - [ ] Zero errors and zero warnings under Release build (`TreatWarningsAsErrors`).
-- [ ] Layer boundaries preserved (`contracts` → `engine` → `graphics` / `server` → `desktop`).
+- [ ] Layer boundaries preserved (`contracts` → `engine` → `graphics` / `server`; `graphics` → `app` → `desktop`).
 - [ ] Hot paths (tick loop, packet dispatch, rendering) avoid per-frame/per-tick heap allocations.
 - [ ] Architecture tests pass (`dotnet test tests/architecture/Carbon.Architecture.Tests/Carbon.Architecture.Tests.csproj -c Release`).
 - [ ] (If breaking wire protocol / architecture) Added or updated ADR in `docs/adr/`.

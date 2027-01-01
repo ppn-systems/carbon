@@ -15,7 +15,7 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed partial class ItemSocketCarryTests
 {
-    private static readonly string[] s_layers = ["engine", "server", "desktop"];
+    private static readonly string[] s_layers = ["engine", "server", "app", "desktop"];
 
     [Fact]
     public void PacketsCarryingEnchantLines_ShouldCarrySockets()
@@ -32,7 +32,9 @@ public sealed partial class ItemSocketCarryTests
     public void CodecsAndStoresWritingEnchantLines_ShouldWriteSockets()
     {
         string[] offenders = [.. s_layers
-            .SelectMany(layer => Directory.EnumerateFiles(Path.Combine(RepositoryLayout.Root, layer), "*.cs", SearchOption.AllDirectories))
+            .SelectMany(RepositoryLayout.ScannedFiles)
+            .Select(file => Path.Combine(RepositoryLayout.Root, file))
+            .Where(path => File.Exists(path))
             .Where(path => path.EndsWith("Codec.cs", StringComparison.Ordinal) || path.EndsWith("Store.cs", StringComparison.Ordinal))
             .Where(path =>
             {

@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using NSubstitute;
 using Xunit;

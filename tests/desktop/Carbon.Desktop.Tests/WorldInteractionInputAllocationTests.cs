@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.App.Abstractions.Configuration.Input;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Generators;

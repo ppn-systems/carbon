@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Minimap.Exploration;
-using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.Pins;
+using Carbon.App.Hud.Minimap.WorldMap;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

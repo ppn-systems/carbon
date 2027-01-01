@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Economy.Rules;
 
 namespace Carbon.Desktop.Menu.Browsing.Worlds;

@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Ui.Menu.Forms;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Profiles;
-using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;
@@ -188,7 +188,7 @@ public sealed partial class JoinPathTests : JoinTestsStage
                 scene = this.EnterAndSettle();
                 break;
             case "name":
-                this.SaveName(Carbon.Desktop.Abstractions.Configuration.Profiles.HeroProfile.DefaultName);
+                this.SaveName(Carbon.App.Abstractions.Configuration.Profiles.HeroProfile.DefaultName);
                 scene = this.EnterAndSettle();
                 break;
             case "name-from-login":

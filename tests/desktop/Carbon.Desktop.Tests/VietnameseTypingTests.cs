@@ -2,15 +2,15 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Composition;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;

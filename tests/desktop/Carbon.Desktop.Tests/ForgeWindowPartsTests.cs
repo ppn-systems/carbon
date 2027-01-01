@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Crafting.Enchanting;
+using Carbon.App.Hud.Crafting.Forge;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Crafting.Enchanting;
-using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Economy.Enchanting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

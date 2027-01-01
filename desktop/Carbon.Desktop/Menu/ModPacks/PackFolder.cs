@@ -3,8 +3,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Menu.Browsing;
 
 namespace Carbon.Desktop.Menu.ModPacks;

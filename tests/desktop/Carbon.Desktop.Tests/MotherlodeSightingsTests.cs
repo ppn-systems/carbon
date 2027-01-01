@@ -2,9 +2,9 @@
 
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap.Exploration;
-using Carbon.Desktop.Hud.Minimap.Markers;
-using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.Markers;
+using Carbon.App.Hud.Minimap.Pins;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Audio.Playback;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Ui.Fonts;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Windowing.Abstractions;
 

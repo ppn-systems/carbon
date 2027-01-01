@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Networking.Core.Entities;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Core.Entities;
 using FluentAssertions;
 using Xunit;
 
@@ -64,7 +64,7 @@ public sealed class RemoteEntityStateTests
 
         using EntityEquipmentChangedEvent pkt = new() { NetworkId = 3, FeetUpgradeLevel = 9, FeetEnchantGlow = 0x14 };
         state.ApplyEquipment(pkt);
-        state.Outfit.Armor.Should().Be(new Carbon.Desktop.Abstractions.World.ArmorVfx(FeetLevel: 9, FeetGlow: 0x14));
+        state.Outfit.Armor.Should().Be(new Carbon.App.Abstractions.World.ArmorVfx(FeetLevel: 9, FeetGlow: 0x14));
     }
 
     [Fact]

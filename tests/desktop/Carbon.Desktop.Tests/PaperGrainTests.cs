@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
+using Carbon.App.Hud.Minimap.WorldMap.Painters;
 using FluentAssertions;
 using Xunit;
 

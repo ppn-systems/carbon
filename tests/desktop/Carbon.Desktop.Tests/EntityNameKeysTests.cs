@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.IO;
+using Carbon.App.Abstractions.Catalogs;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

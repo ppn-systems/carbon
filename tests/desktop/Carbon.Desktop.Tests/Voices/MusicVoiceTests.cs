@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Audio.Voices.World;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Audio.Voices.World;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;

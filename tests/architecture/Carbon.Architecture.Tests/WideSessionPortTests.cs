@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using FluentAssertions;
 using Microsoft.CodeAnalysis.CSharp;
@@ -13,13 +12,13 @@ namespace Carbon.Architecture.Tests;
 
 /// <summary>
 /// ADR-111 D3 and D6: a class of the client is handed what it uses. <c>IWorldSession</c>, <c>IWorldReadModel</c> and
-/// <c>IGameplayController</c> gather everything, so a file of <c>desktop/</c> names one of them only by right, with a
+/// <c>IGameplayController</c> gather everything, so a file of <c>app/</c> or <c>desktop/</c> names one of them only by right, with a
 /// reason: it declares or is the session, or it composes others and hands them their ports.
 /// </summary>
 public sealed class WideSessionPortTests
 {
-    private const string Abstractions = "desktop/Carbon.Desktop.Abstractions/";
-    private const string Composition = "desktop/Carbon.Desktop.Hud/Composition/";
+    private const string Abstractions = "app/Carbon.App.Abstractions/";
+    private const string Composition = "app/Carbon.App.Hud/Composition/";
     private const string Declares = "it declares the interface";
     private const string HandsOut = "it composes the HUD and hands each part its ports";
     private const string Gameplay = "desktop/Carbon.Desktop/Gameplay/";
@@ -32,7 +31,7 @@ public sealed class WideSessionPortTests
     private const string ComposesPreviews = "it composes the capture previews and hands each its ports";
     private const string ComposesLooks = "it composes the looks of the sound frame and hands each its ports";
 
-    private const string World = "desktop/Carbon.Desktop.Rendering/Composition/";
+    private const string World = "app/Carbon.App.Rendering/Composition/";
 
     private static readonly HashSet<string> s_wide = new(StringComparer.Ordinal) { "IWorldSession", "IWorldReadModel", "IGameplayController" };
 
@@ -40,7 +39,7 @@ public sealed class WideSessionPortTests
     private static readonly Dictionary<string, string> s_byRight = new(StringComparer.Ordinal)
     {
         [Abstractions + "Session/IWorldSession.cs"] = Declares,
-        ["desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs"] = "it is the session",
+        ["app/Carbon.App.Networking/Session/MultiplayerSession.cs"] = "it is the session",
         [Composition + "HudElements.cs"] = HandsOut,
         [Composition + "HudFramePainter.cs"] = HandsOut,
         [Composition + "HudFrameStepper.cs"] = HandsOut,
@@ -100,8 +99,5 @@ public sealed class WideSessionPortTests
             .Select(s => s.Path);
 
     private static IEnumerable<(string Path, string Text)> DesktopSources() =>
-        RepositoryLayout.Projects
-            .Where(p => p.Layer == "desktop")
-            .SelectMany(RepositoryLayout.SourceFiles)
-            .Select(path => (RepositoryLayout.Relative(path), File.ReadAllText(path)));
+        RepositoryLayout.ClientSources();
 }

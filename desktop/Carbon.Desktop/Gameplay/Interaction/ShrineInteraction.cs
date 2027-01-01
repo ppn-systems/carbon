@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Ports;
 using Carbon.Maps.Building;
 using Carbon.Maps.Data;
 

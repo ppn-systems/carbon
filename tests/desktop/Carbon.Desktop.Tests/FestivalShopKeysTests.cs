@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Hud.Activities.Festivals;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Hud.Activities.Festivals;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;

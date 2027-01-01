@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Overlays;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

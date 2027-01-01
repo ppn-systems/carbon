@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Economy.Auction;
+using Carbon.App.Networking.Economy;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.S2C;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Economy.Auction;
-using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Testing;

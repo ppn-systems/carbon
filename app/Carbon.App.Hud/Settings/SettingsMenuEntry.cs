@@ -1,0 +1,19 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.App.Hud.Settings;
+
+/// <summary>A button of the Game Menu, in the order the keys walk them.</summary>
+internal enum SettingsMenuEntry
+{
+    BackToGame,
+    Options,
+    Audio,
+    Controls,
+    Language,
+    Mods,
+    LeaveRun,
+    Lan,
+    ReturnToTitle,
+    Account,
+    SignOut,
+}

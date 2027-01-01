@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Hud.Economy.Storage;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Economy.Vendor;
 using Carbon.Maps.Building;
 

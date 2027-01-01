@@ -7,10 +7,10 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
+using Carbon.App.Abstractions.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
-using Carbon.Desktop.Abstractions.Chat;
 using Nalix.Rbac.Roles;
 using NSubstitute;
 

@@ -4,7 +4,7 @@
 > **Scope:** skill training in a singleplayer world
 > **Depends on:** nothing
 > **ADR:** none; add one dated line to ADR-080 that points here
-> **Declared paths:** `engine/Carbon.Progression/`, `server/Carbon.Application/World/`, `server/Carbon.Host/Composition/`, `resources/config/`, `resources/localization/`, `desktop/Carbon.Desktop.Hud/Character/`, `tests/`, `tools/balance-sim/`, `docs/`
+> **Declared paths:** `engine/Carbon.Progression/`, `server/Carbon.Application/World/`, `server/Carbon.Host/Composition/`, `resources/config/`, `resources/localization/`, `app/Carbon.App.Hud/Character/`, `tests/`, `tools/balance-sim/`, `docs/`
 
 ## Context
 

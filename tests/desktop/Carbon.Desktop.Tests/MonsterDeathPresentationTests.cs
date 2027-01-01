@@ -3,16 +3,16 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
+using Carbon.App.VectorArt.Animation.Poses;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using FluentAssertions;
 using Xunit;
 
@@ -117,7 +117,7 @@ public sealed class MonsterDeathPresentationTests
         dying[0].Entity.NetworkId.Should().Be(930UL);
         dying[0].Entity.Position.Should().Be(new Vector2(240f, 180f));
 
-        System.Collections.Generic.List<Carbon.Desktop.Abstractions.Events.CombatFeedbackEvent> events = [];
+        System.Collections.Generic.List<Carbon.App.Abstractions.Events.CombatFeedbackEvent> events = [];
         session.Events.DrainCombatEvents(events);
         events.Should().ContainSingle().Which.WorldPosition.Should().Be(new Vector2(240f, 180f));
 

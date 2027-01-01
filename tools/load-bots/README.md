@@ -2,7 +2,7 @@
 
 N accounts play against a host over the real protocol for a set time: each bot signs up or in, enters the world, walks
 around where it arrived, attacks once a second, says something nearby every 15 seconds, and about once a minute signs
-out and back in. A bot is the client's own session code (`Carbon.Desktop.Networking`), without a window.
+out and back in. A bot is the client's own session code (`Carbon.App.Networking`), without a window.
 
 ```bash
 dotnet build tools/load-bots/Carbon.LoadBots -c Release

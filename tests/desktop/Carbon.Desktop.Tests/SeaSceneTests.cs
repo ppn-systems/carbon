@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Diagnostics;
-using Carbon.Desktop.Rendering.World.SeaPlaces;
+using Carbon.App.Rendering.World.SeaPlaces;
 using Carbon.Maps.Landmarks.Places;
 using FluentAssertions;
 using Xunit;

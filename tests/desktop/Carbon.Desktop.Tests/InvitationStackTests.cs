@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Social.Invitations;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Social.Invitations;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

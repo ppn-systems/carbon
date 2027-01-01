@@ -2,8 +2,8 @@
 
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Rendering.PostProcessing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.OpenGL.Device;
 using FluentAssertions;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
-using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 
