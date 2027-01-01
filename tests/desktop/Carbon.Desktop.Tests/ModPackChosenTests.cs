@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Carbon.App.Abstractions.Localization;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using FluentAssertions;
 using Xunit;
 

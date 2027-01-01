@@ -12,8 +12,8 @@ using Carbon.App.Hud.Windows.Stations;
 using Carbon.App.Hud.Windows.Storage;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Gameplay.Automation;
-using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.App.Gameplay.Automation;
+using Carbon.App.Gameplay.PlayerTrade;
 using Carbon.Items.Rift;
 using Carbon.ScreenshotTool.Previews;
 

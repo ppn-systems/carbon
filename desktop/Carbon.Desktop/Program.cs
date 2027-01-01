@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Diagnostics;
 using Carbon.Desktop.Diagnostics;
 
 namespace Carbon.Desktop;

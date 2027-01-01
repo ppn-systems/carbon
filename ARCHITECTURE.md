@@ -38,7 +38,7 @@ flowchart LR
 | `engine/` | `engine/Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration`, `Carbon.Social` |
 | `graphics/` | `graphics/Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
 | `server/` | `server/Carbon.Host.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Handlers`, `Carbon.Host` |
-| `app/` | `app/Carbon.App.slnx` | `Carbon.App.Abstractions`, `Carbon.App.Audio`, `Carbon.App.Hud`, `Carbon.App.Networking`, `Carbon.App.Rendering`, `Carbon.App.Ui`, `Carbon.App.VectorArt` |
+| `app/` | `app/Carbon.App.slnx` | `Carbon.App`, `Carbon.App.Abstractions`, `Carbon.App.Audio`, `Carbon.App.Hud`, `Carbon.App.Networking`, `Carbon.App.Rendering`, `Carbon.App.Ui`, `Carbon.App.VectorArt` |
 | `desktop/` | `desktop/Carbon.Desktop.slnx` | `Carbon.Desktop` |
 
 - `contracts/` depends on no other layer; inside it, only `Carbon.Contracts.Common` is referenced by other contracts.
@@ -205,7 +205,8 @@ The host can also listen on WebSocket (port 57206); the desktop client does not 
 
 ```mermaid
 flowchart TD
-    prog["Carbon.Desktop (Scenes & Program)"]
+    prog["Carbon.Desktop (Program & Window)"]
+    game["Carbon.App (ComposedGame & Scenes)"]
     hud["Carbon.App.Hud (HudOverlayRenderer)"]
     rend["Carbon.App.Rendering (WorldSceneRenderer)"]
     net["Carbon.App.Networking (MultiplayerSession & LocalHostRun)"]
@@ -224,13 +225,16 @@ flowchart TD
     gassets["Carbon.Graphics.Assets"]
     gaud["Carbon.Graphics.Audio"]
 
-    prog --> hud
-    prog --> rend
+    prog --> game
     prog --> net
-    prog --> ui
-    prog --> vec
-    prog --> aud
-    prog --> gscenes
+    prog --> gwin
+    game --> hud
+    game --> rend
+    game --> net
+    game --> ui
+    game --> vec
+    game --> aud
+    game --> gscenes
     hud --> rend
     hud --> ui
     hud --> vec

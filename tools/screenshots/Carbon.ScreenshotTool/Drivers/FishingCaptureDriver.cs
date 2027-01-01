@@ -10,7 +10,7 @@ using Carbon.App.Rendering.World.Fishing;
 using Carbon.App.Rendering.World.Fishing.Painters;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Fishing;
 

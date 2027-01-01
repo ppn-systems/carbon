@@ -4,9 +4,9 @@ using System;
 using Carbon.App.Abstractions.Audio;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Hud.Composition;
-using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Input;
+using Carbon.App.Gameplay.Input;
+using Carbon.App.Gameplay.PlayerTrade;
+using Carbon.App.Input;
 
 namespace Carbon.Desktop.Tests;
 

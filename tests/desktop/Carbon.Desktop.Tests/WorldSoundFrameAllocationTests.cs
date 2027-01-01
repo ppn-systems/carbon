@@ -16,7 +16,7 @@ using Carbon.App.Networking.Session;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Gameplay.Audio;
+using Carbon.App.Gameplay.Audio;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Catalog;

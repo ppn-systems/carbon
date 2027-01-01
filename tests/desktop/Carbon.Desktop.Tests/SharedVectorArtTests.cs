@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.App.VectorArt;
-using Carbon.Desktop.Menu;
+using Carbon.App.Menu;
 using FluentAssertions;
 using Xunit;
 

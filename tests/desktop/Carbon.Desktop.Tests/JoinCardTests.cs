@@ -13,7 +13,7 @@ using Carbon.App.Abstractions.Identity;
 using Carbon.App.Ui.Menu.Forms;
 using Carbon.App.Ui.Skin;
 using Carbon.Contracts.Identity.Profiles;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

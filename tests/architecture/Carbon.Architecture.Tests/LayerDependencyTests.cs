@@ -64,7 +64,8 @@ public sealed class LayerDependencyTests
         ["Carbon.App.Ui"] = ["Carbon.App.Abstractions", "Carbon.App.VectorArt"],
         ["Carbon.App.Rendering"] = ["Carbon.App.Abstractions", "Carbon.App.Ui", "Carbon.App.VectorArt"],
         ["Carbon.App.Hud"] = ["Carbon.App.Abstractions", "Carbon.App.Rendering", "Carbon.App.Ui", "Carbon.App.VectorArt"],
-        ["Carbon.Desktop"] = ["Carbon.App.Abstractions", "Carbon.App.Audio", "Carbon.App.Hud", "Carbon.App.Networking", "Carbon.App.Rendering", "Carbon.App.Ui", "Carbon.App.VectorArt"],
+        ["Carbon.Desktop"] = ["Carbon.App", "Carbon.App.Abstractions", "Carbon.App.Networking"],
+        ["Carbon.App"] = ["Carbon.App.Abstractions", "Carbon.App.Audio", "Carbon.App.Hud", "Carbon.App.Networking", "Carbon.App.Rendering", "Carbon.App.Ui", "Carbon.App.VectorArt"],
     };
 
     /// <summary>Client assemblies that must remain graphics-free (no <c>graphics/</c> dependencies).</summary>

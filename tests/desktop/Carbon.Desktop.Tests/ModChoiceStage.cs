@@ -7,7 +7,7 @@ using Carbon.App.Abstractions.Session;
 using Carbon.App.Hud.Settings.Mods;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Menu.ModPacks;
+using Carbon.App.Menu.ModPacks;
 using NSubstitute;
 
 namespace Carbon.Desktop.Tests;

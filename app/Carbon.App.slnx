@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Carbon.App/Carbon.App.csproj" />
   <Project Path="Carbon.App.Abstractions/Carbon.App.Abstractions.csproj" />
   <Project Path="Carbon.App.Audio/Carbon.App.Audio.csproj" />
   <Project Path="Carbon.App.Hud/Carbon.App.Hud.csproj" />

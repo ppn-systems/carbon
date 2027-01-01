@@ -4,7 +4,7 @@ using System;
 using Carbon.App.Abstractions.Discovery;
 using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

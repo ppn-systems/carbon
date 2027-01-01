@@ -34,7 +34,7 @@ public sealed class InputLibraryBoundaryTests
     }
 
     [Theory]
-    [InlineData("desktop/Carbon.Desktop/Input/PressOwners.cs", "using Silk.NET.Input;", true)]
+    [InlineData("app/Carbon.App/Input/PressOwners.cs", "using Silk.NET.Input;", true)]
     [InlineData("tests/desktop/Carbon.Desktop.Tests/A.cs", "Silk.NET.Input.Key key;", true)]
     [InlineData("graphics/Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj", "<PackageReference Include=\"Silk.NET.Input\" />", true)]
     [InlineData("app/Carbon.App.Hud/A.cs", "using Silk.NET.Input;", true)]

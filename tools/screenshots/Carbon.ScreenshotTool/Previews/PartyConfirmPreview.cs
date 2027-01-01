@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.App.Hud.Social.Party;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.ScreenshotTool.Previews;

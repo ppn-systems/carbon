@@ -8,7 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Carbon.Desktop" />
+        <InternalsVisibleTo Include="Carbon.App" />
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
         <InternalsVisibleTo Include="Carbon.ScreenshotTool" />
     </ItemGroup>
