@@ -70,8 +70,6 @@ internal static class CaptureListSamples
 
     public static void Languages(ResourceRoots resources) => GameText.Current = SampleLanguages(resources, GameText.Current.Language);
 
-    internal static Localizer SampleLanguages(string current) => SampleLanguages(ResourcePathLocator.Machine(), current);
-
     /// <summary>Builds the shipped languages and the made-up ones after them, speaking <paramref name="current"/>.</summary>
     internal static Localizer SampleLanguages(ResourceRoots resources, string current)
     {

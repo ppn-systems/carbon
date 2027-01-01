@@ -28,10 +28,6 @@ public sealed class GameFontFiles
         _directory = directory;
     }
 
-    /// <summary>Searches the standard runtime directories for a <c>resources/fonts</c> that holds a font.</summary>
-    /// <returns>The folder, or <see langword="null"/> when there is none.</returns>
-    public static string? TryFindDirectory() => TryFindDirectory(ResourcePathLocator.Machine());
-
     /// <summary>Searches <paramref name="resources"/> for a <c>resources/fonts</c> that holds a font.</summary>
     /// <returns>The folder, or <see langword="null"/> when there is none.</returns>
     public static string? TryFindDirectory(ResourceRoots resources)

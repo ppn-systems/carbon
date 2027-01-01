@@ -81,12 +81,6 @@ public sealed class LocaleCatalog
         return IniDocument.Load(path).ToDictionary();
     }
 
-    /// <summary>
-    /// Searches the runtime base directory, the working directory and their parents for <c>resources/localization</c>.
-    /// </summary>
-    /// <returns>The directory path, or <see langword="null"/> when not found.</returns>
-    public static string? TryFindDirectory() => TryFindDirectory(ResourcePathLocator.Machine());
-
     /// <summary>Searches <paramref name="resources"/> for <c>resources/localization</c>.</summary>
     /// <returns>The directory path, or <see langword="null"/> when not found.</returns>
     public static string? TryFindDirectory(ResourceRoots resources)

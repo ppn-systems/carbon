@@ -31,11 +31,6 @@ internal sealed class HudResourceSet : IDisposable
     private bool _gpuReady;
     private bool _disposed;
 
-    public HudResourceSet(IGraphicsDevice device, UiScaleState uiScale, bool ownsUi)
-        : this(device, uiScale, ownsUi, ResourcePathLocator.Machine())
-    {
-    }
-
     public HudResourceSet(IGraphicsDevice device, UiScaleState uiScale, bool ownsUi, ResourceRoots resources)
     {
         _resources = resources;

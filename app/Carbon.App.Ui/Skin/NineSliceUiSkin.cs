@@ -32,12 +32,9 @@ public sealed class NineSliceUiSkin : IDisposable
     }
 
     /// <summary>
-    /// Gets the panel pictures and uploads them onto <paramref name="device"/>. A missing picture is replaced by a plain
-    /// bevel frame.
+    /// Gets the panel pictures of <paramref name="resources"/> and uploads them onto <paramref name="device"/>. A missing
+    /// picture is replaced by a plain bevel frame.
     /// </summary>
-    public static NineSliceUiSkin Load(IGraphicsDevice device) => Load(device, ResourcePathLocator.Machine());
-
-    /// <summary>The same, with the pictures searched for in <paramref name="resources"/>.</summary>
     public static NineSliceUiSkin Load(IGraphicsDevice device, ResourceRoots resources)
     {
         ArgumentNullException.ThrowIfNull(device);

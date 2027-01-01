@@ -68,12 +68,8 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
 
     /// <summary>
     /// Attempts to load external <c>.cvg.json</c> assets from <paramref name="hintDirectory"/> or discovered
-    /// <c>resources/art</c>, then applies any mod pack art overlays in load order (ADR-069).
+    /// <c>resources/art</c> of <paramref name="resources"/>, then applies any mod pack art overlays in load order (ADR-069).
     /// </summary>
-    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null) =>
-        LoadOrDefault(ResourcePathLocator.Machine(), hintDirectory, overlayDirectories);
-
-    /// <summary>The same, with the shipped art searched for in <paramref name="resources"/>.</summary>
     public static VectorArtLibrary? LoadOrDefault(
         ResourceRoots resources, string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null)
     {

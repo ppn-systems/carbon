@@ -35,7 +35,7 @@ internal sealed class EffectiveModAssets : IDisposable
     /// <param name="ui">Whose fonts are built again after a change.</param>
     /// <param name="audio">Whose overlays are loaded again after a change; <see langword="null"/> without sound.</param>
     /// <param name="settings">The player's settings, for the sound.</param>
-    /// <param name="compileArt">Compiles the vector art; <see cref="VectorArtLibrary"/> when <see langword="null"/>.</param>
+    /// <param name="compileArt">Compiles the vector art with the given mod overlays on top of the shipped one.</param>
     public EffectiveModAssets(
         IServerModAssetSource server,
         PathOptions options,
@@ -43,7 +43,7 @@ internal sealed class EffectiveModAssets : IDisposable
         UiScaleState ui,
         GameAudio? audio,
         UiSettings settings,
-        Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compileArt = null)
+        Func<IReadOnlyList<string>?, IVectorArtLibrary?> compileArt)
     {
         _server = server ?? throw new ArgumentNullException(nameof(server));
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -53,7 +53,7 @@ internal sealed class EffectiveModAssets : IDisposable
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _serverModAssets = server.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.Roots = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
-        this.VectorArt = new SharedVectorArt(this.Roots.Art, compileArt);
+        this.VectorArt = new SharedVectorArt(compileArt, this.Roots.Art);
         _ = this.VectorArt.WarmAsync();
         server.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }

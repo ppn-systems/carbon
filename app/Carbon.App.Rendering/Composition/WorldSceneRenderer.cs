@@ -98,22 +98,6 @@ public sealed class WorldSceneRenderer : IDisposable
     /// </summary>
     /// <param name="device">Graphics device the world renders with.</param>
     /// <param name="view">The start of the world and the forced quality.</param>
-    /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
-    /// <param name="modAssets">Optional pre-discovered client mod asset directories from composition root (DIP).</param>
-    public WorldSceneRenderer(
-        IGraphicsDevice device, ViewOptions view, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
-        : this(
-            device,
-            view,
-            ResourcePathLocator.Machine(),
-            artRepository,
-            modAssets ?? ClientModPacks.Discover(new PathOptions().ResolveEffectiveModsDirectory()))
-    {
-    }
-
-    /// <summary>Initializes a new instance of the <see cref="WorldSceneRenderer"/> class over the resources of the machine.</summary>
-    /// <param name="device">Graphics device the world renders with.</param>
-    /// <param name="view">The start of the world and the forced quality.</param>
     /// <param name="resources">Where the resources may lie.</param>
     /// <param name="artRepository">The vector art, loaded from <paramref name="resources"/> when <see langword="null"/>.</param>
     /// <param name="modAssets">The asset directories of the mod packs; none when <see langword="null"/>.</param>

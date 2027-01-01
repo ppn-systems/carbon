@@ -2,7 +2,6 @@
 
 using System;
 using System.IO;
-using Carbon.App.Abstractions.Configuration.Profiles;
 
 namespace Carbon.App.Abstractions.Configuration.Launch;
 
@@ -10,12 +9,6 @@ namespace Carbon.App.Abstractions.Configuration.Launch;
 public sealed record PathOptions
 {
     private readonly Func<string?, string?> _findModsFolder;
-
-    /// <summary>Initializes a new instance of the <see cref="PathOptions"/> class with the places in the real player's folder.</summary>
-    public PathOptions()
-        : this(PlayerDataFolder.Of(), static set => Carbon.Configuration.Modding.ModDirectoryLocator.Resolve(set))
-    {
-    }
 
     /// <summary>Initializes a new instance of the <see cref="PathOptions"/> class.</summary>
     /// <param name="playerFolder">The folder of the player's files, made by the machine; it need not exist yet.</param>

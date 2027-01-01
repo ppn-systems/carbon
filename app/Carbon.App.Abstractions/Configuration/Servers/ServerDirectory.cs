@@ -98,12 +98,7 @@ public sealed class ServerDirectory
         return new ServerDirectory(servers, userStore);
     }
 
-    /// <summary>Loads the shipped list merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
-    [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Public DIP interface boundary allowing non-file IUserServerStore implementations.")]
-    public static ServerDirectory Load(ServerOptions options, IUserServerStore? userStore) =>
-        Load(options, userStore, ResourcePathLocator.Machine());
-
-    /// <summary>Loads the shipped list found in <paramref name="resources"/>, merged with <paramref name="userStore"/>.</summary>
+    /// <summary>Loads the shipped list found in <paramref name="resources"/>, merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
     [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Public DIP interface boundary allowing non-file IUserServerStore implementations.")]
     public static ServerDirectory Load(ServerOptions options, IUserServerStore? userStore, ResourceRoots resources)
     {

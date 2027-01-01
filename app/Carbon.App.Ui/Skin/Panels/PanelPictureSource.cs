@@ -17,16 +17,10 @@ internal static class PanelPictureSource
 {
     private const int MadeUpSize = 32;
 
-    /// <summary>Searches standard runtime directories for <c>resources/ui/panels</c>.</summary>
-    public static string? TryFindPanelDirectory() => TryFindPanelDirectory(ResourcePathLocator.Machine());
-
     /// <summary>Searches <paramref name="resources"/> for <c>resources/ui/panels</c>.</summary>
     public static string? TryFindPanelDirectory(ResourceRoots resources) => resources.TryFindDirectory("bevel_panel.png", "ui", "panels");
 
-    /// <summary>Gets the pictures in the order of <see cref="UiPanelStyle"/>.</summary>
-    public static PanelPicture[] Load() => Load(ResourcePathLocator.Machine());
-
-    /// <summary>The same, with the pictures searched for in <paramref name="resources"/>.</summary>
+    /// <summary>Gets the pictures in the order of <see cref="UiPanelStyle"/>, searched for in <paramref name="resources"/>.</summary>
     public static PanelPicture[] Load(ResourceRoots resources)
     {
         string? directory = TryFindPanelDirectory(resources);

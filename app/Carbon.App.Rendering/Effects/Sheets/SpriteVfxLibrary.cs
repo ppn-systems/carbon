@@ -41,10 +41,6 @@ internal sealed class SpriteVfxLibrary : IDisposable
     internal int LoadingCount => _loader.Pending;
 
     /// <summary>Indexes all merged base and overlay manifest clips for on-demand GPU <see cref="Texture2D"/> upload (ADR-069).</summary>
-    public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null) =>
-        Load(device, ResourcePathLocator.Machine(), overlayDirectories);
-
-    /// <summary>The same, with the shipped manifest searched for in <paramref name="resources"/>.</summary>
     public static SpriteVfxLibrary Load(IGraphicsDevice device, ResourceRoots resources, IReadOnlyList<string>? overlayDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(device);

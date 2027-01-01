@@ -11,10 +11,6 @@ namespace Carbon.App.VectorArt;
 /// </summary>
 public static class VectorArtValidator
 {
-    /// <summary>Searches application output and repository ancestors for <c>resources/art/catalog.cvg.json</c>.</summary>
-    public static string? TryFindArtRootDirectory(string? hintDirectory = null) =>
-        TryFindArtRootDirectory(ResourcePathLocator.Machine(), hintDirectory);
-
     /// <summary>Takes <paramref name="hintDirectory"/> when it holds the catalog, else searches <paramref name="resources"/>.</summary>
     public static string? TryFindArtRootDirectory(ResourceRoots resources, string? hintDirectory = null)
     {

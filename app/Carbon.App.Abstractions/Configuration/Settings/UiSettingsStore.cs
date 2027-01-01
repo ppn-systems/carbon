@@ -29,9 +29,6 @@ public sealed class UiSettingsStore
     /// <summary>Raised when a group of <see cref="Settings"/> changed.</summary>
     public event Action<IPlayerFileGroup>? Changed;
 
-    /// <summary>Gets the player's own settings file.</summary>
-    public static string PlayerPath => PlayerDataFolder.Of("settings.ini");
-
     /// <summary>Gets the settings file in the player's folder.</summary>
     public static string PathIn(string playerFolder) => Path.Combine(playerFolder, "settings.ini");
 

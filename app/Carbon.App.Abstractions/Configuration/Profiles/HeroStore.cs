@@ -26,9 +26,6 @@ public sealed class HeroStore
         _file.Load(this.Profile, this.Favorites, this.Pins, this.Trainings);
     }
 
-    /// <summary>Gets the player's own hero file.</summary>
-    public static string PlayerPath => PlayerDataFolder.Of("heroes.ini");
-
     /// <summary>Gets the hero file in the player's folder.</summary>
     public static string PathIn(string playerFolder) => Path.Combine(playerFolder, "heroes.ini");
 

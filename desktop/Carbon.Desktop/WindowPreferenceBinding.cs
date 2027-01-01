@@ -15,11 +15,11 @@ namespace Carbon.Desktop;
 internal sealed class WindowPreferenceBinding
 {
     private readonly (int Width, int Height)? _forcedSize;
-    private readonly string? _filePath;
+    private readonly string _filePath;
 
-    private WindowPreferenceFile File => new(_filePath ?? UiSettingsStore.PlayerPath);
+    private WindowPreferenceFile File => new(_filePath);
 
-    public WindowPreferenceBinding((int Width, int Height)? forcedSize, string? filePath = null)
+    public WindowPreferenceBinding((int Width, int Height)? forcedSize, string filePath)
     {
         _forcedSize = forcedSize;
         _filePath = filePath;

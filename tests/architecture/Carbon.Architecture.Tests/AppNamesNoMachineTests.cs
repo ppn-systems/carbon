@@ -15,22 +15,12 @@ namespace Carbon.Architecture.Tests;
 /// <summary>
 /// ADR-221 D4: <c>app/</c> names no machine. It names no windowing or input library and not the window built on them,
 /// starts no process, asks no question about the operating system, calls no native code and asks for no folder of the
-/// executable or of the system: the project of a machine hands those in. The guard reads the names written in
+/// executable or of the system, nor lets <c>ModDirectoryLocator</c> of <c>engine/</c> ask for it: the project of a machine hands those in. The guard reads the names written in
 /// <c>app/</c>; what a library it calls does is not seen.
 /// </summary>
 public sealed class AppNamesNoMachineTests
 {
     private const string Layer = "app";
-
-    /// <summary>The library of the game itself, whose files never stand on the list.</summary>
-    private const string Game = "app/Carbon.App/";
-
-    /// <summary>What still breaks the rule, by file, with the reason. The list only shrinks.</summary>
-    private static readonly Dictionary<string, string> s_stillBreaks = new(StringComparer.Ordinal)
-    {
-        ["app/Carbon.App.Abstractions/Configuration/Profiles/PlayerDataFolder.cs"] = "asks the system where the player's files are kept",
-        ["app/Carbon.App.Abstractions/Configuration/ResourcePathLocator.cs"] = "looks for the resources from the executable's folder",
-    };
 
     private static readonly string[] s_libraries = ["Silk.NET.Windowing", "Silk.NET.Input", "Silk.NET.GLFW"];
 
@@ -38,31 +28,23 @@ public sealed class AppNamesNoMachineTests
     private static readonly HashSet<string> s_types = new(StringComparer.Ordinal)
     {
         "GameWindow", "Process", "ProcessStartInfo", "OperatingSystem", "RuntimeInformation", "NativeLibrary", "SpecialFolder",
-        "DllImport", "LibraryImport",
+        "DllImport", "LibraryImport", "ModDirectoryLocator",
     };
 
     private static readonly HashSet<string> s_members = new(StringComparer.Ordinal)
     {
         "Process.Start", "AppContext.BaseDirectory", "CurrentDomain.BaseDirectory", "Environment.ProcessPath",
         "Environment.CurrentDirectory", "Environment.OSVersion", "Environment.GetFolderPath", "Directory.GetCurrentDirectory",
-        "Path.GetTempPath", "Assembly.Location", "Diagnostics.Process",
+        "Path.GetTempPath", "Assembly.Location", "Diagnostics.Process", "Modding.ModDirectoryLocator",
     };
 
     [Fact]
     public void App_NamesNoMachine()
     {
         Violations.ShouldBeEmpty(
-            Found().Where(file => !s_stillBreaks.ContainsKey(file.Path)).SelectMany(file => file.Names.Select(name => $"{file.Path}: {name}")),
-            "app/ names no machine (ADR-221 D4): have the project of the machine hand in what is needed; do not add to the list");
+            Found().SelectMany(file => file.Names.Select(name => $"{file.Path}: {name}")),
+            "app/ names no machine (ADR-221 D4): have the project of the machine hand in what is needed");
     }
-
-    [Fact]
-    public void List_HoldsOnlyFilesThatStillBreakTheRule() =>
-        s_stillBreaks.Keys.Except(Found().Select(file => file.Path)).Should().BeEmpty("a file that breaks nothing leaves the list");
-
-    [Fact]
-    public void List_HoldsNothingOfTheGame() =>
-        s_stillBreaks.Keys.Where(path => path.StartsWith(Game, StringComparison.Ordinal)).Should().BeEmpty();
 
     [Fact]
     public void AppProjects_ReferenceNoWindowingOrInputPackage()
@@ -97,6 +79,8 @@ public sealed class AppNamesNoMachineTests
     [InlineData("class A { string B => Environment.GetFolderPath(0); }", true)]
     [InlineData("class A { string B => typeof(A).Assembly.Location; }", true)]
     [InlineData("class A { string B => Directory.GetCurrentDirectory(); }", true)]
+    [InlineData("class A { string? B => ModDirectoryLocator.Resolve(null); }", true)]
+    [InlineData("class A { string? B => Carbon.Configuration.Modding.ModDirectoryLocator.Resolve(null); }", true)]
     [InlineData("using Silk.NET.OpenGL;", false)]
     [InlineData("class A { IGameWindow? B; }", false)]
     [InlineData("// Process.Start and AppContext.BaseDirectory\nclass A { }", false)]

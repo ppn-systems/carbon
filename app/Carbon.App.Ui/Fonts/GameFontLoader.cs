@@ -26,12 +26,8 @@ public static class GameFontLoader
 
     /// <summary>
     /// Loads all 4 curated semantic font roles (<see cref="GameFontSet"/>) baked for <paramref name="uiScale"/>,
-    /// with one atlas for all roles that name the same stack.
+    /// with one atlas for all roles that name the same stack. The font files are searched for in <paramref name="resources"/>.
     /// </summary>
-    public static GameFontSet LoadFontSet(IGraphicsDevice device, LocaleInfo? locale, float uiScale) =>
-        LoadFontSet(device, ResourcePathLocator.Machine(), locale, uiScale);
-
-    /// <summary>The same, with the font files searched for in <paramref name="resources"/>.</summary>
     public static GameFontSet LoadFontSet(IGraphicsDevice device, ResourceRoots resources, LocaleInfo? locale, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
@@ -79,10 +75,6 @@ public static class GameFontLoader
     /// <summary>
     /// Loads the faces of the numbers over the world, baked for <paramref name="uiScale"/> at 24 and 40 units.
     /// </summary>
-    public static NumberFontSet LoadNumberFonts(IGraphicsDevice device, LocaleInfo? locale, float uiScale) =>
-        LoadNumberFonts(device, ResourcePathLocator.Machine(), locale, uiScale);
-
-    /// <summary>The same, with the font files searched for in <paramref name="resources"/>.</summary>
     public static NumberFontSet LoadNumberFonts(IGraphicsDevice device, ResourceRoots resources, LocaleInfo? locale, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
@@ -99,10 +91,6 @@ public static class GameFontLoader
     /// <summary>
     /// Loads the full <see cref="GameFontSet"/> baked at <paramref name="uiScale"/> and shared 1x1 white pixel texture.
     /// </summary>
-    public static (GameFontSet FontSet, Texture2D WhitePixel) LoadSet(IGraphicsDevice device, float uiScale = 1f) =>
-        LoadSet(device, ResourcePathLocator.Machine(), uiScale);
-
-    /// <summary>The same, with the font files searched for in <paramref name="resources"/>.</summary>
     public static (GameFontSet FontSet, Texture2D WhitePixel) LoadSet(IGraphicsDevice device, ResourceRoots resources, float uiScale = 1f)
     {
         ArgumentNullException.ThrowIfNull(device);
