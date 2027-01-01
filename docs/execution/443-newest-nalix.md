@@ -7,7 +7,7 @@
 > - `Directory.Packages.props`
 > - `.claude/skills/csharp-style/SKILL.md`
 > - `server/**`
-> - `app/Carbon.App/**`
+> - `app/**`
 > - `desktop/**`
 > - `tests/**`
 > - `tools/**`
@@ -37,7 +37,7 @@ Read from nuget.org, the packages themselves and the public source (`https://git
   - Network: the handshake deadline starts when the server begins to read, and `NetworkWebSocketOptions.SendTimeoutMs` (30 seconds) now covers packets, replies and broadcasts; a send that runs out of it after its write began closes the connection.
   - SDK: the handshake throws the new `ServerIdentityException` when the server cannot prove its key.
 - Suspected: `DatabaseGuard.CheckDirectoryBeforeOpen` refuses a directory that holds files but no `snap_*.dat` or `wal_*.seg`. A start that ends after `db.lock` is written and before the first log exists would leave a directory that is refused for ever. Check it.
-- Suspected: code in `app/Carbon.App` that turns a failed handshake into a message catches the type thrown before. Find what it catches and whether `ServerIdentityException` still ends in the same message and is not retried as a lost connection.
+- Suspected: `HandshakeRefusal` in `app/Carbon.App.Networking`, which calls `HandshakeAsync`, or what stands above it, catches the type thrown before. Find what it catches and whether `ServerIdentityException` still ends in the same message and is not retried as a lost connection.
 - Suspected: a database written with 14.4.6 opens with 14.4.13; the snapshot version byte is 1 in both. Check it with a real directory, as task 4 says.
 
 ## Tasks
