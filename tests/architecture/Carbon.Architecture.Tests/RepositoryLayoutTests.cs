@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Linq;
 using FluentAssertions;
 using Xunit;
 
@@ -16,5 +18,13 @@ public sealed class RepositoryLayoutTests
         RepositoryLayout.ParseLsFilesOutput(output).Should().Equal(
             ["a/Conflicted.cs", "b/Clean.cs"],
             "guards must read every tracked file once, or size caps see a conflicted class at about 3x its size");
+    }
+
+    [Fact]
+    public void Scans_OfAFolderOrLayerThatHoldsNothing_Throw()
+    {
+        ((Action)(() => RepositoryLayout.ScannedFiles("app/Nowhere"))).Should().Throw<InvalidOperationException>();
+        ((Action)(() => RepositoryLayout.AssembliesIn("app", "wasm"))).Should().Throw<InvalidOperationException>();
+        ((Action)(() => LocalizationStore.ParseSources("app/Nowhere").ToList())).Should().Throw<InvalidOperationException>();
     }
 }
