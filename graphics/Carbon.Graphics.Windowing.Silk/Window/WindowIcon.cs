@@ -4,7 +4,7 @@ using System;
 using Silk.NET.Core;
 using Silk.NET.Windowing;
 
-namespace Carbon.Graphics.Windowing.Window;
+namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>
 /// The picture of the window's icon: the one of the Windows executable where there is one, else the given RGBA8 picture

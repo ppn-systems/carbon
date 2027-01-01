@@ -36,7 +36,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | `contracts/` | `contracts/Carbon.Contracts.slnx` | `Carbon.Contracts.Adventures`, `Carbon.Contracts.Common`, `Carbon.Contracts.Config`, `Carbon.Contracts.Entities`, `Carbon.Contracts.Identity`, `Carbon.Contracts.Items`, `Carbon.Contracts.Maps`, `Carbon.Contracts.Social` |
 | `engine/` | `engine/Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration`, `Carbon.Social` |
-| `graphics/` | `graphics/Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
+| `graphics/` | `graphics/Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing`, `Carbon.Graphics.Windowing.Silk` |
 | `server/` | `server/Carbon.Host.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Handlers`, `Carbon.Host` |
 | `app/` | `app/Carbon.App.slnx` | `Carbon.App`, `Carbon.App.Abstractions`, `Carbon.App.Audio`, `Carbon.App.Hud`, `Carbon.App.Networking`, `Carbon.App.Rendering`, `Carbon.App.Ui`, `Carbon.App.VectorArt` |
 | `desktop/` | `desktop/Carbon.Desktop.slnx` | `Carbon.Desktop` |
@@ -217,6 +217,7 @@ flowchart TD
 
     gscenes["Carbon.Graphics.Scenes"]
     gwin["Carbon.Graphics.Windowing"]
+    gwins["Carbon.Graphics.Windowing.Silk"]
     gui["Carbon.Graphics.Ui"]
     gfonts["Carbon.Graphics.Fonts"]
     ganim["Carbon.Graphics.Animation"]
@@ -227,7 +228,7 @@ flowchart TD
 
     prog --> game
     prog --> net
-    prog --> gwin
+    prog --> gwins
     game --> hud
     game --> rend
     game --> net
@@ -247,6 +248,8 @@ flowchart TD
     ui --> gui
     aud --> gaud
     gscenes --> gwin
+    gwins --> gwin
+    gwins --> ggl
     gwin --> ggl
     ganim --> gbatch
     gfonts --> gbatch

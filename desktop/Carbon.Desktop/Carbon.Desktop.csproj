@@ -31,6 +31,7 @@
         <ProjectReference Include="..\..\app\Carbon.App.Abstractions\Carbon.App.Abstractions.csproj" />
         <ProjectReference Include="..\..\app\Carbon.App.Networking\Carbon.App.Networking.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
+        <ProjectReference Include="..\..\graphics\Carbon.Graphics.Windowing.Silk\Carbon.Graphics.Windowing.Silk.csproj" />
     </ItemGroup>
 
     <ItemGroup>

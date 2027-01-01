@@ -43,6 +43,7 @@
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Scenes\Carbon.Graphics.Scenes.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Ui\Carbon.Graphics.Ui.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing.Silk\Carbon.Graphics.Windowing.Silk.csproj" />
         <ProjectReference Include="..\..\..\tools\audit\WireAudit\WireAudit.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />

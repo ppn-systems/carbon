@@ -49,6 +49,7 @@
     <Project Path="graphics/Carbon.Graphics.Scenes/Carbon.Graphics.Scenes.csproj" />
     <Project Path="graphics/Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj" />
     <Project Path="graphics/Carbon.Graphics.Windowing/Carbon.Graphics.Windowing.csproj" />
+    <Project Path="graphics/Carbon.Graphics.Windowing.Silk/Carbon.Graphics.Windowing.Silk.csproj" />
   </Folder>
   <Folder Name="/server/">
     <Project Path="server/Carbon.Abstractions/Carbon.Abstractions.csproj" />
@@ -97,6 +98,7 @@
     <Project Path="tests/graphics/Carbon.Graphics.Scenes.Tests/Carbon.Graphics.Scenes.Tests.csproj" />
     <Project Path="tests/graphics/Carbon.Graphics.Ui.Tests/Carbon.Graphics.Ui.Tests.csproj" />
     <Project Path="tests/graphics/Carbon.Graphics.Windowing.Tests/Carbon.Graphics.Windowing.Tests.csproj" />
+    <Project Path="tests/graphics/Carbon.Graphics.Windowing.Silk.Tests/Carbon.Graphics.Windowing.Silk.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/server/">
     <Project Path="tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj" />

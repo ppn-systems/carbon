@@ -3,7 +3,7 @@
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 
-namespace Carbon.Graphics.Windowing.Window;
+namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>The native window properties that make up one display mode on one monitor.</summary>
 /// <param name="State">Window state; <see cref="WindowState.Fullscreen"/> ignores <paramref name="Position"/> and <paramref name="Size"/>.</param>

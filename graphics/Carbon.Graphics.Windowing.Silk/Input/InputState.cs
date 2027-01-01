@@ -2,18 +2,22 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
+using GlfwException = Silk.NET.GLFW.GlfwException;
+using Key = Carbon.Graphics.Windowing.Input.Key;
+using MouseButton = Carbon.Graphics.Windowing.Input.MouseButton;
 using SilkKey = Silk.NET.Input.Key;
 using SilkMouseButton = Silk.NET.Input.MouseButton;
 
-namespace Carbon.Graphics.Windowing.Input;
+namespace Carbon.Graphics.Windowing.Silk.Input;
 
 /// <summary>
 /// Listens to the input devices of Silk.NET and tells an <see cref="InputBuffer"/> what they say, in the types of this repository.
 /// </summary>
 public sealed class InputState : IInputState, IDisposable
 {
-    private readonly Silk.NET.Input.IInputContext _silkInput;
+    private readonly IInputContext _silkInput;
     private readonly IKeyboard? _keyboard;
     private readonly IMouse? _mouse;
     private readonly InputBuffer _buffer;
@@ -59,7 +63,7 @@ public sealed class InputState : IInputState, IDisposable
     /// Initializes a new instance of the <see cref="InputState"/> class wrapping a Silk.NET input context.
     /// </summary>
     /// <param name="silkInput">The Silk.NET input context.</param>
-    public InputState(Silk.NET.Input.IInputContext silkInput)
+    public InputState(IInputContext silkInput)
     {
         _silkInput = silkInput ?? throw new ArgumentNullException(nameof(silkInput));
 
@@ -97,7 +101,7 @@ public sealed class InputState : IInputState, IDisposable
             _keyboard.ClipboardText = text;
             return true;
         }
-        catch (Silk.NET.GLFW.GlfwException)
+        catch (GlfwException)
         {
             return false;
         }
