@@ -126,7 +126,7 @@ public sealed class TraderStockRowPoolTests(ITestOutputHelper output)
             ref readonly TraderStockSnapshot snapshot = ref snapshots[i];
             TraderStockRows columns = pool.Get();
             columns.CopyFrom(in snapshot);
-            CommerceOutboundSink.PopulateOpenTraderReply(
+            CommerceSink.PopulateOpenTraderReply(
                 packet,
                 new TraderStockHeader(
                     snapshot.TraderNetworkId,
@@ -136,7 +136,7 @@ public sealed class TraderStockRowPoolTests(ITestOutputHelper output)
                     snapshot.CanRepair,
                     UsesDiamonds: true),
                 columns);
-            CommerceOutboundSink.ClearTraderStockRows(packet);
+            CommerceSink.ClearTraderStockRows(packet);
             pool.Return(columns);
         }
     }

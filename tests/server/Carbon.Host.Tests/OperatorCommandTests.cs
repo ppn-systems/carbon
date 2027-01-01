@@ -338,14 +338,14 @@ public sealed class OperatorCommandTests
         private readonly ManualClock _clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         private readonly ChatParts _chat;
         private CommandDispatcher _dispatcher;
-        private readonly RecordingOutboundSink _sink;
+        private readonly RecordingSink _sink;
 
-        private Operator(GuildWarFixture fixture, RecordingOutboundSink sink)
+        private Operator(GuildWarFixture fixture, RecordingSink sink)
         {
             _sink = sink;
             this.Fixture = fixture;
             this.Roles = new ConnectionRoleTracker(CarbonRoles.CreateDefault());
-            _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
+            _chat = new ChatParts(new ChatRules(), Substitute.For<IChatSink>(), null);
             _dispatcher = this.Build(null);
         }
 
@@ -355,7 +355,7 @@ public sealed class OperatorCommandTests
 
         public static async Task<Operator> CreateAsync()
         {
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             return new Operator(await GuildWarFixture.CreateAsync(sink: sink).ConfigureAwait(true), sink);
         }
 
@@ -452,7 +452,7 @@ public sealed class OperatorCommandTests
             ZoneTransfer = this.Fixture.Directory.Operator,
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
-            OutboundSink = Substitute.For<ICommandOutboundSink>(),
+            CommandSink = Substitute.For<ICommandSink>(),
             RoleTracker = this.Roles,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
@@ -516,7 +516,7 @@ public sealed class OperatorCommandTests
                 Sessions = commandWorld,
                 Roster = Substitute.For<IOnlinePlayerRoster>(),
                 ChatModeration = Substitute.For<IChatModerationService>(),
-                OutboundSink = Substitute.For<ICommandOutboundSink>(),
+                CommandSink = Substitute.For<ICommandSink>(),
                 RoleTracker = this.Roles,
                 Accounts = TestWorld.EphemeralDatabase.Accounts,
                 RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

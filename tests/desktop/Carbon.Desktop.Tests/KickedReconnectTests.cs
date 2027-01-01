@@ -108,7 +108,7 @@ public sealed class KickedReconnectTests
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         ConnectionRoleTracker roles = new(CarbonRoles.CreateDefault());
-        ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
+        ChatParts chat = new(new ChatRules(), Substitute.For<IChatSink>(), null);
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = worlds.Operator,
@@ -116,7 +116,7 @@ public sealed class KickedReconnectTests
             Sessions = worlds,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = Substitute.For<ICommandOutboundSink>(),
+            CommandSink = Substitute.For<ICommandSink>(),
             RoleTracker = roles,
             Accounts = database.Accounts,
             RememberTokens = database.RememberTokens,

@@ -176,7 +176,7 @@ public sealed class BoatWorldTests
     [Fact]
     public void SelectingABoat_TellsOtherClientsThroughTheHeldItem()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, PlayerState state) =
+        (AuthoritativeWorld world, RecordingSink sink, PlayerState state) =
             Enter(WaterDepthTier.Medium, held: Sword, bagged: SailBoat);
         _ = world.TryEnterWorld(2UL, Character(Position(world, state), new InventoryContainer(PlayerInventoryLayout.TotalCapacity)));
         world.StepFixedTick();
@@ -236,14 +236,14 @@ public sealed class BoatWorldTests
 
     private static Vector2 Position(AuthoritativeWorld world, PlayerState state) => world.Simulation.Entities.GetTransform(state.Entity).Position;
 
-    private static (AuthoritativeWorld World, RecordingOutboundSink Sink, PlayerState State) Enter(
+    private static (AuthoritativeWorld World, RecordingSink Sink, PlayerState State) Enter(
         WaterDepthTier tier,
         uint held,
         uint bagged,
         float durability = 0f,
         int direction = 1)
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             WorldSeed = 42UL,

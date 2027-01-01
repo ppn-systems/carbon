@@ -16,7 +16,7 @@ internal static class PartyStep
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         PartyParts party = new(
             new PartyRules(),
-            new PartyOutboundSink(worlds.Wire.Sender),
+            new PartySink(worlds.Wire.Sender),
             chat.Notices,
             connectionId => worlds.Directory.ResolveForConnection(connectionId).WorldId,
             chat.BlockLists);

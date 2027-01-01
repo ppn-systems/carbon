@@ -71,7 +71,7 @@ internal static class CommunityStep
         return new AuctionService(
             stores.Database.Auction,
             world.AuctionSteps,
-            new AuctionOutboundSink(worlds.Wire.Sender),
+            new AuctionSink(worlds.Wire.Sender),
             () => world.DefaultWorld.Features.Tables.AuctionTerms,
             logger);
     }
@@ -84,7 +84,7 @@ internal static class CommunityStep
             stores.Database.Mail,
             world.MailSteps,
             new MailPost(
-                new MailOutboundSink(worlds.Wire.Sender),
+                new MailSink(worlds.Wire.Sender),
                 name => chat.Roster.TryFindOnlinePlayer(name, out OnlinePlayerEntry found) ? found.ConnectionId : 0UL),
             new MailChatRules(chat.Moderation, content.ChatRules.MaskedWords),
             () => world.DefaultWorld.Features.Tables.MailTerms,

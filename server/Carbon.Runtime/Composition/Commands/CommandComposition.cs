@@ -40,7 +40,7 @@ internal static class CommandComposition
             ChatModeration = game.Chat.Moderator,
             ChatEvidence = game.Evidence,
             Notices = game.Chat.Notices,
-            OutboundSink = game.Outbound,
+            CommandSink = game.Outbound,
             RoleTracker = accounts.Roles,
             Accounts = accounts.Accounts,
             RememberTokens = accounts.RememberTokens,

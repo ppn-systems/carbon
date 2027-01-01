@@ -95,7 +95,7 @@ internal sealed class SocialDesk
     }
 
     /// <summary>What was sent, read back by the test.</summary>
-    internal sealed class Recorder : ISocialOutboundSink, IChatOutboundSink
+    internal sealed class Recorder : ISocialSink, IChatSink
     {
         private readonly Lock _gate = new();
 

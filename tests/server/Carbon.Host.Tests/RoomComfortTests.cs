@@ -32,7 +32,7 @@ public sealed class RoomComfortTests
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             CharacterStore characters = factory.Characters;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
@@ -122,6 +122,6 @@ public sealed class RoomComfortTests
         }
     }
 
-    private static PlayerNeedsSnapshot Needs(RecordingOutboundSink sink) =>
+    private static PlayerNeedsSnapshot Needs(RecordingSink sink) =>
         sink.NeedsSyncs.Last(n => n.ConnectionId == Connection).Needs;
 }

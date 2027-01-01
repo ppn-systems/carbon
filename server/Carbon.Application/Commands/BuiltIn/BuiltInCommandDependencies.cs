@@ -41,7 +41,7 @@ public sealed class BuiltInCommandDependencies
     public required IChatModerationService ChatModeration { get; init; }
 
     /// <summary>Gets the outbound command/tree sink.</summary>
-    public required ICommandOutboundSink OutboundSink { get; init; }
+    public required ICommandSink CommandSink { get; init; }
 
     /// <summary>Gets the live connection role tracker.</summary>
     public required IConnectionRoleTracker RoleTracker { get; init; }

@@ -56,18 +56,18 @@ internal static class ModdingComposition
         ServerContent content,
         WorldDirectory world,
         ISystemNoticeService notices,
-        ICommandOutboundSink outboundSink,
+        ICommandSink commandSink,
         IGameplayEntropy entropy,
         ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(notices);
-        ArgumentNullException.ThrowIfNull(outboundSink);
+        ArgumentNullException.ThrowIfNull(commandSink);
         ArgumentNullException.ThrowIfNull(logger);
 
         ReloadableScriptRuntime scripts = new(content.Scripts);
-        IScriptContext context = new WorldScriptContext(world.Operator, notices, outboundSink, logger);
+        IScriptContext context = new WorldScriptContext(world.Operator, notices, commandSink, logger);
         ModScriptRolls rolls = new(entropy);
         IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, rolls);
         world.Shared.LifecycleObserver.Set(observer);

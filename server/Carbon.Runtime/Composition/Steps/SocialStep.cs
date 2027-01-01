@@ -22,7 +22,7 @@ internal static class SocialStep
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
         SocialParts social = new(
             new SocialRules(),
-            new SocialOutboundSink(worlds.Wire.Sender),
+            new SocialSink(worlds.Wire.Sender),
             chat.Notices,
             worlds.NameMask,
             stores.Database.Social,

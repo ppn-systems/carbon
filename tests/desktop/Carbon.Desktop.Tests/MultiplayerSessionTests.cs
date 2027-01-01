@@ -157,7 +157,7 @@ public sealed class MultiplayerSessionTests
             Pbkdf2PasswordHasher hasher = new();
             using TestAccounts authService = new(db.Accounts, db.Characters, hasher, rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
@@ -168,7 +168,7 @@ public sealed class MultiplayerSessionTests
             };
 
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sinks, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,

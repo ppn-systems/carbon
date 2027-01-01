@@ -112,7 +112,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
 
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
-            sink: new RecordingOutboundSink());
+            sink: new RecordingSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
 
@@ -133,7 +133,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.Sinks.Commands,
+            CommandSink = world.Sinks.Commands,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

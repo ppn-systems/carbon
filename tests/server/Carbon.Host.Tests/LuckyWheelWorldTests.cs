@@ -468,7 +468,7 @@ public sealed class LuckyWheelWorldTests
             _ticketId = this.Rules.LuckyWheel.TicketItemId;
             uint woodId = this.Rules.ItemCatalog.ResolveId("wood_log");
 
-            this.Sink = new RecordingOutboundSink();
+            this.Sink = new RecordingSink();
             ISingleplayerCheatsOverride? cheats = null;
             if (creative)
             {
@@ -575,7 +575,7 @@ public sealed class LuckyWheelWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public ulong HeroNetworkId { get; }
 

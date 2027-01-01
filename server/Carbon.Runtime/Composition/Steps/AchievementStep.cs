@@ -19,7 +19,7 @@ internal static class AchievementStep
     {
         // ADR-108: one ledger of achievements and titles for every world, fed by the worlds, friends and guilds.
         AchievementBook book = new(content.Achievements);
-        AchievementAnnouncer announcer = new(new AchievementOutboundSink(worlds.Wire.Sender), chat.Notices, social.GuildChannel);
+        AchievementAnnouncer announcer = new(new AchievementSink(worlds.Wire.Sender), chat.Notices, social.GuildChannel);
         AchievementStorage storage = new(
             book,
             announcer,

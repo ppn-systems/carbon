@@ -395,7 +395,7 @@ public sealed class ChatServiceTests
 
     private sealed record SentNotice(ulong[] Recipients, SystemNoticeKind Kind, string[] Args, uint NoticeId);
 
-    private sealed class RecordingChatSink : IChatOutboundSink
+    private sealed class RecordingChatSink : IChatSink
     {
         public List<SentLine> Lines { get; } = [];
 

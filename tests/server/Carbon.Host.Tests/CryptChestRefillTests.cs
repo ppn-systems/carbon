@@ -206,7 +206,7 @@ public sealed class CryptChestRefillTests
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
             GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", Read("treasure.json"))));
-            this.Sink = new RecordingOutboundSink();
+            this.Sink = new RecordingSink();
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 Economy = economy,
@@ -234,7 +234,7 @@ public sealed class CryptChestRefillTests
 
         public GameplayEntropy Entropy { get; } = TestGameplayEntropy.Create(126UL);
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 

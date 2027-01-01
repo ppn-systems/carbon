@@ -153,7 +153,7 @@ public sealed class TargetSelectorTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink worldSink = new();
+            RecordingSink worldSink = new();
             WorldDirectory directory = TestWorld.CreateDirectoryOfOne(worldSink, d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
@@ -203,7 +203,7 @@ public sealed class TargetSelectorTests
                 Sessions = directory,
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
-                OutboundSink = worldSink,
+                CommandSink = worldSink,
                 RoleTracker = tracker,
                 Accounts = TestWorld.EphemeralDatabase.Accounts,
                 RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

@@ -61,7 +61,7 @@ public sealed class PartyMessageOrderTests
             "status 3 [] leader 0 you 0");
     }
 
-    private sealed class Recorder : IPartyOutboundSink, ISystemNoticeService
+    private sealed class Recorder : IPartySink, ISystemNoticeService
     {
         public List<string> Log { get; } = [];
 

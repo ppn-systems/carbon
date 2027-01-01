@@ -108,7 +108,7 @@ public sealed class AchievementWorldTests
 
     private static (AuthoritativeWorld World, CharacterRecord Hero) Enter(AchievementProbe achievements, bool bounties = false)
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d =>
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d =>
         {
             AuthoritativeWorldDependencies configured = d with { Entropy = TestGameplayEntropy.Create(1UL) };
             return bounties

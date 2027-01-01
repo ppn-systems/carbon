@@ -107,7 +107,7 @@ public sealed class NearbyChatWorldTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,

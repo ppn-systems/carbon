@@ -19,7 +19,7 @@ public sealed class VillageCatalogWorldTests
     {
         StructureCatalog served = StructureCatalog.LoadEmbedded();
 
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             Entropy = TestGameplayEntropy.Create(1337UL),
             StructureCatalog = served,

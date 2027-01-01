@@ -91,7 +91,7 @@ public sealed class CommandOrdersTests
     public async Task SlowOrder_SaysAfterTwoSecondsThatItHasBegun(string line, string name)
     {
         TimerClock clock = new(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero));
-        ICommandOutboundSink sink = Substitute.For<ICommandOutboundSink>();
+        ICommandSink sink = Substitute.For<ICommandSink>();
         TaskCompletionSource written = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using OrderDesk desk = new(time: clock, sink: sink, backup: written.Task);
         // A store that works synchronously, as Microsoft.Data.Sqlite does: the flush of /save blocks and comes back finished.

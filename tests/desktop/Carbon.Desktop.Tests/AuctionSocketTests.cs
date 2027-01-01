@@ -26,8 +26,8 @@ public sealed class AuctionSocketTests
         static AuctionListingRecord Listing(long id, ItemSlot item) => new(id, Guid.Empty, Guid.Empty, "Ann", item, 0, 0, 100L, 0L);
         using ListAuctionsReply page = new();
         using OwnAuctionsReply own = new();
-        AuctionOutboundSink.PopulateListAuctionsReply(page, 0, new AuctionSearchResult(1, [Listing(1, found)]), Guid.NewGuid(), 0L);
-        AuctionOutboundSink.PopulateOwnAuctionsReply(own, new AuctionOwnView(2, 5, 1L, 1L, 100L, 10, [Listing(2, mine)], [new AuctionClaimRecord(3, 0L, claimed)], 0L));
+        AuctionSink.PopulateListAuctionsReply(page, 0, new AuctionSearchResult(1, [Listing(1, found)]), Guid.NewGuid(), 0L);
+        AuctionSink.PopulateOwnAuctionsReply(own, new AuctionOwnView(2, 5, 1L, 1L, 100L, 10, [Listing(2, mine)], [new AuctionClaimRecord(3, 0L, claimed)], 0L));
         using ListAuctionsReply receivedPage = ListAuctionsReply.Deserialize(page.Serialize());
         using OwnAuctionsReply receivedOwn = OwnAuctionsReply.Deserialize(own.Serialize());
 

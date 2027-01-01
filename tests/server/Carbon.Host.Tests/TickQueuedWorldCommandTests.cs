@@ -276,7 +276,7 @@ public sealed class TickQueuedWorldCommandTests
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "queuer", "QUEUER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
 
-            AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
             {
                 WorldSeed = Seed,
                 ChunkDeltaStore = db.ChunkDeltas,

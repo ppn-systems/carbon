@@ -81,7 +81,7 @@ internal sealed class MailFixture : IDisposable
         };
 
         f.Stores = f._database.Open();
-        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
+        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingSink()) with
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
@@ -234,7 +234,7 @@ internal sealed class MailFixture : IDisposable
         void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, int unread);
     }
 
-    internal sealed class MailSink : IMailOutboundSink
+    internal sealed class MailSink : IMailSink
     {
         private readonly Lock _gate = new();
         private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, int Unread)> _notices = [];

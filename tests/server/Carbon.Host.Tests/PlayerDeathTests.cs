@@ -33,7 +33,7 @@ public sealed class PlayerDeathTests
     [Fact]
     public async Task MonsterKillsPlayer_RespawnRequest_RespawnsAtSanctuaryWithFullResources()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         // Fixed clock and gameplay secret: combat rolls (dodge, crits, AI) are keyed by them (ADR-026), so the fight
         // plays out identically on every run.
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -101,7 +101,7 @@ public sealed class PlayerDeathTests
     [Fact]
     public void DropAggro_OneOfTwoAttackersGoesDown_TheMonsterTurnsToTheOtherAndGoesHomeWhenNoneIsLeft()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             Entropy = TestGameplayEntropy.Create(EntropyLabel),
@@ -171,7 +171,7 @@ public sealed class PlayerDeathTests
     // A hurt monster of the open world chasing a player who stands beside it, and nothing else in its table.
     private static (AuthoritativeWorld World, Entity Mob, Entity Victim, Vector2 At) ChasingMonster()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with { Entropy = TestGameplayEntropy.Create(EntropyLabel) });
         EntitySpawnSnapshot snapshot = FindMonster(world, sink);
         world.Simulation.TryGetEntityByNetworkId(snapshot.NetworkId, out Entity mob).Should().BeTrue();
@@ -202,7 +202,7 @@ public sealed class PlayerDeathTests
         return entity;
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingSink sink)
     {
         for (int probeX = 1; probeX <= 12; probeX++)
         {

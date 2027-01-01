@@ -409,7 +409,7 @@ public sealed partial class FarmingWorldTests
     [Fact]
     public async Task AWorldWithoutFields_RefusesAPlotAndEveryHand()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         Fixture f = new(sink: sink, fields: false);
         (int x, int y) = (f.StandX, f.StandY + 2);
 
@@ -487,10 +487,10 @@ public sealed partial class FarmingWorldTests
         private readonly int _plotLimit;
         private readonly TestSinks? _sink;
         private readonly Dictionary<ulong, Guid> _ids;
-        private readonly RecordingOutboundSink _recording = new();
+        private readonly RecordingSink _recording = new();
         private ulong _sequence;
 
-        public RecordingOutboundSink Sink => _recording;
+        public RecordingSink Sink => _recording;
 
         public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, CarbonDatabase? stores = null, TestSinks? sink = null, TreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
         {

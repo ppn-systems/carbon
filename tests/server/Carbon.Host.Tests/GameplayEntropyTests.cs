@@ -206,7 +206,7 @@ public sealed class GameplayEntropyTests
         using TestDatabase database = TestDatabase.Create();
         using CarbonDatabase stores = database.Open();
         GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             TickRate = TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,

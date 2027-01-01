@@ -49,7 +49,7 @@ internal sealed class AuctionFixture : IDisposable
     public GameEconomy Economy { get; } = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
     /// <summary>What the worlds sent; the trade tests read the trade window's revision from it.</summary>
-    public RecordingOutboundSink Outbound { get; } = new();
+    public RecordingSink Outbound { get; } = new();
 
     public AuctionSink Sink { get; } = new();
 
@@ -216,7 +216,7 @@ internal sealed class AuctionFixture : IDisposable
         }
     }
 
-    internal sealed class AuctionSink : IAuctionOutboundSink
+    internal sealed class AuctionSink : IAuctionSink
     {
         private readonly Lock _gate = new();
         private readonly List<(ulong Connection, AuctionRequestKind Request, AuctionResultCode Result)> _results = [];

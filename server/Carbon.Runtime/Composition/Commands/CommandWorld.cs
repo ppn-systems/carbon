@@ -13,7 +13,7 @@ namespace Carbon.Runtime.Composition.Commands;
 internal sealed record CommandWorld(
     WorldDirectory World,
     ChatParts Chat,
-    ICommandOutboundSink Outbound,
+    ICommandSink Outbound,
     ServerModding Modding,
     GameConfigStore Config,
     IChatEvidence Evidence);

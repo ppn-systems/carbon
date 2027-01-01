@@ -271,7 +271,7 @@ public sealed class GemSocketWorldTests
 
         public CharacterStore Characters { get; }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

@@ -11,7 +11,7 @@ namespace Carbon.Application.Commands.Orders;
 /// <summary>A command that can take long: when it does, the player who gave it hears that it has begun (ADR-137).</summary>
 internal sealed class AnnouncedCommand(
     ISlashCommand command,
-    ICommandOutboundSink sink,
+    ICommandSink sink,
     TimeProvider time) : ISlashCommand
 {
     /// <summary>How long the answer is waited for before the command says it has begun.</summary>

@@ -22,7 +22,7 @@ public sealed class FairFightArenaTests
     [Fact]
     public void CavernTrap_DoesNotSpringOnAProtectedPlayer()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldKind = WorldKind.Dungeon,
             GeneratorKind = "cavern",

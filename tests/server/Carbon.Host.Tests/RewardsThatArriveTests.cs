@@ -172,7 +172,7 @@ public sealed class RewardsThatArriveTests
             currency == CurrencyKind.Diamond ? wallet.DiamondCap - 1L : wallet.Diamonds,
             wallet.Sequence);
 
-    private static string[][] WalletFullNotices(RecordingOutboundSink sink) =>
+    private static string[][] WalletFullNotices(RecordingSink sink) =>
         [.. sink.SystemNotices.Where(n => n.Kind == SystemNoticeKind.WalletFull).Select(n => n.Args)];
 
     // A hero whose first accepted contract pays this currency, with its goal met.

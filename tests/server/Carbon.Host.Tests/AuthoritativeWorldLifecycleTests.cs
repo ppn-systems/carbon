@@ -28,7 +28,7 @@ public sealed class AuthoritativeWorldLifecycleTests
     [Fact]
     public void ApplyDebugOverrides_WithUseFurnaceTrue_PlacesBurningFurnaceWithExpectedContentsAndReturnsSummary()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
 
         string summary = world.ApplyDebugOverrides(new WorldDebugOverrides { UseFurnace = true });
 
@@ -47,7 +47,7 @@ public sealed class AuthoritativeWorldLifecycleTests
     [Fact]
     public void CavePortalLookup_ResolvesSiteFindsNearestAndChecksReach()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
         (int spawnX, int spawnY) = world.Chunks.SpawnTile;
 
         world.TryFindNearestCaveSite(spawnX, spawnY, out CaveEntranceSite site).Should().BeTrue();
@@ -80,7 +80,7 @@ public sealed class AuthoritativeWorldLifecycleTests
     [Fact]
     public async Task FailPendingCommands_CompletesQueuedCommandsWithConflict()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
         ValueTask<WorldMutationOutcome> pending = world.Features.Commands.SubmitAsync(WorldCommandKind.PlaceStructure, 9802UL, 0, 0);
 
         world.FailPendingCommands();
@@ -92,7 +92,7 @@ public sealed class AuthoritativeWorldLifecycleTests
     [Fact]
     public async Task InitializeFromStoreAsync_HydratesMatchingWorldDeltasAndSkipsOtherWorlds()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
         ChunkDelta matching = new(4, 0);
         matching.Props.SetPropState(1, 1, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 0UL, growth: default);
         ChunkDelta foreign = new(5, 0);
