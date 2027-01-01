@@ -45,7 +45,7 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
     // A localizer of its own: switching the shared one would outlive the test.
     private static void Speak(string code)
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage(code);
         GameText.Current = localizer;
     }

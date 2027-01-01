@@ -114,12 +114,12 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
 
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new ViewOptions { WeatherPast = past }, VectorArtLibrary.LoadOrDefault())
+        using WorldSceneRenderer renderer = new(device, new ViewOptions { WeatherPast = past }, TestMachine.Resources, VectorArtLibrary.LoadOrDefault(TestMachine.Resources))
         {
             QualityChoice = quality,
         };
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         hud.Stepper.Update(world, width, height, Step);
         CameraRig2D camera = new(new Camera2D(width, height), macroView: false);
         camera.Camera.Position = world.LocalPlayerInterpolatedPosition;

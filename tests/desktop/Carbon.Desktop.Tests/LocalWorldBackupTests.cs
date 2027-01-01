@@ -7,7 +7,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Runtime.Lifecycle;
@@ -209,7 +208,7 @@ public sealed class LocalWorldBackupTests : IDisposable
         string existing = backup.Write(world, automatic: true);
 
         clock.Advance(TimeSpan.FromMinutes(1));
-        ProcessLocalWorld neverStarted = new(new PathOptions(), clock);
+        ProcessLocalWorld neverStarted = new(TestMachine.Paths(), clock);
         await using (neverStarted.ConfigureAwait(true))
         {
             LocalWorldStop stop = await neverStarted.StopAsync().ConfigureAwait(true);
@@ -230,7 +229,7 @@ public sealed class LocalWorldBackupTests : IDisposable
 
     private ProcessLocalWorld Running(LocalWorldEntry entry, int exitCode, TimeProvider time)
     {
-        ProcessLocalWorld world = new(new PathOptions(), time);
+        ProcessLocalWorld world = new(TestMachine.Paths(), time);
         ProcessStartInfo start = OperatingSystem.IsWindows()
             ? new ProcessStartInfo("cmd.exe")
             {

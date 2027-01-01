@@ -63,7 +63,7 @@ public sealed class StructureRefreshBakeTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, registry) { Config = GameConfigStore.Load(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!) }.Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
-            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, new PathOptions { ConfigCacheDirectory = Path.Combine(root, "cache") });
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = Path.Combine(root, "cache") });
             try
             {
                 (await client.RegisterAsync("127.0.0.1", tcpPort, "baker", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();

@@ -44,7 +44,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
 
     public JoinRecordedRunTests()
     {
-        _session = new MultiplayerSession(new ServerOptions { CharacterName = "fallback" }, new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions { CharacterName = "fallback" }, new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 

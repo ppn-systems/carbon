@@ -36,7 +36,7 @@ public sealed class SpentShrineTests
     private const int Ty = 4;
 
     private static readonly Vector2 s_centre = new((Tx * Tile) + 16f, (Ty * Tile) + 16f);
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     [Fact]
     public void A_spent_shrine_gives_no_light()

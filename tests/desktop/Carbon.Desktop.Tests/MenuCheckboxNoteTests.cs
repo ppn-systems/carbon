@@ -82,7 +82,7 @@ public sealed class MenuCheckboxNoteTests : IDisposable
     }
 
     private static BitmapFont Font() =>
-        TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
 
     private static void AssertFits(BitmapFont font, MenuCheckbox box)
     {

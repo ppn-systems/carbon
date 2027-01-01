@@ -26,7 +26,7 @@ public sealed class FigureFootingTests(ITestOutputHelper output)
     private const float HeroMostGround = 4.2f;
     private const float MostLoops = 2.6f;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
     private static readonly MonsterCatalog s_monsters = MonsterCompiler.LoadFromJson(File.ReadAllText(RepositoryPaths.ConfigFile("monsters.json")));
 
     [Theory]
@@ -44,7 +44,7 @@ public sealed class FigureFootingTests(ITestOutputHelper output)
         string copy = Path.Combine(Path.GetTempPath(), "carbon-builds-" + Path.GetRandomFileName());
         try
         {
-            CopyArt(VectorArtValidator.TryFindArtRootDirectory()!, copy);
+            CopyArt(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, copy);
             string wolf = Path.Combine(copy, "monsters", "frost_wolf.cvg.json");
             string line = word is null ? string.Empty : $"\"build\": \"{word}\",";
             File.WriteAllText(wolf, File.ReadAllText(wolf).Replace("\"build\": \"beast\",", line, StringComparison.Ordinal));
@@ -67,7 +67,7 @@ public sealed class FigureFootingTests(ITestOutputHelper output)
         string copy = Path.Combine(Path.GetTempPath(), "carbon-builds-" + Path.GetRandomFileName());
         try
         {
-            CopyArt(VectorArtValidator.TryFindArtRootDirectory()!, copy);
+            CopyArt(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, copy);
             string person = Path.Combine(copy, "builds", "person.cvg.json");
             string text = File.ReadAllText(person);
             text.Should().Contain(written);

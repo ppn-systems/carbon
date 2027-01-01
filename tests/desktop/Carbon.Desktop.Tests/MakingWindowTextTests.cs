@@ -197,7 +197,7 @@ public sealed class MakingWindowTextTests
             SyncedItemCatalog items = new();
             items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
             LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), 1f);
+            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale), 1f);
             check(font, items);
         }
         finally

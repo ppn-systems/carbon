@@ -99,7 +99,7 @@ internal sealed class LiveHero : IAsyncDisposable
         NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = gameConfig, Passwords = passwords }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions());
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, TestMachine.Paths());
         LiveHero hero = new(database, auth, world, app, client);
         Guid id = await LiveHeroClient.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 

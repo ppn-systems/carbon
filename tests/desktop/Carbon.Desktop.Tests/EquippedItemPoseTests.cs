@@ -24,7 +24,7 @@ public sealed class EquippedItemPoseTests
     private const float Tolerance = 1e-4f;
 
     private static readonly Lazy<VectorArtLibrary> s_art = new(() =>
-        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found")));
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found")));
 
     public static TheoryData<string, float, float, float, float, float, float> Golden => new()
     {

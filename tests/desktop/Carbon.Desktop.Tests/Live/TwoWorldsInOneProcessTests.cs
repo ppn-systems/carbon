@@ -74,7 +74,7 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
     private static async Task EnterAsync(ushort port, string name, bool newWorld)
     {
         MultiplayerSession session = new(
-            new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, new PathOptions());
+            new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, TestMachine.Paths());
         await using (session.ConfigureAwait(true))
         {
             (await session.LoginAsync("127.0.0.1", port, "local", Secret).ConfigureAwait(true)).Succeeded.Should().BeTrue();

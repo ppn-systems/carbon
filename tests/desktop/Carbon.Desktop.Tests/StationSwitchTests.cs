@@ -80,7 +80,7 @@ public sealed class StationSwitchTests
         {
             _ = GameText.Initialize(code);
             LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), 1f);
+            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale), 1f);
             StationOffer all = new(true, true, true);
 
             PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);

@@ -33,7 +33,7 @@ public sealed class KeyBindingTests : IDisposable
     private const int Height = 720;
 
     private readonly ILocalizer _previous = GameText.Current;
-    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"carbon-keys-{Guid.NewGuid():N}.ini");
 
     public KeyBindingTests() => GameText.Current = _localizer;

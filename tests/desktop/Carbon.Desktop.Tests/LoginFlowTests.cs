@@ -252,7 +252,7 @@ public sealed class LoginFlowTests : IDisposable
             NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transportRegistry).Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions options = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new() { AccountFile = this.AccountFile } };
+            DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources) { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { AccountFile = this.AccountFile } };
             MultiplayerSession first = new(options.Server, options.Paths);
             MultiplayerSession second = new(options.Server, options.Paths);
             try

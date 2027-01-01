@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration;
-using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Configuration.Servers;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Identity;
@@ -88,7 +87,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _servers = ServerDirectory.FromIni(shipped, "127.0.0.1", 57207, userStore.Load(), userStore);
         _worlds = new FileLocalWorldStore(Path.Combine(_dir, "worlds"));
 
-        DesktopOptions options = new() { Paths = new() { WorldsDirectory = _worlds.RootDirectory, UserServersFile = Path.Combine(_dir, "user_servers.ini"), AccountFile = Path.Combine(_dir, "account.ini") } };
+        DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { WorldsDirectory = _worlds.RootDirectory, UserServersFile = Path.Combine(_dir, "user_servers.ini"), AccountFile = Path.Combine(_dir, "account.ini") } };
         _flow = new MenuFlowBuilder
         {
             Session = _session,
@@ -457,7 +456,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     public void GameplayHotkeyRouter_InSingleplayer_IgnoresSocialToggle()
     {
         HudUiState state = new() { IsOwnWorld = true };
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Carbon.App.VectorArt.VectorArtLibrary.LoadOrDefault(), state, _flow.Stage.Ui);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Carbon.App.VectorArt.VectorArtLibrary.LoadOrDefault(TestMachine.Resources), state, _flow.Stage.Ui);
         GameplayHotkeyRouter router = new(_session, _session.Pets, _session, hud, state);
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };
@@ -576,7 +575,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public async Task LocalWorld_DisposeAsync_IsIdempotentAndClearsIsRunning()
     {
-        using ProcessLocalWorld host = new(new PathOptions());
+        using ProcessLocalWorld host = new(TestMachine.Paths());
         await host.DisposeAsync().ConfigureAwait(true);
         await host.DisposeAsync().ConfigureAwait(true);
 
@@ -588,7 +587,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void LocalWorld_SyncDispose_IsIdempotent()
     {
-        using ProcessLocalWorld host = new(new PathOptions());
+        using ProcessLocalWorld host = new(TestMachine.Paths());
         host.Dispose();
         host.Dispose();
 

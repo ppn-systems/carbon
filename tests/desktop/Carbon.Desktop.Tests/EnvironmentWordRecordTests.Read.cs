@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.ScreenshotTool;
 
 namespace Carbon.Desktop.Tests;
@@ -10,9 +11,12 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The only part that knows where a value is kept. What the record expects does not depend on it.</summary>
 public sealed partial class EnvironmentWordRecordTests
 {
+    // One player's folder for every start, so that only what a variable changes differs.
+    private static readonly PathOptions s_paths = TestMachine.Paths();
+
     private static Dictionary<string, string> Read(Func<string, string?> get)
     {
-        DesktopOptions o = DesktopOptions.FromEnvironment(get);
+        DesktopOptions o = DesktopOptions.FromEnvironment(s_paths, TestMachine.Resources, get);
         ToolWords tool = ToolWords.Read(get);
         return new()
         {

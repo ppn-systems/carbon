@@ -33,7 +33,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     private readonly HudOverlayRenderer _hud;
     private readonly IWorldSession _world = QuietWorld.For<IWorldSession>();
 
-    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()

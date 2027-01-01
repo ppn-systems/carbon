@@ -38,7 +38,7 @@ public sealed partial class NoticeLengthTests
         try
         {
             LocaleInfo locale = GameText.Current.Locales.Single(l => l.Code == language);
-            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale, GameFontRole.Numeric));
+            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale, GameFontRole.Numeric));
             IReadOnlyCollection<string> told = NoticeTextKeys.Find(LocaleKeys());
             told.Should().HaveCountGreaterThan(200, "the sources name their notices")
                 .And.Contain(["duel.invite_sent", "forge.need_station", "net.server_busy", "pets.result.not_yours", "mail.error.inbox_full", "refusal.structure.conflict", "fishing.missed", "treasure.far"]);

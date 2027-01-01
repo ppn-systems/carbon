@@ -74,7 +74,7 @@ public sealed class TargetKindTextTests
     /// <summary>Every art entry and catalog NPC with the key its kind is expected under.</summary>
     private static List<(EntityKind Kind, ushort ArchetypeId, string ArtId, string Key)> Targets()
     {
-        string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory()!)!;
+        string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory(TestMachine.Resources)!)!;
         using JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "art", "catalog.cvg.json")));
         List<(EntityKind, ushort, string, string)> targets = [];
         foreach (JsonElement entry in art.RootElement.GetProperty("monsters").EnumerateArray())
@@ -110,7 +110,7 @@ public sealed class TargetKindTextTests
 
     private static Dictionary<string, string> Kinds(string code)
     {
-        string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory()!)!;
+        string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory(TestMachine.Resources)!)!;
         Dictionary<string, string> texts = new(StringComparer.Ordinal);
         string section = string.Empty;
         foreach (string line in File.ReadLines(Path.Combine(root, "localization", code + ".ini")))
@@ -134,6 +134,6 @@ public sealed class TargetKindTextTests
     private static BitmapFont Bake(string code)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale));
     }
 }

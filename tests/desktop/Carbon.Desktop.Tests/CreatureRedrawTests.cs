@@ -28,7 +28,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class CreatureRedrawTests
 {
     private static readonly Lazy<string> s_artRoot = new(() =>
-        VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found"));
+        VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found"));
 
     [Theory]
     [InlineData("tidecaller_hydra", 87, "-9.5,-31.4 9.5,-31.4", "mire_matriarch")]

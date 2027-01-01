@@ -169,7 +169,7 @@ public sealed class ModSettingsUiTests
                 .Do(call => transitions.Add(call.Arg<IScene>()));
 
             SceneContext context = new(window, new Camera2D(1280f, 720f), director);
-            DesktopOptions options = new() { Paths = new() { ModsDirectory = tempMods } };
+            DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = tempMods } };
             using MenuFlow flow = new MenuFlowBuilder
             {
                 Session = session,
@@ -303,7 +303,7 @@ public sealed class ModSettingsUiTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = session,
-            Options = new DesktopOptions { Paths = new() { ModsDirectory = mods } },
+            Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = mods } },
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
@@ -414,7 +414,7 @@ public sealed class ModSettingsUiTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = session,
-            Options = new DesktopOptions { Paths = new() { ModsDirectory = mods } },
+            Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = mods } },
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),

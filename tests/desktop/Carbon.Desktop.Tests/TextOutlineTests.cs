@@ -40,7 +40,7 @@ public sealed class TextOutlineTests : IDisposable
     public void An_outlined_letter_is_two_quads(float uiScale)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == "en");
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), uiScale);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale), uiScale);
 
         foreach (float scale in new[] { 0.75f, 1f, 1.3f, 1.8f, 3f, 4f })
         {

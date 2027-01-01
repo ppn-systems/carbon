@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Tests;
 internal static class HeroArt
 {
     private static readonly Lazy<VectorArtLibrary> s_art = new(() =>
-        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found")));
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found")));
 
     public static VectorArtLibrary Library => s_art.Value;
 

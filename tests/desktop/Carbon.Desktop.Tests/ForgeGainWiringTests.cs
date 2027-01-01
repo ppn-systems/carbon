@@ -26,7 +26,7 @@ public sealed class ForgeGainWiringTests
     [InlineData(false)]
     public async Task LevelRise_IsAGainOnlyWithoutTheForgeReply(bool replied)
     {
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession client = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         InventorySession inventory = client.Parts.Carried.Inventory;
         ForgeResults forge = client.Parts.Hero.ForgeResults;

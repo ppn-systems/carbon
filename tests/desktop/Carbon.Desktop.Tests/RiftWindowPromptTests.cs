@@ -21,7 +21,7 @@ public sealed class RiftWindowPromptTests : IDisposable
     private readonly HudOverlayRenderer _hud;
 
     public RiftWindowPromptTests() =>
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
 
     public void Dispose()
     {

@@ -27,7 +27,7 @@ public sealed class PixelEffectTests
     private const float ArtPixel = 1.5f;
 
     private static readonly Lazy<VectorArtLibrary> s_art = new(() =>
-        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found")));
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found")));
 
     private static readonly Vector2[] s_aims =
     [

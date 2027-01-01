@@ -48,7 +48,7 @@ public sealed class ArmourShapeTests
     [InlineData("stormscale_legguards", "Apron")]
     public void Legs_OfOneCutEach(string item, string style)
     {
-        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items", item + ".cvg.json");
+        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, "items", item + ".cvg.json");
 
         ItemArtCompiler.Compile(file).ArmorStyle.ToString().Should().Be(style);
     }
@@ -86,7 +86,7 @@ public sealed class ArmourShapeTests
     [Fact]
     public void ShippedArmour_EveryPiece_NamesAStyle()
     {
-        string items = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items");
+        string items = Path.Combine(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, "items");
         foreach (string file in Directory.GetFiles(items, "*.cvg.json"))
         {
             string json = File.ReadAllText(file);
@@ -100,7 +100,7 @@ public sealed class ArmourShapeTests
     [Fact]
     public void Compile_AnUnknownStyle_IsRejected()
     {
-        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items", "iron_helmet.cvg.json");
+        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, "items", "iron_helmet.cvg.json");
         string odd = Path.Combine(Path.GetTempPath(), $"odd_hat_{Guid.NewGuid():N}.cvg.json");
         File.WriteAllText(odd, File.ReadAllText(file).Replace("\"greathelm\"", "\"tricorn\"", StringComparison.Ordinal));
         try

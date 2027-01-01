@@ -25,7 +25,7 @@ public sealed class LocalServerLandSettingsTests : IDisposable
         this.Write(
             Path.Combine("mods", "wide", "config", "worlds.json"),
             """{"worlds":[{"worldId":"below","frequency":0.002}]}""");
-        PathOptions options = new() { ModsDirectory = Path.Combine(_root, "mods") };
+        PathOptions options = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = Path.Combine(_root, "mods") };
 
         WorldGenerationConfig settings = new LocalServerLandSettings(options, _root).Below(77UL)!;
 
@@ -37,7 +37,7 @@ public sealed class LocalServerLandSettingsTests : IDisposable
     public void Below_OfALandWithASeedOfItsOwn_KeepsIt()
     {
         this.Write(Path.Combine("config", "worlds.json"), Worlds(0.0008f, "\"worldSeed\":4242,"));
-        PathOptions options = new() { ModsDirectory = Path.Combine(_root, "mods") };
+        PathOptions options = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = Path.Combine(_root, "mods") };
 
         new LocalServerLandSettings(options, _root).Below(77UL)!.Seed.Should().Be(4242UL);
     }
@@ -46,7 +46,7 @@ public sealed class LocalServerLandSettingsTests : IDisposable
     public void Below_OfAFileThatCannotBeRead_ShowsNothing()
     {
         this.Write(Path.Combine("config", "worlds.json"), "{");
-        PathOptions options = new() { ModsDirectory = Path.Combine(_root, "mods") };
+        PathOptions options = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = Path.Combine(_root, "mods") };
 
         new LocalServerLandSettings(options, _root).Below(77UL).Should().BeNull();
     }

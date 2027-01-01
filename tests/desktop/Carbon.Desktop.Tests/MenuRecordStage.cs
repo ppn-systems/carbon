@@ -91,7 +91,7 @@ internal sealed partial class MenuRecordStage : IDisposable
         this.Flow = new MenuFlowBuilder
         {
             Session = this.Session,
-            Options = new DesktopOptions { Paths = new() { ModsDirectory = Path.Combine(_dir, "mods") }, View = new() { MenuMotion = motion, GraphicsQualityOverride = forcedQuality }, Server = new() { AutoLogin = autoLogin } },
+            Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = Path.Combine(_dir, "mods") }, View = new() { MenuMotion = motion, GraphicsQualityOverride = forcedQuality }, Server = new() { AutoLogin = autoLogin } },
             Camera = _context.Camera,
             Audio = _sounds.Audio,
             Accounts = Substitute.For<IRememberedAccountStore>(),
@@ -105,7 +105,7 @@ internal sealed partial class MenuRecordStage : IDisposable
         // had finished.
         _ = this.Flow.Stage.Mods.VectorArt.Value;
         this.Flow.Stage.Ui.EnsureFonts(() => new ScaledFontCache(scale => TestFonts.Bake(
-            new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), scale)));
+            new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), scale)));
     }
 
     public float Scale { get; }

@@ -46,7 +46,7 @@ public sealed class WeatherFaultTests
         ChunkMeshBuilder builder = new();
         world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
 
-        new ChunkGeometryBaker().Bake(builder, chunk!, world, VectorArtLibrary.LoadOrDefault()!);
+        new ChunkGeometryBaker().Bake(builder, chunk!, world, VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!);
 
         SkyReachRule.Bank(world, x, y).Should().NotBe(SkyReach.Sheltered);
         builder.Vertices.ToArray().Should().Contain(

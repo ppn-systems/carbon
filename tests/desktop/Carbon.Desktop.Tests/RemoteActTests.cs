@@ -85,7 +85,7 @@ public sealed class RemoteActTests
 
     private static MultiplayerSession Arrange()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         using EntityEnteredViewEvent spawn = new()
         {

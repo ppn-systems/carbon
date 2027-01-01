@@ -209,11 +209,11 @@ public sealed class ToastPlacementTests
     private static BitmapFont Bake()
     {
         LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
-        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(vi));
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(vi));
     }
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap, IWorldSession? world = null) =>
         new(world ?? QuietWorld.Session(), Substitute.For<IGraphicsDevice>(),
-            new HudStores(string.Empty, SettingsFiles.With(files => files.Settings.Settings.Display.ShowMinimap = showMinimap)),
+            new HudStores(string.Empty, TestMachine.Resources, SettingsFiles.With(files => files.Settings.Settings.Display.ShowMinimap = showMinimap)),
             Substitute.For<IVectorArtLibrary>(), state);
 }

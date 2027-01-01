@@ -21,7 +21,7 @@ public sealed class UnseenBlowTests
     [InlineData(true)]
     public async Task A_blow_on_a_figure_out_of_sight_shows_nothing_over_the_hero(bool killing)
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
 
         using CombatHitEvent hit = new() { AttackerNetworkId = 5UL, DefenderNetworkId = 700UL, Damage = 12f, IsKilled = killing };

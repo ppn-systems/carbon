@@ -227,7 +227,7 @@ public sealed class OverlayPlacementTests
 
     private static GameFontSet Fonts(out BitmapFont font)
     {
-        font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         return new GameFontSet(font);
     }
 }

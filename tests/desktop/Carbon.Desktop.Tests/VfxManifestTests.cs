@@ -17,7 +17,7 @@ public sealed class VfxManifestTests
     [Fact]
     public void ShippedVfxManifest_CoversEveryVfxClipIdWithValidSpritesheetDimensions()
     {
-        VfxManifest? manifest = VfxManifest.LoadOrNull(out string? dir);
+        VfxManifest? manifest = VfxManifest.LoadOrNull(TestMachine.Resources, out string? dir);
         manifest.Should().NotBeNull();
         dir.Should().NotBeNull();
 

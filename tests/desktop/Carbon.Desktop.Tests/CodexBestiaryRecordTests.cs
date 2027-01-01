@@ -31,7 +31,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly CodexModalWidget _codex;
 
     public CodexBestiaryRecordTests()

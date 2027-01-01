@@ -60,7 +60,7 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         hud.Surface.Link = world;
         Open(hud, window);
 

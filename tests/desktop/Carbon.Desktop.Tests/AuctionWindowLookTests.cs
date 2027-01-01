@@ -39,7 +39,7 @@ public sealed class AuctionWindowLookTests : IDisposable
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
         ItemSlot wood = new(4U, 3);
         this.Window.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 2,

@@ -77,5 +77,5 @@ public sealed class SlowSignInLiveTests
         (await registration.ConfigureAwait(true)).Status.Should().Be(AuthenticationStatus.Registered);
     }
 
-    private static MultiplayerSession Client(ushort port) => new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
+    private static MultiplayerSession Client(ushort port) => new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, TestMachine.Paths());
 }

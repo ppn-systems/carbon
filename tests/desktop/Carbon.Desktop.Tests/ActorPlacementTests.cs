@@ -65,10 +65,10 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     private static readonly ColorRgba s_hatWhite = new(248, 250, 252, 255);
 
     private static readonly VectorArtLibrary s_art =
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available");
 
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
-    private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _session = new(new ServerOptions(), TestMachine.Paths());
 
     public async ValueTask DisposeAsync()
     {

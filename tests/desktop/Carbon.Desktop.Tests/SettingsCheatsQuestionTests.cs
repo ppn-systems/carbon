@@ -26,7 +26,7 @@ public sealed class SettingsCheatsQuestionTests : IDisposable
     private readonly HudOverlayRenderer _hud;
 
     public SettingsCheatsQuestionTests() =>
-        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose()
     {

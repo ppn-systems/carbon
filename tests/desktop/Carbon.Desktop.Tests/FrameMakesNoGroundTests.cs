@@ -80,7 +80,7 @@ public sealed class FrameMakesNoGroundTests
 
         // An act whose contact is beyond the edge.
         ActionState strike = new(ActionAnimationKind.Hammer, 1f, 0.01f, Vector2.UnitX, 0U, 0);
-        new ActContactEffects(VectorArtLibrary.LoadOrDefault()).Observe(1UL, in strike, session, hero, Vector2.UnitX, flying: true);
+        new ActContactEffects(VectorArtLibrary.LoadOrDefault(TestMachine.Resources)).Observe(1UL, in strike, session, hero, Vector2.UnitX, flying: true);
         world.Chunks.ActiveCount.Should().Be(loaded, "an act");
 
         // The key hints.

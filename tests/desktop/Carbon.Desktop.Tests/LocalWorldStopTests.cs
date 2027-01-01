@@ -4,7 +4,6 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Runtime.Launch.Settings;
@@ -109,7 +108,7 @@ public sealed class LocalWorldStopTests : IDisposable
     [Fact]
     public void TheClientWaits_LongerThanTheHostTakesToStop()
     {
-        using ProcessLocalWorld world = new(new PathOptions());
+        using ProcessLocalWorld world = new(TestMachine.Paths());
 
         ProcessLocalWorld.HostStopBudget.Should().Be(ShutdownTimeouts.WithoutNotice);
         world.StopTimeout.Should().BeGreaterThan(ShutdownTimeouts.WithoutNotice);
@@ -118,8 +117,8 @@ public sealed class LocalWorldStopTests : IDisposable
     private ProcessLocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)
     {
         ProcessLocalWorld world = stopTimeout is { } limit
-            ? new ProcessLocalWorld(new PathOptions()) { StopTimeout = limit }
-            : new ProcessLocalWorld(new PathOptions());
+            ? new ProcessLocalWorld(TestMachine.Paths()) { StopTimeout = limit }
+            : new ProcessLocalWorld(TestMachine.Paths());
         ProcessStartInfo start = new("/bin/sh")
         {
             RedirectStandardInput = true,

@@ -36,7 +36,7 @@ public sealed class ChunkTerrainRendererTests : IDisposable
     public ChunkTerrainRendererTests()
     {
         _device = new GraphicsDevice(_gl);
-        _renderer = new ChunkTerrainRenderer(_device, VectorArtLibrary.LoadOrDefault(), _clock);
+        _renderer = new ChunkTerrainRenderer(_device, VectorArtLibrary.LoadOrDefault(TestMachine.Resources), _clock);
         _span = Chunk2D.Size * _world.TileSize;
         _world.UpdateAroundPosition(new Vector2(0.5f * _span, 0.5f * _span), 4, 7);
     }
@@ -103,7 +103,7 @@ public sealed class ChunkTerrainRendererTests : IDisposable
     [Fact]
     public void Bake_InTheBuffersOfAReplacedMesh_UploadsWhatAFreshBakeDoes()
     {
-        VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
+        VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources);
         _world.Chunks.TryGet(0, 0, out Chunk2D? chunk).Should().BeTrue();
         for (int x = 4; x < 12; x++)
         {

@@ -92,7 +92,7 @@ public sealed class ToastFeedTests
         toasts.Push("a much longer line that stays longer than the first one", NoticeTone.Info);
         toasts.Step(1f);
 
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]));
         toasts.Arrange(font);
         float second = toasts.ShownTop(1);
 

@@ -51,7 +51,7 @@ public sealed class ConfirmationTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
         _session.Social = _social;
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
     private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(WindowFrames.Of(in input, Width, Height));

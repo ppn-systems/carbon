@@ -21,7 +21,7 @@ public sealed class RevivedFigureTests
     [Fact]
     public async Task ADeltaNewerThanTheDeath_ShowsThemStanding_AnOlderOneDoesNot()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
         using EntityEnteredViewEvent spawn = new()

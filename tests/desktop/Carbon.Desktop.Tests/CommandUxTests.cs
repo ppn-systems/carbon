@@ -116,7 +116,7 @@ public sealed class CommandUxTests
     public void CommandFeedbackFormatter_FormatsAllNonNoneCodesWithoutUnresolvedPlaceholders(string language)
     {
         ILocalizer previous = GameText.Current;
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage(language);
         GameText.Current = localizer;
 
@@ -419,7 +419,7 @@ public sealed class CommandUxTests
     public void CommandLine_NamesTheKindsInThePlayersLanguage_AndAccentsTheArgumentBeingTyped(string language, string line, string accent)
     {
         ILocalizer previous = GameText.Current;
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage(language);
         GameText.Current = localizer;
 

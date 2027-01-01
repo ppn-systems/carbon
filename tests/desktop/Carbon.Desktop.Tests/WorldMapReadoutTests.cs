@@ -34,7 +34,7 @@ public sealed class WorldMapReadoutTests : IDisposable
     [Fact]
     public void CursorReadout_InVietnamese_NamesTheBiomeFromTheLocale()
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         localizer.SetLanguage("vi").Should().BeTrue();
         GameText.Current = localizer;
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(9001UL), TileSize);

@@ -70,7 +70,7 @@ public sealed class EnterWorldWalletResetTests
 
         NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transports) { Config = GameConfigStore.Load(configDirectory) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
-        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, new PathOptions());
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, TestMachine.Paths());
 
         try
         {

@@ -27,7 +27,7 @@ public sealed class VectorArtCatalogTests
     [Fact]
     public void ExternalVectorArtCatalog_ShouldValidateAllRigsItemsAndContainZeroRasterImages()
     {
-        string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
+        string? artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources);
         artRoot.Should().NotBeNull("resources/art/catalog.cvg.json must exist in repository or build output");
 
         string repoRoot = DesktopTestPaths.FindRepoRoot(artRoot!);
@@ -48,7 +48,7 @@ public sealed class VectorArtCatalogTests
         summary.StructuresValidated.Should().Be(Enum.GetValues<StructureKind>().Length - 1, "every non-None structure type has art");
         summary.RasterImagesFound.Should().Be(0, "declarative vector pipeline uses zero PNG/JPG images");
 
-        string? uiPanelDir = PanelPictureSource.TryFindPanelDirectory();
+        string? uiPanelDir = PanelPictureSource.TryFindPanelDirectory(TestMachine.Resources);
         uiPanelDir.Should().NotBeNull("standardized 9-slice UI panels must exist under resources/ui/panels/");
         File.Exists(Path.Combine(uiPanelDir!, "ornate_window.png")).Should().BeTrue();
         File.Exists(Path.Combine(uiPanelDir!, "ornate_highlight.png")).Should().BeTrue();
@@ -219,7 +219,7 @@ public sealed class VectorArtCatalogTests
     [Fact]
     public void A_boulder_has_three_shapes()
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
         art.TryGetProp((byte)MapPropKind.Boulder, out CompiledPropArt? boulder).Should().BeTrue();
 
         boulder!.GroundBodies.Should().HaveCount(3);
@@ -229,7 +229,7 @@ public sealed class VectorArtCatalogTests
     [Fact]
     public void The_foot_of_a_cactus_is_its_origin()
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
         art.TryGetProp((byte)MapPropKind.Cactus, out CompiledPropArt? cactus).Should().BeTrue();
 
         // Everything that stands, the shadow aside, ends within a few units of the origin.
@@ -243,7 +243,7 @@ public sealed class VectorArtCatalogTests
     [Fact]
     public void Every_ore_node_is_told_apart_in_solid_black()
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
         MapPropKind[] ores =
         [
             MapPropKind.CopperVein, MapPropKind.IronVein, MapPropKind.CoalDeposit, MapPropKind.SilverVein,

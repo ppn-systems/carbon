@@ -106,9 +106,9 @@ public sealed class ComposedGameTests : IDisposable
 
     private ComposedGame Game(RunDiagnostics diagnostics, IAudioBackend audio)
     {
-        DesktopOptions options = new()
+        DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources)
         {
-            Paths = new PathOptions
+            Paths = new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder)
             {
                 AccountFile = Path.Combine(_folder, "account.ini"),
                 UserServersFile = Path.Combine(_folder, "user_servers.ini"),

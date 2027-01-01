@@ -19,7 +19,7 @@ public sealed class PickedLanguageTests : IDisposable
     [Fact]
     public void A_picked_language_stays_when_packs_change()
     {
-        DesktopOptions options = new() { View = new() { Language = "vi" } };
+        DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources) { View = new() { Language = "vi" } };
         _ = GameText.Initialize("en", options.View.Language);
         using MenuFlow flow = new MenuFlowBuilder { Options = options }.Build();
         _ = LanguagePreference.Take(flow.Files.Settings, "en");

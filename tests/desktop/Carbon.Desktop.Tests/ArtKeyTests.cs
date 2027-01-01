@@ -42,7 +42,7 @@ public sealed class ArtKeyTests : IDisposable
     [Fact]
     public void Every_shipped_art_file_reads_without_an_unknown_key()
     {
-        string root = VectorArtValidator.TryFindArtRootDirectory(null)!;
+        string root = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources, null)!;
 
         Action load = () => VectorArtLibrary.LoadFromDirectory(root);
 

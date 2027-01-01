@@ -45,7 +45,7 @@ public sealed class MailWindowLookTests : IDisposable
         _session.Inner.LocalPlayerGold.Returns(1_000L);
         _session.Inner.Mail.TryRead(default).ReturnsForAnyArgs(true);
         _session.Inner.Mail.TryClaim(default).ReturnsForAnyArgs(true);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
         this.Window.Show(_contents);
     }
 

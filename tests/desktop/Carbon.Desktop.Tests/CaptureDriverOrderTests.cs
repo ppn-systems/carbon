@@ -35,7 +35,7 @@ public sealed class CaptureDriverOrderTests
     public void Update_WhileTheArmourIsNotWorn_DoesNotTakeTheFlight()
     {
         IWorldSession session = QuietWorld.For<IWorldSession>();
-        CaptureSetup setup = new(session, Hud: null!, new AutomationOptions(), new PathOptions(), ToolWords.Read(static name => name switch
+        CaptureSetup setup = new(session, Hud: null!, new AutomationOptions(), TestMachine.Paths(), ToolWords.Read(static name => name switch
         {
             "CARBON_EQUIP_ARMOR" => "1",
             "CARBON_CAPTURE_TRAVEL" => "overworld",
@@ -81,7 +81,7 @@ public sealed class CaptureDriverOrderTests
 
     private static IReadOnlyList<CaptureDriver> Drivers()
     {
-        CaptureSetup setup = new(QuietWorld.Session(), Hud: null!, new AutomationOptions(), new PathOptions(), ToolWords.Read(static _ => null));
+        CaptureSetup setup = new(QuietWorld.Session(), Hud: null!, new AutomationOptions(), TestMachine.Paths(), ToolWords.Read(static _ => null));
         PreviewSeed seed = new(setup.Session, Hud: null!, setup.Words, string.Empty, string.Empty);
         return DriverList.Create(setup, PreviewList.Create(seed));
     }

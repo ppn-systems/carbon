@@ -126,7 +126,7 @@ public sealed class KickedReconnectTests
         NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Runtime.Networking.Sinks.Commands.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
-        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions(), clock);
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, TestMachine.Paths(), clock);
         try
         {
             (await client.RegisterAsync("127.0.0.1", tcpPort, "player", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();

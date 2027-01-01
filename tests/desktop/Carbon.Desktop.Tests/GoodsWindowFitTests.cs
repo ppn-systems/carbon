@@ -62,7 +62,7 @@ public sealed class GoodsWindowFitTests
         try
         {
             // A localizer of its own: choosing a language on the shared one would outlast the test.
-            Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+            Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
             _ = localizer.SetLanguage(code);
             GameText.Current = localizer;
             using BitmapFont font = PriceLineFitTests.Bake(code);

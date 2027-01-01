@@ -30,7 +30,7 @@ public sealed class ChunkBorderPieceTests
 {
     private const int Last = Chunk2D.Size - 1;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     // The mine mouth on each edge, pieces of two tiles across an upright and a level edge, and one of four across a corner.
     public static TheoryData<StructureKind, int, int, int, int> Pieces => new()

@@ -40,7 +40,7 @@ public sealed class StructureHintTests
             LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
             // The largest interface scale the settings offer, as far as the window takes it.
             float scale = UiScale.Resolve(UiScale.Presets[^1], width, height);
-            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), scale);
+            using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale), scale);
             RectangleF panel = BuildPaletteLayout.ComputePanelBounds((int)(width / scale), (int)(height / scale));
             float room = BuildPaletteLayout.GetInspectorRect(in panel).Width - (Pad * 2f);
             foreach (StructureDefinition piece in Pieces())

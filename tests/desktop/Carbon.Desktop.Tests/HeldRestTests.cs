@@ -32,7 +32,7 @@ public sealed class HeldRestTests
         }
 
         string[] weapons = ["Melee Weapon", "Heavy Weapon", "Timber Tool", "Mining Tool", "Builder Tool", "Pickaxe", "Staff", "Ranged Bow"];
-        string items = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items");
+        string items = Path.Combine(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, "items");
         foreach (string file in Directory.GetFiles(items, "*.cvg.json"))
         {
             CompiledItemVectorArt art = ItemArtCompiler.Compile(file);
@@ -46,7 +46,7 @@ public sealed class HeldRestTests
     [Fact]
     public void Compile_AnUnknownHeldRest_IsRejected()
     {
-        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items", "iron_sword.cvg.json");
+        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!, "items", "iron_sword.cvg.json");
         string odd = Path.Combine(Path.GetTempPath(), $"odd_sword_{Guid.NewGuid():N}.cvg.json");
         File.WriteAllText(odd, File.ReadAllText(file).Replace("\"sword\"", "\"juggled\"", StringComparison.Ordinal));
         try

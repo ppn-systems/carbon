@@ -60,7 +60,7 @@ public sealed class InventoryCardFocusTests : IDisposable
     {
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _texture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_texture);
         atlas.AddGlyph(new FontGlyph(' ', new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
@@ -69,7 +69,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inner.Items.Returns(_items);
         _world.Inner.Skills.Returns(new SyncedSkillCatalog());
         _world.Inventory[BagSlot] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         _hud.State.Windows.Open(_hud.PlayerWindow);
     }

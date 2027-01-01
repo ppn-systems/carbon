@@ -57,7 +57,7 @@ public sealed partial class JoinCardTests : JoinTestsStage
         }
 
         _font = new BitmapFont("codes", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 8f));
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _sprites = new SpriteBatch(_device);
     }
 

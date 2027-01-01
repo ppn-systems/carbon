@@ -54,7 +54,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
     public HeroActsRun()
     {
-        this.Session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        this.Session = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(this.Session);
     }
 

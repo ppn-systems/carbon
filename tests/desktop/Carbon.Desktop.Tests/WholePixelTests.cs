@@ -52,7 +52,7 @@ public sealed class WholePixelTests
         feedback.Update(world, world, world.Events, 0.016f, 0f, null);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(new Vector2(0.37f, 0.61f));
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Locale()), ui);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(Locale()), ui);
         using GameFontSet fonts = new(font);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
 
@@ -98,7 +98,7 @@ public sealed class WholePixelTests
         using Silk.NET.OpenGL.GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
 
-        using NumberFontSet numbers = GameFontLoader.LoadNumberFonts(device, Locale(), ui);
+        using NumberFontSet numbers = GameFontLoader.LoadNumberFonts(device, TestMachine.Resources, Locale(), ui);
 
         numbers.Medium.TexelsPerUnit.Should().Be(ui, "one texel is then one pixel under the overlays' projection");
         numbers.Large.TexelsPerUnit.Should().Be(ui);

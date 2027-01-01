@@ -24,7 +24,7 @@ public sealed class RemoteEntityFrameTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-remote-frame-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

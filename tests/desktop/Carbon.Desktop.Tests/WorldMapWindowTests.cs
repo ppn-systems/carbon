@@ -32,7 +32,7 @@ public sealed class WorldMapWindowTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly HudUiState _state = new();
     private readonly UiScaleState _ui = new(() => null);
     private readonly ManualClock _clock = new();
@@ -41,7 +41,7 @@ public sealed class WorldMapWindowTests : IDisposable
 
     public WorldMapWindowTests()
     {
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _widget = WorldMaps.Widget(Substitute.For<IGraphicsDevice>(), _world, _clock);
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
         _hud.Input.OpenWorldMapModal();

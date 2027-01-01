@@ -53,7 +53,7 @@ public sealed class CaptureSceneTests
     [MemberData(nameof(Modals))]
     public void Scenario_Window_IsOneTheCheckOrADriverAnswersFor(string scenario, string modal)
     {
-        CaptureSetup setup = new(QuietWorld.Session(), Hud: null!, new AutomationOptions { CaptureModal = modal }, new PathOptions(),
+        CaptureSetup setup = new(QuietWorld.Session(), Hud: null!, new AutomationOptions { CaptureModal = modal }, TestMachine.Paths(),
             ToolWords.Read(static _ => null));
         CaptureDrivers drivers = new(DriverList.Create(setup, PreviewList.Create(Seed(""))));
 
@@ -164,7 +164,7 @@ public sealed class CaptureSceneTests
     [Fact]
     public void SampleLanguages_OfTheLanguageList_AreWhole_AndFillIt()
     {
-        CaptureListSamples.SampleLanguages("vi").Should().Match<Localizer>(static localizer =>
+        CaptureListSamples.SampleLanguages(TestMachine.Resources, "vi").Should().Match<Localizer>(static localizer =>
             localizer.Language == "vi" && localizer.Locales.Count(static locale => locale.Code.StartsWith('x')) == 9);
     }
 

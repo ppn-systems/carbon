@@ -166,7 +166,7 @@ public sealed class WorldInboxBudgetTests
     public async System.Threading.Tasks.Task Drain_TheFrameThatBuildsAZone_HasEveryChangeThatCame()
     {
         string cache = Path.Combine(Path.GetTempPath(), $"carbon-inbox-{Guid.NewGuid():N}");
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cache }, new ManualClock());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cache }, new ManualClock());
         try
         {
             session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

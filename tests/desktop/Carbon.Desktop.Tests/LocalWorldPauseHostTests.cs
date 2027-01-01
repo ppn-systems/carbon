@@ -33,11 +33,11 @@ public sealed partial class LocalWorldPauseHostTests : IDisposable
     {
         ushort port = LiveServer.FreeTcpPort();
         await this.ShortenTheDatagramIdleTimeAsync(port).ConfigureAwait(true);
-        ProcessLocalWorld world = new(new PathOptions());
+        ProcessLocalWorld world = new(TestMachine.Paths());
         await using (world.ConfigureAwait(true))
         {
             _ = world.Adopt(this.Start(port, "--singleplayer"), _directory);
-            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, TestMachine.Paths());
             await using (client.ConfigureAwait(true))
             {
                 Guid hero = await EnterAsNewHeroAsync(client, port).ConfigureAwait(true);

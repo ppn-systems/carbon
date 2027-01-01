@@ -68,5 +68,5 @@ public sealed class PasswordChangeLiveTests
     }
 
     private static MultiplayerSession Client(ushort port) =>
-        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, TestMachine.Paths());
 }

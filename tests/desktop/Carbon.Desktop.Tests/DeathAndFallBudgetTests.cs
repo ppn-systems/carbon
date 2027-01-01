@@ -34,7 +34,7 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
     private const int Chips = 64;
     private const int MoreVertices = 2600;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
 
     [Fact]
     public void ThirtyTwoDeathsEightFallsAndSixtyFourChips_StayInTheBudgetAndAllocateNothing()

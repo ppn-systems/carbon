@@ -29,7 +29,7 @@ public sealed class BeastLookTests
     private static readonly Vector2 s_foot = new(150f, 150f);
 
     private static string ArtRoot =>
-        VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
+        VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
 
     [Fact]
     public void EveryShape_NamesAViewTheCompilerKnows()

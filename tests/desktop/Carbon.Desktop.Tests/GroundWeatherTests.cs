@@ -174,9 +174,9 @@ public sealed class GroundWeatherTests
     [Fact]
     public void CARBON_WEATHER_PAST_is_read_from_the_environment()
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(name => name == "CARBON_WEATHER_PAST" ? "200,40" : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, name => name == "CARBON_WEATHER_PAST" ? "200,40" : null);
 
         options.View.WeatherPast.Should().Be(new WeatherPast(200f, 40f));
-        DesktopOptions.FromEnvironment(_ => null).View.WeatherPast.Should().BeNull();
+        DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, _ => null).View.WeatherPast.Should().BeNull();
     }
 }

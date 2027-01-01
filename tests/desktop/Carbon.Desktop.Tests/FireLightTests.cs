@@ -199,7 +199,7 @@ public sealed class FireLightTests
     public async Task HeldTorch_FlickersUnlessFlashesAreReduced(bool reduceFlashes, bool steady)
     {
         const uint HandTorch = 353;
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         session.ReplicatedWorld.ChunkWorld = Loaded();
@@ -220,7 +220,7 @@ public sealed class FireLightTests
         }
 
         using GeometryCapture capture = new();
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be there");
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be there");
         WorldActorRenderer actors = new(art, new LootDropTracker());
         ImpactPresenter impact = new();
         ImpactFeelOptions feel = ImpactFeelOptions.Default with { ReduceFlashes = reduceFlashes };
@@ -310,7 +310,7 @@ public sealed class FireLightTests
     [Fact]
     public async Task Flames_LieInTheGroundPass_WhichTheHubDrawsBeforeTheFigures()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         ChunkWorld2D world = Loaded();

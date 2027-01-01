@@ -676,7 +676,7 @@ public sealed class TerrainGroundAndShoreTests
     }
 
     private static VectorArtLibrary LoadArt() =>
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available to the tests");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available to the tests");
 
     private sealed class BiomeGridGenerator(
         Func<int, int, BiomeKind> biomeAt, Func<int, int, byte>? heightAt = null, Func<int, int, bool>? solidAt = null)

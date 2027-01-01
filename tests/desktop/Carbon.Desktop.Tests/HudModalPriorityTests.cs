@@ -347,7 +347,7 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     private static HudOverlayRenderer Renderer(IWorldSession session) =>
-        new(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        new(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
 
     private static HudWindow Window(HudOverlayRenderer hud, string name) =>
         hud.State.Windows.All.Single(window => window.GetType().Name == name);

@@ -258,7 +258,7 @@ public sealed class WorldMapTests
     public void HudUiState_WorldMapModal_TracksActiveModalAndTextCapture()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         state.Windows.HasOpen.Should().BeFalse();
 
         state.Windows.Open(hud.WorldMapWindow);

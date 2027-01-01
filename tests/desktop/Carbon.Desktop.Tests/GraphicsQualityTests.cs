@@ -108,7 +108,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_TurnedDown_SwitchesThePassesOff()
     {
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), TestMachine.Resources, Substitute.For<IVectorArtLibrary>());
 
         renderer.QualityChoice = GraphicsQuality.High;
         renderer.Plan.Bloom.Should().BeTrue();
@@ -124,8 +124,8 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_WithOverride_KeepsTheOverride()
     {
-        DesktopOptions options = new() { View = new() { GraphicsQualityOverride = "medium" } };
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), options.View, Substitute.For<IVectorArtLibrary>());
+        DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources) { View = new() { GraphicsQualityOverride = "medium" } };
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), options.View, TestMachine.Resources, Substitute.For<IVectorArtLibrary>());
 
         renderer.QualityChoice = GraphicsQuality.High;
 
@@ -135,7 +135,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_SetEveryFrameToTheSameValue_AllocatesNothing()
     {
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), TestMachine.Resources, Substitute.For<IVectorArtLibrary>());
         AllocationResult window = AllocationProbe.Measure(1000, warmupIterations: 1000, i =>
         {
             renderer.QualityChoice = GraphicsQuality.High;
@@ -184,7 +184,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void DesktopOptions_GraphicsQualityVariable_IsReadAsOverride()
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(name => name == "CARBON_GRAPHICS_QUALITY" ? "high" : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, name => name == "CARBON_GRAPHICS_QUALITY" ? "high" : null);
 
         options.View.GraphicsQualityOverride.Should().Be("high");
     }

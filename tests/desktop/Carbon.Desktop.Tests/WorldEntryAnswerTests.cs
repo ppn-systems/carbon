@@ -85,7 +85,7 @@ public sealed partial class WorldEntryAnswerTests
     }
 
     private static MultiplayerSession Client(ushort port) =>
-        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = "hero" }, new PathOptions());
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = "hero" }, TestMachine.Paths());
 
     private static async Task<Guid> SignUpAsync(MultiplayerSession client, ushort port, string name)
     {

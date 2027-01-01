@@ -37,7 +37,7 @@ public sealed class MailRequestRecordTests : IDisposable
     public MailRequestRecordTests()
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
         _session.Inventory[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 4);
     }
 

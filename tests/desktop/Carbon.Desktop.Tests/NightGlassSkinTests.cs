@@ -32,7 +32,7 @@ public sealed class NightGlassSkinTests : IDisposable
     public NightGlassSkinTests()
     {
         _sprites = new SpriteBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
     }
 
     public void Dispose()

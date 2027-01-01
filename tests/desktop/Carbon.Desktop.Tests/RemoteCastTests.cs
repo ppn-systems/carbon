@@ -26,7 +26,7 @@ public sealed class RemoteCastTests
     [InlineData((ushort)10, ActionAnimationKind.SelfAura, 0f, true)]
     public async Task SkillCastEvent_ShowsTheSkillsLengthAndImpact(ushort skillId, ActionAnimationKind kind, float impact, bool silent)
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         using EntityEnteredViewEvent spawn = new()
         {

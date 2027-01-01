@@ -20,7 +20,8 @@ public sealed partial class GameTextCollectionTests
     {
         Violations.ShouldBeEmpty(
             RepositoryLayout.TrackedFiles("tests/desktop")
-                .Where(file => file.EndsWith(".cs", System.StringComparison.Ordinal))
+                // TestMachine reads the words once, before the first test of the run.
+                .Where(file => file.EndsWith(".cs", System.StringComparison.Ordinal) && Path.GetFileName(file) != "TestMachine.cs")
                 .Where(file =>
                 {
                     string source = File.ReadAllText(Path.Combine(RepositoryLayout.Root, file));
@@ -43,6 +44,7 @@ public sealed partial class GameTextCollectionTests
     [InlineData("GameText.Current = localizer;")]
     [InlineData("_ = GameText.Current.SetLanguage(\"vi\");")]
     [InlineData("_ = GameText.Initialize(\"en\");")]
+    [InlineData("GameText.Load(resources);")]
     [InlineData("GameText.ApplyModOverlays(directories);")]
     [InlineData("language.SelectLocale(vi);")]
     [InlineData("SettingsRects.MenuLanguage(1280, 720)")]
@@ -57,7 +59,7 @@ public sealed partial class GameTextCollectionTests
 
     [GeneratedRegex(
         @"\bGameText\.Current\s*=(?!=)|\bGameText\.Current\.(SetLanguage|ApplyOverlays|ApplyModOverlays)\("
-        + @"|\bGameText\.(Initialize|ApplyModOverlays)\(|\.(SelectLocale|ReloadLocalModAssets)\(|\bSettingsRects\.MenuLanguage\(")]
+        + @"|\bGameText\.(Initialize|Load|ApplyModOverlays)\(|\.(SelectLocale|ReloadLocalModAssets)\(|\bSettingsRects\.MenuLanguage\(")]
     private static partial Regex Change();
 
     [GeneratedRegex(@"\[Collection\((""GameText""|GameTextGroup\.Name|LiveHostGroup\.Name)\)\]")]

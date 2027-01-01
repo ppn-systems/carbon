@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The interpolation clock runs one way while the same world runs, whichever packet carries the time.</summary>
 public sealed class ServerClockTests : IAsyncDisposable
 {
-    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _client = new(new ServerOptions(), TestMachine.Paths());
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
 

@@ -28,7 +28,7 @@ public sealed class SkyMarkTests
 {
     private const float Tile = 32f;
 
-    private static readonly IVectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly IVectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     [Fact]
     public void The_floor_under_a_roof_stays_dry()

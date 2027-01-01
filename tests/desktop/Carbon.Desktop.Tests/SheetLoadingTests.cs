@@ -38,7 +38,7 @@ public sealed class SheetLoadingTests : IDisposable
     private readonly SpriteVfxLibrary _library;
     private readonly string _mod = Directory.CreateTempSubdirectory("carbon-vfx-").FullName;
 
-    public SheetLoadingTests() => _library = SpriteVfxLibrary.Load(_device);
+    public SheetLoadingTests() => _library = SpriteVfxLibrary.Load(_device, TestMachine.Resources);
 
     public void Dispose()
     {
@@ -58,7 +58,7 @@ public sealed class SheetLoadingTests : IDisposable
         File.WriteAllText(
             Path.Combine(_mod, "vfx.json"),
             $$"""{"schemaVersion":1,"clips":[{"id":{{Id}},"sheet":"bad.png","frameWidth":8,"frameHeight":8,"frameCount":1,"columns":1}]}""");
-        using SpriteVfxLibrary library = SpriteVfxLibrary.Load(_device, [_mod]);
+        using SpriteVfxLibrary library = SpriteVfxLibrary.Load(_device, TestMachine.Resources, [_mod]);
         if (gone)
         {
             File.Delete(sheet);
@@ -127,7 +127,7 @@ public sealed class SheetLoadingTests : IDisposable
     [Fact]
     public void TryLoad_PixelArt_UploadsEveryFrameHalved()
     {
-        ResolvedVfxClip spec = VfxManifestMerger.Merge(VfxManifest.LoadOrNull(out string? directory), directory, null)
+        ResolvedVfxClip spec = VfxManifestMerger.Merge(VfxManifest.LoadOrNull(TestMachine.Resources, out string? directory), directory, null)
             .Single(static c => c.Id == (byte)VfxClipId.ImpactBlueLarge);
         DecodedImage file;
         using (FileStream stream = File.OpenRead(spec.SheetPath))

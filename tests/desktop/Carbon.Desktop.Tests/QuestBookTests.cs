@@ -137,7 +137,7 @@ public sealed class QuestBookTests : System.IDisposable
     {
         IWorldSession world = BesideTalkers();
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.QuestWindow.Open(npc);
         HudWindowInput pointer = Pointer(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center);
 
@@ -167,7 +167,7 @@ public sealed class QuestBookTests : System.IDisposable
     [InlineData("vi")]
     public void EveryLetter_FitsBesideThePortrait(string language)
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage(language);
         ILocalizer before = GameText.Current;
         GameText.Current = localizer;
@@ -214,7 +214,7 @@ public sealed class QuestBookTests : System.IDisposable
     private static (QuestWindow Window, HudOverlayRenderer Hud, IWorldSession World) Open(int completed, bool accepted = false, long progress = 0L)
     {
         IWorldSession world = World(completed, accepted, progress);
-        HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         return (hud.QuestWindow, hud, world);
     }
 

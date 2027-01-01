@@ -49,7 +49,7 @@ public sealed class WindowWheelTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly MultiplayerSession _config = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _config = new(new ServerOptions(), TestMachine.Paths());
     private readonly SubstituteWorldSession _social = new();
     private readonly HudUiState _state = new();
     private readonly UiScaleState _ui = new(() => null);
@@ -119,7 +119,7 @@ public sealed class WindowWheelTests : IDisposable
     {
         // A window holds the ports of the session its HUD was built over.
         IWorldSession session = window == "social" ? _social : _config;
-        _built = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _built = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         Vector2 middle = new(Width * 0.5f, Height * 0.5f);
         switch (window)
         {

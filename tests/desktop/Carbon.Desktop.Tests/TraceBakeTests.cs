@@ -22,7 +22,7 @@ public sealed class TraceBakeTests
 {
     private const float Tile = 32f;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
 
     [Theory]
     [InlineData(StructureKind.ForgeAnvil)]

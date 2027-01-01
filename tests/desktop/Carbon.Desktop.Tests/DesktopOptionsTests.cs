@@ -20,7 +20,7 @@ public sealed class DesktopOptionsTests
             ["CARBON_AUTO_WALK"] = "1,0.5",
         };
 
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => env.GetValueOrDefault(k));
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => env.GetValueOrDefault(k));
 
         options.View.FocusBiome.Should().Be(BiomeKind.RedMesa);
         options.Automation.AutoWalk.Should().Be((1f, 0.5f));
@@ -31,7 +31,7 @@ public sealed class DesktopOptionsTests
     [InlineData("1,0.5", float.PositiveInfinity)]
     public void FromEnvironment_AutoWalk_LastsAsLongAsItsThirdValue(string raw, float seconds)
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_WALK" ? raw : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => k == "CARBON_AUTO_WALK" ? raw : null);
 
         options.Automation.AutoWalk.Should().Be((1f, 0.5f));
         options.Automation.AutoWalkSeconds.Should().Be(seconds);
@@ -44,7 +44,7 @@ public sealed class DesktopOptionsTests
     [InlineData(null, null)]
     public void FromEnvironment_Language_IsTheForcedOneOrNone(string? raw, string? language)
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_LANG" ? raw : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => k == "CARBON_LANG" ? raw : null);
 
         options.View.Language.Should().Be(language);
     }
@@ -64,7 +64,7 @@ public sealed class DesktopOptionsTests
     [InlineData(" 2560X1440 ", 2560, 1440)]
     public void FromEnvironment_WindowSize_ParsesWxH(string raw, int width, int height)
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
         options.View.WindowSize.Should().Be((width, height));
     }
@@ -76,7 +76,7 @@ public sealed class DesktopOptionsTests
     [InlineData("wide")]
     public void FromEnvironment_NoUsableWindowSize_ForcesNone(string? raw)
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
         options.View.WindowSize.Should().BeNull();
     }
@@ -84,7 +84,7 @@ public sealed class DesktopOptionsTests
     [Fact]
     public void FromEnvironment_UnknownFocusBiome_IsIgnored()
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_FOCUS_BIOME" ? "Moon" : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => k == "CARBON_FOCUS_BIOME" ? "Moon" : null);
 
         options.View.FocusBiome.Should().BeNull();
         options.Automation.AutoWalk.Should().BeNull();
@@ -98,7 +98,7 @@ public sealed class DesktopOptionsTests
     [InlineData(null, 0f)]
     public void FromEnvironment_AutoAttack_ParsesClampedSeconds(string? value, float expected)
     {
-        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_ATTACK" ? value : null);
+        DesktopOptions options = DesktopOptions.FromEnvironment(TestMachine.Paths(), TestMachine.Resources, k => k == "CARBON_AUTO_ATTACK" ? value : null);
 
         options.Automation.AutoAttackSeconds.Should().BeApproximately(expected, 1e-4f, "CARBON_AUTO_ATTACK is seconds between swings, 0 = off");
     }

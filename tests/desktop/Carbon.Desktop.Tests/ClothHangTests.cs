@@ -72,7 +72,7 @@ public sealed class ClothHangTests
     [InlineData(StructureKind.MarketStall)]
     public void A_banner_in_a_house_hangs_still(StructureKind kind)
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available to the tests");
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available to the tests");
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         for (int i = 2; i <= 9; i++)

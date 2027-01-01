@@ -50,7 +50,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
 
     public MapRecordedRunTests()
     {
-        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache });
         _server = new ScriptedMap();
     }
 

@@ -53,7 +53,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
 
     public WorldPartingTests()
     {
-        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 
@@ -179,7 +179,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
     {
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new ViewOptions(), VectorArtLibrary.LoadOrDefault());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), TestMachine.Resources, VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         renderer.EnsureWorldBound(new StillWorld());
         CombatFeedbackTracker tracker = Field<CombatFeedbackTracker>(renderer);
         tracker.Texts.Add(new CombatFeedbackEvent(Vector2.Zero, 4f, IsCritical: false, IsHeal: false), default);

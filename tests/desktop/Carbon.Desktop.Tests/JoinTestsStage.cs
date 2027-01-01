@@ -78,7 +78,7 @@ public abstract class JoinTestsStage : IDisposable
     private protected MenuFlow Flow => _flow ??= new MenuFlowBuilder
     {
         Session = this.Session,
-        Options = new DesktopOptions(),
+        Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources),
         Camera = new Camera2D(1280f, 720f),
         Accounts = this.Accounts,
         Servers = ServerDirectory.FromIni(null, Host, Port),

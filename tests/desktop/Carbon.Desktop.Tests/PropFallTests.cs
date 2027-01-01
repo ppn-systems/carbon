@@ -174,7 +174,7 @@ public sealed class PropFallTests
     [Fact]
     public void ChipColors_EveryKindOfPropGivesThree()
     {
-        PropChipColors colors = new(VectorArtLibrary.LoadOrDefault());
+        PropChipColors colors = new(VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         foreach (MapPropKind kind in Enum.GetValues<MapPropKind>())
         {
             if (kind == MapPropKind.None)
@@ -241,7 +241,7 @@ public sealed class PropFallTests
     public void EightFallsAndTheirChips_AllocateNothingOverSixHundredFrames()
     {
         PropScene scene = new();
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         using HeadlessGeometry geometry = new(1.5f);
         void Frame()
         {
@@ -412,7 +412,7 @@ public sealed class PropFallTests
     [InlineData(MapPropKind.IronVein)]
     public void LeavingProp_KeepsItsNotchOrCracks_ItsFlashAndAFlatShadow(MapPropKind kind)
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
         MapProp whole = MapProp.Create(kind, new PropSite((0, 0), new Vector2(64f, 64f)), 14f, isSolid: true, default);
         MapProp worn = whole with { Destructibility = whole.Destructibility with { CurrentDurability = 1f } };
 
@@ -441,7 +441,7 @@ public sealed class PropFallTests
         PropChipColors colors = new(null);
         ColorRgba plain = colors.Of(MapPropKind.OakTree, 0);
 
-        colors.UseArt(VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!));
+        colors.UseArt(VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!));
 
         colors.Of(MapPropKind.OakTree, 0).Should().NotBe(plain);
     }

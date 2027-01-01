@@ -21,7 +21,7 @@ public sealed class VillageNamesTests
 
     private static Localizer Language(string code)
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         localizer.SetLanguage(code).Should().BeTrue();
         return localizer;
     }
