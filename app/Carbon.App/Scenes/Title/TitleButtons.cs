@@ -41,8 +41,12 @@ internal sealed class TitleButtons
     {
         _chip = chip;
         _offersSingleplayer = offersSingleplayer;
-        // Singleplayer is the first of them, so a title without it starts one later.
-        StartMenuAction[] actions = Enum.GetValues<StartMenuAction>()[(offersSingleplayer ? 0 : 1)..];
+        StartMenuAction[] actions = Enum.GetValues<StartMenuAction>();
+        if (!offersSingleplayer)
+        {
+            actions = Array.FindAll(actions, action => action != StartMenuAction.Singleplayer);
+        }
+
         MenuStop<StartMenuAction>[] stops = new MenuStop<StartMenuAction>[actions.Length];
         for (int i = 0; i < actions.Length; i++)
         {

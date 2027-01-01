@@ -10,6 +10,7 @@ using Carbon.App.Scenes;
 using Carbon.App.Ui.Menu;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -77,6 +78,24 @@ public sealed class NoLocalWorldTests : IDisposable
             StartMenuAction.Quit,
             StartMenuAction.Profile,
             StartMenuAction.Multiplayer);
+    }
+
+    [Fact]
+    public void Title_PointerOnMultiplayer_OpensTheServerList()
+    {
+        using StartScene title = new(_flow);
+        title.Enter(_context);
+        title.Update(_context, 0.016);
+        RectangleF multiplayer = title.ButtonBounds(StartMenuAction.Multiplayer);
+        bool[] down = new bool[8];
+        down[(int)MouseButton.Left] = true;
+        _input.Mouse.Returns(new MouseSnapshot(
+            new Vector2(multiplayer.X + (multiplayer.Width * 0.5f), multiplayer.Y + (multiplayer.Height * 0.5f)),
+            Vector2.Zero, Vector2.Zero, down, new bool[8]));
+
+        title.Update(_context, 0.016);
+
+        _changes.Should().ContainSingle().Which.Should().BeOfType<ServerSelectScene>();
     }
 
     [Fact]

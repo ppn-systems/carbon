@@ -11,7 +11,7 @@ using Carbon.Desktop.LocalWorlds;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The land shown ahead reads the worlds the local host will read, its mods included.</summary>
-public sealed class HostLandSettingsTests : IDisposable
+public sealed class LocalServerLandSettingsTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("carbon-land-").FullName;
 
