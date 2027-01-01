@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Hosting.Launch;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -63,5 +64,5 @@ public sealed class VariableReader(Func<string, string?> readEnv)
 
     /// <summary>The sentence that stops the start: the variable, what it may be and what stood there.</summary>
     public static RefusedSettingException Refusal(string name, string expected, string stood) =>
-        new($"{name} must be {expected}, not '{stood}'.");
+        RefusedSettingException.Of(name, expected, stood);
 }

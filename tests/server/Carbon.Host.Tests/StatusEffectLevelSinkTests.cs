@@ -5,7 +5,7 @@ using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Host.Networking.Sinks.Combat;
+using Carbon.Hosting.Networking.Sinks.Combat;
 using FluentAssertions;
 using Xunit;
 

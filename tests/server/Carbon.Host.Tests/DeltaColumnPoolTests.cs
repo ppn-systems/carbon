@@ -3,8 +3,8 @@
 using System;
 using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Host.Networking.Columns;
-using Carbon.Host.Networking.Sinks.Replication;
+using Carbon.Hosting.Networking.Columns;
+using Carbon.Hosting.Networking.Sinks.Replication;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;

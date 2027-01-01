@@ -16,11 +16,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Host.Configuration;
-using Carbon.Host.Launch;
-using Carbon.Host.Launch.Settings;
-using Carbon.Host.Networking;
-using Carbon.Host.Security;
+using Carbon.Hosting.Configuration;
+using Carbon.Hosting.Launch;
+using Carbon.Hosting.Launch.Settings;
+using Carbon.Hosting.Networking;
+using Carbon.Hosting.Security;
 using Carbon.Host.Tests;
 using Carbon.Simulation.Clock;
 using Carbon.Testing;
@@ -55,7 +55,7 @@ public sealed class ConfigSyncLiveTests
             using CarbonDatabase db = CarbonDatabase.CreateInMemory();
             using TestAccounts authService = new(db.Accounts, db.Characters, new Pbkdf2PasswordHasher(), rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with

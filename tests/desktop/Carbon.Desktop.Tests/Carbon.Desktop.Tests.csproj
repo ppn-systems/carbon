@@ -16,6 +16,7 @@
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.Hosting\Carbon.Hosting.csproj" />
         <ProjectReference Include="..\..\..\tools\screenshots\Carbon.ScreenshotTool\Carbon.ScreenshotTool.csproj" />
     </ItemGroup>
 

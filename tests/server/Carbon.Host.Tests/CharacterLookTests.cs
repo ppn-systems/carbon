@@ -16,7 +16,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Economy;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using Carbon.Progression.Races;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;

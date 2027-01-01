@@ -55,9 +55,11 @@
     </ItemGroup>
     <ItemGroup Condition="'$(MSBuildProjectName)' == 'Carbon.Host.Tests'">
         <Using Include="Carbon.Application.Data.Stores.World" />
-        <Using Include="Carbon.Host.Configuration.Reload" />
-        <Using Include="Carbon.Host.Configuration.Streaming" />
+        <Using Include="Carbon.Hosting.Configuration.Reload" />
+        <Using Include="Carbon.Hosting.Configuration.Streaming" />
+        <Using Include="Carbon.Hosting.Launch" />
+        <Using Include="Carbon.Hosting.Launch.Settings" />
         <Using Include="Carbon.Host.Launch" />
-        <Using Include="Carbon.Host.Launch.Settings" />
+        <Using Include="Carbon.Host.Lifecycle" />
     </ItemGroup>
 </Project>

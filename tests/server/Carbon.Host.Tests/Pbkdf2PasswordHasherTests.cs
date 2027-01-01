@@ -3,7 +3,7 @@
 using System;
 using System.Buffers.Binary;
 using Carbon.Abstractions.Security;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using FluentAssertions;
 using Nalix.Codec.Security.Hashing;
 using Xunit;

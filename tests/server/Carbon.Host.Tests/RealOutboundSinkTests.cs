@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Common.Items;
-using Carbon.Host.Networking;
+using Carbon.Hosting.Networking;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
@@ -19,7 +19,7 @@ using Xunit.Abstractions;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real sinks of <c>global::Carbon.Host.Composition.Steps.WireStep.CreateSinks</c>, not a null
+/// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real sinks of <c>global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks</c>, not a null
 /// sink. Each player has a <see cref="SynchronousConnection"/>, so every send completes synchronously, without a socket:
 /// every send arrives, none fails, and the tick stays within the same allocation budget as with the null sink now that
 /// Nalix's <see cref="PacketRegistry"/> is configured with an <see cref="ObjectPoolManager"/>.
@@ -73,7 +73,7 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
             PacketRegistry.Configure(_pool);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, this.Logger), NullLogger.Instance);
+            WorldSinks sink = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, this.Logger), NullLogger.Instance);
             for (int i = 0; i < Players; i++)
             {
                 SynchronousConnection connection = new(1_000UL + (ulong)i);

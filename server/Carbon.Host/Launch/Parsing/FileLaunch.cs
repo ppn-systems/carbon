@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Host.Launch.Settings;
+using Carbon.Hosting.Launch;
+using Carbon.Hosting.Launch.Settings;
 
 namespace Carbon.Host.Launch.Parsing;
 

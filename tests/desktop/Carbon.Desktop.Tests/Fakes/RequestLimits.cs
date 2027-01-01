@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Host.Launch;
+using Carbon.Hosting.Launch;
 using Nalix.Environment.Configuration;
 using Nalix.Framework.Injection;
 using Nalix.Hosting;

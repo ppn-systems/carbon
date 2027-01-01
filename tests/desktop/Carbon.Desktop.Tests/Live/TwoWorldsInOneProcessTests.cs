@@ -1,24 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Hosting;
+using Carbon.Hosting.Launch;
+using Carbon.Hosting.Launch.Settings;
+using Carbon.Hosting.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Abstractions.Networking;
+using Nalix.Framework.Injection;
 using Xunit;
 
 namespace Carbon.Desktop.Tests.Live;
 
 /// <summary>
 /// ADR-221 D8: one process starts a server, a client enters it, the server stops, and the same again with another world.
-/// The server is the one <c>Carbon.Host</c> composes, beside the client's own session.
+/// The server is the one <c>Carbon.Host</c> starts, handed its settings as values, beside the client's own session.
 /// </summary>
 [Collection(LiveHostGroup.Name)]
 public sealed class TwoWorldsInOneProcessTests : IDisposable
@@ -26,68 +32,59 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
     private const string Secret = "two-worlds-secret-0123456789abcdef";
 
     private readonly string _directory = Directory.CreateTempSubdirectory("carbon-two-worlds-").FullName;
-    private readonly Dictionary<string, string?> _environment = [];
 
-    public void Dispose()
-    {
-        foreach ((string name, string? value) in _environment)
-        {
-            Environment.SetEnvironmentVariable(name, value);
-        }
-
-        Directory.Delete(_directory, recursive: true);
-    }
+    public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     [Fact]
     public async Task Server_StartedAfterAnotherStopped_TakesAClientIntoItsOwnWorld()
     {
-        await this.PlayAsync("first").ConfigureAwait(true);
-        await this.PlayAsync("second").ConfigureAwait(true);
+        IConnectionHub first = await this.PlayAsync("first", newWorld: true).ConfigureAwait(true);
+        IConnectionHub second = await this.PlayAsync("second", newWorld: true).ConfigureAwait(true);
+
+        second.Should().NotBeSameAs(first, "the callbacks of the first server hang on its hub");
+
+        // The stop returned with the world saved and its stores closed: it opens again at once.
+        _ = await this.PlayAsync("first", newWorld: false).ConfigureAwait(true);
     }
 
-    private async Task PlayAsync(string world)
+    private async Task<IConnectionHub> PlayAsync(string world, bool newWorld)
     {
         ushort port = LiveServer.FreeTcpPort();
-        this.Configure(Path.Combine(_directory, world), port);
-        using StandardInput input = new();
-        using StandardOutput output = new();
-        TextReader consoleInput = Console.In;
-        TextWriter consoleOutput = Console.Out;
-        Console.SetIn(input);
-        Console.SetOut(output);
-
-        Task<int> server = global::Carbon.Host.Program.RunAsync([], static loop => loop);
+        CarbonServer server = CarbonServer.Start(this.Setup(world, port), CancellationToken.None);
+        IConnectionHub hub;
         try
         {
-            await Eventually.UntilAsync(
-                () => output.Text.Contains("CARBON_HOST_READY", StringComparison.Ordinal) || server.IsCompleted,
-                $"the {world} world is ready").ConfigureAwait(true);
-            server.IsCompleted.Should().BeFalse("the server serves; it wrote:\n{0}", output.Text);
-            await EnterAsync(port, world).ConfigureAwait(true);
+            await Eventually.CompletesAsync(server.Ready, $"the {world} world is ready").ConfigureAwait(true);
+            (await server.Ready.ConfigureAwait(true)).Tcp.Should().Be(port);
+            hub = InstanceManager.Instance.GetExistingInstance<IConnectionHub>()!;
+            hub.Should().NotBeNull();
+            await EnterAsync(port, world, newWorld).ConfigureAwait(true);
         }
         finally
         {
-            // The end of standard input stops a local world.
-            input.Close();
-            await Eventually.UntilAsync(() => server.IsCompleted, $"the {world} world stops").ConfigureAwait(true);
-            Console.SetIn(consoleInput);
-            Console.SetOut(consoleOutput);
+            (await server.StopAsync().ConfigureAwait(true)).Should().Be(HostExitCode.Stopped);
         }
 
-        server.IsCompletedSuccessfully.Should().BeTrue("the server stops; it wrote:\n{0}", output.Text);
-        (await server.ConfigureAwait(true)).Should().Be(0, "it wrote:\n{0}", output.Text);
+        InstanceManager.Instance.GetExistingInstance<IConnectionHub>().Should().BeNull("a stopped server leaves no hub");
+        InstanceManager.Instance.GetExistingInstance<IConnectionGuard>().Should()
+            .BeNull("a stopped server leaves nothing counted of an address");
+        return hub;
     }
 
-    private static async Task EnterAsync(ushort port, string name)
+    private static async Task EnterAsync(ushort port, string name, bool newWorld)
     {
         MultiplayerSession session = new(
             new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, new PathOptions());
         await using (session.ConfigureAwait(true))
         {
             (await session.LoginAsync("127.0.0.1", port, "local", Secret).ConfigureAwait(true)).Succeeded.Should().BeTrue();
-            (await session.ListCharactersAsync().ConfigureAwait(true)).Should().BeEmpty("the world is new");
-            (await session.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true))
-                .Succeeded.Should().BeTrue();
+            if (newWorld)
+            {
+                (await session.ListCharactersAsync().ConfigureAwait(true)).Should().BeEmpty("the world is new");
+                (await session.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true))
+                    .Succeeded.Should().BeTrue();
+            }
+
             Guid hero = (await session.ListCharactersAsync().ConfigureAwait(true)).Should().ContainSingle().Subject.CharacterId;
             (bool entered, string message) = await session.EnterWorldAsync(hero).ConfigureAwait(true);
             entered.Should().BeTrue(message);
@@ -101,59 +98,32 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
         }
     }
 
-    private void Configure(string directory, ushort port)
+    private ServerSetup Setup(string world, ushort port)
     {
-        _ = Directory.CreateDirectory(directory);
-        this.Set("CARBON_SINGLEPLAYER", "1");
-        this.Set("CARBON_SINGLEPLAYER_SECRET", Secret);
-        this.Set("CARBON_DB_DIR", Path.Combine(directory, "db"));
-        this.Set("CARBON_CONFIG_DIR", RepositoryPaths.ConfigDirectory);
-        this.Set("CARBON_TCP_PORT", port.ToString(CultureInfo.InvariantCulture));
-        this.Set("CARBON_UDP_PORT", LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture));
-        this.Set("CARBON_WS_PORT", "0");
-        this.Set("CARBON_SINGLEPLAYER_CALL_TO", "127.0.0.1:" + LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture));
-    }
-
-    private void Set(string name, string value)
-    {
-        _ = _environment.TryAdd(name, Environment.GetEnvironmentVariable(name));
-        Environment.SetEnvironmentVariable(name, value);
-    }
-
-    // Open until closed, as the pipe of a parent is.
-    private sealed class StandardInput : TextReader
-    {
-        private readonly TaskCompletionSource<string?> _end = new();
-
-        public override string? ReadLine() => _end.Task.GetAwaiter().GetResult();
-
-        public override void Close() => _ = _end.TrySetResult(null);
-    }
-
-    // What the server writes, read while it writes.
-    private sealed class StandardOutput : TextWriter
-    {
-        private readonly StringBuilder _text = new();
-
-        public override Encoding Encoding => Encoding.UTF8;
-
-        public string Text
+        string directory = Directory.CreateDirectory(Path.Combine(_directory, world)).FullName;
+        return new ServerSetup
         {
-            get
+            Launch = new ServerLaunch
             {
-                lock (_text)
+                Database = new DatabaseSettings { Directory = Path.Combine(directory, "db") },
+                WorldSeed = 435UL,
+                Listeners = new ListenerSettings { TcpPort = port, UdpPort = LiveServer.FreeUdpPort() },
+                Content = new ContentSettings
                 {
-                    return _text.ToString();
-                }
-            }
-        }
-
-        public override void Write(char value)
-        {
-            lock (_text)
-            {
-                _ = _text.Append(value);
-            }
-        }
+                    ConfigDirectory = RepositoryPaths.ConfigDirectory,
+                    ModsDirectory = string.Empty,
+                    HotReload = false,
+                },
+                Entropy = new GameplayEntropySettings { EpochSeconds = 3600 },
+                Accounts = new AccountSettings { Owners = string.Empty, MaxRegistrationsPerAddress = 0 },
+                Singleplayer = new SingleplayerSettings
+                {
+                    Secret = Secret,
+                    CallTo = "127.0.0.1:" + LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture),
+                },
+            },
+            Folders = new ServerFolders { Settings = directory },
+            Loggers = NullLoggerFactory.Instance,
+        };
     }
 }

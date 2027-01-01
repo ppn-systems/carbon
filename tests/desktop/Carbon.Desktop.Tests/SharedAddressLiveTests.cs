@@ -21,12 +21,12 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
-using Carbon.Host.Composition;
-using Carbon.Host.Configuration;
-using Carbon.Host.Launch;
-using Carbon.Host.Launch.Settings;
-using Carbon.Host.Networking;
-using Carbon.Host.Security;
+using Carbon.Hosting.Composition;
+using Carbon.Hosting.Configuration;
+using Carbon.Hosting.Launch;
+using Carbon.Hosting.Launch.Settings;
+using Carbon.Hosting.Networking;
+using Carbon.Hosting.Security;
 using Carbon.Host.Tests;
 using Carbon.Simulation.Clock;
 using Carbon.Testing;
@@ -162,7 +162,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent loaded = CreatureContent.LoadDefault();
             CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
             SessionTransportRegistry transports = new();
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,

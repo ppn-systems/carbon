@@ -9,7 +9,7 @@ using Carbon.Application.Identity.Characters;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Identity.Passwords;
 using Carbon.Application.Identity.Security;
-using Carbon.Host.Composition.Accounts;
+using Carbon.Hosting.Composition.Accounts;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;

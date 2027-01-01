@@ -12,7 +12,7 @@ using Carbon.Configuration;
 using Carbon.Contracts.Config.Documents;
 using Carbon.Contracts.Config.Documents.C2S;
 using Carbon.Contracts.Config.Documents.S2C;
-using Carbon.Host.Configuration;
+using Carbon.Hosting.Configuration;
 using FluentAssertions;
 using Xunit;
 

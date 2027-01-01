@@ -17,7 +17,6 @@ using Carbon.Application.Permissions;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Host.Lifecycle.Operations;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;

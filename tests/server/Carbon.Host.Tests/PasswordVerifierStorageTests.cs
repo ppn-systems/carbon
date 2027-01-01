@@ -7,7 +7,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using FluentAssertions;
 using Nalix.Codec.Security.Hashing;
 using Xunit;

@@ -13,7 +13,7 @@ using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;
-using Carbon.Host.Configuration;
+using Carbon.Hosting.Configuration;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props.Growth;

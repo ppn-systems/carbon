@@ -9,7 +9,7 @@ using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Profiles;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using Carbon.Progression.Races;
 using FluentAssertions;
 using Xunit;

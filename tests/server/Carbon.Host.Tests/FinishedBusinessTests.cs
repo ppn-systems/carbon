@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Host.Lifecycle.Operations;
+using Carbon.Hosting.Lifecycle.Operations;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

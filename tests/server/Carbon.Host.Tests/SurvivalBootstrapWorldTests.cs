@@ -12,7 +12,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

@@ -1,0 +1,45 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Contracts.Maps.Shrines;
+using Carbon.Contracts.Maps.Shrines.S2C;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Hosting.Networking.Sinks.Environment;
+
+/// <summary>Prayers at shrines (ADR-126).</summary>
+internal sealed class ShrineOutboundSink : IShrineOutboundSink
+{
+    private readonly StreamSender _sender;
+
+    public ShrineOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchShrineChangedEventAsync(conn, phase, used, _sender);
+        }
+    }
+
+    private static async Task DispatchShrineChangedEventAsync(
+        IConnection connection, ShrinePhase phase, ShrineTileWire[] used, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<ShrineChangedEvent> lease = PacketFactory<ShrineChangedEvent>.Acquire();
+            ShrineChangedEvent packet = lease.Value;
+            packet.Phase = phase;
+            packet.Used = used;
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(ShrineChangedEvent), ex);
+        }
+    }
+}

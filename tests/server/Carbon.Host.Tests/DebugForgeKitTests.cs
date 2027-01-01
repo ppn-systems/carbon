@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity.Characters;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;

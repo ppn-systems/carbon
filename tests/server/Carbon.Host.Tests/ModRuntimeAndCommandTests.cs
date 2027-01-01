@@ -18,7 +18,7 @@ using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Creatures;
-using Carbon.Host.Configuration;
+using Carbon.Hosting.Configuration;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using Carbon.Testing;

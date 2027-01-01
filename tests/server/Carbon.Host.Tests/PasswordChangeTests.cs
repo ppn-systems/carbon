@@ -17,7 +17,7 @@ using Carbon.Contracts.Identity.Passwords;
 using Carbon.Contracts.Identity.Passwords.C2S;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Handlers.Identity;
-using Carbon.Host.Security;
+using Carbon.Hosting.Security;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;

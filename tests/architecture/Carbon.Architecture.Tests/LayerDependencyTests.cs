@@ -49,7 +49,8 @@ public sealed class LayerDependencyTests
         ["Carbon.Abstractions"] = [],
         ["Carbon.Application"] = ["Carbon.Abstractions"],
         ["Carbon.Handlers"] = ["Carbon.Abstractions"],
-        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers"],
+        ["Carbon.Hosting"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers"],
+        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers", "Carbon.Hosting"],
     };
 
     /// <summary>Allowed desktop-layer project references within <c>desktop/</c>.</summary>

@@ -27,7 +27,7 @@ public sealed class HotPathGuardTests
         "graphics",
         "server/Carbon.Application/World",
         "server/Carbon.Handlers",
-        "server/Carbon.Host/Networking",
+        "server/Carbon.Hosting/Networking",
         "desktop/Carbon.Desktop.Audio",
         "desktop/Carbon.Desktop.Hud",
         "desktop/Carbon.Desktop.Networking",

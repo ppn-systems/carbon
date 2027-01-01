@@ -27,7 +27,7 @@ using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Gems;
 using Carbon.Economy.Gems.Drilling;
-using Carbon.Host.Composition;
+using Carbon.Hosting.Composition;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Networking;

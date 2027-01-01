@@ -1,22 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Carbon.Application.World;
-using Carbon.Application.World.Entropy;
-using Carbon.Host.Composition;
-using Carbon.Host.Composition.Steps;
+using Carbon.Contracts.Common.Sidecar;
 using Carbon.Host.Lifecycle;
-using Carbon.Host.Lifecycle.Shutdown;
-using Carbon.Host.Lifecycle.Ticking;
+using Carbon.Hosting;
+using Carbon.Hosting.Composition;
+using Carbon.Hosting.Launch;
+using Carbon.Hosting.Lifecycle;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 
 namespace Carbon.Host;
 
 /// <summary>
-/// Entry point for the Native-AOT Carbon dedicated game server host.
+/// Entry point for the Native-AOT Carbon dedicated game server host: the program around a <see cref="CarbonServer"/>.
 /// </summary>
 public static class Program
 {
@@ -34,7 +34,7 @@ public static class Program
             .ConfigureAwait(false);
     }
 
-    // The steps of the start in their order. What a step opens is closed here, last opened first.
+    // The process around the server: its signals, its standard streams and the watch on its parent.
     private static async Task<HostExitCode> StartAsync(
         HostSettings settings, ILoggerFactory loggers, ILogger logger, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
@@ -43,37 +43,68 @@ public static class Program
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
-        using StopRequest stop = new(logger, settings.Operations.StopNoticeSeconds);
-        using HostStores stores = await StoreStep.OpenAsync(settings.Launch).ConfigureAwait(false);
-        HostContent content = ContentStep.Load(settings.Launch, logger);
-        await WorldSettingsStep.CheckAsync(stores.Database.WorldSettings, content.Worlds, settings.Launch.WorldSeed).ConfigureAwait(false);
-        GameplayEntropy entropy = await EntropyStep.LoadAsync(stores, settings.Launch).ConfigureAwait(false);
-        HostWorlds worlds = WorldStep.Create(settings, content, stores, entropy, WireStep.Create(loggers), logger);
-        using HostCommunity community = await CommunityStep.CreateAsync(content, stores, worlds, logger).ConfigureAwait(false);
-        using HostAccounts accounts = AccountStep.Create(settings, stores, worlds, logger);
-        await WorldBootStep.LoadAsync(settings, worlds, community, logger).ConfigureAwait(false);
-
-        if (settings.Launch.VerifyBoot)
+        // Registered before the stores are opened and disposed after they are closed: a second SIGTERM while they close
+        // must not end the process.
+        using CancellationTokenSource stop = new();
+        CarbonServer? server = null;
+        using IDisposable termination = TerminationSignal.Register(
+            stop, logger, () => server?.TryBeginStop(settings.Operations.StopNoticeSeconds) == true);
+        (ServerLaunch launch, ServerFolders folders) = HostFolders.Resolve(settings.Launch);
+        ParentProcessWatchdog? watchdog = null;
+        try
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            ServerSetup setup = new()
             {
-                logger.LogInformation(
-                    "Boot verification succeeded (Database={Database}, Seed={Seed}, GeneratorVersion={Version}).",
-                    settings.Launch.Database.Directory,
-                    settings.Launch.WorldSeed,
-                    AuthoritativeWorld.GeneratorVersion);
-            }
+                Launch = launch,
+                Folders = folders,
+                Loggers = loggers,
+                Operations = settings.Operations,
+                TickLoop = tickLoop,
+                OnReady = ports => SayReadyAsync(launch, ports),
+                OnDoorChanged = static (open, guests) => Console.Out.WriteLine(SidecarLanStatus.Format(open, guests)),
+                // Ctrl+C is the same orderly stop.
+                OnBooted = _ => Console.CancelKeyPress += (_, e) =>
+                {
+                    e.Cancel = true;
+                    stop.Cancel();
+                },
+                OnServing = serving => watchdog = Attend(serving, launch, stop, logger),
+            };
+            server = CarbonServer.Start(setup, stop.Token);
+            return await server.Completion.ConfigureAwait(false);
+        }
+        finally
+        {
+            watchdog?.Dispose();
+        }
+    }
 
-            return HostExitCode.Stopped;
+    // A local world listens to its parent, a public server to its console.
+    private static ParentProcessWatchdog Attend(CarbonServer server, ServerLaunch launch, CancellationTokenSource stop, ILogger logger)
+    {
+        bool local = launch.Singleplayer is not null;
+        if (!local)
+        {
+            _ = new ServerConsoleCommandLoop(server.Dispatcher, server.Roles, logger).StartBackground(server.Stopping);
         }
 
-        await OwnerStep.ProvisionAsync(settings, stores, accounts, logger).ConfigureAwait(false);
-        stop.WatchConsole();
-        HostMonitoring monitoring = MonitoringStep.Create(settings, stores, worlds, community, stop, logger);
-        using HostCommands commands = CommandStep.Create(settings, worlds, community, accounts, monitoring, stop, logger);
-        HostNetwork network = NetworkStep.Build(settings, worlds, community, accounts, commands, stop, logger);
-        await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable scope = network.ConfigureAwait(false);
-        WorldTickRunner ticks = TickStep.Create(tickLoop, worlds, community, monitoring, commands.Pause, stop, loggers);
-        return await RunStep.RunAsync(network, ticks, commands, monitoring, stop, logger).ConfigureAwait(false);
+        return new ParentProcessWatchdog(
+            launch.ParentPid,
+            watchStdinEof: local,
+            stop,
+            onControlLine: local ? new SingleplayerControlChannel(server).HandleLine : null,
+            logger: logger,
+            // Guests are told why before the host stops (ADR-203 D7).
+            beforeStop: local ? () => server.SetLanOpen(false) : null);
+    }
+
+    // The line a local world's client waits for.
+    private static async Task SayReadyAsync(ServerLaunch launch, ServerPorts ports)
+    {
+        if (launch.Singleplayer is not null)
+        {
+            await Console.Out.WriteLineAsync($"CARBON_HOST_READY tcp={ports.Tcp} udp={ports.Udp}").ConfigureAwait(false);
+            await Console.Out.FlushAsync().ConfigureAwait(false);
+        }
     }
 }

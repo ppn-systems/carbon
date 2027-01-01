@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Hosting.Launch;
 using System;
 using System.Globalization;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Host.Launch.Settings;
+using Carbon.Hosting.Launch.Settings;
 using Carbon.Simulation.Clock;
 
 namespace Carbon.Host.Launch.Parsing;

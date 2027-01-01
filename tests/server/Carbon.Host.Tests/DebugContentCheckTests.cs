@@ -2,9 +2,9 @@
 
 using System;
 using Carbon.Abstractions.Configuration;
-using Carbon.Host.Composition.Accounts;
-using Carbon.Host.Composition.Steps;
-using Carbon.Host.Configuration;
+using Carbon.Hosting.Composition.Accounts;
+using Carbon.Hosting.Composition.Steps;
+using Carbon.Hosting.Configuration;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

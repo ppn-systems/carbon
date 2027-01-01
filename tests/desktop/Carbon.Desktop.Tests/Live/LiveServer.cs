@@ -20,13 +20,13 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Host.Composition.Community;
-using Carbon.Host.Configuration;
-using Carbon.Host.Launch.Settings;
-using Carbon.Host.Networking;
-using Carbon.Host.Networking.Sinks.Economy;
-using Carbon.Host.Networking.Sinks.Social;
-using Carbon.Host.Security;
+using Carbon.Hosting.Composition.Community;
+using Carbon.Hosting.Configuration;
+using Carbon.Hosting.Launch.Settings;
+using Carbon.Hosting.Networking;
+using Carbon.Hosting.Networking.Sinks.Economy;
+using Carbon.Hosting.Networking.Sinks.Social;
+using Carbon.Hosting.Security;
 using Carbon.Host.Tests;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.Clock;
@@ -134,7 +134,7 @@ internal sealed class LiveServer : IAsyncDisposable
         _stores = CarbonDatabase.CreateInMemory();
         SessionTransportRegistry transports = _transports;
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
-        WorldSinks sinks = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         this.UdpPort = FreeUdpPort();
         ListenerSettings listeners = new()
@@ -144,7 +144,7 @@ internal sealed class LiveServer : IAsyncDisposable
             UdpPort = this.UdpPort,
         };
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Composition.Steps.ContentStep.ServerOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Hosting.Composition.Steps.ContentStep.ServerOnlyDocuments);
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         this.Economy = data.Economy;
         // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.

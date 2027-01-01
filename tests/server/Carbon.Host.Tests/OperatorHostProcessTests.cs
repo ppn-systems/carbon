@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Carbon.Host.Lifecycle;
+using Carbon.Hosting.Lifecycle;
 using FluentAssertions;
 
 namespace Carbon.Host.Tests;
