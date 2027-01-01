@@ -128,7 +128,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     private readonly ILocalWorldStore _worlds = Substitute.For<ILocalWorldStore>();
     private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
 
-    private HudUiState Hud => _scene.HudState;
+    private HudState Hud => _scene.HudState;
 
     private MenuFlow BuildFlow(GameAudio? audio = null, PlayerFiles? files = null) => new MenuFlowBuilder
     {
@@ -173,11 +173,11 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void InventoryKey_OpensTheInventoryAndAgainClosesIt()
     {
         this.Press(Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
 
         this.Press(Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
     }
 
     [Theory]
@@ -186,8 +186,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(key);
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(tab);
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(tab);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.Y);
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse("Character Info is only opened from Inventory [I]");
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse("Character Info is only opened from Inventory [I]");
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.K);
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse("Skills is opened from Inventory [I], not standalone K");
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse("Skills is opened from Inventory [I], not standalone K");
     }
 
     [Fact]
@@ -218,14 +218,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Left, new Vector2(slot0.X + (slot0.Width * 0.5f), slot0.Y + (slot0.Height * 0.5f)));
         this.Frame();
-        _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(0);
+        _scene.HudOverlay!.InventoryTab.CarriedSlot.Should().Be(0);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue("the failed Skills switch must leave Inventory open");
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
-        _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(0, "clicking Skills while classless must not drop the carried item");
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue("the failed Skills switch must leave Inventory open");
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.InventoryTab.CarriedSlot.Should().Be(0, "clicking Skills while classless must not drop the carried item");
 
         this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
         _session.Bag.Received(1).TryMoveInventorySlot(0, 1);
@@ -241,7 +241,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, new Vector2(sort.X + (sort.Width * 0.5f), sort.Y + (sort.Height * 0.5f)));
 
         _session.Bag.Received(1).TrySortInventory();
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.U);
 
-        _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.ForgeWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -258,10 +258,10 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.IsNearForgeStation(Arg.Any<float>()).Returns(true);
 
         this.Press(Key.U);
-        _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.ForgeWindow.IsOpen.Should().BeTrue();
 
         this.Press(Key.U);
-        _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.ForgeWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.IsNearForgeStation(Arg.Any<float>()).Returns(false);
         this.Frame();
 
-        _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeFalse("the forge window closes beyond 185 px");
+        _scene.HudOverlay!.ForgeWindow.IsOpen.Should().BeFalse("the forge window closes beyond 185 px");
     }
 
     [Fact]
@@ -303,27 +303,27 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.Death.View.Returns((DeathView?)null);
         this.Frame();
 
-        _scene.HudRenderer!.Map.Exploration.Map.Way.LootTrail.Should().NotBeNull();
+        _scene.HudOverlay!.Map.Exploration.Map.Way.LootTrail.Should().NotBeNull();
     }
 
     [Fact]
     public void RepairKey_OpensTheStationRepairAndAgainClosesIt()
     {
         this.Press(Key.N);
-        _scene.HudRenderer!.RepairWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.RepairWindow.IsOpen.Should().BeTrue();
 
         this.Press(Key.N);
-        _scene.HudRenderer!.RepairWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.RepairWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
     public void EscapeKey_NothingOpen_OpensSettingsAndAgainClosesThem()
     {
         this.Press(Key.Escape);
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeTrue();
 
         this.Press(Key.Escape);
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -333,8 +333,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.Escape);
 
-        _scene.HudRenderer!.State.Windows.HasOpen.Should().BeFalse();
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.State.Windows.HasOpen.Should().BeFalse();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -345,7 +345,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Escape);
 
         _session.Received(1).SetLockedTarget(0UL);
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -510,14 +510,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         List<RemoteEntityView> remotes = [Npc(9UL, 209, _player + new Vector2(100f, 0f))];
         _session.RemoteEntities.Returns(remotes);
-        _scene.HudRenderer!.SkillMasterWindow.Open(9UL);
+        _scene.HudOverlay!.SkillMasterWindow.Open(9UL);
         this.Frame();
-        _scene.HudRenderer!.SkillMasterWindow.IsOpen.Should().BeTrue("the master is in reach");
+        _scene.HudOverlay!.SkillMasterWindow.IsOpen.Should().BeTrue("the master is in reach");
 
         remotes[0] = Npc(9UL, 209, _player + new Vector2(300f, 0f));
         this.Frame();
 
-        _scene.HudRenderer!.SkillMasterWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.SkillMasterWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -547,7 +547,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Left, cursor);
 
-        _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeTrue("clicking a forge artisan in reach opens the forge");
+        _scene.HudOverlay!.ForgeWindow.IsOpen.Should().BeTrue("clicking a forge artisan in reach opens the forge");
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
@@ -563,7 +563,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Left, cursor);
 
-        _scene.HudRenderer!.SkillMasterWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.SkillMasterWindow.IsOpen.Should().BeTrue();
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
@@ -650,8 +650,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Escape);
         this.Frame();
 
-        _scene.HudRenderer!.FurnaceWindow.Content.Should().BeNull();
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse("Escape closed the furnace, it did not open the menu");
+        _scene.HudOverlay!.FurnaceWindow.Content.Should().BeNull();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeFalse("Escape closed the furnace, it did not open the menu");
         _session.Smelting.Received(1).Close();
     }
 
@@ -664,7 +664,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
         this.Frame();
 
-        _scene.HudRenderer!.FurnaceWindow.Content.Should().BeNull();
+        _scene.HudOverlay!.FurnaceWindow.Content.Should().BeNull();
         _session.Smelting.Received(1).Close();
     }
 
@@ -677,8 +677,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
         this.Press(Key.Escape);
 
-        _scene.HudRenderer!.State.Windows.HasOpen.Should().BeFalse("dying closes every window");
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.State.Windows.HasOpen.Should().BeFalse("dying closes every window");
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeFalse();
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
@@ -737,25 +737,25 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void Inventory_CharacterDetailsButton_OpensCharacterPopupAndEscapeReturnsToInventory()
     {
         this.Press(Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Character);
-        _scene.HudRenderer!.PlayerWindow.ReturnToInventoryOnClose.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Character);
+        _scene.HudOverlay!.PlayerWindow.ReturnToInventoryOnClose.Should().BeTrue();
 
         this.Press(Key.Escape);
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue("Esc returns from Character Details popup back to Inventory");
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
-        _scene.HudRenderer!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue("Esc returns from Character Details popup back to Inventory");
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
 
         this.Press(Key.Escape);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -766,15 +766,15 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Character);
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Character);
 
         RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
-        _scene.HudRenderer!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
     }
 
     [Fact]
@@ -785,26 +785,26 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in compactLayout);
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Skills);
-        _scene.HudRenderer!.PlayerWindow.ReturnToInventoryOnClose.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Skills);
+        _scene.HudOverlay!.PlayerWindow.ReturnToInventoryOnClose.Should().BeTrue();
 
         this.Press(Key.Escape);
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue("Esc returns from Skills popup back to Inventory");
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
-        _scene.HudRenderer!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue("Esc returns from Skills popup back to Inventory");
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
 
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Skills);
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Skills);
 
         PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
         RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in skillsLayout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-        _scene.HudRenderer!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
-        _scene.HudRenderer!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _scene.HudOverlay!.PlayerWindow.ReturnToInventoryOnClose.Should().BeFalse();
     }
 
     [Fact]
@@ -866,7 +866,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.Smelting.Active.Returns(new FurnaceView(x, y, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
         _session.Smelting.When(s => s.Close()).Do(_ => _session.Smelting.Active.Returns((FurnaceView?)null));
         this.Frame();
-        _scene.HudRenderer!.FurnaceWindow.Content.Should().NotBeNull();
+        _scene.HudOverlay!.FurnaceWindow.Content.Should().NotBeNull();
     }
 
     private void Frame()

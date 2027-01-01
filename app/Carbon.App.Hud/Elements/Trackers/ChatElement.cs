@@ -10,7 +10,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The chat panel at the bottom-left (ADR-058).</summary>
-public sealed class ChatElement : HudElementView
+public sealed class ChatElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldEconomyView _economy;
@@ -23,7 +23,7 @@ public sealed class ChatElement : HudElementView
         _chat = chat;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!_surface.State.IsBuildPaletteShown)
         {
@@ -31,7 +31,7 @@ public sealed class ChatElement : HudElementView
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (!_surface.State.IsBuildPaletteShown)
         {
@@ -39,7 +39,7 @@ public sealed class ChatElement : HudElementView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!_surface.State.IsBuildPaletteShown)
         {

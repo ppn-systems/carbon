@@ -49,7 +49,7 @@ internal sealed class SheetHeroCard
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView combat, in CharacterSheetLayout layout)
     {
         RectangleF well = layout.Well;
-        skin.DrawFill(spriteBatch, in well, HudCardColors.HeroWell);
+        skin.DrawFill(spriteBatch, in well, CardColors.HeroWell);
         RectangleF gauge = layout.Gauge;
         UiGauge.Draw(spriteBatch, skin, in gauge, combat.Progression?.Current?.PowerRealms.ProgressOf(combat.LocalPlayerPower).Share ?? 0f, UiPalette.XpFill);
     }

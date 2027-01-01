@@ -27,10 +27,10 @@ internal sealed class WindowOpener(
     IWorldEconomyView economy,
     IAuctionSession auction,
     IBountySession bounties,
-    HudOverlayRenderer hud) : IWindowOpener
+    HudOverlay hud) : IWindowOpener
 {
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
-    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly HudOverlay _hud = hud ?? throw new ArgumentNullException(nameof(hud));
 
     /// <summary>
     /// Gets what an NPC offers, or <see cref="InteractionKind.None"/>. The first that holds wins: the talk a quest asks

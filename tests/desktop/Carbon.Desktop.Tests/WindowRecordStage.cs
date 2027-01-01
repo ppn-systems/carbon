@@ -68,7 +68,7 @@ internal sealed class WindowRecordStage : IDisposable
         PlayerFiles files = PlayerFiles.InMemory();
         this.State.Marks.Bind(files.Heroes, new Guid("11111111-1111-1111-1111-111111111111"));
         arrange?.Invoke(this.World);
-        this.Hud = new HudOverlayRenderer(session ?? this.World, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, files), this.Art, this.State, _ui, time: time);
+        this.Hud = new HudOverlay(session ?? this.World, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, files), this.Art, this.State, _ui, time: time);
         this.State.IsVisible = true;
         this.State.Windows.Open(this.Hud.PlayerWindow);
     }
@@ -77,14 +77,14 @@ internal sealed class WindowRecordStage : IDisposable
 
     public SyncedItemCatalog Items { get; } = new();
 
-    public HudUiState State { get; } = new();
+    public HudState State { get; } = new();
 
     public IVectorArtLibrary Art { get; }
 
-    public HudOverlayRenderer Hud { get; }
+    public HudOverlay Hud { get; }
 
     /// <summary>Draws the window until its fades are over, does <paramref name="before"/>, and returns the record of one more frame.</summary>
-    public string Picture(HudPlayerTab tab, int width, int height, Vector2? mouse, Action? before = null)
+    public string Picture(PlayerTab tab, int width, int height, Vector2? mouse, Action? before = null)
     {
         _time += 10f;
         this.Draw(tab, width, height, mouse, _time);
@@ -95,9 +95,9 @@ internal sealed class WindowRecordStage : IDisposable
     }
 
     /// <summary>Draws one frame of <paramref name="window"/>.</summary>
-    public void Draw(HudWindow window, int width, int height, float? at = null)
+    public void Draw(InGameWindow window, int width, int height, float? at = null)
     {
-        HudWindowFrame frame = new(
+        WindowFrame frame = new(
             this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, null,
             AnimTime: at ?? _time, TransitionAlpha: 1f);
         window.Render(in frame);
@@ -129,9 +129,9 @@ internal sealed class WindowRecordStage : IDisposable
         ((IAsyncDisposable)this.World).DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
-    private void Draw(HudPlayerTab tab, int width, int height, Vector2? mouse, float time)
+    private void Draw(PlayerTab tab, int width, int height, Vector2? mouse, float time)
     {
-        HudWindowFrame frame = new(
+        WindowFrame frame = new(
             this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, mouse,
             AnimTime: time, TransitionAlpha: 1f);
         tab.Render(in frame);

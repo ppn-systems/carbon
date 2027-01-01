@@ -29,14 +29,14 @@ internal sealed class PetDetail
 
     private ItemCellState _held;
 
-    public void Read(in HudWindowFrame f, ItemSlot held)
+    public void Read(in WindowFrame f, ItemSlot held)
     {
         RectangleF cell = PetWindowLayout.For(f.ViewportWidth, f.ViewportHeight).FeedCell;
         _held = ItemCellState.Of(_inventory.Items.Rules, in held) with { Hover = !held.IsEmpty && f.Mouse is { } at && cell.Contains(at) };
     }
 
     public void DrawSkin(
-        in HudWindowFrame f, in PetWindowLayout layout, PetView pets, int selected, PetMoments moments, in ThingStageStyle style, bool armed,
+        in WindowFrame f, in PetWindowLayout layout, PetView pets, int selected, PetMoments moments, in ThingStageStyle style, bool armed,
         bool pointerDown)
     {
         PetSlotView pet = pets.Slots[selected];
@@ -59,14 +59,14 @@ internal sealed class PetDetail
             UiButton.Resolve(in release, f.Mouse, pointerDown));
     }
 
-    public void DrawIcons(in HudWindowFrame f, in PetWindowLayout layout)
+    public void DrawIcons(in WindowFrame f, in PetWindowLayout layout)
     {
         RectangleF cell = layout.FeedCell;
         ItemCell.DrawIcon(f.Geometry, f.Art, in cell, in _held, f.AnimTime, f.Quality);
     }
 
     public void DrawText(
-        in HudWindowFrame f, in PetWindowLayout layout, PetView pets, int selected, PetWords words, PetMoments moments,
+        in WindowFrame f, in PetWindowLayout layout, PetView pets, int selected, PetWords words, PetMoments moments,
         in ThingStageStyle style, bool armed, bool pointerDown)
     {
         RectangleF name = layout.Name;
@@ -104,14 +104,14 @@ internal sealed class PetDetail
         Label(in f, GameText.Get(armed ? "pets.button.release_confirm" : "pets.button.release"), in release, UiButton.Resolve(in release, f.Mouse, pointerDown));
     }
 
-    private UiButtonState FeedState(in HudWindowFrame f, in RectangleF feed, bool pointerDown) =>
+    private UiButtonState FeedState(in WindowFrame f, in RectangleF feed, bool pointerDown) =>
         UiButton.Resolve(in feed, f.Mouse, pointerDown, !_held.Empty);
 
     private static RectangleF Bar(RectangleF gauge) => new(gauge.X, gauge.Bottom - UiGauge.Thick, gauge.Width, UiGauge.Thick);
 
-    private static void Label(in HudWindowFrame f, string label, in RectangleF button, UiButtonState state) =>
+    private static void Label(in WindowFrame f, string label, in RectangleF button, UiButtonState state) =>
         UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in button, state, UiMetrics.CaptionScale);
 
-    private static void Text(in HudWindowFrame f, string text, Vector2 at, float width, ColorRgba color, float scale) =>
+    private static void Text(in WindowFrame f, string text, Vector2 at, float width, ColorRgba color, float scale) =>
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, f.Font, text, at, width, color, UiPalette.TextOutline, scale);
 }

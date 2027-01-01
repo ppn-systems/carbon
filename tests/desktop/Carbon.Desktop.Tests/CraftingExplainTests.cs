@@ -182,8 +182,8 @@ public sealed class CraftingExplainTests
     [Fact]
     public void IsCapturingText_FocusedRecipeSearch_HoldsTheKeyboardOnlyWhileTheCraftingTabIsOpen()
     {
-        HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        HudState state = new();
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         state.Windows.Open(hud.PlayerWindow);
         hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
         hud.CraftingTab.Search.IsFocused = true;

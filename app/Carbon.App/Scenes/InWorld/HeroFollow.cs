@@ -22,7 +22,7 @@ internal sealed class HeroFollow
     private readonly AutomationOptions _options;
     private readonly CameraRig2D _rig;
     private readonly WorldSceneRenderer _world;
-    private readonly HudMap _map;
+    private readonly LandMap _map;
     private readonly WorldSceneTelemetry _telemetry = new();
     private readonly BossEntranceLean _bossLean = new();
     private readonly Action<int, int> _evictDistantMeshes;
@@ -33,7 +33,7 @@ internal sealed class HeroFollow
         IDeathSession death,
         AutomationOptions options, CameraRig2D rig,
         WorldSceneRenderer world,
-        HudMap map)
+        LandMap map)
     {
         _profile = profile;
         _terrain = terrain;

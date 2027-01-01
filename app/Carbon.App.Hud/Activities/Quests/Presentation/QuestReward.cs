@@ -47,7 +47,7 @@ internal sealed class QuestReward
     }
 
     /// <summary>The cells and the money's sign, all from the skin's atlas, so the text pass switches no texture for them.</summary>
-    public void DrawSkin(in HudWindowFrame f, QuestDefinition quest, in RectangleF line)
+    public void DrawSkin(in WindowFrame f, QuestDefinition quest, in RectangleF line)
     {
         this.Cells.DrawSkin(in f);
         if (quest.Gold > 0L)
@@ -57,7 +57,7 @@ internal sealed class QuestReward
     }
 
     /// <summary>The money and the experience in words; the cells' counts are drawn last, from their own font.</summary>
-    public void DrawText(in HudWindowFrame f, QuestDefinition quest, in RectangleF line)
+    public void DrawText(in WindowFrame f, QuestDefinition quest, in RectangleF line)
     {
         float middle = line.Y + (line.Height * 0.5f);
         if (quest.Gold > 0L)

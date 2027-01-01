@@ -14,7 +14,7 @@ namespace Carbon.App.Hud.Crafting.Recipes;
 /// </summary>
 internal static class ScrollBarFocus
 {
-    public static void AddPages(HudFocusTargets targets, in RectangleF track, ScrollRange range)
+    public static void AddPages(FocusTargets targets, in RectangleF track, ScrollRange range)
     {
         ArgumentNullException.ThrowIfNull(targets);
         ArgumentNullException.ThrowIfNull(range);

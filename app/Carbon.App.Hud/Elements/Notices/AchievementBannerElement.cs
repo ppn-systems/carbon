@@ -9,7 +9,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>The banner of an achievement just earned (ADR-108).</summary>
-internal sealed class AchievementBannerElement(HudSurface surface, IAchievementSession achievements) : HudElementView, ITopBanner
+internal sealed class AchievementBannerElement(HudSurface surface, IAchievementSession achievements) : ElementView, ITopBanner
 {
     private readonly AchievementBannerWidget _widget = new();
 
@@ -28,7 +28,7 @@ internal sealed class AchievementBannerElement(HudSurface surface, IAchievementS
 
     public void Show(string achievementId, bool hold) => _widget.Show(achievementId, hold: hold);
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         if (!this.Waits)
         {
@@ -41,7 +41,7 @@ internal sealed class AchievementBannerElement(HudSurface surface, IAchievementS
         }
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.Waits || this.IsHeld)
         {
@@ -52,7 +52,7 @@ internal sealed class AchievementBannerElement(HudSurface surface, IAchievementS
         _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (!this.Waits && !this.IsHeld)
         {
@@ -60,7 +60,7 @@ internal sealed class AchievementBannerElement(HudSurface surface, IAchievementS
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.Waits && !this.IsHeld)
         {

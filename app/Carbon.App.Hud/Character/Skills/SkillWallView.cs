@@ -31,7 +31,7 @@ internal sealed class SkillWallView
     private readonly DerivedTextCache _names = new("skill.", ".name");
     private readonly List<UiTextLine> _tip = new(1);
 
-    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, in SkillDrill drill)
+    public void DrawSkin(in WindowFrame f, in SkillWindowLayout layout, SkillBook book, in SkillDrill drill)
     {
         RectangleF wall = layout.Wall;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in wall);
@@ -39,20 +39,20 @@ internal sealed class SkillWallView
         this.DrawCells(in f, in layout, book, book.Passive, passive: true, in drill);
     }
 
-    public void DrawGeometry(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, RankMoments moments, in SkillMomentStyle style)
+    public void DrawGeometry(in WindowFrame f, in SkillWindowLayout layout, SkillBook book, RankMoments moments, in SkillMomentStyle style)
     {
         this.DrawIcons(in f, in layout, book.Active, passive: false, moments, in style);
         this.DrawIcons(in f, in layout, book.Passive, passive: true, moments, in style);
     }
 
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout)
+    public void DrawText(in WindowFrame f, in SkillWindowLayout layout)
     {
         this.Title(in f, in layout, passive: false, "hud.skills.tab_active");
         this.Title(in f, in layout, passive: true, "hud.skills.tab_passive");
     }
 
     /// <summary>Draws the name of the skill whose cell is under the pointer, over everything else.</summary>
-    public void DrawTip(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book)
+    public void DrawTip(in WindowFrame f, in SkillWindowLayout layout, SkillBook book)
     {
         if (f.Mouse is not { } mouse ||
             (!TryFind(in layout, book.Active, passive: false, mouse, out SkillDefinition? skill, out RectangleF cell) &&
@@ -76,7 +76,7 @@ internal sealed class SkillWallView
         TryFind(in layout, book.Active, passive: false, point, out skill, out _) ||
         TryFind(in layout, book.Passive, passive: true, point, out skill, out _);
 
-    public static void CollectFocus(HudFocusTargets targets, in SkillWindowLayout layout, SkillBook book)
+    public static void CollectFocus(FocusTargets targets, in SkillWindowLayout layout, SkillBook book)
     {
         for (int i = 0; i < book.Active.Count; i++)
         {
@@ -108,7 +108,7 @@ internal sealed class SkillWallView
     }
 
     private void DrawCells(
-        in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, List<SkillDefinition> skills, bool passive, in SkillDrill drill)
+        in WindowFrame f, in SkillWindowLayout layout, SkillBook book, List<SkillDefinition> skills, bool passive, in SkillDrill drill)
     {
         for (int i = 0; i < skills.Count; i++)
         {
@@ -130,7 +130,7 @@ internal sealed class SkillWallView
     }
 
     private void DrawIcons(
-        in HudWindowFrame f, in SkillWindowLayout layout, List<SkillDefinition> skills, bool passive, RankMoments moments, in SkillMomentStyle style)
+        in WindowFrame f, in SkillWindowLayout layout, List<SkillDefinition> skills, bool passive, RankMoments moments, in SkillMomentStyle style)
     {
         for (int i = 0; i < skills.Count; i++)
         {
@@ -152,7 +152,7 @@ internal sealed class SkillWallView
         }
     }
 
-    private void Title(in HudWindowFrame f, in SkillWindowLayout layout, bool passive, string key)
+    private void Title(in WindowFrame f, in SkillWindowLayout layout, bool passive, string key)
     {
         RectangleF title = layout.SectionTitle(passive);
         UiText.DrawTruncatedOutlinedString(

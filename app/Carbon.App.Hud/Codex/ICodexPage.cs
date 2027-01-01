@@ -39,5 +39,5 @@ internal interface ICodexPage
     {
     }
 
-    void CollectFocus(HudFocusTargets targets, in CodexModalLayout layout, CodexModalState state);
+    void CollectFocus(FocusTargets targets, in CodexModalLayout layout, CodexModalState state);
 }

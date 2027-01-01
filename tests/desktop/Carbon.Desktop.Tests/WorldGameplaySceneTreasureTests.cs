@@ -23,7 +23,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Hud.IsOwnWorld = singleplayer;
         _fake.Treasure = new TreasureView(TreasureEvent.Circle, 2, 10, 20, 24);
         this.Frame();
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         hud.UiScale.Resize(1280, 720);
         float top = hud.Elements.Column.TreasureTrackerTop(hud.UiScale.CanvasWidth);
 
@@ -36,5 +36,5 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Hud.TreasureConfirmingGiveUp.Should().BeTrue("the question is asked before the hunt is given up");
     }
 
-    private Vector2 Screen(RectangleF onCanvas) => onCanvas.Center * _scene.HudRenderer!.UiScale.Scale;
+    private Vector2 Screen(RectangleF onCanvas) => onCanvas.Center * _scene.HudOverlay!.UiScale.Scale;
 }

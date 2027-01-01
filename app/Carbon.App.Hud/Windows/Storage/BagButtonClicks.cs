@@ -17,7 +17,7 @@ internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests
 {
     /// <summary>Takes a left press on one of the buttons; returns whether it was on one.</summary>
     public bool TryHandle(IWorldInventoryView inventory, IBagRequests bagFeature, IChestSession storage,
-        in HudWindowInput input)
+        in WindowInput input)
     {
         if (!input.LeftPressed)
         {
@@ -57,7 +57,7 @@ internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests
         return true;
     }
 
-    private bool IsOn(InventoryButton button, in HudWindowInput input) =>
+    private bool IsOn(InventoryButton button, in WindowInput input) =>
         tab.Widget.TryHitTestButton(button, input.Mouse, input.ViewportWidth, input.ViewportHeight);
 
     private void Turn(PlayerModalTab page)

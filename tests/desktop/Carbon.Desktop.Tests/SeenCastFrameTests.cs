@@ -138,7 +138,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
         private readonly GL _gl = HeadlessGl.Create();
         private readonly WorldSceneRenderer _renderer;
         private readonly SpriteBatch _sprites;
-        private readonly HudOverlayRenderer _hud;
+        private readonly HudOverlay _hud;
         private readonly CameraRig2D _camera = new(new Camera2D(Width, Height), macroView: false);
 
         public Scene(StillWorld world, GraphicsQuality quality, bool reduced)
@@ -152,7 +152,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
                 Feel = new ImpactFeelOptions(ReduceFlashes: reduced, ReduceMotion: reduced),
             };
             _sprites = new SpriteBatch(this.Device);
-            _hud = new HudOverlayRenderer(ShownWorldSession.Over(world), this.Device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+            _hud = new HudOverlay(ShownWorldSession.Over(world), this.Device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
             _hud.Stepper.Update(world, Width, Height, Step);
             _camera.Camera.Position = world.LocalPlayerInterpolatedPosition;
         }

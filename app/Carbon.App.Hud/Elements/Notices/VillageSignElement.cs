@@ -18,7 +18,7 @@ namespace Carbon.App.Hud.Elements.Notices;
 /// The name of the village over its sign, in the frame of the interaction prompt without a key, while the hero stands by
 /// the sign and nothing to interact with is nearer (ADR-152 D5).
 /// </summary>
-internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView terrain) : HudElementView
+internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView terrain) : ElementView
 {
     private const float Height = 24f;
     private const float Padding = 10f;
@@ -32,7 +32,7 @@ internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView t
     private string? _name;
     private float _nameWidth;
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryLayout(in f, out RectangleF box))
         {
@@ -40,7 +40,7 @@ internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView t
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryLayout(in f, out RectangleF box))
         {
@@ -49,7 +49,7 @@ internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView t
     }
 
     /// <summary>Gets where the caption stands, on the canvas; false when none is shown.</summary>
-    internal bool TryLayout(in HudFrame f, out RectangleF box)
+    internal bool TryLayout(in ElementFrame f, out RectangleF box)
     {
         box = default;
         if (surface.State.Windows.HasOpen || f.PlayerCanvasPos is not { } hero ||
@@ -87,7 +87,7 @@ internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView t
     }
 
     // The village is asked for once per sign, its name once per sign and language.
-    private bool TryName(in HudFrame f, int tileX, int tileY)
+    private bool TryName(in ElementFrame f, int tileX, int tileY)
     {
         int version = GameText.Current.Version;
         if (_sign != (tileX, tileY) || _seed != terrain.WorldSeed || _localeVersion != version || !ReferenceEquals(_font, f.Fonts.Ui))

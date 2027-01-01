@@ -92,7 +92,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _scene.Settings.Display.ShowMinimap = false;
         this.Frame();
 
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         (Vector2 onCanvas, int canvasWidth) = this.BringTogether(pair, first);
         (int width, int height) = WindowOf(canvasWidth);
         hud.UiScale.Resize(width, height);
@@ -144,7 +144,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private (Vector2 OnCanvas, int CanvasWidth) BringTogether(Pair pair, bool first)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         switch (pair)
         {
             case Pair.RiftBeforeSleep:
@@ -155,10 +155,10 @@ public sealed partial class WorldGameplaySceneInputTests
                         _session.Rift.View.Returns(new RiftView { Phase = RiftPhase.Run });
                     }
 
-                    this.LayOutAt(1280, new Vector2(640f, HudTopStack.TopMargin + 8f));
+                    this.LayOutAt(1280, new Vector2(640f, TopCardStack.TopMargin + 8f));
                     RiftView run = new() { Phase = RiftPhase.Run };
                     RectangleF plate = NightSleepLayout.Plate(1280, 720);
-                    RectangleF card = RiftRunCardLayout.Panel(1280, in run, open: true, HudTopStack.TopMargin);
+                    RectangleF card = RiftRunCardLayout.Panel(1280, in run, open: true, TopCardStack.TopMargin);
                     RectangleF leave = RiftRunCardLayout.LeaveButton(in card);
                     Vector2 point = Middle(plate, leave.X, leave.Right, plate.Y, plate.Bottom);
                     this.PushCardsTo(point.Y - (Centre(leave).Y - card.Y));
@@ -218,8 +218,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
                     this.StartDuel();
                     this.LayOutAt(480);
-                    this.PushCardsTo(HudTopStack.TopMargin);
-                    RectangleF banner = DuelBannerLayout.Banner(480, HudTopStack.TopMargin);
+                    this.PushCardsTo(TopCardStack.TopMargin);
+                    RectangleF banner = DuelBannerLayout.Banner(480, TopCardStack.TopMargin);
                     return (Centre(DuelBannerLayout.GiveUp(in banner)), 480);
                 }
 
@@ -275,17 +275,17 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.Frame(); // the windows are fed from the session
         (int width, int height) = WindowOf(canvasWidth);
-        _scene.HudRenderer!.Stepper.Update(_fake, width, height, 1f, cursor);
+        _scene.HudOverlay!.Stepper.Update(_fake, width, height, 1f, cursor);
     }
 
     // Moves the run cards' place down or back up, as cards above them would.
     private void PushCardsTo(float top)
     {
-        HudTopStack stack = _scene.HudRenderer!.Surface.TopStack;
+        TopCardStack stack = _scene.HudOverlay!.Surface.TopStack;
         TopCards cards = new() { Instance = new TopCard(10f, 10f) };
-        if (top > HudTopStack.TopMargin)
+        if (top > TopCardStack.TopMargin)
         {
-            cards = cards with { Connection = new TopCard(10f, top - HudTopStack.ConnectionTop - 6f) };
+            cards = cards with { Connection = new TopCard(10f, top - TopCardStack.ConnectionTop - 6f) };
         }
 
         stack.Arrange(in cards, sideReach: 1000f, viewportHeight: 720, frameDt: 0f);

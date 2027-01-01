@@ -36,9 +36,9 @@ public sealed class CharacterSheetRecordTests : IDisposable
 
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public CharacterSheetRecordTests()
     {
@@ -47,7 +47,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
         _session.Inner.Progression.Returns(_progression);
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
         _session.Inner.Growth.GetAttributePoints(PrimaryAttributeId.Attack).Returns(4U);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.CharacterTab.Time = _clock;
     }
 
@@ -71,7 +71,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
     {
         _session.Inner.LocalPlayerPotential.Returns(potential);
         this.Open();
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         _hud.CharacterTab.CollectFocus(targets, Width, Height);
         RectangleF[] stops = [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
         StringBuilder answers = new();
@@ -126,7 +126,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
 
     private string Press(Vector2 at)
     {
-        HudWindowInput pointer = new(at, Width, Height);
+        WindowInput pointer = new(at, Width, Height);
         _ = _hud.CharacterTab.HandlePointer(in pointer);
         _ = _hud.CharacterTab.HandleWheel(in pointer, 1).Should().BeFalse();
         _hud.CharacterTab.HandleDrag(in pointer);

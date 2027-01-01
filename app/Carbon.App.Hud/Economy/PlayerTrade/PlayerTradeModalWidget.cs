@@ -41,7 +41,7 @@ internal sealed class PlayerTradeModalWidget
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
     private readonly CachedLabel<(string Name, int Version)> _title = new();
 
-    public void Render(in HudWindowFrame f, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
+    public void Render(in WindowFrame f, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(trade);
         PlayerTradeLayout layout = PlayerTradeLayout.For(f.ViewportWidth, f.ViewportHeight);

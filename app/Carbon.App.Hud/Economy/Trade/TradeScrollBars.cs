@@ -33,9 +33,9 @@ internal sealed class TradeScrollBars
         _ = _sale.MoveTo(layout.FirstSale);
     }
 
-    public void DrawGoods(in HudWindowFrame f, in TradeView view) => _goodsBar.Draw(f.SpriteBatch, f.Skin, view.Layout.GoodsTrack, _goods, view.Mouse);
+    public void DrawGoods(in WindowFrame f, in TradeView view) => _goodsBar.Draw(f.SpriteBatch, f.Skin, view.Layout.GoodsTrack, _goods, view.Mouse);
 
-    public void DrawSale(in HudWindowFrame f, in TradeView view) => _saleBar.Draw(f.SpriteBatch, f.Skin, view.Layout.SaleTrack, _sale, view.Mouse);
+    public void DrawSale(in WindowFrame f, in TradeView view) => _saleBar.Draw(f.SpriteBatch, f.Skin, view.Layout.SaleTrack, _sale, view.Mouse);
 
     /// <summary>
     /// Follows the pointer on either bar. Returns whether the pointer is the bars', and the first row each list should

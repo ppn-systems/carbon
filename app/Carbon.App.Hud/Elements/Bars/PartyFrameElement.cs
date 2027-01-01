@@ -8,7 +8,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The party frame on the left (ADR-101).</summary>
-internal sealed class PartyFrameElement(HudSurface surface, IWorldCombatView combat) : HudElementView
+internal sealed class PartyFrameElement(HudSurface surface, IWorldCombatView combat) : ElementView
 {
     private readonly PartyFrameWidget _widget = new();
 
@@ -20,7 +20,7 @@ internal sealed class PartyFrameElement(HudSurface surface, IWorldCombatView com
             : PlateKind.None;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!surface.State.IsAlone && surface.State.Party is { } party)
         {
@@ -28,7 +28,7 @@ internal sealed class PartyFrameElement(HudSurface surface, IWorldCombatView com
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!surface.State.IsAlone && surface.State.Party is { } party)
         {

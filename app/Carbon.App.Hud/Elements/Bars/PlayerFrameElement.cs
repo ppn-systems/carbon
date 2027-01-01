@@ -9,15 +9,15 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The local player's frame at the head of the left column.</summary>
-internal sealed class PlayerFrameElement(HudSurface surface, ICharacterProfile profile, IWorldCombatView combat) : HudElementView
+internal sealed class PlayerFrameElement(HudSurface surface, ICharacterProfile profile, IWorldCombatView combat) : ElementView
 {
     private readonly PlayerFrameWidget _widget = new();
 
-    internal override void Step(in HudStep step) => _widget.Step(combat, step.FrameDt);
+    internal override void Step(in ElementStep step) => _widget.Step(combat, step.FrameDt);
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) => _widget.DrawSkin(spriteBatch, f.Skin);
 
-    internal override void DrawGeometry(in HudFrame f) =>
+    internal override void DrawGeometry(in ElementFrame f) =>
         _widget.DrawGeometry(
             f.Geometry,
             profile,
@@ -25,6 +25,6 @@ internal sealed class PlayerFrameElement(HudSurface surface, ICharacterProfile p
             surface.QualityInUse == GraphicsQuality.Low ? 0f : f.AnimTime,
             surface.Settings.Display.ReduceFlashes);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         _widget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, profile.ActiveCharacterName, f.BackgroundMouse, f.ViewportWidth, f.ViewportHeight);
 }

@@ -12,7 +12,7 @@ internal sealed class ToastPlace
     private bool _placed;
 
     /// <summary>Gets the message broken onto its lines.</summary>
-    public HudTwoLineText Lines { get; } = new();
+    public CachedTwoLineText Lines { get; } = new();
 
     /// <summary>Gets the place the toast rests at, below the top of the stack.</summary>
     public float Top { get; private set; }

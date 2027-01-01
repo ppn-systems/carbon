@@ -42,7 +42,7 @@ internal sealed class AchievementBannerWidget
     private bool _held;
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.TopMargin;
+    public float Top { get; set; } = TopCardStack.TopMargin;
 
     /// <summary>Gets or sets the ReduceMotion setting: the plate only fades.</summary>
     public bool ReduceMotion { get; set; }

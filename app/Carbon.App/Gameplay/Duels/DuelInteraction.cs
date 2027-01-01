@@ -30,11 +30,11 @@ namespace Carbon.App.Gameplay.Duels;
 /// <param name="duels">The duels.</param>
 /// <param name="hud">HUD that draws the duel.</param>
 /// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_DUEL</c>).</param>
-internal sealed class DuelInteraction(IWorldTerrainView terrain, IDuelSession duels, HudOverlayRenderer hud, AutomationOptions options)
+internal sealed class DuelInteraction(IWorldTerrainView terrain, IDuelSession duels, HudOverlay hud, AutomationOptions options)
 {
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly IDuelSession _duels = duels ?? throw new ArgumentNullException(nameof(duels));
-    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly HudOverlay _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly DuelCaptureAutomation _automation = new(terrain, duels, (options ?? throw new ArgumentNullException(nameof(options))).DuelAuto);
     private DateTimeOffset _lastEndSeen;
     private DuelView? _source;
@@ -53,7 +53,7 @@ internal sealed class DuelInteraction(IWorldTerrainView terrain, IDuelSession du
     public void Sync(int frame)
     {
         IDuelSession duels = _duels;
-        HudUiState state = _hud.State;
+        HudState state = _hud.State;
         DuelView? current = duels.Current;
 
         // An invitation that ran out may never be followed by a word (the line dropped).
@@ -134,7 +134,7 @@ internal sealed class DuelInteraction(IWorldTerrainView terrain, IDuelSession du
     /// <returns><see langword="true"/> when the click was used here.</returns>
     public bool HandleHudClick(in DesktopInputFrame input, int width, int height)
     {
-        HudUiState state = _hud.State;
+        HudState state = _hud.State;
         if (!input.LeftClickPressed || state.Duel is not { } duel)
         {
             return false;

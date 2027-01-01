@@ -48,9 +48,9 @@ public sealed class QuestBookTests : System.IDisposable
     [Fact]
     public void List_ScrollsThroughEveryFinishedQuestAndStopsAtBothEnds()
     {
-        (QuestWindow window, HudOverlayRenderer hud, _) = Open(s_quests.Count);
-        using HudOverlayRenderer held = hud;
-        HudWindowInput pointer = Pointer(QuestWindowLayout.List(QuestWindowLayout.Panel(Width, Height)).Center);
+        (QuestWindow window, HudOverlay hud, _) = Open(s_quests.Count);
+        using HudOverlay held = hud;
+        WindowInput pointer = Pointer(QuestWindowLayout.List(QuestWindowLayout.Panel(Width, Height)).Center);
         _ = window.HandleWheel(in pointer, 0);
         int first = window.Log.Range.First;
 
@@ -72,9 +72,9 @@ public sealed class QuestBookTests : System.IDisposable
     [InlineData(30)]
     public void List_NeverNamesALaterQuest(int completed)
     {
-        (QuestWindow window, HudOverlayRenderer hud, IWorldSession world) = Open(completed);
-        using HudOverlayRenderer held = hud;
-        HudWindowInput pointer = Pointer(default);
+        (QuestWindow window, HudOverlay hud, IWorldSession world) = Open(completed);
+        using HudOverlay held = hud;
+        WindowInput pointer = Pointer(default);
         _ = window.HandleWheel(in pointer, 0);
 
         window.Log.Entries.Where(e => !e.IsCaption).Select(e => e.Quest).Should().Equal(Enumerable.Range(0, completed + 1));
@@ -84,19 +84,19 @@ public sealed class QuestBookTests : System.IDisposable
     [Fact]
     public void FinishedQuest_IsReadWithoutButtons()
     {
-        (QuestWindow window, HudOverlayRenderer hud, IWorldSession world) = Open(2, accepted: true, progress: 999);
-        using HudOverlayRenderer held = hud;
+        (QuestWindow window, HudOverlay hud, IWorldSession world) = Open(2, accepted: true, progress: 999);
+        using HudOverlay held = hud;
         RectangleF panel = QuestWindowLayout.Panel(Width, Height);
-        HudWindowInput pointer = Pointer(default);
+        WindowInput pointer = Pointer(default);
         _ = window.HandleWheel(in pointer, -100);
         window.Log.Rows(QuestWindowLayout.List(in panel)).TryGetRect(1, out RectangleF firstQuest).Should().BeTrue();
 
-        HudWindowInput pick = pointer with { Mouse = firstQuest.Center };
+        WindowInput pick = pointer with { Mouse = firstQuest.Center };
         _ = window.HandlePointer(in pick);
         window.Log.Chosen.Should().Be(0);
         foreach (RectangleF button in new[] { QuestWindowLayout.Primary(in panel), QuestWindowLayout.Track(in panel), QuestWindowLayout.Skip(in panel) })
         {
-            HudWindowInput press = pointer with { Mouse = button.Center };
+            WindowInput press = pointer with { Mouse = button.Center };
             _ = window.HandlePointer(in press);
         }
 
@@ -104,7 +104,7 @@ public sealed class QuestBookTests : System.IDisposable
         world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
         world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
         world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
-        HudFocusTargetsContain(window, QuestWindowLayout.Primary(in panel)).Should().BeFalse();
+        FocusTargetsContain(window, QuestWindowLayout.Primary(in panel)).Should().BeFalse();
     }
 
     [Fact]
@@ -136,10 +136,10 @@ public sealed class QuestBookTests : System.IDisposable
     public void TalkQuest_BesideACharacter_TheButtonAgreesWithTheServer(ulong npc, bool turnsIn)
     {
         IWorldSession world = BesideTalkers();
-        HudUiState state = new();
-        using HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        HudState state = new();
+        using HudOverlay hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.QuestWindow.Open(npc);
-        HudWindowInput pointer = Pointer(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center);
+        WindowInput pointer = Pointer(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center);
 
         _ = hud.QuestWindow.HandlePointer(in pointer);
 
@@ -196,9 +196,9 @@ public sealed class QuestBookTests : System.IDisposable
         }
     }
 
-    private static bool HudFocusTargetsContain(QuestWindow window, RectangleF rect)
+    private static bool FocusTargetsContain(QuestWindow window, RectangleF rect)
     {
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         window.CollectFocus(targets, Width, Height);
         return Enumerable.Range(0, targets.Count).Any(i => targets[i] == rect);
     }
@@ -211,12 +211,12 @@ public sealed class QuestBookTests : System.IDisposable
         return world;
     }
 
-    private static (QuestWindow Window, HudOverlayRenderer Hud, IWorldSession World) Open(int completed, bool accepted = false, long progress = 0L)
+    private static (QuestWindow Window, HudOverlay Hud, IWorldSession World) Open(int completed, bool accepted = false, long progress = 0L)
     {
         IWorldSession world = World(completed, accepted, progress);
-        HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        HudOverlay hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
         return (hud.QuestWindow, hud, world);
     }
 
-    private static HudWindowInput Pointer(System.Numerics.Vector2 mouse) => new(mouse, Width, Height);
+    private static WindowInput Pointer(System.Numerics.Vector2 mouse) => new(mouse, Width, Height);
 }

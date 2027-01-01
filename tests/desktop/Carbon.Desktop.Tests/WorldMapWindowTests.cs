@@ -33,15 +33,15 @@ public sealed class WorldMapWindowTests : IDisposable
     private const int Height = 720;
 
     private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly WorldMapModalWidget _widget;
 
     public WorldMapWindowTests()
     {
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _widget = WorldMaps.Widget(Substitute.For<IGraphicsDevice>(), _world, _clock);
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
         _hud.Input.OpenWorldMapModal();
@@ -212,7 +212,7 @@ public sealed class WorldMapWindowTests : IDisposable
 
     private bool Wheel(int notches, Vector2 mouse)
     {
-        HudWindowInput at = new(mouse, Width, Height);
+        WindowInput at = new(mouse, Width, Height);
         return _hud.Input.DeliverWheel(in at, notches);
     }
 

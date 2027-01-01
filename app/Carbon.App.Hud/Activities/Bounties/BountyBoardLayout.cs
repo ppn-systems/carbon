@@ -16,7 +16,7 @@ namespace Carbon.App.Hud.Activities.Bounties;
 public static class BountyBoardLayout
 {
     /// <summary>The posters on the wall.</summary>
-    public const int MaxSlots = HudColumnLayout.BountyRows;
+    public const int MaxSlots = RightColumnLayout.BountyRows;
 
     /// <summary>The posters in a row.</summary>
     public const int Columns = 4;

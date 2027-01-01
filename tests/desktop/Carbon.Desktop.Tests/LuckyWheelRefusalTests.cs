@@ -92,7 +92,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
 
                 world.Inner.LuckyWheel.LastResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
                 world.Inner.LuckyWheel.ResultSerial.Returns(1U);
-                HudWindowFrame frame = new(
+                WindowFrame frame = new(
                     null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, 1280, 720, null, 0f, 1f);
                 widget.Render(in frame, pointerDown: false);
 

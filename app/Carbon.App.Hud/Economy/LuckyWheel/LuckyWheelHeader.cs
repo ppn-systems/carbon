@@ -33,14 +33,14 @@ internal sealed class LuckyWheelHeader
 
     private readonly CachedLabel<(int Count, bool Creative, int Version)> _tickets = new();
 
-    public void DrawSkin(in HudWindowFrame f, in LuckyWheelLayout layout)
+    public void DrawSkin(in WindowFrame f, in LuckyWheelLayout layout)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Strip);
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, this.GoldAt(in f, in layout), diamond: false);
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, this.DiamondsAt(in f, in layout), diamond: true);
     }
 
-    public void DrawIcons(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table)
+    public void DrawIcons(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table)
     {
         RectangleF strip = layout.Strip;
         RectangleF cell = new(
@@ -48,7 +48,7 @@ internal sealed class LuckyWheelHeader
         ItemCell.DrawIcon(f.Geometry, f.Art, in cell, ItemCellState.OfStack(_inventory.Items.Rules, table.TicketItemId), f.AnimTime, f.Quality);
     }
 
-    public void DrawText(in HudWindowFrame f, in LuckyWheelLayout layout, int tickets)
+    public void DrawText(in WindowFrame f, in LuckyWheelLayout layout, int tickets)
     {
         RectangleF strip = layout.Strip;
         string held = _tickets.Get(
@@ -61,14 +61,14 @@ internal sealed class LuckyWheelHeader
         MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, _economy.LocalPlayerDiamonds, this.DiamondsAt(in f, in layout), diamond: true);
     }
 
-    private Vector2 DiamondsAt(in HudWindowFrame f, in LuckyWheelLayout layout)
+    private Vector2 DiamondsAt(in WindowFrame f, in LuckyWheelLayout layout)
     {
         RectangleF strip = layout.Strip;
         float width = MoneyText.Measure(f.Skin, f.Font, _economy.LocalPlayerDiamonds);
         return new Vector2(MathF.Floor(strip.Right - UiMetrics.CardInset - width), strip.Y + (strip.Height * 0.5f));
     }
 
-    private Vector2 GoldAt(in HudWindowFrame f, in LuckyWheelLayout layout)
+    private Vector2 GoldAt(in WindowFrame f, in LuckyWheelLayout layout)
     {
         Vector2 diamonds = this.DiamondsAt(in f, in layout);
         return new Vector2(diamonds.X - PurseGap - MoneyText.Measure(f.Skin, f.Font, _economy.LocalPlayerGold), diamonds.Y);

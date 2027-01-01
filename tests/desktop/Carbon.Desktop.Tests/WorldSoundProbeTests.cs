@@ -40,7 +40,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     private readonly SubstituteWorldSession _session = new();
     private readonly ChunkWorld2D _world = new(new ProceduralWorldGenerator(1337UL));
     private readonly WorldSoundProbe _probe;
-    private readonly HudUiState _hud = new();
+    private readonly HudState _hud = new();
     private readonly WorldSoundDirector _director;
     private Vector2 _hero;
 
@@ -55,7 +55,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     [Fact]
     public void Windows_OpeningSwitchingAndClosing_AreEachHeardOnce()
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _hud);
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _hud);
         this.Look();
         _sound.Started.Clear();
 
@@ -76,7 +76,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     [Fact]
     public void Read_TraderOpen_IsTrueOnlyWhileTheTradeWindowIsOnTop()
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _hud);
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _hud);
 
         _hud.Windows.Open(hud.TradeWindow);
         WorldSoundFrame trading = this.Read();

@@ -19,7 +19,7 @@ internal static class MinimapDisc
     /// <summary>Gets whether <paramref name="point"/> is on the disc of <paramref name="map"/>, its bezel included.</summary>
     internal static bool Contains(in RectangleF map, Vector2 point)
     {
-        float radius = (map.Width * 0.5f) + HudColumnLayout.MapBezel;
+        float radius = (map.Width * 0.5f) + RightColumnLayout.MapBezel;
         return Vector2.DistanceSquared(point, new Vector2(map.Center.X, map.Center.Y)) <= radius * radius;
     }
 

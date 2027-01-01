@@ -77,7 +77,7 @@ public sealed class DesktopArchitectureTests
             typeof(WorldGameplayScene).Assembly,
             typeof(MultiplayerSession).Assembly,
             typeof(IWorldSession).Assembly,
-            typeof(HudOverlayRenderer).Assembly,
+            typeof(HudOverlay).Assembly,
             typeof(SkillCatalog).Assembly,
             typeof(TrueTypeFontLoader).Assembly,
             typeof(PredictionReconciler).Assembly,
@@ -100,14 +100,14 @@ public sealed class DesktopArchitectureTests
         worldRender.Should().NotBeNull();
         worldRender!.GetParameters()[0].ParameterType.Should().Be<IWorldReadModel>();
 
-        MethodInfo? hudRender = typeof(HudFramePainter).GetMethod(nameof(HudFramePainter.Render));
+        MethodInfo? hudRender = typeof(FramePainter).GetMethod(nameof(FramePainter.Render));
         hudRender.Should().NotBeNull();
         hudRender!.GetParameters()[0].ParameterType.Should().Be<IWorldReadModel>();
 
         // DIP: renderers accept IVectorArtLibrary injection.
         typeof(WorldSceneRenderer).GetConstructors()[0].GetParameters()
             .Should().Contain(p => p.ParameterType == typeof(IVectorArtLibrary));
-        typeof(HudOverlayRenderer).GetConstructors()[0].GetParameters()
+        typeof(HudOverlay).GetConstructors()[0].GetParameters()
             .Should().Contain(p => p.ParameterType == typeof(IVectorArtLibrary));
 
         // Script folder strictly holds run-server.ps1 & run-client.ps1 only.

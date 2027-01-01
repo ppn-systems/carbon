@@ -102,7 +102,7 @@ public sealed class VietnameseTypingTests : IDisposable
     public void LetterAndAuctionSearch_UnikeyTyping_ReadTheWord()
     {
         using WorldGameplayScene scene = this.World();
-        HudOverlayRenderer hud = scene.HudRenderer!;
+        HudOverlay hud = scene.HudOverlay!;
         hud.MailWindow.Show(new MailContents(0, 0, [], 0L, 0L, 0, 0L));
         hud.MailWindow.View.Message.IsFocused = true;
 

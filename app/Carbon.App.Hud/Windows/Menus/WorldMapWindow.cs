@@ -17,7 +17,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.App.Hud.Windows.Menus;
 
 /// <summary>The expanded World Map window.</summary>
-public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
+public sealed class WorldMapWindow : InGameWindow, IWorldMapOpener
 {
     private readonly HudSurface _surface;
     private readonly WorldMapModalWidget _widget;
@@ -49,7 +49,7 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
 
     internal override void OnClosed() => this.Map.OnClosed();
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         _widget.Render(
             f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, _exploration.Map.Chunks, _exploration.Map.Pins, _exploration.Map.Way, this.Map,
@@ -63,11 +63,11 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
 
     internal override TextFieldBuffer? TextField => this.Map.PinName;
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches) =>
+    internal override bool HandleWheel(in WindowInput p, int notches) =>
         _widget.HandleWheel(notches, p.Mouse, this.Map, _exploration.Map.Pins, _exploration.Map.Way, p.ViewportWidth, p.ViewportHeight);
 
     /// <summary>Enter commits a pin's name, the ping buttons tell the party a tile, and the rest is the map's own.</summary>
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.IsCapturingText && input.Confirm)
         {
@@ -126,7 +126,7 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(width, height);
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, _exploration.Map.Pins, _exploration.Map.Way, this.Map);

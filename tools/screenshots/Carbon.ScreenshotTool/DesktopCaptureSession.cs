@@ -70,7 +70,7 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
         context.Window.Close();
     }
 
-    public IWorldSceneCapture CreateWorldCapture(HudOverlayRenderer hud)
+    public IWorldSceneCapture CreateWorldCapture(HudOverlay hud)
     {
         ArgumentNullException.ThrowIfNull(hud);
         // The picture shows the scenario's ping, not the machine's.

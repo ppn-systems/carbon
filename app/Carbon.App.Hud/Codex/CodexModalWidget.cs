@@ -47,7 +47,7 @@ internal sealed class CodexModalWidget
 
     public CodexCompendiumPage Compendium => _compendiumPage;
 
-    public void Render(in HudWindowFrame hud, CodexModalState state, bool pointerDown)
+    public void Render(in WindowFrame hud, CodexModalState state, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(state);
         SpriteBatch spriteBatch = hud.SpriteBatch;
@@ -124,7 +124,7 @@ internal sealed class CodexModalWidget
         this.Page(state).Drag(point, down, in layout, state);
     }
 
-    public void CollectFocus(HudFocusTargets targets, CodexModalState state, int viewportWidth, int viewportHeight)
+    public void CollectFocus(FocusTargets targets, CodexModalState state, int viewportWidth, int viewportHeight)
     {
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
         for (int i = 0; i < CodexModalLayout.Tabs; i++)

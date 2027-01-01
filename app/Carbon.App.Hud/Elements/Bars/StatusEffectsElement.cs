@@ -10,7 +10,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The top-right status effect strip and its details panel (ADR-029).</summary>
-public sealed class StatusEffectsElement : HudElementView
+public sealed class StatusEffectsElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldCombatView _combat;
@@ -23,7 +23,7 @@ public sealed class StatusEffectsElement : HudElementView
         _strip = strip;
     }
 
-    internal override void Prepare(in HudStep step)
+    internal override void Prepare(in ElementStep step)
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.
         _strip.IsSuppressed = (_surface.State.DeathPreview ?? _combat.Death.View) is not null;
@@ -31,11 +31,11 @@ public sealed class StatusEffectsElement : HudElementView
         _strip.Prepare(_combat, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawSkin(spriteBatch, f.Skin, _combat, f.ViewportWidth);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) => _strip.DrawSkin(spriteBatch, f.Skin, _combat, f.ViewportWidth);
 
-    internal override void DrawGeometry(in HudFrame f) => _strip.DrawGeometry(f.Geometry, _combat, f.Art, f.ViewportWidth);
+    internal override void DrawGeometry(in ElementFrame f) => _strip.DrawGeometry(f.Geometry, _combat, f.Art, f.ViewportWidth);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, _combat, f.ViewportWidth);
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) => _strip.DrawText(spriteBatch, f.Fonts, _combat, f.ViewportWidth);
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
         this.IsOverStatusStrip(_combat, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;

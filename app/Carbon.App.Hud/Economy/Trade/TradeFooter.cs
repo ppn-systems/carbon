@@ -15,7 +15,7 @@ namespace Carbon.App.Hud.Economy.Trade;
 /// <summary>The closing line of a side of the trade: its total, Clear and Buy or Sell, and above them what stands in the way.</summary>
 internal static class TradeFooter
 {
-    public static void DrawSkin(in HudWindowFrame f, in TradeView view, in TradeSide side)
+    public static void DrawSkin(in WindowFrame f, in TradeView view, in TradeSide side)
     {
         RectangleF clear = side.Clear;
         UiButton.Draw(f.SpriteBatch, f.Skin, in clear, UiButtonKind.Secondary, ClearState(in view, in side));
@@ -24,7 +24,7 @@ internal static class TradeFooter
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, new Vector2(SumLeft(in f, in side), Middle(side.Total)), view.Trader.UsesDiamonds, side.Affords(view.Balance));
     }
 
-    public static void DrawText(in HudWindowFrame f, in TradeView view, in TradeSide side)
+    public static void DrawText(in WindowFrame f, in TradeView view, in TradeSide side)
     {
         float sum = SumLeft(in f, in side);
         if (sum > side.Total.X)
@@ -64,7 +64,7 @@ internal static class TradeFooter
     private static float Middle(RectangleF rect) => rect.Y + (rect.Height * 0.5f);
 
     // A sum so long that "Total" would not fit beside it takes the whole box.
-    private static float SumLeft(in HudWindowFrame f, in TradeSide side)
+    private static float SumLeft(in WindowFrame f, in TradeSide side)
     {
         float word = f.Font.MeasureString(GameText.Get("trade_basket.total"), TextLayoutOptions.Default, UiMetrics.CaptionScale).Width + UiMetrics.Space2;
         return word + MoneyText.Measure(f.Skin, f.Font, side.Sum) <= side.Total.Width ? MathF.Floor(side.Total.X + word) : side.Total.X;

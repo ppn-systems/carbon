@@ -32,15 +32,15 @@ public sealed class AuctionConfirmTests : IDisposable
     private const int Height = 720;
 
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public AuctionConfirmTests()
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100L);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
     public void Dispose()

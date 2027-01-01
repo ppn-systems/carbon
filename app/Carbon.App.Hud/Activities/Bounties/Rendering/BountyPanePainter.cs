@@ -22,7 +22,7 @@ internal sealed class BountyPanePainter
     private readonly CachedText _count = new();
     private readonly CachedText _label = new();
 
-    public static void DrawSkin(in HudWindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
+    public static void DrawSkin(in WindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
     {
         if (page.Revealed && page.Contract is { RequiredCount: > 0 } c)
         {
@@ -39,7 +39,7 @@ internal sealed class BountyPanePainter
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
+    public void DrawText(in WindowFrame f, in BountyPage page, in RectangleF panel, bool pointerDown)
     {
         if (page.Contract is not { } c)
         {
@@ -83,6 +83,6 @@ internal sealed class BountyPanePainter
         }
     }
 
-    private static void Centered(in HudWindowFrame f, string text, RectangleF line, ColorRgba color, float scale) =>
+    private static void Centered(in WindowFrame f, string text, RectangleF line, ColorRgba color, float scale) =>
         UiText.DrawCenteredTruncatedText(f.SpriteBatch, f.Font, text, in line, line.Width, color, UiPalette.TextOutline, scale);
 }

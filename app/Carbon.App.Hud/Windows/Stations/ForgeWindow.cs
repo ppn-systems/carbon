@@ -23,7 +23,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The blacksmith's forge anvil window (ADR-024, ADR-052, ADR-093).</summary>
-public sealed class ForgeWindow : HudWindow
+public sealed class ForgeWindow : InGameWindow
 {
     /// <summary>How far from the forge the open window still stands.</summary>
     internal static float StayReach => StationScreens.ForgeStayReach;
@@ -137,7 +137,7 @@ public sealed class ForgeWindow : HudWindow
         _widget.Update(frameDt, open, _surface.Settings.Display.ReduceMotion);
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(138);
 
@@ -170,15 +170,15 @@ public sealed class ForgeWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         _widget.Scroll(notches);
         return true;
     }
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
-        if (p.Button != HudMouseButton.Left)
+        if (p.Button != ClickButton.Left)
         {
             return false;
         }
@@ -205,9 +205,9 @@ public sealed class ForgeWindow : HudWindow
         return true;
     }
 
-    internal override void HandleDrag(in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+    internal override void HandleDrag(in WindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         _widget.CollectFocus(targets, width, height);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
