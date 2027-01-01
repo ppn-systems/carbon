@@ -15,13 +15,16 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed partial class GameTextCollectionTests
 {
+    // The module initializer that reads the words once, before the first test of the run, when no test runs beside it.
+    // Only this file: another of the same name is checked like any other.
+    private const string WordsOfTheRun = "tests/desktop/Carbon.Desktop.Tests/TestMachine.cs";
+
     [Fact]
     public void DesktopTests_ChangingGameText_ShouldJoinASerialCollection()
     {
         Violations.ShouldBeEmpty(
             RepositoryLayout.TrackedFiles("tests/desktop")
-                // TestMachine reads the words once, before the first test of the run.
-                .Where(file => file.EndsWith(".cs", System.StringComparison.Ordinal) && Path.GetFileName(file) != "TestMachine.cs")
+                .Where(file => file.EndsWith(".cs", System.StringComparison.Ordinal) && file != WordsOfTheRun)
                 .Where(file =>
                 {
                     string source = File.ReadAllText(Path.Combine(RepositoryLayout.Root, file));
