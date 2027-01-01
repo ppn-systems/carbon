@@ -21,7 +21,6 @@ using Carbon.Progression.Actors;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

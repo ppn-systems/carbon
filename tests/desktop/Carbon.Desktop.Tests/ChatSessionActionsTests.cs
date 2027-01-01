@@ -22,7 +22,6 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -84,11 +83,7 @@ public sealed class ChatSessionActionsTests : IDisposable
     [Fact]
     public void TheWorldScene_ConnectsTheChat_SoATypedFriendCommandIsSent()
     {
-        IInputContext silk = Substitute.For<IInputContext>();
-        IKeyboard keyboard = Substitute.For<IKeyboard>();
-        silk.Keyboards.Returns([keyboard]);
-        silk.Mice.Returns([]);
-        using InputState input = new(silk);
+        InputBuffer input = new();
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         _fake.Inner.IsReady.Returns(true);
         _fake.Inner.ChunkWorld.Returns(world);
@@ -116,11 +111,11 @@ public sealed class ChatSessionActionsTests : IDisposable
 
         foreach (char letter in "friend Bob")
         {
-            keyboard.KeyChar += Raise.Event<Action<IKeyboard, char>>(keyboard, letter);
+            input.TypeCharacter(letter);
         }
 
-        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.Enter, 0);
-        input.Update();
+        input.PressKey(Key.Enter);
+        input.Advance();
         scene.Update(context, 1.0 / 60.0);
 
         _social.FriendRequests.Received(1).TryRequest("Bob");

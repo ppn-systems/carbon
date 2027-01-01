@@ -7,7 +7,6 @@ using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Ui.Menu.Forms.Character;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Scenes.Profile;
 

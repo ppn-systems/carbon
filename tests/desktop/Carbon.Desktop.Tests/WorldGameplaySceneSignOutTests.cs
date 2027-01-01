@@ -5,10 +5,10 @@ using System.Threading;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -21,7 +21,6 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Scenes.Mods;
 

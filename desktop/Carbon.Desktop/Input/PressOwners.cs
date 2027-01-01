@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Input;
 

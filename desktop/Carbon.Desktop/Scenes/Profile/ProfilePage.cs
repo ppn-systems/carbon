@@ -18,7 +18,6 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Progression.Races;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Scenes.Profile;
 

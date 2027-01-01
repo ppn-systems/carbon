@@ -7,11 +7,11 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -37,7 +37,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Silk.NET.OpenGL;
 using Xunit;
 

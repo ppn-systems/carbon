@@ -18,7 +18,6 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Scenes;

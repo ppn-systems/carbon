@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Hud.Settings.Mods;
 

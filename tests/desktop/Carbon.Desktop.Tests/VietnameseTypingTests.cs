@@ -22,14 +22,13 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// Unikey and EVKey replace a letter by sending Backspace and then the new one, several within one frame. These tests
-/// drive the real <see cref="InputState"/> with those events and read what each kind of text field holds.
+/// tell the real <see cref="InputBuffer"/> of those events and read what each kind of text field holds.
 /// </summary>
 [Collection("GameText")]
 public sealed class VietnameseTypingTests : IDisposable
@@ -37,9 +36,7 @@ public sealed class VietnameseTypingTests : IDisposable
     // "dduowngf" in Telex: each '\b' is a Backspace the input method sends before the letter that replaces it.
     private const string Telex = "d\bđuo\b\bương\b\b\bờng";
 
-    private readonly IInputContext _silk = Substitute.For<IInputContext>();
-    private readonly IKeyboard _keyboard = Substitute.For<IKeyboard>();
-    private readonly InputState _input;
+    private readonly InputBuffer _input = new();
     private readonly SubstituteWorldSession _fake = new();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly SceneContext _context;
@@ -47,9 +44,6 @@ public sealed class VietnameseTypingTests : IDisposable
 
     public VietnameseTypingTests()
     {
-        _silk.Keyboards.Returns([_keyboard]);
-        _silk.Mice.Returns([]);
-        _input = new InputState(_silk);
         IWorldSession session = _fake.Inner;
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         session.IsReady.Returns(true);
@@ -76,8 +70,6 @@ public sealed class VietnameseTypingTests : IDisposable
     public void Dispose()
     {
         _flow.Dispose();
-        _input.Dispose();
-        _silk.Dispose();
         _scenes.Dispose();
         ((IAsyncDisposable)_fake).DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
@@ -138,14 +130,14 @@ public sealed class VietnameseTypingTests : IDisposable
         this.Down(Key.Backspace);
         this.Down(Key.Backspace);
         this.Down(Key.Backspace);
-        _input.Update();
+        _input.Advance();
         scene.Update(_context, 1.0 / 60.0);
 
         scene.Page.SearchField.Text.Should().Be("ab", "one press deletes one letter; holding is repeated by the field's own timer");
 
         for (int frame = 0; frame < 30; frame++)
         {
-            _input.Update();
+            _input.Advance();
             scene.Update(_context, 1.0 / 60.0);
         }
 
@@ -160,7 +152,7 @@ public sealed class VietnameseTypingTests : IDisposable
         return scene;
     }
 
-    private void Down(Key key) => _keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(_keyboard, key, 0);
+    private void Down(Key key) => _input.PressKey(key);
 
     private void Type(string events)
     {
@@ -169,11 +161,11 @@ public sealed class VietnameseTypingTests : IDisposable
             if (ch == '\b')
             {
                 this.Down(Key.Backspace);
-                _keyboard.KeyUp += Raise.Event<Action<IKeyboard, Key, int>>(_keyboard, Key.Backspace, 0);
+                _input.ReleaseKey(Key.Backspace);
             }
             else
             {
-                _keyboard.KeyChar += Raise.Event<Action<IKeyboard, char>>(_keyboard, ch);
+                _input.TypeCharacter(ch);
             }
         }
     }
