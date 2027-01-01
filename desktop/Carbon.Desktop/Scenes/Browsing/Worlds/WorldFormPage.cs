@@ -13,7 +13,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Silk.NET.Input;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Scenes.Browsing.Worlds;
 

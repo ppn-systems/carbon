@@ -10,10 +10,10 @@ using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
 using Nalix.Abstractions.Primitives;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

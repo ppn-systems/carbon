@@ -6,8 +6,8 @@ using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Activities.Treasure;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

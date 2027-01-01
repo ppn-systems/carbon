@@ -8,9 +8,9 @@ using Carbon.Desktop.Abstractions.Singleplayer.Lan;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -11,7 +11,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Silk.NET.Input;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Scenes.Browsing.Worlds;
 

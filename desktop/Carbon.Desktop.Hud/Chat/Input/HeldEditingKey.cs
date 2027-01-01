@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Hud.Chat.Input;
 

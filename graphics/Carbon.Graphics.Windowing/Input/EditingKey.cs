@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Silk.NET.Input;
-
 namespace Carbon.Graphics.Windowing.Input;
 
 /// <summary>A key that edits a line of text without typing a letter into it. Each value is its keyboard <see cref="Key"/>.</summary>

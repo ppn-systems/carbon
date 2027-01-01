@@ -33,7 +33,6 @@ using Carbon.Items.Containers;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Tests;
 

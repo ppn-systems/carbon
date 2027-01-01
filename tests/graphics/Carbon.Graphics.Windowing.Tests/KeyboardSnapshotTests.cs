@@ -2,7 +2,6 @@
 
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Graphics.Windowing.Tests;

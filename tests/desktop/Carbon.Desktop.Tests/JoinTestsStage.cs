@@ -26,7 +26,6 @@ using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using NSubstitute;
 using Nalix.Abstractions.Primitives;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
