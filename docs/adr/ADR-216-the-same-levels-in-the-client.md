@@ -4,6 +4,7 @@
 - **Status**: Accepted (the owner accepted it on 2026-12-30)
 - **Builds on**: [ADR-215](ADR-215-shared-types-below-the-features.md), [ADR-111](ADR-111-world-features-as-classes.md)
 - **Scope**: `desktop/`, `tests/architecture`
+- **Amended by**: [ADR-221](ADR-221-the-app-apart-from-the-machine.md), which renames the client's projects to `Carbon.App.*`
 
 ## Context
 
