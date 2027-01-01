@@ -63,7 +63,7 @@ internal sealed class PlayEntrance(
         }
         finally
         {
-            if (this.Target.IsOwnWorld || worlds.Host.IsRunning)
+            if (this.Target.IsOwnWorld || worlds.Host?.IsRunning == true)
             {
                 await worlds.StopAsync().ConfigureAwait(false);
                 this.Target.LeaveLocalWorld();

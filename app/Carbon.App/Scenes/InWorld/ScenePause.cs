@@ -23,7 +23,7 @@ internal sealed class ScenePause(
     HudOverlayRenderer hud,
     SceneSound? sound)
 {
-    private readonly PauseWish _wish = new(worlds.Host.TrySetPaused);
+    private readonly PauseWish _wish = new(paused => worlds.Host?.TrySetPaused(paused) == true);
     private bool _held;
 
     /// <summary>Takes this frame's situation; whether the world stands.</summary>
@@ -34,7 +34,7 @@ internal sealed class ScenePause(
         // The HUD shows what takes a second player from the moment one may come (ADR-203 D5). Only an own world has a door.
         if (target.IsOwnWorld)
         {
-            hud.State.Lan = worlds.Host.Lan ?? LanStatus.Closed;
+            hud.State.Lan = worlds.Host?.Lan ?? LanStatus.Closed;
         }
 
         this.Hold(_wish.Step(new PauseSituation(

@@ -53,7 +53,7 @@ internal sealed class WorldLoadingScene : MenuScene
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _map = new ChunkMapPainter(world.Seed);
         _start = new LocalWorldStart(
-            flow.Worlds.Host,
+            flow.Worlds.Host ?? throw new InvalidOperationException("This machine has no local world to load one with."),
             new LastPlayedMark(flow.Worlds.Store, flow.Entrance.Notice),
             flow.Authentication,
             flow.Entrance.Hero,
