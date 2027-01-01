@@ -2,7 +2,7 @@
 
 > **Type:** refactor
 > **Scope:** `app/hud`
-> **Depends on:** 443 (it may touch `app/` and `tests/`). Runs beside 444, which stays in `server/` and `tests/server/`.
+> **Depends on:** none. Runs beside 443 (Nalix packages) and 444 (`server/`); whoever is merged second takes `master` in and resolves the few shared lines.
 > **Declared paths:**
 > - `app/**`
 > - `desktop/**`
