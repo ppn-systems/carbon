@@ -2,14 +2,14 @@
 
 using System.Collections.Generic;
 using Carbon.Graphics.Windowing.Configuration;
-using Carbon.Graphics.Windowing.Window;
+using Carbon.Graphics.Windowing.Silk.Window;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 using Xunit;
 
-namespace Carbon.Graphics.Windowing.Tests;
+namespace Carbon.Graphics.Windowing.Silk.Tests;
 
 /// <summary>The display mode over switches of a window on a fake desktop of one or two 1920×1080 monitors.</summary>
 public sealed class WindowPlacementTests

@@ -9,7 +9,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
-using Carbon.Graphics.Windowing.Window;
+using Carbon.Graphics.Windowing.Silk.Window;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Actors;
 using Carbon.ScreenshotTool.Sheets;

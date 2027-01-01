@@ -5,12 +5,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Graphics.Windowing.Silk.Input;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Library = Silk.NET.Input;
 
-namespace Carbon.Graphics.Windowing.Tests;
+namespace Carbon.Graphics.Windowing.Silk.Tests;
 
 /// <summary>
 /// Where this repository's input types meet the library's: the numbers agree, so <see cref="InputState"/> translates by a cast, and what the

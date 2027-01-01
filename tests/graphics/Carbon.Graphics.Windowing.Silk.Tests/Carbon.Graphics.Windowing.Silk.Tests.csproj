@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing.Silk\Carbon.Graphics.Windowing.Silk.csproj" />
+    </ItemGroup>
+</Project>

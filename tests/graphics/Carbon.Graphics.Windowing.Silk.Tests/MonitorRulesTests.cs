@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Graphics.Windowing.Configuration;
-using Carbon.Graphics.Windowing.Window;
+using Carbon.Graphics.Windowing.Silk.Window;
 using FluentAssertions;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 using Xunit;
 
-namespace Carbon.Graphics.Windowing.Tests;
+namespace Carbon.Graphics.Windowing.Silk.Tests;
 
 public sealed class MonitorRulesTests
 {

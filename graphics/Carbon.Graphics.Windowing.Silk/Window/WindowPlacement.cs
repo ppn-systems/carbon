@@ -6,7 +6,7 @@ using Carbon.Graphics.Windowing.Configuration;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 
-namespace Carbon.Graphics.Windowing.Window;
+namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>
 /// The display mode of a window: the current and the last full mode, the size and place it goes back to when windowed, and
