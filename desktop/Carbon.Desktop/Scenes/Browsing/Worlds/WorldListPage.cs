@@ -50,7 +50,7 @@ internal sealed class WorldListPage : IMenuPage
     private Task<string>? _backupTask;
 
     public WorldListPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, Action<MenuStatus> status)
-        : this(flow, worlds, draft, status, new WorldFolder())
+        : this(flow, worlds, draft, status, new WorldFolder(flow.Stage.ShowFolder))
     {
     }
 

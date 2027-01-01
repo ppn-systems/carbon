@@ -2,13 +2,14 @@
 
 using System;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 
 namespace Carbon.Desktop.Diagnostics;
 
-/// <summary>The folder of the client's log, opened in the system's file browser.</summary>
-internal sealed class LogFolder(string path)
+/// <summary>The folder of the client's log, shown in the system's file browser.</summary>
+/// <param name="path">The folder.</param>
+/// <param name="show">How the machine shows a folder.</param>
+internal sealed class LogFolder(string path, Func<string, bool> show)
 {
     /// <summary>Makes the folder if it is missing and opens it; a failure is logged.</summary>
     public void Open()
@@ -16,7 +17,7 @@ internal sealed class LogFolder(string path)
         try
         {
             _ = Directory.CreateDirectory(path);
-            using Process? browser = Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+            _ = show(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
         {

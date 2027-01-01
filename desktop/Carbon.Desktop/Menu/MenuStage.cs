@@ -7,6 +7,7 @@ using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Audio.Playback;
 using Carbon.App.Ui.Fonts;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Menu.Browsing;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Windowing.Abstractions;
 
@@ -63,6 +64,12 @@ internal sealed class MenuStage(
 
     /// <summary>Gets or sets what opens the folder of the log; <see langword="null"/> in tests and tools.</summary>
     public Action? OpenLogFolder { get; set; }
+
+    /// <summary>Gets or sets what opens the folder of the mod packs; <see langword="null"/> in tests and tools.</summary>
+    public Func<MenuStatus>? OpenModsFolder { get; set; }
+
+    /// <summary>Gets or sets how the machine shows a folder; <see langword="null"/> in tests and tools.</summary>
+    public Func<string, bool>? ShowFolder { get; set; }
 
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()

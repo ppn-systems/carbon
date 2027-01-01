@@ -32,7 +32,6 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     private readonly Func<GameScene> _back;
     private readonly ModChoice _choice = new();
     private readonly ModChoiceStore _store;
-    private readonly PackFolder _folder;
     private readonly ModPackBoard _board;
     private readonly IUiSoundSink? _sounds;
     private readonly Action<MenuStatus> _status;
@@ -62,7 +61,6 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     {
         ArgumentNullException.ThrowIfNull(assets);
         _store = new ModChoiceStore(options, connection, server, assets.ReloadLocalModAssets);
-        _folder = new PackFolder(options);
         _sounds = sounds;
         _status = status ?? throw new ArgumentNullException(nameof(status));
         _back = back ?? throw new ArgumentNullException(nameof(back));
@@ -73,6 +71,9 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         _board.Relist(_searchField.Text);
         this.SayLeftOut();
     }
+
+    /// <summary>Gets what opens the folder of the packs; <see langword="null"/> in tests and tools.</summary>
+    public Func<MenuStatus>? OpenFolder { get; init; }
 
     /// <summary>Gets or sets the device pack icons are loaded on.</summary>
     public IGraphicsDevice? Device
@@ -143,7 +144,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         ModsStop? pressed = _controls.Update(in frame, activate);
         if (pressed == ModsStop.OpenFolder)
         {
-            _status(_folder.Open());
+            _status(this.OpenFolder?.Invoke() ?? MenuStatus.Failed("settings.mods_folder_error"));
             return default;
         }
 

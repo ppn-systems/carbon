@@ -27,7 +27,10 @@ internal sealed class ModsScene : MenuPageScene
             flow.Stage.Mods,
             flow.Stage.Audio,
             this.Show,
-            back ?? (() => new MenuSettingsScene(this.Flow)));
+            back ?? (() => new MenuSettingsScene(this.Flow)))
+        {
+            OpenFolder = flow.Stage.OpenModsFolder,
+        };
     }
 
     /// <inheritdoc/>
