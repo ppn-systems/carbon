@@ -8,6 +8,7 @@
   <Project Path="../graphics/Carbon.Graphics.Scenes/Carbon.Graphics.Scenes.csproj" />
   <Project Path="../graphics/Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj" />
   <Project Path="../graphics/Carbon.Graphics.Windowing/Carbon.Graphics.Windowing.csproj" />
+  <Project Path="../graphics/Carbon.Graphics.Windowing.Silk/Carbon.Graphics.Windowing.Silk.csproj" />
   <Project Path="graphics/Carbon.Graphics.Animation.Tests/Carbon.Graphics.Animation.Tests.csproj" />
   <Project Path="graphics/Carbon.Graphics.Audio.Tests/Carbon.Graphics.Audio.Tests.csproj" />
   <Project Path="graphics/Carbon.Graphics.Assets.Tests/Carbon.Graphics.Assets.Tests.csproj" />
@@ -17,4 +18,5 @@
   <Project Path="graphics/Carbon.Graphics.Scenes.Tests/Carbon.Graphics.Scenes.Tests.csproj" />
   <Project Path="graphics/Carbon.Graphics.Ui.Tests/Carbon.Graphics.Ui.Tests.csproj" />
   <Project Path="graphics/Carbon.Graphics.Windowing.Tests/Carbon.Graphics.Windowing.Tests.csproj" />
+  <Project Path="graphics/Carbon.Graphics.Windowing.Silk.Tests/Carbon.Graphics.Windowing.Silk.Tests.csproj" />
 </Solution>

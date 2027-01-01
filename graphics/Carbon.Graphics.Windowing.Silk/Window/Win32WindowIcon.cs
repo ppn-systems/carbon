@@ -3,7 +3,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace Carbon.Graphics.Windowing.Window;
+namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>
 /// Applies the Win32 icon resource embedded in the hosting executable (<c>ID 32512</c>, matching .NET's

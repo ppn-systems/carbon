@@ -37,6 +37,7 @@
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Scenes\Carbon.Graphics.Scenes.csproj" />
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
+        <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Windowing.Silk\Carbon.Graphics.Windowing.Silk.csproj" />
     </ItemGroup>
 
     <ItemGroup>

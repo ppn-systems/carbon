@@ -12,7 +12,7 @@ using Carbon.Desktop.LocalWorlds;
 using Carbon.Configuration.Modding;
 using Carbon.App.Menu;
 using Carbon.Graphics.Windowing.Configuration;
-using Carbon.Graphics.Windowing.Window;
+using Carbon.Graphics.Windowing.Silk.Window;
 using StbImageSharp;
 
 namespace Carbon.Desktop;
