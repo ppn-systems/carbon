@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Hosting.Networking;
+using Carbon.Runtime.Networking;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;

@@ -11,7 +11,7 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.App.Networking.Singleplayer;
-using Carbon.Hosting.Lifecycle;
+using Carbon.Runtime.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

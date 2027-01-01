@@ -6,10 +6,10 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Host.Lifecycle;
-using Carbon.Hosting;
-using Carbon.Hosting.Composition;
-using Carbon.Hosting.Launch;
-using Carbon.Hosting.Lifecycle;
+using Carbon.Runtime;
+using Carbon.Runtime.Composition;
+using Carbon.Runtime.Launch;
+using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 

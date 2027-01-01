@@ -50,8 +50,8 @@ public sealed class LayerDependencyTests
         ["Carbon.Abstractions"] = [],
         ["Carbon.Application"] = ["Carbon.Abstractions"],
         ["Carbon.Handlers"] = ["Carbon.Abstractions"],
-        ["Carbon.Hosting"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers"],
-        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers", "Carbon.Hosting"],
+        ["Carbon.Runtime"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers"],
+        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers", "Carbon.Runtime"],
     };
 
     /// <summary>Allowed project references within the client, <c>app/</c> and <c>desktop/</c>.</summary>

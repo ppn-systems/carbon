@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Contracts.Common.Items;
-using Carbon.Hosting.Composition.Accounts;
-using Carbon.Hosting.Networking;
+using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Networking;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
@@ -62,7 +62,7 @@ public sealed class StartupSharedInstanceTests
                 hub!.RegisterConnection(connection);
                 try
                 {
-                    WorldSinks sink = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+                    WorldSinks sink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
                     sink.Players.SendInventorySlotChangedEvent(connection.ConnectionId, new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = 1, Quantity = 1, Durability = 100f } });
 
                     connection.Frames.Should().Be(1);

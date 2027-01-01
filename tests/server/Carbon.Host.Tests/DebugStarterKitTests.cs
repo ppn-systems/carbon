@@ -81,5 +81,5 @@ public sealed class DebugStarterKitTests
     }
 
     private static TestAccounts NewAuth(DebugStarterKit kit) =>
-        new(hasher: new Carbon.Hosting.Security.Pbkdf2PasswordHasher(), debugKit: kit);
+        new(hasher: new Carbon.Runtime.Security.Pbkdf2PasswordHasher(), debugKit: kit);
 }

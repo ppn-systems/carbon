@@ -20,7 +20,7 @@
         <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\Carbon.Handlers\Carbon.Handlers.csproj" />
-        <ProjectReference Include="..\Carbon.Hosting\Carbon.Hosting.csproj" />
+        <ProjectReference Include="..\Carbon.Runtime\Carbon.Runtime.csproj" />
     </ItemGroup>
 
     <ItemGroup>

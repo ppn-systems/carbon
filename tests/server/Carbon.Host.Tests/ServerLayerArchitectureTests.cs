@@ -6,9 +6,9 @@ using System.Reflection;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Handlers.Identity;
-using Carbon.Hosting;
-using Carbon.Hosting.Networking;
-using Carbon.Hosting.Security;
+using Carbon.Runtime;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Security;
 using FluentAssertions;
 using Xunit;
 
@@ -57,7 +57,7 @@ public sealed class ServerLayerArchitectureTests
         {
             string refName = reference.Name ?? string.Empty;
             refName.Should().NotBe("Carbon.Host", "Carbon.Handlers dispatches through Carbon.Abstractions and Carbon.Application only");
-            refName.Should().NotBe("Carbon.Hosting", "Carbon.Handlers dispatches through Carbon.Abstractions and Carbon.Application only");
+            refName.Should().NotBe("Carbon.Runtime", "Carbon.Handlers dispatches through Carbon.Abstractions and Carbon.Application only");
         }
     }
 

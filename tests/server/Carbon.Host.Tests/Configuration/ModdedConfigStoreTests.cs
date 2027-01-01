@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Modding;
-using Carbon.Hosting.Configuration;
+using Carbon.Runtime.Configuration;
 using FluentAssertions;
 using Xunit;
 

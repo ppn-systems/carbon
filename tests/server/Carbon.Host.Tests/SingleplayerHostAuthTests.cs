@@ -16,7 +16,7 @@ using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
-using Carbon.Hosting.Composition.Accounts;
+using Carbon.Runtime.Composition.Accounts;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -44,7 +44,7 @@ public sealed class SingleplayerHostAuthTests
         using TestAccounts auth = new(
             db.Accounts,
             db.Characters,
-            new Carbon.Hosting.Security.Pbkdf2PasswordHasher(),
+            new Carbon.Runtime.Security.Pbkdf2PasswordHasher(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
 
@@ -70,7 +70,7 @@ public sealed class SingleplayerHostAuthTests
         using TestAccounts auth = new(
             db.Accounts,
             db.Characters,
-            new Carbon.Hosting.Security.Pbkdf2PasswordHasher(),
+            new Carbon.Runtime.Security.Pbkdf2PasswordHasher(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
 
@@ -255,7 +255,7 @@ public sealed class SingleplayerHostAuthTests
         using TestAccounts auth = new(
             db.Accounts,
             db.Characters,
-            new Carbon.Hosting.Security.Pbkdf2PasswordHasher(),
+            new Carbon.Runtime.Security.Pbkdf2PasswordHasher(),
             door: new WorldDoor(localWorld: true),
             secret: longSecret);
 

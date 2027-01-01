@@ -3,8 +3,8 @@
 using System;
 using System.Linq;
 using Carbon.Host.Launch.Parsing;
-using Carbon.Hosting.Launch;
-using Carbon.Hosting.Launch.Settings;
+using Carbon.Runtime.Launch;
+using Carbon.Runtime.Launch.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Launch;

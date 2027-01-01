@@ -4,7 +4,7 @@
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Handlers\Carbon.Handlers.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
-        <ProjectReference Include="..\..\..\server\Carbon.Hosting\Carbon.Hosting.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.Runtime\Carbon.Runtime.csproj" />
     </ItemGroup>
     <ItemGroup>
         <!-- CommandArgumentTableTests: what every command answers to its arguments. -->

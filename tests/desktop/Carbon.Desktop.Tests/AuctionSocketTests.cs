@@ -5,8 +5,8 @@ using Carbon.Abstractions.Auction;
 using Carbon.App.Networking.Economy;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Hosting.Networking.Sinks.Economy;
 using Carbon.Items.Containers;
+using Carbon.Runtime.Networking.Sinks.Economy;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Hosting.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.Singleplayer;
 
 namespace Carbon.Host.Lifecycle;
 

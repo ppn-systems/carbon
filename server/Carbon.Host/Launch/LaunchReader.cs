@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Host.Launch.Parsing;
-using Carbon.Hosting.Launch;
+using Carbon.Runtime.Launch;
 
 namespace Carbon.Host.Launch;
 

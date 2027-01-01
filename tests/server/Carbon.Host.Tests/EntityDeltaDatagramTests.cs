@@ -16,8 +16,8 @@ using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
-using Carbon.Hosting.Networking;
-using Carbon.Hosting.Security;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Security;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -127,7 +127,7 @@ public sealed class EntityDeltaDatagramTests
             entries[i] = new EntityDeltaEntry(id, id, 2f, 3f, 4f, 5f, 6f, (ushort)id);
         }
 
-        WorldSinks sink = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+        WorldSinks sink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         sink.Entities.SendEntityDeltaBatchEvent(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
         _ = await Task.WhenAny(complete.Task, Task.Delay(Eventually.Limit)).ConfigureAwait(true);

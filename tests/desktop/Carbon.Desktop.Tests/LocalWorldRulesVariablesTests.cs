@@ -6,7 +6,7 @@ using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Networking.Singleplayer;
 using Carbon.Economy.Rules;
 using Carbon.Host.Launch;
-using Carbon.Hosting.Launch;
+using Carbon.Runtime.Launch;
 using FluentAssertions;
 using Xunit;
 

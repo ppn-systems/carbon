@@ -7,7 +7,7 @@ using Carbon.Configuration.Caching;
 using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.Documents.C2S;
 using Carbon.Contracts.Config.Documents.S2C;
-using Carbon.Hosting.Configuration;
+using Carbon.Runtime.Configuration;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

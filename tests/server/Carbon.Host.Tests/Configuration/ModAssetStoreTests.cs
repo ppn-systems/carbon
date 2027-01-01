@@ -12,7 +12,7 @@ using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Config.Documents;
 using Carbon.Contracts.Config.ModAssets.C2S;
 using Carbon.Contracts.Config.ModAssets.S2C;
-using Carbon.Hosting.Configuration;
+using Carbon.Runtime.Configuration;
 using FluentAssertions;
 using Xunit;
 

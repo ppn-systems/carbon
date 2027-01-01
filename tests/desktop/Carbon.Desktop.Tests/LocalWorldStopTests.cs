@@ -8,8 +8,8 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.App.Networking.Singleplayer;
-using Carbon.Hosting.Launch.Settings;
-using Carbon.Hosting.Lifecycle;
+using Carbon.Runtime.Launch.Settings;
+using Carbon.Runtime.Lifecycle;
 using FluentAssertions;
 using Xunit;
 

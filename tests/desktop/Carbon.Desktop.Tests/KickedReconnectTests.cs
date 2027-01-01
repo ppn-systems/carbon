@@ -23,12 +23,12 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Networking.Session;
-using Carbon.Hosting.Composition.Community;
-using Carbon.Hosting.Configuration;
-using Carbon.Hosting.Launch;
-using Carbon.Hosting.Launch.Settings;
-using Carbon.Hosting.Networking;
-using Carbon.Hosting.Security;
+using Carbon.Runtime.Composition.Community;
+using Carbon.Runtime.Configuration;
+using Carbon.Runtime.Launch;
+using Carbon.Runtime.Launch.Settings;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Security;
 using Carbon.Host.Tests;
 using Carbon.Simulation.Clock;
 using Carbon.Testing;
@@ -96,7 +96,7 @@ public sealed class KickedReconnectTests
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TickRate = FixedTickClock.WorldTickRate,
@@ -123,7 +123,7 @@ public sealed class KickedReconnectTests
             DisconnectPort = transports,
             Kicked = auth.Kicked,
         });
-        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Hosting.Networking.Sinks.Commands.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
+        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Runtime.Networking.Sinks.Commands.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions(), clock);

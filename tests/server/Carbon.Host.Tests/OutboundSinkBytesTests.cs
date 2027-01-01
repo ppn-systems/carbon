@@ -65,10 +65,10 @@ using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Economy.Vault;
-using Carbon.Hosting.Networking;
-using Carbon.Hosting.Networking.Sinks.Commands;
-using Carbon.Hosting.Networking.Sinks.Economy;
-using Carbon.Hosting.Networking.Sinks.Social;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Networking.Sinks.Commands;
+using Carbon.Runtime.Networking.Sinks.Economy;
+using Carbon.Runtime.Networking.Sinks.Social;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
@@ -113,7 +113,7 @@ public sealed partial class OutboundSinkBytesTests
     public void EveryServerPacket_LeasedByASink_HasAStoredLine()
     {
         HashSet<string> leased = [.. Directory
-            .GetFiles(Path.Combine(RepositoryLayout(), "server", "Carbon.Hosting", "Networking"), "*.cs", SearchOption.AllDirectories)
+            .GetFiles(Path.Combine(RepositoryLayout(), "server", "Carbon.Runtime", "Networking"), "*.cs", SearchOption.AllDirectories)
             .SelectMany(file => LeasedType().Matches(File.ReadAllText(file)).Select(match => match.Groups[1].Value))];
 
         SendEverything().Select(send => send.Packet).Should().Contain(leased, "a packet without a line is not pinned");
@@ -144,7 +144,7 @@ public sealed partial class OutboundSinkBytesTests
 
     private static void SendWorld(StreamSender sender, Action<string, Action> pin)
     {
-        WorldSinks sinks = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
         ulong[] to = [Connection];
         SendEntities(sinks.Entities, pin);
         SendCombat(sinks.Combat, sinks.Statuses, pin, to);

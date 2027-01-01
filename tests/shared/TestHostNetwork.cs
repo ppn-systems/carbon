@@ -13,13 +13,13 @@ using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
-using Carbon.Hosting.Composition;
-using Carbon.Hosting.Composition.Accounts;
-using Carbon.Hosting.Composition.Commands;
-using Carbon.Hosting.Composition.Community;
-using Carbon.Hosting.Composition.Network;
-using Carbon.Hosting.Configuration;
-using Carbon.Hosting.Networking;
+using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Commands;
+using Carbon.Runtime.Composition.Community;
+using Carbon.Runtime.Composition.Network;
+using Carbon.Runtime.Configuration;
+using Carbon.Runtime.Networking;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -34,7 +34,7 @@ namespace Carbon.Testing;
 /// nothing.
 /// </summary>
 internal sealed record TestHostNetwork(
-    global::Carbon.Hosting.Launch.Settings.ListenerSettings Listeners,
+    global::Carbon.Runtime.Launch.Settings.ListenerSettings Listeners,
     AccountServices Accounts,
     WorldDirectory World,
     SessionTransportRegistry Transports)
@@ -69,7 +69,7 @@ internal sealed record TestHostNetwork(
     public IPacketMiddleware<IPacket>? Probe { get; init; }
 
     /// <summary>Gets the observability paths when testing a dedicated server.</summary>
-    public Carbon.Hosting.Launch.ObservabilityPaths? Observability { get; init; }
+    public Carbon.Runtime.Launch.ObservabilityPaths? Observability { get; init; }
 
     public NetworkApplication Build()
     {

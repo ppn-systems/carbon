@@ -3,8 +3,8 @@
 using System.Linq;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;
-using Carbon.Hosting.Composition.Steps;
-using Carbon.Hosting.Configuration;
+using Carbon.Runtime.Composition.Steps;
+using Carbon.Runtime.Configuration;
 using FluentAssertions;
 using Xunit;
 

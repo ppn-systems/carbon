@@ -3,8 +3,8 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Host.Launch;
-using Carbon.Hosting.Composition;
-using Carbon.Hosting.Lifecycle;
+using Carbon.Runtime.Composition;
+using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host;

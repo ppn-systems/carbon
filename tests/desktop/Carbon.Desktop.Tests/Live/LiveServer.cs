@@ -20,13 +20,13 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Hosting.Composition.Community;
-using Carbon.Hosting.Configuration;
-using Carbon.Hosting.Launch.Settings;
-using Carbon.Hosting.Networking;
-using Carbon.Hosting.Networking.Sinks.Economy;
-using Carbon.Hosting.Networking.Sinks.Social;
-using Carbon.Hosting.Security;
+using Carbon.Runtime.Composition.Community;
+using Carbon.Runtime.Configuration;
+using Carbon.Runtime.Launch.Settings;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Networking.Sinks.Economy;
+using Carbon.Runtime.Networking.Sinks.Social;
+using Carbon.Runtime.Security;
 using Carbon.Host.Tests;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.Clock;
@@ -134,7 +134,7 @@ internal sealed class LiveServer : IAsyncDisposable
         _stores = CarbonDatabase.CreateInMemory();
         SessionTransportRegistry transports = _transports;
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
-        WorldSinks sinks = global::Carbon.Hosting.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         this.UdpPort = FreeUdpPort();
         ListenerSettings listeners = new()
@@ -144,7 +144,7 @@ internal sealed class LiveServer : IAsyncDisposable
             UdpPort = this.UdpPort,
         };
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Hosting.Composition.Steps.ContentStep.ServerOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Runtime.Composition.Steps.ContentStep.ServerOnlyDocuments);
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         this.Economy = data.Economy;
         // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.

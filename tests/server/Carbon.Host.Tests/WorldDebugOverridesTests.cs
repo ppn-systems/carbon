@@ -7,9 +7,9 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Hosting.Composition.Steps;
+using Carbon.Runtime.Composition.Steps;
 using Carbon.Host.Launch.Parsing;
-using Carbon.Hosting.Lifecycle;
+using Carbon.Runtime.Lifecycle;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
@@ -21,8 +21,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Economy;
-using Carbon.Hosting.Composition.Accounts;
-using Carbon.Hosting.Configuration;
+using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Configuration;
 #endif
 
 namespace Carbon.Host.Tests;
