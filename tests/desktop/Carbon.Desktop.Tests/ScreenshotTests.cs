@@ -102,5 +102,19 @@ public sealed class ScreenshotTests : IDisposable
         pixels.Should().Equal(3, 3, 2, 2, 1, 1);
     }
 
+    // Two rows of two pixels, read as RGBA: both read-backs drop the alpha, and a BMP wants blue first in padded rows.
+    [Theory]
+    [InlineData(false, 6, new byte[] { 1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15 })]
+    [InlineData(true, 8, new byte[] { 3, 2, 1, 7, 6, 5, 0, 0, 11, 10, 9, 15, 14, 13, 0, 0 })]
+    public void Pixels_ReadAsRgba_LoseTheirAlpha(bool blueFirst, int stride, byte[] expected)
+    {
+        byte[] rgba = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+        byte[] pixels = new byte[stride * 2];
+
+        FrameReader.DropAlpha(rgba, width: 2, pixels, stride, blueFirst);
+
+        pixels.Should().Equal(expected);
+    }
+
     private static FramePicture Picture() => new(2, 2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 }

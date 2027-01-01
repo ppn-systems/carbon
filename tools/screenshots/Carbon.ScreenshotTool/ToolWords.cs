@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Session;
+using Carbon.Graphics.OpenGL.Device;
 
 namespace Carbon.ScreenshotTool;
 
@@ -88,6 +89,17 @@ internal sealed class ToolWords
     /// <summary>Gets whether <c>CARBON_CAPTURE_DEBUG=1</c> shows the debug panel over a sample.</summary>
     public bool Debug { get; init; }
 
+    /// <summary>Gets the OpenGL profile to draw with: <c>CARBON_GL_PROFILE=es</c> for OpenGL ES 3.0, 3.3 core when not given.</summary>
+    public GraphicsProfile Profile { get; init; }
+
+    // A word that names no profile would leave a run that looks like ES and drew with core.
+    private static GraphicsProfile ProfileOf(string? word) => word switch
+    {
+        null or "core" => GraphicsProfile.Core33,
+        "es" => GraphicsProfile.Es30,
+        _ => throw new ArgumentException($"CARBON_GL_PROFILE is '{word}'; it takes 'core' or 'es'."),
+    };
+
     /// <summary>Reads the words with <paramref name="get"/>, the environment's reader.</summary>
     public static ToolWords Read(Func<string, string?> get)
     {
@@ -124,6 +136,7 @@ internal sealed class ToolWords
             CraftingItem = get("CARBON_CRAFTING_ITEM"),
             Ping = CaptureDebugSample.Ping(get("CARBON_CAPTURE_PING")),
             Debug = get("CARBON_CAPTURE_DEBUG") == "1",
+            Profile = ProfileOf(words.Word("CARBON_GL_PROFILE")),
         };
     }
 }

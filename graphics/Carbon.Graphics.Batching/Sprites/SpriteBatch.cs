@@ -59,7 +59,7 @@ public sealed class SpriteBatch : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
-        _shader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
+        _shader = BuiltinShaders.CreateSpriteShader(device);
         _viewProjLocation = _shader.GetUniformLocation("uViewProjection");
         int textureLocation = _shader.GetUniformLocation("uTexture");
         _shader.SetUniform(textureLocation, 0);

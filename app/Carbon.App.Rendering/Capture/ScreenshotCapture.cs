@@ -58,9 +58,8 @@ public static class ScreenshotCapture
         BitConverter.GetBytes(0).CopyTo(bmpData, 46);
         BitConverter.GetBytes(0).CopyTo(bmpData, 50);
 
-        // 3. Read pixels directly from OpenGL (BGR format matches BMP specification natively)
-        gl.PixelStore(PixelStoreParameter.PackAlignment, 4);
-        gl.ReadPixels(0, 0, (uint)width, (uint)height, PixelFormat.Bgr, PixelType.UnsignedByte, bmpData.AsSpan(54));
+        // 3. The pixels of the frame, in the BGR order and padded rows of a BMP.
+        FrameReader.ReadColor(gl, width, height, bmpData.AsSpan(54), rowStride, blueFirst: true);
 
         File.WriteAllBytes(filePath, bmpData);
     }

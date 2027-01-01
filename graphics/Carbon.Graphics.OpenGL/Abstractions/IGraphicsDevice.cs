@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 
@@ -26,6 +27,11 @@ public interface IGraphicsDevice : IDisposable
     /// Gets the queried hardware capabilities of this graphics device.
     /// </summary>
     GraphicsCapabilities Capabilities { get; }
+
+    /// <summary>
+    /// Gets the profile of the context.
+    /// </summary>
+    GraphicsProfile Profile { get; }
 
     /// <summary>
     /// Gets the number of draw calls issued through this device since it was created.

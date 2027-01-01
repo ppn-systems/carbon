@@ -35,6 +35,9 @@ internal static unsafe class RecordingGl
     private static List<UniformCall>? s_uniformCalls;
 
     [ThreadStatic]
+    private static List<string>? s_shaderSources;
+
+    [ThreadStatic]
     private static uint s_program;
 
     [ThreadStatic]
@@ -57,11 +60,14 @@ internal static unsafe class RecordingGl
 
     /// <summary>Creates a recording GL and clears the recorded calls.</summary>
     /// <returns>The GL.</returns>
+    public static List<string> ShaderSources => s_shaderSources ??= [];
+
     public static GL Create()
     {
         Calls.Clear();
         StateCalls.Clear();
         UniformCalls.Clear();
+        ShaderSources.Clear();
         s_program = 0;
         s_nextProgram = 0;
         return new GL(s_context);
@@ -134,6 +140,13 @@ internal static unsafe class RecordingGl
     private static void Record(string name, int location, string values) =>
         UniformCalls.Add(new UniformCall(name, s_program, location, values));
 
+    [UnmanagedCallersOnly]
+    private static void ShaderSource(uint shader, uint count, byte** strings, int* lengths)
+    {
+        _ = (shader, count);
+        ShaderSources.Add(Marshal.PtrToStringUTF8((nint)strings[0], lengths is null ? new ReadOnlySpan<byte>(strings[0], int.MaxValue).IndexOf((byte)0) : lengths[0]));
+    }
+
     // Shader and program names: zero would read as a failed creation, and two programs have two names.
     [UnmanagedCallersOnly]
     private static uint Named() => ++s_nextProgram;
@@ -157,6 +170,7 @@ internal static unsafe class RecordingGl
             "glGenBuffers" => (nint)(delegate* unmanaged<int, uint*, void>)&GenBuffers,
             "glTexParameteri" => (nint)(delegate* unmanaged<uint, uint, int, void>)&TexParameteri,
             "glBlendFuncSeparate" => (nint)(delegate* unmanaged<uint, uint, uint, uint, void>)&BlendFuncSeparate,
+            "glShaderSource" => (nint)(delegate* unmanaged<uint, uint, byte**, int*, void>)&ShaderSource,
             "glUseProgram" => (nint)(delegate* unmanaged<uint, void>)&UseProgram,
             "glUniform1i" => (nint)(delegate* unmanaged<int, int, void>)&Uniform1i,
             "glUniform1f" => (nint)(delegate* unmanaged<int, float, void>)&Uniform1f,

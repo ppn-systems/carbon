@@ -59,7 +59,7 @@ internal sealed class MenuSceneCapture
             try
             {
                 ScreenshotCapture.Capture(context.Window.Device.Gl, context.Window.Width, context.Window.Height, _words.ScreenshotPath);
-                Console.WriteLine($"[Screenshot] Saved capture to: {_words.ScreenshotPath}");
+                Console.WriteLine($"[Screenshot] Saved capture to: {_words.ScreenshotPath} (drawn with {context.Window.Device.Capabilities.Version})");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {

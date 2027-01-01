@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Graphics.OpenGL.States;
-using Silk.NET.OpenGL;
+using Carbon.Graphics.OpenGL.Abstractions;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 
 namespace Carbon.Graphics.Batching.Shaders;
@@ -12,7 +11,6 @@ namespace Carbon.Graphics.Batching.Shaders;
 public static class BuiltinShaders
 {
     private const string SpriteVertexShader = """
-        #version 330 core
         layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
         layout(location = 2) in vec2 aTexCoord;
@@ -31,7 +29,6 @@ public static class BuiltinShaders
         """;
 
     private const string SpriteFragmentShader = """
-        #version 330 core
         in vec4 vColor;
         in vec2 vTexCoord;
 
@@ -46,7 +43,6 @@ public static class BuiltinShaders
         """;
 
     private const string ColorVertexShader = """
-        #version 330 core
         layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
 
@@ -62,7 +58,6 @@ public static class BuiltinShaders
         """;
 
     private const string ColorFragmentShader = """
-        #version 330 core
         in vec4 vColor;
 
         out vec4 FragColor;
@@ -76,18 +71,16 @@ public static class BuiltinShaders
     /// <summary>
     /// Compiles and creates a new default 2.5D sprite shader.
     /// </summary>
-    /// <param name="gl">The OpenGL API instance.</param>
-    /// <param name="stateCache">The pipeline state cache.</param>
-    /// <returns>A new compiled and linked <see cref="Shader"/> instance.</returns>
-    public static GlShader CreateSpriteShader(GL gl, GlStateCache stateCache) =>
-        new(gl, stateCache, SpriteVertexShader, SpriteFragmentShader);
+    /// <param name="device">The graphics device.</param>
+    /// <returns>A new compiled and linked <see cref="GlShader"/> instance.</returns>
+    public static GlShader CreateSpriteShader(IGraphicsDevice device) =>
+        new(device, SpriteVertexShader, SpriteFragmentShader);
 
     /// <summary>
     /// Compiles and creates a new default colored geometry shader for procedural shapes and lines.
     /// </summary>
-    /// <param name="gl">The OpenGL API instance.</param>
-    /// <param name="stateCache">The pipeline state cache.</param>
+    /// <param name="device">The graphics device.</param>
     /// <returns>A new compiled and linked <see cref="GlShader"/> instance.</returns>
-    public static GlShader CreateColorShader(GL gl, GlStateCache stateCache) =>
-        new(gl, stateCache, ColorVertexShader, ColorFragmentShader);
+    public static GlShader CreateColorShader(IGraphicsDevice device) =>
+        new(device, ColorVertexShader, ColorFragmentShader);
 }

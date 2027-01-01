@@ -89,7 +89,7 @@ internal sealed class AutoCapture(AutomationOptions options, ToolWords words)
         try
         {
             ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, filePath);
-            Console.WriteLine($"[Screenshot] Saved capture to: {filePath}");
+            Console.WriteLine($"[Screenshot] Saved capture to: {filePath} (drawn with {window.Device.Capabilities.Version})");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

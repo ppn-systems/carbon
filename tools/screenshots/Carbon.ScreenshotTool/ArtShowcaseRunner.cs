@@ -6,6 +6,7 @@ using Carbon.App.Ui.Fonts;
 using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
@@ -23,7 +24,7 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal static class ArtShowcaseRunner
 {
-    public static int Run(string outputDir)
+    public static int Run(string outputDir, GraphicsProfile profile)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputDir);
         _ = Directory.CreateDirectory(outputDir);
@@ -35,6 +36,7 @@ internal static class ArtShowcaseRunner
             Height = 720,
             IsVSyncEnabled = false,
             IsResizable = false,
+            Profile = profile,
         };
 
         using GameWindow window = new(settings);
