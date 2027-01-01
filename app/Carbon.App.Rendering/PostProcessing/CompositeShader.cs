@@ -21,7 +21,6 @@ namespace Carbon.App.Rendering.PostProcessing;
 internal sealed class CompositeShader : IDisposable
 {
     private const string VertexSource = """
-        #version 330 core
         void main()
         {
             vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
@@ -30,7 +29,6 @@ internal sealed class CompositeShader : IDisposable
         """;
 
     private const string FragmentTemplate = """
-        #version 330 core
         uniform sampler2D uScene;
         uniform sampler2D uLight;
         uniform vec2 uViewport;
@@ -162,7 +160,7 @@ internal sealed class CompositeShader : IDisposable
     public CompositeShader(IGraphicsDevice device)
     {
         _device = device;
-        _shader = new GlShader(device.Gl, device.StateCache, VertexSource, FragmentSource);
+        _shader = new GlShader(device, VertexSource, FragmentSource);
         _emptyVao = new VertexArray(device.Gl, device.StateCache);
         _shader.Bind();
         _shader.SetUniform(_shader.GetUniformLocation("uScene"), SceneUnit);

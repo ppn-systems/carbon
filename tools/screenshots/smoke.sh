@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # CI smoke test for the drawn game: capture the scenes of smoke_scenes.txt, and fail when a capture is missing or blank,
-# when the second client never enters, or when a frame costs more than frame-budgets.json allows.
+# when the second client never enters, when a program does not link in either OpenGL profile, or when a frame costs more
+# than frame-budgets.json allows.
 #
 #   tools/screenshots/smoke.sh [--shard I/J] [out_dir]
 #
@@ -56,6 +57,15 @@ if [[ -n "$SHARD" ]]; then
 else
     CARBON_CONFIG_DIR="$CONFIG" "$TOOLS/capture.sh" "$OUT"
 fi
+
+# Every program of the game, with the driver, in both OpenGL profiles (ADR-221 D6). capture.sh has built the tool.
+# shellcheck source=SCRIPTDIR/client_libs.sh
+source "$TOOLS/client_libs.sh"
+CLIENT_DLL="$(cd "$TOOLS/../.." && pwd)/artifacts/bin/Carbon.ScreenshotTool/release/Carbon.ScreenshotTool.dll"
+for profile in core es; do
+    CARBON_GL_PROFILE="$profile" LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$(client_library_path "$CLIENT_DLL")" \
+        PATH="$HOME/.dotnet:$PATH" timeout 100 xvfb-run -a dotnet "$CLIENT_DLL" --shaders
+done
 
 images=()
 logs=()

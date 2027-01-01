@@ -28,6 +28,11 @@ public interface IGraphicsDevice : IDisposable
     GraphicsCapabilities Capabilities { get; }
 
     /// <summary>
+    /// Gets the profile of the context.
+    /// </summary>
+    GraphicsProfile Profile { get; }
+
+    /// <summary>
     /// Gets the number of draw calls issued through this device since it was created.
     /// </summary>
     long DrawCallCount { get; }

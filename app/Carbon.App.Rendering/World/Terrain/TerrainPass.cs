@@ -30,7 +30,7 @@ internal sealed class TerrainPass : IDisposable
     {
         ArgumentNullException.ThrowIfNull(device);
         _stateCache = device.StateCache;
-        _shader = TerrainShader.Create(device.Gl, _stateCache);
+        _shader = TerrainShader.Create(device);
         _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");
         _uWindLocation = _shader.GetUniformLocation(TerrainShader.WindUniform);
         _uWeatherLocation = _shader.GetUniformLocation(TerrainShader.WeatherUniform);

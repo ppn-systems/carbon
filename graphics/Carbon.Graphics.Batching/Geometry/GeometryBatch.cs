@@ -72,7 +72,7 @@ public sealed class GeometryBatch : IDisposable
         _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
         _stateCache.BindVertexArray(0);
-        _colorShader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);
+        _colorShader = BuiltinShaders.CreateColorShader(device);
         _uViewProjLocation = _colorShader.GetUniformLocation("uViewProjection");
         _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, ShapeBuffer.MaxVertices, BufferUsage.DynamicDraw);
         _ebo = new IndexBuffer(device.Gl, _stateCache, ShapeBuffer.MaxIndices, DrawElementsType.UnsignedShort, BufferUsage.DynamicDraw);

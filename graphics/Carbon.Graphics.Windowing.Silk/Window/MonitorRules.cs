@@ -10,7 +10,7 @@ using Silk.NET.Windowing;
 namespace Carbon.Graphics.Windowing.Silk.Window;
 
 /// <summary>What a monitor asks of a window: the sizes and places that fit one, apart from any native window.</summary>
-public static class MonitorRules
+internal static class MonitorRules
 {
     /// <summary>The height kept above a windowed window for its title bar.</summary>
     public const int TitleBarHeight = 32;

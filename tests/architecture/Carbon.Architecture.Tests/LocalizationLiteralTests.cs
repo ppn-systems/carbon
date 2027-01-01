@@ -73,6 +73,8 @@ public sealed partial class LocalizationLiteralTests
     [InlineData("resources/fonts", false)]
     [InlineData("wood_axe", false)]
     [InlineData("#FF8800", false)]
+    [InlineData("uniform sampler2D uScene;\nvoid main()\n{\n}", false)]
+    [InlineData("Press void main() to win", true)]
     [InlineData("; settings file comment", false)]
     [InlineData("x", false)]
     [InlineData("{}/{}", false)]
@@ -89,6 +91,12 @@ public sealed partial class LocalizationLiteralTests
         ArgumentNullException.ThrowIfNull(text);
         string trimmed = text.Trim();
         if (trimmed.Length < 2 || !LetterPair().IsMatch(trimmed))
+        {
+            return false;
+        }
+
+        // The source of a shader stage is code for the driver. It holds no version, which the device puts before it.
+        if (ShaderEntry().IsMatch(trimmed))
         {
             return false;
         }
@@ -214,6 +222,10 @@ public sealed partial class LocalizationLiteralTests
 
         return entries;
     }
+
+    // The entry point stands alone on its line, which a sentence does not.
+    [GeneratedRegex(@"^\s*void main\(\)\s*$", RegexOptions.Multiline)]
+    private static partial Regex ShaderEntry();
 
     [GeneratedRegex(@"\p{L}\p{L}")]
     private static partial Regex LetterPair();
