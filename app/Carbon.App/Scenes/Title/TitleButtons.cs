@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Linq;
 using System.Numerics;
 using Carbon.App.Abstractions.Audio;
 using Carbon.App.Abstractions.Localization;
@@ -42,8 +41,8 @@ internal sealed class TitleButtons
     {
         _chip = chip;
         _offersSingleplayer = offersSingleplayer;
-        StartMenuAction[] actions =
-            [.. Enum.GetValues<StartMenuAction>().Where(action => offersSingleplayer || action != StartMenuAction.Singleplayer)];
+        // Singleplayer is the first of them, so a title without it starts one later.
+        StartMenuAction[] actions = Enum.GetValues<StartMenuAction>()[(offersSingleplayer ? 0 : 1)..];
         MenuStop<StartMenuAction>[] stops = new MenuStop<StartMenuAction>[actions.Length];
         for (int i = 0; i < actions.Length; i++)
         {
