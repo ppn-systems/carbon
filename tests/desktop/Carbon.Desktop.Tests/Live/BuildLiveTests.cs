@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.Localization;
@@ -65,11 +66,24 @@ public sealed class BuildLiveTests
             // ADR-136 D2: three blows at the wall are refused, and the message of it shows once.
             bob.Client.Bag.SelectHotbarSlot(1);
             HudNotice notYourBuilding = HudNotice.Warning(GameText.Get("build.result.permission_denied"));
+            int blows = 0;
+            live.Server.Sent.Arrives = context =>
+            {
+                if (context.Packet is PerformAttack)
+                {
+                    _ = Interlocked.Increment(ref blows);
+                }
+
+                return ValueTask.CompletedTask;
+            };
             for (int blow = 0; blow < 3; blow++)
             {
                 _ = bob.Client.TryTriggerPrimaryAction(aim);
                 int frames = 0;
-                await live.UntilAsync(() => ++frames > 30 && bob.Client.Pose.SwingTimer <= 0f, "the swing is over").ConfigureAwait(true);
+                // The frames are counted from the blow's arrival: they are the server's ticks too, but say nothing of the line.
+                await live.UntilAsync(
+                    () => Volatile.Read(ref blows) > blow && ++frames > 30 && bob.Client.Pose.SwingTimer <= 0f, "the server has the blow and the swing is over")
+                    .ConfigureAwait(true);
             }
 
             await live.UntilAsync(() => bob.Notices.Contains(notYourBuilding), "bob is told").ConfigureAwait(true);
