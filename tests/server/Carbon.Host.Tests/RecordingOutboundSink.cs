@@ -292,13 +292,11 @@ internal sealed class RecordingOutboundSink : TestSinks
     /// <summary>Gets what each caught state said about the weight, the record and the bait.</summary>
     public List<(FishingPhase Phase, uint ItemId, uint Grams, FishSize Size, bool IsRecord, uint BaitId)> CatchDetails { get; } = [];
 
-    public override void SendFishingChangedEvent(
-        ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId)
+    public override void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status)
     {
-        this.CatchDetails.Add((phase, itemId, grams, size, isRecord, baitId));
-        this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
-        if (isPerfect)
+        this.CatchDetails.Add((status.Phase, status.ItemId, status.Grams, status.Size, status.IsRecord, status.BaitId));
+        this.FishingStatuses.Add((connectionId, status.Phase, status.TileX, status.TileY, status.ItemId));
+        if (status.IsPerfect)
         {
             this.PerfectCatches.Add(connectionId);
         }

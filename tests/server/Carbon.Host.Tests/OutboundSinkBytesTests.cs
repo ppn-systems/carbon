@@ -211,7 +211,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
         pin("PlayerDiedEvent", () => sink.SendPlayerDiedEvent(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenChangedEvent", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
-        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U, true, 1200U, (FishSize)2, true, 550U));
+        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, new FishingStatusSnapshot((FishingPhase)1, 3, 4, 9U, true, 1200U, (FishSize)2, true, 550U)));
         pin("FishFightStartedEvent", () => sinks.Fishing.SendFishFightStartedEvent(Connection, new FishFightSetup
         {
             ZoneSize = 1,

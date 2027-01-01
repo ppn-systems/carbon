@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Simulation.Fishing;
 
@@ -9,10 +10,8 @@ namespace Carbon.Abstractions.World.Sinks.Environment;
 /// <summary>Outbound sink for: casts, to their angler (ADR-083) and to those who see them (ADR-153).</summary>
 public interface IFishingOutboundSink
 {
-    /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
-    void SendFishingChangedEvent(
-        ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId);
+    /// <summary>Tells a player the state of their own cast (ADR-083).</summary>
+    void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status);
 
     /// <summary>Sends a player the start of the contest on their line (ADR-208).</summary>
     void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup);

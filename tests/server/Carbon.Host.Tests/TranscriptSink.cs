@@ -118,9 +118,8 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestChangedEvent), connectionId, quest);
 
-    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId) =>
-        this.Record(nameof(SendFishingChangedEvent), connectionId, phase, tileX, tileY, itemId, isPerfect, grams, size, isRecord, baitId);
+    public override void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status) =>
+        this.Record(nameof(SendFishingChangedEvent), connectionId, status.Phase, status.TileX, status.TileY, status.ItemId, status.IsPerfect, status.Grams, status.Size, status.IsRecord, status.BaitId);
 
     public override void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) =>
         this.Record(nameof(SendFishFightStartedEvent), connectionId, setup?.ZoneSize, setup?.MarkStart, setup?.GaugeStart, setup?.Moves.Length);

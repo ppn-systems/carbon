@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Application.World.Replication.Messages.Inventory;
@@ -43,9 +44,11 @@ internal static class PlayerSends
     public static void Quest(in OutboundQuestStatus m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Quests.SendQuestChangedEvent(m.ConnectionId, m.Quest);
 
-    public static void Fishing(in OutboundFishingStatus m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Fishing.SendFishingChangedEvent(
-            m.ConnectionId, m.Phase, m.TileX, m.TileY, m.ItemId, m.IsPerfect, m.Grams, m.Size, m.IsRecord, m.BaitId);
+    public static void Fishing(in OutboundFishingStatus m, OutboundBatch _, WorldSinks sinks)
+    {
+        FishingStatusSnapshot status = m.Status;
+        sinks.Fishing.SendFishingChangedEvent(m.ConnectionId, in status);
+    }
 
     public static void FishFight(in OutboundFishFight m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Fishing.SendFishFightStartedEvent(m.ConnectionId, m.Setup);
