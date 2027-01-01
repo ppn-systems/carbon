@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Geometry;
@@ -17,10 +18,10 @@ internal sealed class MenuSurfaces : IDisposable
     public NineSliceUiSkin? Skin { get; private set; }
 
     /// <summary>Creates both on <paramref name="device"/>.</summary>
-    public void Load(IGraphicsDevice device)
+    public void Load(IGraphicsDevice device, ResourceRoots resources)
     {
         this.Geometry = new GeometryBatch(device);
-        this.Skin = NineSliceUiSkin.Load(device);
+        this.Skin = NineSliceUiSkin.Load(device, resources);
     }
 
     /// <summary>Keeps the skin's edges sharp at <paramref name="scale"/> screen pixels per canvas unit.</summary>

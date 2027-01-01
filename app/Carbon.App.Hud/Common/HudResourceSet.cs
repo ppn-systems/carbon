@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Localization;
@@ -20,6 +21,7 @@ internal sealed class HudResourceSet : IDisposable
     private readonly IGraphicsDevice _device;
     private readonly UiScaleState _ui;
     private readonly bool _ownsUi;
+    private readonly ResourceRoots _resources;
 
     private GeometryBatch _geometryBatch = null!;
     private ScaleCache<NumberFontSet> _numbers = null!;
@@ -30,7 +32,13 @@ internal sealed class HudResourceSet : IDisposable
     private bool _disposed;
 
     public HudResourceSet(IGraphicsDevice device, UiScaleState uiScale, bool ownsUi)
+        : this(device, uiScale, ownsUi, ResourcePathLocator.Machine())
     {
+    }
+
+    public HudResourceSet(IGraphicsDevice device, UiScaleState uiScale, bool ownsUi, ResourceRoots resources)
+    {
+        _resources = resources;
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _ui = uiScale ?? throw new ArgumentNullException(nameof(uiScale));
         _ownsUi = ownsUi;
@@ -107,9 +115,10 @@ internal sealed class HudResourceSet : IDisposable
         _fontLanguageVersion = GameText.Current.Version;
         _whitePixel = GameFontLoader.LoadWhitePixel(_device);
         IGraphicsDevice device = _device;
-        _numbers = new ScaleCache<NumberFontSet>(scale => GameFontLoader.LoadNumberFonts(device, locale: null, scale));
-        _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
-        _uiSkin = NineSliceUiSkin.Load(_device);
+        ResourceRoots resources = _resources;
+        _numbers = new ScaleCache<NumberFontSet>(scale => GameFontLoader.LoadNumberFonts(device, resources, locale: null, scale));
+        _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, resources, locale: null, scale)));
+        _uiSkin = NineSliceUiSkin.Load(_device, resources);
         _gpuReady = true;
     }
 

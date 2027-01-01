@@ -30,10 +30,17 @@ public sealed class GameFontFiles
 
     /// <summary>Searches the standard runtime directories for a <c>resources/fonts</c> that holds a font.</summary>
     /// <returns>The folder, or <see langword="null"/> when there is none.</returns>
-    public static string? TryFindDirectory() =>
-        ResourcePathLocator.TryFind(
+    public static string? TryFindDirectory() => TryFindDirectory(ResourcePathLocator.Machine());
+
+    /// <summary>Searches <paramref name="resources"/> for a <c>resources/fonts</c> that holds a font.</summary>
+    /// <returns>The folder, or <see langword="null"/> when there is none.</returns>
+    public static string? TryFindDirectory(ResourceRoots resources)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        return resources.TryFind(
             static candidate => Directory.Exists(candidate) && Directory.GetFiles(candidate, "*.ttf").Length > 0 ? candidate : null,
             "fonts");
+    }
 
     /// <summary>Gets the faces <paramref name="locale"/> names for <paramref name="role"/>; a role it says nothing of takes the UI's.</summary>
     public static List<LocaleFontFace> Stack(LocaleInfo locale, GameFontRole role)

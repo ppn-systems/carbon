@@ -67,6 +67,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly List<PointLight> _lights = new(128);
     private readonly DepthOrder _order = new();
     private readonly WorldEntityOverlayRenderer _overlays;
+    private readonly ResourceRoots _resources;
     private readonly WorldBossOmenPainter _omen = new();
     private ImpactFeelOptions _feel = ImpactFeelOptions.Default;
     private readonly FrameClocks _clocks;
@@ -101,17 +102,35 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <param name="modAssets">Optional pre-discovered client mod asset directories from composition root (DIP).</param>
     public WorldSceneRenderer(
         IGraphicsDevice device, ViewOptions view, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
+        : this(
+            device,
+            view,
+            ResourcePathLocator.Machine(),
+            artRepository,
+            modAssets ?? ClientModPacks.Discover(new PathOptions().ResolveEffectiveModsDirectory()))
     {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="WorldSceneRenderer"/> class over the resources of the machine.</summary>
+    /// <param name="device">Graphics device the world renders with.</param>
+    /// <param name="view">The start of the world and the forced quality.</param>
+    /// <param name="resources">Where the resources may lie.</param>
+    /// <param name="artRepository">The vector art, loaded from <paramref name="resources"/> when <see langword="null"/>.</param>
+    /// <param name="modAssets">The asset directories of the mod packs.</param>
+    public WorldSceneRenderer(
+        IGraphicsDevice device, ViewOptions view, ResourceRoots resources, IVectorArtLibrary? artRepository, ModAssetRoots modAssets)
+    {
+        _resources = resources ?? throw new ArgumentNullException(nameof(resources));
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(view);
-        ModAssetRoots mods = modAssets ?? ClientModPacks.Discover(new PathOptions().ResolveEffectiveModsDirectory());
+        ArgumentNullException.ThrowIfNull(modAssets);
         this.TimeScale = view.TimeScale;
         _preset = new WorldPreset(view.GraphicsQualityOverride);
         _sky = new WorldSky(view.StartHour, view.DayLengthSeconds, view.WeatherRainOverride, view.WeatherPast);
-        _art = new LoadedArt(artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: mods.Art), _loot);
+        _art = new LoadedArt(artRepository ?? VectorArtLibrary.LoadOrDefault(resources, overlayDirectories: modAssets.Art), _loot);
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art.Library, _loot);
-        _vfx = new SpriteVfxPass(device);
-        _vfx.UseDirectories([.. mods.Vfx]);
+        _vfx = new SpriteVfxPass(device, resources);
+        _vfx.UseDirectories([.. modAssets.Vfx]);
         HeroSight sight = new();
         _clocks = new FrameClocks(_sky, _feedback, _impact, _propImpacts, _art, _preset);
         _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
@@ -186,7 +205,7 @@ public sealed class WorldSceneRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(modAssets);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        _art.Use(artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art));
+        _art.Use(artRepository ?? VectorArtLibrary.LoadOrDefault(_resources, overlayDirectories: modAssets.Art));
         _propImpacts.UseArt(_art.Library);
         _vfx.UseDirectories([.. modAssets.Vfx]);
         if (_gpuReady)

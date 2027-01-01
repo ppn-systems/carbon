@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -69,9 +70,14 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     /// Attempts to load external <c>.cvg.json</c> assets from <paramref name="hintDirectory"/> or discovered
     /// <c>resources/art</c>, then applies any mod pack art overlays in load order (ADR-069).
     /// </summary>
-    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null)
+    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null) =>
+        LoadOrDefault(ResourcePathLocator.Machine(), hintDirectory, overlayDirectories);
+
+    /// <summary>The same, with the shipped art searched for in <paramref name="resources"/>.</summary>
+    public static VectorArtLibrary? LoadOrDefault(
+        ResourceRoots resources, string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null)
     {
-        string? root = VectorArtValidator.TryFindArtRootDirectory(hintDirectory);
+        string? root = VectorArtValidator.TryFindArtRootDirectory(resources, hintDirectory);
         return root is not null ? LoadFromDirectory(root, overlayDirectories) : null;
     }
 

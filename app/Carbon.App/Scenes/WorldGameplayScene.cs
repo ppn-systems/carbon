@@ -155,7 +155,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _ = _flow.Stage.Mods.PollModAssetRefresh();
         _cameraRig = new CameraRig2D(_camera, _options.View.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _flow.Stage.Mods.VectorArt.Value, _flow.Stage.Mods.Roots);
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _options.Resources, _flow.Stage.Mods.VectorArt.Value, _flow.Stage.Mods.Roots);
         _appliedModAssetsVersion = _flow.Stage.Mods.ModAssetsVersion;
         _hudState = new HudUiState
         {
@@ -164,7 +164,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             LocalCheatsNever = _flow.Entrance.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
             LocalCheatsUsed = _flow.Entrance.Target.IsOwnWorld && (_flow.Entrance.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Entrance.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(_session, context.Device, new HudStores(_options.Paths.MapsDirectory, _flow.Files), _worldRenderer.VectorArt, _hudState, _flow.Stage.Ui);
+        _hudRenderer = new HudOverlayRenderer(_session, context.Device, new HudStores(_options.Paths.MapsDirectory, _flow.Files), _options.Resources, _worldRenderer.VectorArt, _hudState, _flow.Stage.Ui);
         _hudRenderer.Map.Place = _flow.Entrance.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Stage.Window;
         _hudRenderer.Surface.Link = _session;

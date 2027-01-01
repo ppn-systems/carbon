@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.Contracts.Maps.Building;
@@ -48,6 +49,19 @@ public static class GameText
         {
             ArgumentNullException.ThrowIfNull(value);
             s_current = value;
+        }
+    }
+
+    /// <summary>
+    /// Reads the words in <paramref name="resources"/>, with <paramref name="overlayDirectories"/> merged in one pass, and
+    /// makes them the active ones (ADR-069). The start of the client calls this once, before anything asks for a word.
+    /// </summary>
+    public static void Load(ResourceRoots resources, IReadOnlyList<string>? overlayDirectories = null)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        lock (s_gate)
+        {
+            s_current = Read(resources, overlayDirectories);
         }
     }
 
@@ -277,9 +291,12 @@ public static class GameText
         return keys;
     }
 
-    private static ILocalizer CreateDefault(IReadOnlyList<string>? overlayDirectories = null)
+    private static ILocalizer CreateDefault(IReadOnlyList<string>? overlayDirectories = null) =>
+        Read(ResourcePathLocator.Machine(), overlayDirectories);
+
+    private static ILocalizer Read(ResourceRoots resources, IReadOnlyList<string>? overlayDirectories)
     {
-        string? directory = LocaleCatalog.TryFindDirectory();
+        string? directory = LocaleCatalog.TryFindDirectory(resources);
         if (directory is null)
         {
             Console.Error.WriteLine("[i18n] resources/localization not found; showing raw keys.");

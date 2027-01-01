@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using Carbon.App.Abstractions.Localization;
@@ -27,12 +28,17 @@ public static class GameFontLoader
     /// Loads all 4 curated semantic font roles (<see cref="GameFontSet"/>) baked for <paramref name="uiScale"/>,
     /// with one atlas for all roles that name the same stack.
     /// </summary>
-    public static GameFontSet LoadFontSet(IGraphicsDevice device, LocaleInfo? locale, float uiScale)
+    public static GameFontSet LoadFontSet(IGraphicsDevice device, LocaleInfo? locale, float uiScale) =>
+        LoadFontSet(device, ResourcePathLocator.Machine(), locale, uiScale);
+
+    /// <summary>The same, with the font files searched for in <paramref name="resources"/>.</summary>
+    public static GameFontSet LoadFontSet(IGraphicsDevice device, ResourceRoots resources, LocaleInfo? locale, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(resources);
 
         LocaleInfo active = locale ?? GameText.Current.Locale;
-        string? directory = GameFontFiles.TryFindDirectory();
+        string? directory = GameFontFiles.TryFindDirectory(resources);
         GameFontFiles? files = directory is null ? null : new GameFontFiles(directory);
         using FontStackCache roles = new();
         using FontStackCache captions = new();
@@ -73,12 +79,17 @@ public static class GameFontLoader
     /// <summary>
     /// Loads the faces of the numbers over the world, baked for <paramref name="uiScale"/> at 24 and 40 units.
     /// </summary>
-    public static NumberFontSet LoadNumberFonts(IGraphicsDevice device, LocaleInfo? locale, float uiScale)
+    public static NumberFontSet LoadNumberFonts(IGraphicsDevice device, LocaleInfo? locale, float uiScale) =>
+        LoadNumberFonts(device, ResourcePathLocator.Machine(), locale, uiScale);
+
+    /// <summary>The same, with the font files searched for in <paramref name="resources"/>.</summary>
+    public static NumberFontSet LoadNumberFonts(IGraphicsDevice device, ResourceRoots resources, LocaleInfo? locale, float uiScale)
     {
         ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(resources);
 
         LocaleInfo active = locale ?? GameText.Current.Locale;
-        string? directory = GameFontFiles.TryFindDirectory();
+        string? directory = GameFontFiles.TryFindDirectory(resources);
         GameFontFiles? files = directory is null ? null : new GameFontFiles(directory);
         BitmapFont medium = BakeNumber(device, files, active, MediumNumberSize, UnicodeGlyphRanges.LatinFull, uiScale);
         BitmapFont large = BakeNumber(device, files, active, LargeNumberSize, UnicodeGlyphRanges.Ascii, uiScale);
@@ -88,14 +99,18 @@ public static class GameFontLoader
     /// <summary>
     /// Loads the full <see cref="GameFontSet"/> baked at <paramref name="uiScale"/> and shared 1x1 white pixel texture.
     /// </summary>
-    public static (GameFontSet FontSet, Texture2D WhitePixel) LoadSet(IGraphicsDevice device, float uiScale = 1f)
+    public static (GameFontSet FontSet, Texture2D WhitePixel) LoadSet(IGraphicsDevice device, float uiScale = 1f) =>
+        LoadSet(device, ResourcePathLocator.Machine(), uiScale);
+
+    /// <summary>The same, with the font files searched for in <paramref name="resources"/>.</summary>
+    public static (GameFontSet FontSet, Texture2D WhitePixel) LoadSet(IGraphicsDevice device, ResourceRoots resources, float uiScale = 1f)
     {
         ArgumentNullException.ThrowIfNull(device);
 
         Texture2D whitePixel = LoadWhitePixel(device);
         try
         {
-            return (LoadFontSet(device, locale: null, uiScale), whitePixel);
+            return (LoadFontSet(device, resources, locale: null, uiScale), whitePixel);
         }
         catch
         {

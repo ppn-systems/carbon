@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration.Settings;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -63,7 +64,7 @@ internal static class DesktopApplication
             Title = GameText.Get("hud.window.app_title"),
             IsResizable = true,
         };
-        WindowPreferenceBinding windowPreferences = new(options.View.WindowSize);
+        WindowPreferenceBinding windowPreferences = new(options.View.WindowSize, UiSettingsStore.PathIn(options.Paths.PlayerFolder));
         windowPreferences.Configure(settings);
         TryApplyWindowIcon(settings);
 

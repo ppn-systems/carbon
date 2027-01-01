@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Threading.Tasks;
-using Carbon.App.Abstractions.Configuration;
-using Carbon.App.Abstractions.Configuration.Profiles;
 using Carbon.App.Diagnostics;
 using Carbon.Desktop.Diagnostics;
 
@@ -23,7 +22,8 @@ public static class Program
             ParentConsole.Join();
         }
 
-        string logFolder = PlayerDataFolder.Of("logs");
+        string playerFolder = PcMachine.PlayerFolder();
+        string logFolder = Path.Combine(playerFolder, "logs");
         using ConsoleLog log = ConsoleLog.Open(logFolder, TimeProvider.System);
         log.TakeConsole();
         RunDiagnostics diagnostics = new(log.Ring, logFolder);
@@ -31,7 +31,7 @@ public static class Program
         StartFailure failure = new(diagnostics, OperatingSystem.IsWindows() ? new WindowsFailureBox() : null, Console.Error);
         try
         {
-            return await DesktopApplication.RunAsync(DesktopOptions.FromEnvironment(), diagnostics: diagnostics).ConfigureAwait(false);
+            return await DesktopApplication.RunAsync(PcMachine.Options(playerFolder), diagnostics: diagnostics).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

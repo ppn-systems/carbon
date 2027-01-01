@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -40,16 +41,21 @@ internal sealed class SpriteVfxLibrary : IDisposable
     internal int LoadingCount => _loader.Pending;
 
     /// <summary>Indexes all merged base and overlay manifest clips for on-demand GPU <see cref="Texture2D"/> upload (ADR-069).</summary>
-    public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null)
+    public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null) =>
+        Load(device, ResourcePathLocator.Machine(), overlayDirectories);
+
+    /// <summary>The same, with the shipped manifest searched for in <paramref name="resources"/>.</summary>
+    public static SpriteVfxLibrary Load(IGraphicsDevice device, ResourceRoots resources, IReadOnlyList<string>? overlayDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(resources);
         SpriteVfxLibrary lib = new(device);
         if (device.Gl is null)
         {
             return lib;
         }
 
-        VfxManifest? baseManifest = VfxManifest.LoadOrNull(out string? baseDir);
+        VfxManifest? baseManifest = VfxManifest.LoadOrNull(resources, out string? baseDir);
         List<ResolvedVfxClip> clips = VfxManifestMerger.Merge(baseManifest, baseDir, overlayDirectories);
         for (int i = 0; i < clips.Count; i++)
         {

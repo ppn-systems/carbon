@@ -165,13 +165,13 @@ internal sealed class ComposedGame(
     {
         UiSettings settings = files.Settings.Settings;
         IRememberedAccountStore accounts = new FileRememberedAccountStore(options.Paths.AccountFile);
-        ServerDirectory servers = ServerDirectory.Load(options.Server, new FileUserServerStore(options.Paths.UserServersFile));
+        ServerDirectory servers = ServerDirectory.Load(options.Server, new FileUserServerStore(options.Paths.UserServersFile), options.Resources);
         UiScaleState? ui = null;
         EffectiveModAssets? mods = null;
         try
         {
             ui = new UiScaleState(() => settings.Display.UiScaleChoice);
-            mods = new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings);
+            mods = new EffectiveModAssets(session, options.Paths, options.Resources, modAssets, ui, audio, settings);
             MenuNotice notice = new();
             PlayTarget target = new(options.Server, servers);
             LocalWorlds worlds = new(new FileLocalWorldStore(options.Paths.WorldsDirectory), localWorld);

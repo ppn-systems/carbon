@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Numerics;
 using Carbon.App.Ui.Skin.Elements;
@@ -34,10 +35,14 @@ public sealed class NineSliceUiSkin : IDisposable
     /// Gets the panel pictures and uploads them onto <paramref name="device"/>. A missing picture is replaced by a plain
     /// bevel frame.
     /// </summary>
-    public static NineSliceUiSkin Load(IGraphicsDevice device)
+    public static NineSliceUiSkin Load(IGraphicsDevice device) => Load(device, ResourcePathLocator.Machine());
+
+    /// <summary>The same, with the pictures searched for in <paramref name="resources"/>.</summary>
+    public static NineSliceUiSkin Load(IGraphicsDevice device, ResourceRoots resources)
     {
         ArgumentNullException.ThrowIfNull(device);
-        return new NineSliceUiSkin(PanelAtlas.Upload(device, PanelPictureSource.Load()));
+        ArgumentNullException.ThrowIfNull(resources);
+        return new NineSliceUiSkin(PanelAtlas.Upload(device, PanelPictureSource.Load(resources)));
     }
 
     /// <summary>

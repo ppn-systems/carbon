@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -21,8 +22,16 @@ internal sealed class SharedVectorArt
     public SharedVectorArt(
         IReadOnlyList<string>? overlayDirectories = null,
         Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compile = null)
+        : this(ResourcePathLocator.Machine(), overlayDirectories, compile)
     {
-        _compile = compile ?? (static overlays => VectorArtLibrary.LoadOrDefault(overlayDirectories: overlays));
+    }
+
+    public SharedVectorArt(
+        ResourceRoots resources,
+        IReadOnlyList<string>? overlayDirectories = null,
+        Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compile = null)
+    {
+        _compile = compile ?? (overlays => VectorArtLibrary.LoadOrDefault(resources, overlayDirectories: overlays));
         _current = this.Create(overlayDirectories);
     }
 

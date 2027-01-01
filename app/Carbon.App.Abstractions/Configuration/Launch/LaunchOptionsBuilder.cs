@@ -10,10 +10,9 @@ namespace Carbon.App.Abstractions.Configuration.Launch;
 /// <summary>Builds the groups of <see cref="DesktopOptions"/> from the words: which variable fills what, its range and its default.</summary>
 internal static class LaunchOptionsBuilder
 {
-    public static DesktopOptions Build(EnvironmentWords words) => new()
+    public static DesktopOptions Build(EnvironmentWords words, PathOptions paths, ResourceRoots resources) => new(Paths(words, paths), resources)
     {
         Server = Server(words),
-        Paths = Paths(words),
         View = View(words),
         Automation = Automation(words),
     };
@@ -48,9 +47,8 @@ internal static class LaunchOptionsBuilder
         };
     }
 
-    private static PathOptions Paths(EnvironmentWords words)
+    private static PathOptions Paths(EnvironmentWords words, PathOptions shipped)
     {
-        PathOptions shipped = new();
         return shipped with
         {
             AccountFile = words.Text("CARBON_ACCOUNT_FILE") ?? shipped.AccountFile,

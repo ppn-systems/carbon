@@ -31,8 +31,9 @@ internal sealed class GameStart : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(options);
         _sessionOpened = sessionOpened;
         this.ModAssets = ClientModPacks.Discover(options.Paths.ResolveEffectiveModsDirectory());
-        this.Files = PlayerFiles.OfPlayer();
-        _ = GameText.Initialize(this.Files.Settings.Settings.General.Language, this.ModAssets.Localization, options.View.Language);
+        this.Files = PlayerFiles.OfPlayer(options.Paths.PlayerFolder);
+        GameText.Load(options.Resources, this.ModAssets.Localization);
+        _ = GameText.Initialize(this.Files.Settings.Settings.General.Language, options.View.Language);
         GameText.UseKeys(this.Files.Settings.Settings.Keys.Bindings);
 
         _packetPool = new ObjectPoolManager();

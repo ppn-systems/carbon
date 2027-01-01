@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Profiles;
@@ -51,7 +52,22 @@ public sealed class HudOverlayRenderer : IDisposable
         HudUiState? state = null,
         UiScaleState? uiScale = null,
         TimeProvider? time = null)
+        : this(session, device, stores, ResourcePathLocator.Machine(), artRepository, state, uiScale, time)
     {
+    }
+
+    /// <summary>The same, with the resources of the machine.</summary>
+    public HudOverlayRenderer(
+        IWorldSession session,
+        IGraphicsDevice device,
+        HudStores stores,
+        ResourceRoots resources,
+        IVectorArtLibrary? artRepository = null,
+        HudUiState? state = null,
+        UiScaleState? uiScale = null,
+        TimeProvider? time = null)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(stores);
@@ -61,9 +77,9 @@ public sealed class HudOverlayRenderer : IDisposable
         bool ownsUi = uiScale is null;
         UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.Display.UiScaleChoice);
         ui.Choice = this.Settings.Display.UiScaleChoice;
-        _resources = new HudResourceSet(device, ui, ownsUi);
+        _resources = new HudResourceSet(device, ui, ownsUi, resources);
         this.State = state ?? new HudUiState();
-        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault(), Cards = new ItemCardFactory(session, session) };
+        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault(resources), Cards = new ItemCardFactory(session, session) };
 
         ToastFeedWidget toasts = new();
         this.Map = new HudMap(_surface, stores.MapsDirectory, toasts, session);

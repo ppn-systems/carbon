@@ -10,6 +10,10 @@ public sealed record PlayerFiles(UiSettingsStore Settings, HeroStore Heroes)
     /// <summary>The player's own files.</summary>
     public static PlayerFiles OfPlayer() => new(new UiSettingsStore(UiSettingsStore.PlayerPath), new HeroStore(HeroStore.PlayerPath));
 
+    /// <summary>The player's files in <paramref name="playerFolder"/>.</summary>
+    public static PlayerFiles OfPlayer(string playerFolder) =>
+        new(new UiSettingsStore(UiSettingsStore.PathIn(playerFolder)), new HeroStore(HeroStore.PathIn(playerFolder)));
+
     /// <summary>Preferences and heroes that are kept in memory only.</summary>
     public static PlayerFiles InMemory() => new(new UiSettingsStore(), new HeroStore());
 }

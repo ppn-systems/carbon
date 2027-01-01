@@ -55,7 +55,7 @@ internal sealed class BootSplashScene : GameScene
         base.Load(context);
         _geometry = new GeometryBatch(context.Device);
         IGraphicsDevice device = context.Device;
-        _flow.Stage.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
+        _flow.Stage.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, _flow.Options.Resources, locale: null, scale)));
         _flow.Stage.Ui.ReloadChoice();
         _flow.Stage.Ui.Resize(context.WindowWidth, context.WindowHeight);
     }
