@@ -52,7 +52,19 @@ Thế giới đã có sẵn chất liệu chưa dùng: thành phố trên mây v
 
 - **D8 — Nhiệm vụ nào cũng có lý do.** Mỗi nhiệm vụ có lời giao, lời lúc đang làm và lời khi trả; mỗi lời không quá ba câu. Chỉ dẫn phím tách khỏi lời thoại thành dòng riêng. Một nhân vật có giọng riêng, trong cả hai ngôn ngữ.
 - **D9 — Cảnh truyện.** Mười bốn mốc (mở đầu, cuối mỗi chương, tầng 15, trước lựa chọn 2 và kết) có một cảnh vài trang trong cửa sổ nhiệm vụ, có người nói. Cảnh lật bằng một phím, bỏ qua được, đọc lại được trong sổ, và không khóa nhân vật giữa nguy hiểm.
-- **D10 — Bỏ sáu nhiệm vụ "đạt cấp".** Thay bằng việc làm thật. Hai loại mục tiêu mới đọc các việc server đã ghi: `Outpost = 18` (giải phóng một tiền đồn) và `Treasure = 19` (đào một kho báu). `Realm` bị xóa. Thư ghi cấp nên có, và không chặn ai.
+- **D10 — Bỏ mười một nhiệm vụ không kể gì, thêm mười một việc game đã có mà chuỗi chưa dùng.** Mỗi chương giữ nguyên số nhiệm vụ.
+
+  | Chương | Bỏ | Thêm |
+  | :--- | :--- | :--- |
+  | 4 | `bat_wings` | Đem phù hiệu tìm được trong hang tới hỏi thợ rèn. |
+  | 5 | `stronger`, `supplies` | Làm một việc ở Bảng Truy Nã cho dân làng; hỏi Người Giữ Điện về những Người Hộ Địa. |
+  | 6 | `mastery_level` | Giải phóng một tiền đồn. |
+  | 7 | `tower_forge`, `tower_level` | Đào một kho báu chôn trong Đêm Cắt Dây; trở lại hỏi Người Gác Tháp. |
+  | 8 | `together_hunt` | Giải phóng thêm một tiền đồn: việc làm một mình đứng trước trùm thế giới. |
+  | 9 | `far_boots`, `far_level` | Đóng một chiếc thuyền; mở rương của một đền chìm hay xác tàu. |
+  | 10 | `storm_ready`, `storm_level` | Ngủ đêm cuối ở quán trọ vùng tro; nói chuyện lần cuối với Trưởng Lão. |
+
+  Bốn loại mục tiêu mới: `Outpost = 18`, `Treasure = 19`, `Bounty = 20`, `SeaChest = 21`. `Realm` bị xóa. Thư ghi cấp nên có, và không chặn ai.
 - **D11 — Chuỗi vẫn thẳng.** Lựa chọn đổi lời và dấu vết, không đổi thứ tự hay số nhiệm vụ. Việc cần người khác vẫn bỏ qua được, và truyện vẫn hiểu được khi bỏ qua.
 - **D12 — Chuyện bên lề, làm sau chuỗi chính.** Năm chuyện ngắn, mỗi chuyện ba nhiệm vụ: thợ rèn, Lão Ngư, chủ quán trọ, Người Giữ Điện, Người Gác Vết Nứt. Chúng chạy song song với chuỗi chính, và được thiết kế chi tiết trong một ADR riêng.
 
@@ -68,6 +80,7 @@ Thế giới đã có sẵn chất liệu chưa dùng: thành phố trên mây v
 - **Chỉ viết lại lời thoại.** Bỏ: lời hay hơn, nhưng người chơi vẫn không quyết định gì và vẫn hết ở tầng 30.
 - **Chuỗi rẽ nhánh với nhiệm vụ riêng cho mỗi đường.** Bỏ: gấp đôi nội dung mà mỗi người chỉ thấy một nửa; hai đường phải cân bằng riêng.
 - **Để lựa chọn đổi thế giới chung.** Bỏ: trong một thế giới nhiều người, một người sẽ quyết thay mọi người.
+- **Kéo chuỗi chính dài hơn 55 nhiệm vụ.** Bỏ: chuỗi đã phủ tới cấp 80, và thêm nữa là thêm việc lặp lại. Chỗ mở rộng là chuyện bên lề (D12).
 - **Một kẻ ác hoàn toàn.** Bỏ: khi đó lựa chọn cuối không còn là lựa chọn.
 
 ## Consequences
