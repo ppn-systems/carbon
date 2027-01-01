@@ -14,7 +14,7 @@ using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Host.Configuration;
+using Carbon.Runtime.Configuration;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;

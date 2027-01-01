@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Host.Launch.Parsing;
+using Carbon.Runtime.Launch;
 
 namespace Carbon.Host.Launch;
 

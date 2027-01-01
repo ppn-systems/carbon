@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RootNamespace>Carbon.Runtime</RootNamespace>
+        <AssemblyName>Carbon.Runtime</AssemblyName>
+        <IsPackable>false</IsPackable>
+        <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+        <IsAotCompatible>true</IsAotCompatible>
+        <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+        <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Config\Carbon.Contracts.Config.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
+        <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
+        <ProjectReference Include="..\Carbon.Application\Carbon.Application.csproj" />
+        <ProjectReference Include="..\Carbon.Handlers\Carbon.Handlers.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+        <PackageReference Include="Nalix.Abstractions" />
+        <PackageReference Include="Nalix.Codec" />
+        <PackageReference Include="Nalix.Environment" />
+        <PackageReference Include="Nalix.Framework" />
+        <PackageReference Include="Nalix.Hosting" />
+        <PackageReference Include="Nalix.Network" />
+        <PackageReference Include="Nalix.Observability" />
+        <PackageReference Include="Nalix.Observability.Contracts" />
+        <PackageReference Include="Nalix.Runtime" />
+    </ItemGroup>
+
+    <!-- The lines the server writes itself (ServerTexts), built in so no file has to ship beside the host. -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\resources\localization\en.ini" LogicalName="Carbon.Runtime.Localization.en.ini" />
+        <EmbeddedResource Include="..\..\resources\localization\vi.ini" LogicalName="Carbon.Runtime.Localization.vi.ini" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Host" />
+        <InternalsVisibleTo Include="Carbon.Host.Tests" />
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.LoadBots" />
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    </ItemGroup>
+
+</Project>

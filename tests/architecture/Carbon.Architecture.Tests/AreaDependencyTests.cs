@@ -97,6 +97,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Abstractions"] = Plain("server", "Carbon.Abstractions"),
         ["Carbon.Handlers"] = Plain("server", "Carbon.Handlers"),
         ["Carbon.Host"] = Plain("server", "Carbon.Host"),
+        ["Carbon.Runtime"] = Plain("server", "Carbon.Runtime"),
         ["Carbon.Desktop"] = Plain("desktop", "Carbon.Desktop"),
         ["Carbon.App"] = Plain("app", "Carbon.App"),
         ["Carbon.App.Abstractions"] = Plain("app", "Carbon.App.Abstractions"),

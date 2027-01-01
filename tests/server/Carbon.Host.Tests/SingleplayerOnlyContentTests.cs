@@ -5,8 +5,8 @@ using System.Linq;
 using System.Text;
 using Carbon.Configuration.Catalog;
 using Carbon.Economy;
-using Carbon.Host.Configuration;
 using Carbon.Progression.Achievements;
+using Carbon.Runtime.Configuration;
 using FluentAssertions;
 using Xunit;
 

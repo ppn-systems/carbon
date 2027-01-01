@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.Configuration;
+using Carbon.Runtime.Launch;
 
 namespace Carbon.Host.Launch.Parsing;
 

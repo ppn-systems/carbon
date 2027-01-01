@@ -9,11 +9,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Host.Composition;
-using Carbon.Host.Composition.Accounts;
-using Carbon.Host.Composition.Runtime;
-using Carbon.Host.Composition.Steps;
-using Carbon.Host.Networking;
+using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Steps;
+using Carbon.Runtime.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking.Protocols;
@@ -54,13 +53,15 @@ public sealed class DedicatedServerObservabilityTests
             Singleplayer = new SingleplayerSettings { Secret = "0123456789abcdef" },
         };
 
-        ObservabilityPaths? dedicatedPaths = NetworkStep.ObservabilityFor(dedicated);
-        ObservabilityPaths? singleplayerPaths = NetworkStep.ObservabilityFor(singleplayer);
+        ServerFolders folders = HostFolders.Resolve(dedicated).Folders;
+        ObservabilityPaths? dedicatedPaths = NetworkStep.ObservabilityFor(dedicated, folders);
+        ObservabilityPaths? singleplayerPaths = NetworkStep.ObservabilityFor(singleplayer, folders);
 
         dedicatedPaths.Should().NotBeNull();
         dedicatedPaths!.Value.PrivateKeyPath.Should().Be(ObservabilityKey.DefaultPath);
         dedicatedPaths.Value.HistoryDirectory.Should().EndWith("observability-history");
         singleplayerPaths.Should().BeNull();
+        HostFolders.Resolve(singleplayer).Folders.Observability.Should().BeNull();
     }
 
     [Fact]

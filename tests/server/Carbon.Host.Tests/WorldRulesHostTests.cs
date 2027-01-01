@@ -8,9 +8,9 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Farming;
-using Carbon.Host.Composition;
-using Carbon.Host.Composition.Steps;
-using Carbon.Host.Configuration;
+using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Steps;
+using Carbon.Runtime.Configuration;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -60,7 +60,7 @@ public sealed class WorldRulesHostTests : IDisposable
         ServerLaunch launch = this.Launch(("FESTIVAL", word));
         HostContent content = ContentStep.Load(launch, NullLogger.Instance);
         using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
-        HostSettings settings = new(launch, OperationsSettings.FromEnvironment(static _ => null));
+        HostSettings settings = new(launch, OperationsVariables.Read(static _ => null));
 
         HostWorlds worlds = WorldStep.Create(
             settings, content, stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true),
@@ -109,6 +109,6 @@ public sealed class WorldRulesHostTests : IDisposable
     {
         Dictionary<string, string> env = rules.ToDictionary(rule => "CARBON_SINGLEPLAYER_" + rule.Rule, rule => rule.Word);
         env["CARBON_DB_DIR"] = Path.Combine(_root, "db");
-        return LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"]);
+        return HostFolders.Resolve(LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
     }
 }

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Host.Composition;
+using Carbon.Runtime.Composition;
 using FluentAssertions;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;

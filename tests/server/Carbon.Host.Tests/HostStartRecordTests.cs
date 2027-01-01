@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Host.Lifecycle;
+using Carbon.Runtime.Lifecycle;
 using FluentAssertions;
 
 namespace Carbon.Host.Tests;

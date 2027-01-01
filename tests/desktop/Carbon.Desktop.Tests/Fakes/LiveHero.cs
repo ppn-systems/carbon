@@ -14,11 +14,11 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Creatures;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Economy;
-using Carbon.Host.Configuration;
-using Carbon.Host.Launch;
-using Carbon.Host.Launch.Settings;
-using Carbon.Host.Networking;
-using Carbon.Host.Security;
+using Carbon.Runtime.Configuration;
+using Carbon.Runtime.Launch;
+using Carbon.Runtime.Launch.Settings;
+using Carbon.Runtime.Networking;
+using Carbon.Runtime.Security;
 using Carbon.Host.Tests;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
@@ -77,7 +77,7 @@ internal sealed class LiveHero : IAsyncDisposable
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
         CreatureContent loaded = CreatureContent.LoadDefault();
         CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldId = town ? "skyhaven" : d.WorldId,
             WorldKind = town ? WorldKind.TownHub : d.WorldKind,
