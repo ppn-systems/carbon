@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
@@ -177,7 +178,7 @@ public sealed class CryptChestRefillTests
         (await f.RunAsync(f.World.Storage.SubmitChestOpenAsync(Conn, f.ChestX, f.ChestY, true)).ConfigureAwait(true))
             .Should().Be(OpStatus.Ok);
 
-        OpStatus put = await f.RunAsync(f.World.Storage.SubmitChestTransferAsync(Conn, f.ChestX, f.ChestY, 0, take: false, 1, 1, 362))
+        OpStatus put = await f.RunAsync(f.World.Storage.SubmitChestTransferAsync(Conn, f.ChestX, f.ChestY, 0, new SlotTransfer(Take: false, BagSlot: 1, Quantity: 1, ExpectedItemId: 362)))
             .ConfigureAwait(true);
 
         put.Should().Be(OpStatus.Forbidden);

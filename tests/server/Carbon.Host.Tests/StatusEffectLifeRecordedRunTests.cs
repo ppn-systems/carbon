@@ -47,13 +47,14 @@ public sealed class StatusEffectLifeRecordedRunTests
                 rig.Buffer.LastBlow = 3f + (applications % 17);
                 bool changed = rig.Service.Apply(
                     rig.Player,
-                    timed[i],
-                    fromSecond ? second : first,
-                    fromSecond ? StatusSource.Skill : StatusSource.Monster,
-                    (ushort)(100 + (applications % 5)),
-                    durationSeconds: 2f + (applications % 7),
-                    stacks: (byte)(1 + (applications % 3 == 0 ? 1 : 0)),
-                    level: level);
+                    new StatusApplication(
+                        timed[i],
+                        fromSecond ? second : first,
+                        fromSecond ? StatusSource.Skill : StatusSource.Monster,
+                        (ushort)(100 + (applications % 5)),
+                        DurationSeconds: 2f + (applications % 7),
+                        Stacks: (byte)(1 + (applications % 3 == 0 ? 1 : 0)),
+                        Level: level));
                 _ = life.Append(CultureInfo.InvariantCulture, $"+{timed[i].Key} L{level} {changed}\n");
                 Step(rig, first, ref tick, life);
             }

@@ -27,16 +27,7 @@ internal sealed class CombatEventSink : ICombatEventSink
     public CombatEventSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendCombatHitEvent(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId,
-        byte statusEffectLevel)
+    public void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit)
     {
         if (recipientConnectionIds.IsEmpty)
         {
@@ -65,19 +56,7 @@ internal sealed class CombatEventSink : ICombatEventSink
             return;
         }
 
-        _ = DispatchCombatHitBroadcastAsync(
-            datagramTargets,
-            streamTargets,
-            attackerNetworkId,
-            defenderNetworkId,
-            damage,
-            remainingHealth,
-            isCritical,
-            isKilled,
-            statusEffectId,
-            statusEffectLevel,
-            _sender.ResolveBufferPool(),
-            _sender);
+        _ = DispatchCombatHitBroadcastAsync(datagramTargets, streamTargets, hit, _sender.ResolveBufferPool(), _sender);
     }
 
     /// <inheritdoc/>
@@ -216,14 +195,7 @@ internal sealed class CombatEventSink : ICombatEventSink
     private static async Task DispatchCombatHitBroadcastAsync(
         List<IDatagramTransport> datagramTargets,
         List<IConnection> streamTargets,
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId,
-        byte statusEffectLevel,
+        CombatHitSnapshot hit,
         IBufferPoolManager? bufferPool,
         StreamSender sender)
     {
@@ -231,7 +203,7 @@ internal sealed class CombatEventSink : ICombatEventSink
         {
             using PacketScope<CombatHitEvent> lease = PacketFactory<CombatHitEvent>.Acquire();
             CombatHitEvent pkt = lease.Value;
-            PopulateCombatHitEvent(pkt, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+            PopulateCombatHitEvent(pkt, in hit);
 
             int totalTargets = datagramTargets.Count + streamTargets.Count;
             if (datagramTargets.Count > 0)
@@ -335,24 +307,15 @@ internal sealed class CombatEventSink : ICombatEventSink
     }
 
     /// <summary>Fills a pooled combat hit; the status fields are reset on every use, so a recycled packet never keeps a level.</summary>
-    internal static void PopulateCombatHitEvent(
-        CombatHitEvent pkt,
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId,
-        byte statusEffectLevel)
+    internal static void PopulateCombatHitEvent(CombatHitEvent pkt, in CombatHitSnapshot hit)
     {
-        pkt.StatusEffectId = statusEffectId;
-        pkt.StatusEffectLevel = statusEffectLevel;
-        pkt.AttackerNetworkId = attackerNetworkId;
-        pkt.DefenderNetworkId = defenderNetworkId;
-        pkt.Damage = damage;
-        pkt.RemainingHealth = remainingHealth;
-        pkt.IsCritical = isCritical;
-        pkt.IsKilled = isKilled;
+        pkt.StatusEffectId = hit.StatusEffectId;
+        pkt.StatusEffectLevel = hit.StatusEffectLevel;
+        pkt.AttackerNetworkId = hit.AttackerNetworkId;
+        pkt.DefenderNetworkId = hit.DefenderNetworkId;
+        pkt.Damage = hit.Damage;
+        pkt.RemainingHealth = hit.RemainingHealth;
+        pkt.IsCritical = hit.IsCritical;
+        pkt.IsKilled = hit.IsKilled;
     }
 }

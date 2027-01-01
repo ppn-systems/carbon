@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Progression.Characters;
@@ -17,20 +16,10 @@ internal sealed class DuelBlows(StrikeTargets targets, BoutStrike strike)
     private readonly Entity[] _struck = new Entity[32];
 
     /// <summary>Returns those who were hurt, in a buffer that holds until the next blow.</summary>
-    public ReadOnlySpan<Entity> Strike(
-        PlayerState state,
-        Vector2 origin,
-        Vector2 aimDir,
-        float radius,
-        float halfAngle,
-        float damage,
-        bool isCritical,
-        float knockbackSpeed,
-        bool weaponStrike,
-        DamageKind kind)
+    public ReadOnlySpan<Entity> Strike(PlayerState state, in PlayerBlow blow, float radius, float halfAngle, DamageKind kind)
     {
         BoutFighter bout = state.Bout!;
-        ReadOnlySpan<Entity> inArc = _targets.PlayersInArc(state, origin, aimDir, radius, halfAngle);
+        ReadOnlySpan<Entity> inArc = _targets.PlayersInArc(state, blow.From, blow.Aim, radius, halfAngle);
         int struck = 0;
 
         // The finishing blow ends the duel: nobody is struck after it.
@@ -38,8 +27,8 @@ internal sealed class DuelBlows(StrikeTargets targets, BoutStrike strike)
         {
             PlayerState opponent = bout.OpponentAt(i);
             Entity entity = opponent.Entity;
-            if (_targets.IsReached(state, opponent, origin, radius, inArc) &&
-                _strike.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind))
+            if (_targets.IsReached(state, opponent, blow.From, radius, inArc) &&
+                _strike.StrikeOpponentLocked(state, opponent, in blow, kind))
             {
                 _struck[struck++] = entity;
             }

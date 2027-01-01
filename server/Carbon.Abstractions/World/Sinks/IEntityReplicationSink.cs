@@ -30,17 +30,5 @@ public interface IEntityReplicationSink
         ReadOnlySpan<EntityDeltaEntry> entries);
 
     /// <summary>Broadcasts updated visible armor, held weapon, enhancement glow, and Power to AoI observers.</summary>
-    void SendEntityEquipmentChangedEvent(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        ulong entityNetworkId,
-        ushort headId,
-        ushort chestId,
-        ushort legsId,
-        ushort feetId,
-        ushort weaponId,
-        byte weaponUpgrade,
-        ulong power,
-        float maxHealth = 0f,
-        byte weaponEnchantLines = 0,
-        ArmorVfxSnapshot armorFx = default);
+    void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look);
 }

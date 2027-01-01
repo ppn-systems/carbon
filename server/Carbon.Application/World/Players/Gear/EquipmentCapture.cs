@@ -8,19 +8,8 @@ using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Players.Gear;
 
-/// <summary>What other players see a player wear and hold, as replicated by <c>EntityEquipmentChangedEvent</c>.</summary>
-internal readonly record struct EquipmentLook(
-    ulong NetworkId,
-    ushort HeadId,
-    ushort ChestId,
-    ushort LegsId,
-    ushort FeetId,
-    ushort WeaponId,
-    byte WeaponUpgrade,
-    ulong Power,
-    float MaxHealth,
-    byte WeaponEnchantLines = 0,
-    ArmorVfxSnapshot ArmorFx = default)
+/// <summary>Reads the <see cref="EquipmentLook"/> of a player as it is on this tick.</summary>
+internal static class EquipmentCapture
 {
     /// <summary>
     /// Captures the current look of <paramref name="state"/>: armor slots, held hotbar item, level, max health, and the

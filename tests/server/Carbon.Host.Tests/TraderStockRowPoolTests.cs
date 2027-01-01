@@ -128,12 +128,13 @@ public sealed class TraderStockRowPoolTests(ITestOutputHelper output)
             columns.CopyFrom(in snapshot);
             CommerceOutboundSink.PopulateOpenTraderReply(
                 packet,
-                snapshot.TraderNetworkId,
-                snapshot.Kind,
-                snapshot.Epoch,
-                snapshot.SecondsUntilRestock,
-                snapshot.CanRepair,
-                usesDiamonds: true,
+                new TraderStockHeader(
+                    snapshot.TraderNetworkId,
+                    snapshot.Kind,
+                    snapshot.Epoch,
+                    snapshot.SecondsUntilRestock,
+                    snapshot.CanRepair,
+                    UsesDiamonds: true),
                 columns);
             CommerceOutboundSink.ClearTraderStockRows(packet);
             pool.Return(columns);

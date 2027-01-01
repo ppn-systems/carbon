@@ -16,6 +16,7 @@ using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
@@ -105,7 +106,7 @@ internal class TestSinks :
 
     public virtual void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) => this.OnSend();
 
-    public virtual void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) => this.OnSend();
+    public virtual void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit) => this.OnSend();
 
     public virtual void SendSkillCastEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) => this.OnSend();
 
@@ -123,11 +124,11 @@ internal class TestSinks :
 
     public virtual void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) => this.OnSend();
 
-    public virtual void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) => this.OnSend();
+    public virtual void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction) => this.OnSend();
 
-    public virtual void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) => this.OnSend();
+    public virtual void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot) => this.OnSend();
 
-    public virtual void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) => this.OnSend();
+    public virtual void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look) => this.OnSend();
 
     public virtual void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) => this.OnSend();
 
@@ -151,8 +152,7 @@ internal class TestSinks :
 
     public virtual void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.OnSend();
 
-    public virtual void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId) => this.OnSend();
+    public virtual void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status) => this.OnSend();
 
     public virtual void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) => this.OnSend();
 

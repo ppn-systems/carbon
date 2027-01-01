@@ -99,9 +99,7 @@ internal sealed class ArenaMonsters
     /// <paramref name="originY"/>): a boss in its place, any other at spawn point <paramref name="ordinal"/>.
     /// </summary>
     public void SpawnMonster(
-        string monsterId,
-        int level,
-        MonsterRank rank,
+        in WaveMonster wave,
         int originX,
         int originY,
         int ordinal,
@@ -109,6 +107,7 @@ internal sealed class ArenaMonsters
         float damageScale = 1f,
         float speedScale = 1f)
     {
+        (string monsterId, int level, MonsterRank rank) = wave;
         if (!_creatureCatalog.TryGetIndex(monsterId, out ushort index))
         {
             return;

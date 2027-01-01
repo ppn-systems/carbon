@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.SeaPlaces;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
@@ -245,7 +246,11 @@ public sealed class SeaPlaceWorldTests : IDisposable
             }
 
             ValueTask<WorldMutationOutcome> take = worlds.World.Storage.SubmitChestTransferAsync(
-                Conn, x, y, (byte)i, take: true, (ushort)(10 + i), (ushort)held[i].Quantity, held[i].ItemId);
+                Conn,
+                x,
+                y,
+                (byte)i,
+                new SlotTransfer(Take: true, BagSlot: (ushort)(10 + i), Quantity: (ushort)held[i].Quantity, ExpectedItemId: held[i].ItemId));
             Step(worlds, 2);
             (await take.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         }

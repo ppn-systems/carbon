@@ -102,7 +102,7 @@ public sealed class MonsterArrivalWorldTests
         ArenaMonsters monsters = WorldProbe.ArenaMonsters(f.Tower);
         lock (WorldProbe.Gate(f.Tower))
         {
-            monsters.SpawnMonster("gnoll_warchief", 60, MonsterRank.Boss, originX, originY, 0);
+            monsters.SpawnMonster(new WaveMonster("gnoll_warchief", 60, MonsterRank.Boss), originX, originY, 0);
             WorldProbe.BindSpawned(f.Tower);
         }
 

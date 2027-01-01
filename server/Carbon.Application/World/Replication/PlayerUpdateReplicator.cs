@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
@@ -54,21 +55,8 @@ internal sealed class PlayerUpdateReplicator : IPlayerUpdates
 
         (int offset, int count) = _outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_recipientsScratch));
 
-        EquipmentLook look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
-        _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
-            offset,
-            count,
-            look.NetworkId,
-            look.HeadId,
-            look.ChestId,
-            look.LegsId,
-            look.FeetId,
-            look.WeaponId,
-            look.WeaponUpgrade,
-            look.Power,
-            look.MaxHealth,
-            look.WeaponEnchantLines,
-            look.ArmorFx));
+        EquipmentLook look = EquipmentCapture.Of(state, _tables.ItemRules.Enchantments);
+        _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(offset, count, look));
     }
 
     /// <summary>Stages the player's stats and cooldowns, with the level up notice when it just happened.</summary>

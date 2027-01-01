@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Replication;
@@ -78,6 +79,15 @@ internal sealed class LineNews(PlayerRegistry players, OutboundTickBuffer outbou
 
     private void TellAnglerLocked(ulong connectionId, FishingPhase phase, in FishingLine line, in CatchReport caught = default) =>
         outbound.Pending.FishingStatuses.Add(new OutboundFishingStatus(
-            connectionId, phase, line.TileX, line.TileY, caught.ItemId, caught.IsPerfect,
-            caught.Grams, caught.Size, caught.IsRecord, line.BaitId));
+            connectionId,
+            new FishingStatusSnapshot(
+                phase,
+                TileX: line.TileX,
+                TileY: line.TileY,
+                ItemId: caught.ItemId,
+                IsPerfect: caught.IsPerfect,
+                Grams: caught.Grams,
+                Size: caught.Size,
+                IsRecord: caught.IsRecord,
+                BaitId: line.BaitId)));
 }

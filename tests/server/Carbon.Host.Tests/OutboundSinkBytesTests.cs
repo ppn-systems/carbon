@@ -36,6 +36,7 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
@@ -167,12 +168,12 @@ public sealed partial class OutboundSinkBytesTests
         pin("EntityLeftViewEvent", () => sink.SendEntityLeftViewEvent(Connection, 101UL));
         pin("EntityDeltaBatchEvent", () => sink.SendEntityDeltaBatchEvent(
             Connection, 30UL, 4U, 10f, 20f, [new(1UL, 1f, 2f, 3f, 4f, 50f, 0.5f, 3), new(2UL, 5f, 6f, 7f, 8f, 60f)]));
-        pin("EntityEquipmentChangedEvent", () => sink.SendEntityEquipmentChangedEvent([Connection], 102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx));
+        pin("EntityEquipmentChangedEvent", () => sink.SendEntityEquipmentChangedEvent([Connection], new EquipmentLook(102UL, 1, 2, 3, 4, 5, 6, 700UL, 120f, 2, fx)));
     }
 
     private static void SendCombat(ICombatEventSink combat, IStatusEffectSink statuses, Action<string, Action> pin, ulong[] to)
     {
-        pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, 1UL, 2UL, 12.5f, 40f, true, false, 3, 2));
+        pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, new CombatHitSnapshot(1UL, 2UL, 12.5f, 40f, true, false, 3, 2)));
         pin("SkillCastEvent", () => combat.SendSkillCastEvent(to, 1UL, 2, 0.5f, -0.5f, 3));
         pin("PlayerActedEvent", () => combat.SendPlayerActedEvent(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
         pin("EntityAttackPhaseEvent", () => combat.SendEntityAttackPhaseEvent(to, new AttackPhaseSnapshot(
@@ -186,13 +187,18 @@ public sealed partial class OutboundSinkBytesTests
         pin("MapStructureChangedEvent", () => sink.SendStructureChanged(to, 3, 4, 5, 1, true, true));
         pin("MutationResult", () => sink.SendBuildRefusal(Connection, (OpStatus)2));
         pin("FarmPlotsChangedEvent", () => sink.SendFarmPlot(to, new FarmPlotWire { TileX = 3, TileY = 4, Crop = (CropKind)2, Marks = FarmPlotMarks.Roofed, GrownSeconds = 100, WateredSeconds = 50 }));
-        pin("MapConstructionChangedEvent", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
+        pin("MapConstructionChangedEvent", () => sink.SendConstructionChanged(to, new ConstructionSnapshot(3, 4, 5, 1, 2, 3, 0.5f, true)));
     }
 
     private static void SendPlayerState(WorldSinks sinks, Action<string, Action> pin)
     {
         IPlayerStateSink sink = sinks.Players;
-        pin("InventorySlotChangedEvent", () => sink.SendInventorySlotChangedEvent(Connection, 3, 7U, 4, 55f, 2, 30f, 0x0102UL, 2, 5));
+        pin("InventorySlotChangedEvent", () => sink.SendInventorySlotChangedEvent(Connection, new ItemSlotWire
+        {
+            SlotIndex = 3,
+            Stack = new ItemStackWire { ItemId = 7, Quantity = 4, Durability = 55f, UpgradeLevel = 2, EnchantLines = 0x0102UL, EnchantCount = 2, Sockets = 5 },
+            FreshnessSeconds = 30f,
+        }));
         pin("ItemDurabilityAlertEvent", () => sink.SendItemDurabilityAlertEvent(Connection, (DurabilityAlertKind)1, 7U, 2));
         pin("PlayerStatsChangedEvent", () => sink.SendPlayerStatsChangedEvent(
             Connection,
@@ -205,7 +211,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
         pin("PlayerDiedEvent", () => sink.SendPlayerDiedEvent(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenChangedEvent", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
-        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U, true, 1200U, (FishSize)2, true, 550U));
+        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, new FishingStatusSnapshot((FishingPhase)1, 3, 4, 9U, true, 1200U, (FishSize)2, true, 550U)));
         pin("FishFightStartedEvent", () => sinks.Fishing.SendFishFightStartedEvent(Connection, new FishFightSetup
         {
             ZoneSize = 1,

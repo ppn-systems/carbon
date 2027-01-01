@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting;
@@ -39,7 +40,7 @@ public sealed class FurnaceSlotTableTests
         bag.SetSlot(0, Of(item, count));
         FurnaceState furnace = Furnace(slot, held, heldCount);
 
-        FurnaceHand.PutFrom(bag, ref furnace, slot, 0, 0, 0, s_rules, s_table).Should().Be(expected, name);
+        FurnaceHand.PutFrom(bag, ref furnace, slot, new SlotTransfer(Take: false, BagSlot: 0, Quantity: 0, ExpectedItemId: 0), s_rules, s_table).Should().Be(expected, name);
 
         FurnaceSlotRules.Held(in furnace, slot).Count.Should().Be((ushort)(heldCount + moved), name);
         bag.GetSlot(0).Quantity.Should().Be(count - moved, name);

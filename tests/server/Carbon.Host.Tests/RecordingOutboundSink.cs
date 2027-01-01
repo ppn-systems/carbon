@@ -12,6 +12,7 @@ using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
@@ -224,22 +225,14 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(int TileX, int TileY, byte Stage, float Progress, bool IsDeconstruction)> ConstructionChanges { get; } = [];
 
-    public override void SendConstructionChanged(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        int tileX,
-        int tileY,
-        byte structureType,
-        byte rotation,
-        byte stage,
-        byte size,
-        float progress,
-        bool isDeconstruction) =>
-        this.ConstructionChanges.Add((tileX, tileY, stage, progress, isDeconstruction));
+    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, in ConstructionSnapshot construction) =>
+        this.ConstructionChanges.Add(
+            (construction.TileX, construction.TileY, construction.Stage, construction.Progress, construction.IsDeconstruction));
 
-    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel)
+    public override void SendCombatHitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in CombatHitSnapshot hit)
     {
-        this.CombatHits.Add((attackerNetworkId, defenderNetworkId, damage, isKilled));
-        this.DispatchOrder.Add($"hit:{defenderNetworkId}");
+        this.CombatHits.Add((hit.AttackerNetworkId, hit.DefenderNetworkId, hit.Damage, hit.IsKilled));
+        this.DispatchOrder.Add($"hit:{hit.DefenderNetworkId}");
     }
 
     public List<(ulong ConnectionId, DurabilityAlertKind Kind, uint ItemId, byte UpgradeLevel)> DurabilityAlerts { get; } = [];
@@ -291,13 +284,11 @@ internal sealed class RecordingOutboundSink : TestSinks
     /// <summary>Gets what each caught state said about the weight, the record and the bait.</summary>
     public List<(FishingPhase Phase, uint ItemId, uint Grams, FishSize Size, bool IsRecord, uint BaitId)> CatchDetails { get; } = [];
 
-    public override void SendFishingChangedEvent(
-        ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId)
+    public override void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status)
     {
-        this.CatchDetails.Add((phase, itemId, grams, size, isRecord, baitId));
-        this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
-        if (isPerfect)
+        this.CatchDetails.Add((status.Phase, status.ItemId, status.Grams, status.Size, status.IsRecord, status.BaitId));
+        this.FishingStatuses.Add((connectionId, status.Phase, status.TileX, status.TileY, status.ItemId));
+        if (status.IsPerfect)
         {
             this.PerfectCatches.Add(connectionId);
         }
@@ -323,18 +314,18 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendTreasureChangedEvent(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
         this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));
 
-    public override void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
+    public override void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot)
     {
-        this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
-        this.DispatchOrder.Add($"slot:{connectionId}:{slotIndex}");
-        this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
+        this.SlotChanges.Add((connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.Stack.Quantity));
+        this.DispatchOrder.Add($"slot:{connectionId}:{slot.SlotIndex}");
+        this.SlotFreshness.Add((connectionId, slot.SlotIndex, slot.Stack.ItemId, slot.FreshnessSeconds));
     }
 
-    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
+    public override void SendEntityEquipmentChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, in EquipmentLook look)
     {
-        this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, power));
-        this.MaxHealthChanges.Add((recipientConnectionIds.ToArray(), entityNetworkId, maxHealth));
-        this.ArmorFxChanges.Add((entityNetworkId, armorFx));
+        this.EquipmentChanges.Add((look.NetworkId, look.ChestId, look.WeaponId, look.Power));
+        this.MaxHealthChanges.Add((recipientConnectionIds.ToArray(), look.NetworkId, look.MaxHealth));
+        this.ArmorFxChanges.Add((look.NetworkId, look.ArmorFx));
     }
 
     public override void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Travel;
@@ -15,12 +16,7 @@ namespace Carbon.Abstractions.World.Sinks;
 public interface IPlayerStateSink
 {
     /// <summary>Sends a single updated inventory slot to the owning player connection.</summary>
-    /// <remarks>
-    /// <paramref name="freshnessSeconds"/> is the food spoilage countdown (ADR-016), 0 when not perishable;
-    /// <paramref name="enchantLines"/> and <paramref name="enchantCount"/> are the packed enchant lines and counter (ADR-052);
-    /// <paramref name="sockets"/> the packed gems (ADR-093).
-    /// </remarks>
-    void SendInventorySlotChangedEvent(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0);
+    void SendInventorySlotChangedEvent(ulong connectionId, in ItemSlotWire slot);
 
     /// <summary>
     /// Pushes to the owner that an item is about to break, or broke and was destroyed (ADR-035).

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Simulation.Fishing;
@@ -20,13 +21,11 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
     public FishingOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendFishingChangedEvent(
-        ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId)
+    public void SendFishingChangedEvent(ulong connectionId, in FishingStatusSnapshot status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFishingChangedEventAsync(conn, phase, tileX, tileY, itemId, isPerfect, grams, size, isRecord, baitId, _sender);
+            _ = DispatchFishingChangedEventAsync(conn, status, _sender);
         }
     }
 
@@ -79,12 +78,12 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
     {
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchAnglerSeenEventAsync(targets!, networkId, cast, tileX, tileY, itemId, size, _sender);
+            _ = this.DispatchAnglerSeenEventAsync(targets!, networkId, cast, tileX, tileY, itemId, size);
         }
     }
 
-    private static async Task DispatchAnglerSeenEventAsync(
-        List<IConnection> targets, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId, FishSize size, StreamSender sender)
+    private async Task DispatchAnglerSeenEventAsync(
+        List<IConnection> targets, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId, FishSize size)
     {
         try
         {
@@ -96,11 +95,11 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
             pkt.TileY = tileY;
             pkt.ItemId = itemId;
             pkt.Size = size;
-            await sender.BroadcastAsync(targets, pkt, nameof(AnglerSeenEvent)).ConfigureAwait(false);
+            await _sender.BroadcastAsync(targets, pkt, nameof(AnglerSeenEvent)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            sender.Report(nameof(AnglerSeenEvent), ex);
+            _sender.Report(nameof(AnglerSeenEvent), ex);
         }
         finally
         {
@@ -108,23 +107,21 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
         }
     }
 
-    private static async Task DispatchFishingChangedEventAsync(
-        IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId, StreamSender sender)
+    private static async Task DispatchFishingChangedEventAsync(IConnection connection, FishingStatusSnapshot status, StreamSender sender)
     {
         try
         {
             using PacketScope<FishingChangedEvent> lease = PacketFactory<FishingChangedEvent>.Acquire();
             FishingChangedEvent pkt = lease.Value;
-            pkt.Phase = phase;
-            pkt.TileX = tileX;
-            pkt.TileY = tileY;
-            pkt.ItemId = (ushort)itemId;
-            pkt.IsPerfect = isPerfect;
-            pkt.WeightGrams = grams;
-            pkt.Size = size;
-            pkt.IsRecord = isRecord;
-            pkt.BaitId = (ushort)baitId;
+            pkt.Phase = status.Phase;
+            pkt.TileX = status.TileX;
+            pkt.TileY = status.TileY;
+            pkt.ItemId = (ushort)status.ItemId;
+            pkt.IsPerfect = status.IsPerfect;
+            pkt.WeightGrams = status.Grams;
+            pkt.Size = status.Size;
+            pkt.IsRecord = status.IsRecord;
+            pkt.BaitId = (ushort)status.BaitId;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

@@ -43,7 +43,7 @@ internal sealed class PieceChanges(
         feed.StructureChanges(in result);
         if (bar is { } shown)
         {
-            feed.Change(result.Footprint.AnchorX, result.Footprint.AnchorY, shown.Type, shown.Rotation, ConstructionStage.Removed, result.Footprint.Width, result.Footprint.Height, 1f, isDeconstruction: false);
+            feed.Change(result.Footprint, shown.Type, shown.Rotation, ConstructionStage.Removed, 1f, isDeconstruction: false);
         }
 
         completion.OnCompletedLocked(result.Footprint.AnchorX, result.Footprint.AnchorY, built, builder);
@@ -87,7 +87,7 @@ internal sealed class PieceChanges(
         feed.StructureChanges(in result, damaged);
         if (bar is { } shown)
         {
-            feed.Change(result.Footprint.AnchorX, result.Footprint.AnchorY, shown.Type, StructureRotation.North, ConstructionStage.Removed, result.Footprint.Width, result.Footprint.Height, shown.Progress, isDeconstruction: true);
+            feed.Change(result.Footprint, shown.Type, StructureRotation.North, ConstructionStage.Removed, shown.Progress, isDeconstruction: true);
         }
 
         foreach ((int x, int y) in result.Footprint)
@@ -99,7 +99,7 @@ internal sealed class PieceChanges(
 
     /// <summary>A site was given up. Save its chunks with <see cref="Touched"/> once the orders are settled.</summary>
     public void SiteGone(in BuildMutationOutcome result, StructureKind type) =>
-        feed.Change(result.Footprint.AnchorX, result.Footprint.AnchorY, type, StructureRotation.North, ConstructionStage.Removed, result.Footprint.Width, result.Footprint.Height, 0f, isDeconstruction: false);
+        feed.Change(result.Footprint, type, StructureRotation.North, ConstructionStage.Removed, 0f, isDeconstruction: false);
 
     /// <summary>What lies on a site changed; no tile and no plot changed with it.</summary>
     public void SiteSettled(int anchorX, int anchorY) => feed.MarkTileDirty(anchorX, anchorY);

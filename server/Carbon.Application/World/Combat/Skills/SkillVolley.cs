@@ -36,19 +36,21 @@ internal sealed class SkillVolley(ProjectileService projectiles, CriticalRolls c
             Vector2 direction = new(MathF.Cos(angle), MathF.Sin(angle));
             bool critical = _criticals.Roll(state, critBonus);
             _ = _projectiles.Spawn(
-                state.Session.PlayerNetworkId,
-                state.Session.ConnectionId,
-                fromPlayer: true,
-                shooter: shot.Origin,
                 shot.Origin + (direction * 10f),
-                direction * speed,
-                visual,
-                CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
-                isCritical: critical,
-                lifeTicks,
-                affliction,
-                boutId: state.Bout?.BoutId ?? 0U,
-                damageKind: skill.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical);
+                new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: state.Session.PlayerNetworkId,
+                    OwnerConnectionId: state.Session.ConnectionId,
+                    FromPlayer: true,
+                    VisualArchetype: visual,
+                    Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
+                    IsCritical: critical,
+                    Velocity: direction * speed,
+                    RemainingTicks: lifeTicks,
+                    Affliction: affliction,
+                    BoutId: state.Bout?.BoutId ?? 0U,
+                    DamageKind: skill.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical,
+                    Shooter: shot.Origin));
         }
     }
 }

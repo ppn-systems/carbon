@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Social.Vault;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Activities;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
@@ -211,7 +212,11 @@ public sealed class PersonLookupTests
         Fixture f = new();
 
         f.Locked(() => f.World.Features.FurnaceHand.TransferLocked(
-            f.Arrange(who), f.X, f.Y + 1, default, take: true, 0, 1, 0)).ToString().Should().Be(expected);
+            f.Arrange(who),
+            f.X,
+            f.Y + 1,
+            default,
+            new SlotTransfer(Take: true, BagSlot: 0, Quantity: 1, ExpectedItemId: 0))).ToString().Should().Be(expected);
     }
 
     [Theory]

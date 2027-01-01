@@ -121,7 +121,7 @@ public sealed class PlayerActOrderTests
         _ = h.Attack();
 
         h.Outbound.Pending.SkillCasts.Should().ContainSingle();
-        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Damage.Should().BeLessThan(0f);
+        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Hit.Damage.Should().BeLessThan(0f);
     }
 
     [Theory]

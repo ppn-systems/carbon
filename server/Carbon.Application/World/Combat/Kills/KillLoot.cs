@@ -34,12 +34,13 @@ internal sealed class KillLoot(
     public void DropLocked(PlayerState killer, PartyShare share, ulong monsterNetworkId, in NpcActorProfile meta, Vector2 position)
     {
         int killerStage = derived.Config.StagePower.GetEquivalentStage(killer.Power);
-        if (this.TryRollLocked(killer, meta.LootTableId, meta.Level, monsterNetworkId, position, killerStage, share))
+        FallenMonster fallen = new(meta.LootTableId, meta.Level, monsterNetworkId, position);
+        if (this.TryRollLocked(killer, in fallen, killerStage, share))
         {
             int bonusRolls = bonus.For(meta.Rank);
             for (int r = 0; r < bonusRolls; r++)
             {
-                _ = this.TryRollLocked(killer, meta.LootTableId, meta.Level, monsterNetworkId, position, killerStage, share, bonusRoll: r + 1);
+                _ = this.TryRollLocked(killer, in fallen, killerStage, share, bonusRoll: r + 1);
             }
         }
 
@@ -48,29 +49,26 @@ internal sealed class KillLoot(
 
     /// <summary>
     /// Rolls the loot table of a killed monster once and drops everything near the corpse: the item stacks and one pile
-    /// each of gold and diamonds, reserved for <paramref name="killer"/> (ADR-019). <paramref name="position"/> is the
-    /// body; a <paramref name="bonusRoll"/> bursts out beside it.
+    /// each of gold and diamonds, reserved for <paramref name="killer"/> (ADR-019). A <paramref name="bonusRoll"/> bursts out
+    /// beside the body.
     /// </summary>
     /// <returns><see langword="false"/> when no economy or table applies.</returns>
     public bool TryRollLocked(
         PlayerState killer,
-        string? tableId,
-        ushort monsterLevel,
-        ulong victimNetworkId,
-        Vector2 position,
+        in FallenMonster fallen,
         int killerStage = 1,
         PartyShare? share = null,
         int bonusRoll = 0)
     {
         ArgumentNullException.ThrowIfNull(killer);
-        if (tables.Loot is not { } catalog || tableId is null || !catalog.TryGet(tableId, out LootTable? table))
+        if (tables.Loot is not { } catalog || fallen.LootTableId is not { } tableId || !catalog.TryGet(tableId, out LootTable? table))
         {
             return false;
         }
 
         ulong tick = clock.CurrentTick;
-        LootContext context = new(monsterLevel, killerStage, IsElite: table.IsElite, IsBoss: table.IsBoss, IsBonusRoll: bonusRoll > 0);
-        DeterministicRandom random = LootRoller.CreateRandom(entropy.KeyAt(tick), tick, victimNetworkId, bonusRoll);
+        LootContext context = new(fallen.Level, killerStage, IsElite: table.IsElite, IsBoss: table.IsBoss, IsBonusRoll: bonusRoll > 0);
+        DeterministicRandom random = LootRoller.CreateRandom(entropy.KeyAt(tick), tick, fallen.NetworkId, bonusRoll);
         LootPityState pity = killer.LootPity;
         Span<LootDrop> drops = stackalloc LootDrop[MaxStacksPerKill];
         LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);
@@ -87,11 +85,11 @@ internal sealed class KillLoot(
             LootClaim owned = share is not null && share.IsShared(killer)
                 ? throws.ClaimOfKill(share.NextLootOwner(killer).Session)
                 : claim;
-            throws.Stack(position, burst + offset, in stack, in owned);
+            throws.Stack(fallen.Position, burst + offset, in stack, in owned);
         }
 
-        throws.Pile(position, burst + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
-        throws.Pile(position, burst + new Vector2(6f, -10f), CurrencyKind.Diamond, result.Diamonds, in claim);
+        throws.Pile(fallen.Position, burst + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
+        throws.Pile(fallen.Position, burst + new Vector2(6f, -10f), CurrencyKind.Diamond, result.Diamonds, in claim);
         return true;
     }
 }

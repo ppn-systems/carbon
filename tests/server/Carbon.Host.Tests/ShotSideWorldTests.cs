@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Projectiles;
 using Carbon.Combat.Duels;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
@@ -91,17 +92,19 @@ public sealed class ShotSideWorldTests
     private static ulong Shoot(AuthoritativeWorld world, PlayerState owner, bool fromPlayer, Vector2 origin)
     {
         Entity shot = world.Projectiles.Spawn(
-            fromPlayer ? owner.Session.PlayerNetworkId : 999_999UL,
-            fromPlayer ? owner.Session.ConnectionId : 0UL,
-            fromPlayer,
-            shooter: origin,
             origin,
-            new Vector2(1f, 0f),
-            visualArchetype: 1,
-            damage: 1f,
-            isCritical: false,
-            lifetimeTicks: 90U,
-            boutId: owner.Bout?.BoutId ?? 0U);
+            new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: fromPlayer ? owner.Session.PlayerNetworkId : 999_999UL,
+                    OwnerConnectionId: fromPlayer ? owner.Session.ConnectionId : 0UL,
+                    FromPlayer: fromPlayer,
+                    VisualArchetype: 1,
+                    Damage: 1f,
+                    IsCritical: false,
+                    Velocity: new Vector2(1f, 0f),
+                    RemainingTicks: 90U,
+                    BoutId: owner.Bout?.BoutId ?? 0U,
+                    Shooter: origin));
         world.Simulation.TryGetNetworkIdentity(shot, out NetworkIdentity identity).Should().BeTrue();
         return identity.NetworkId;
     }

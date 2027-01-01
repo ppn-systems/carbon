@@ -27,14 +27,12 @@ internal sealed class OrderPlacement(
         in BuildActor actor,
         BuildJob job,
         IMaterialSource materials,
-        int tileX,
-        int tileY,
-        StructureKind type,
-        StructureRotation rotation,
+        in PiecePlacement piece,
         int batchPosition,
         out bool heldBack)
     {
         heldBack = false;
+        (int tileX, int tileY, StructureKind type, StructureRotation rotation) = piece;
         if (gates.IsLocked(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);

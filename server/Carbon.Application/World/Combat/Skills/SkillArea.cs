@@ -35,8 +35,17 @@ internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, MonsterDa
                 bool critical = _criticals.Roll(state, critBonus);
                 DamageKind kind = skill.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical;
                 ReadOnlySpan<Entity> struck = _duel.Strike(
-                    state, shot.Center, shot.Direction, spec.Radius, halfAngle,
-                    CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage), critical, skill.KnockbackSpeed, weaponStrike: false, kind);
+                    state,
+                    new PlayerBlow(
+                        From: shot.Center,
+                        Aim: shot.Direction,
+                        Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
+                        IsCritical: critical,
+                        KnockbackSpeed: skill.KnockbackSpeed,
+                        IsWeaponStrike: false),
+                    spec.Radius,
+                    halfAngle,
+                    kind);
                 if (!struck.IsEmpty && state.Bout is not null)
                 {
                     _statuses.ApplyToMonsters(state, skill, in spec, struck);
@@ -51,8 +60,16 @@ internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, MonsterDa
         {
             bool critical = _criticals.Roll(state, critBonus);
             _ = _monsters.ApplyMonsterHits(
-                state, shot.Center, shot.Direction, _targets.Found[..count], CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
-                isCritical: critical, knockbackSpeed: skill.KnockbackSpeed, _damaged, out int damagedCount);
+                state,
+                _targets.Found[..count],
+                new PlayerBlow(
+                    From: shot.Center,
+                    Aim: shot.Direction,
+                    Damage: CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
+                    IsCritical: critical,
+                    KnockbackSpeed: skill.KnockbackSpeed),
+                _damaged,
+                out int damagedCount);
             if (damagedCount > 0)
             {
                 _statuses.ApplyToMonsters(state, skill, in spec, _damaged.AsSpan(0, damagedCount));

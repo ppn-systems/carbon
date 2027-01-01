@@ -32,17 +32,11 @@ internal static class BodySends
         sinks.Combat.SendPlayerActedEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Act, m.ItemId, m.AimX, m.AimY);
 
-    public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Combat.SendCombatHitEvent(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
-            m.AttackerNetworkId,
-            m.DefenderNetworkId,
-            m.Damage,
-            m.RemainingHealth,
-            m.IsCritical,
-            m.IsKilled,
-            m.StatusEffectId,
-            m.StatusEffectLevel);
+    public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks)
+    {
+        CombatHitSnapshot hit = m.Hit;
+        sinks.Combat.SendCombatHitEvent(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in hit);
+    }
 
     public static void Despawn(in OutboundDespawn m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Entities.SendEntityLeftViewEvent(m.ConnectionId, m.NetworkId);
@@ -60,20 +54,11 @@ internal static class BodySends
         sinks.Fishing.SendAnglerSeenEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Cast, m.TileX, m.TileY, m.ItemId, m.Size);
 
-    public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks) =>
-        sinks.Entities.SendEntityEquipmentChangedEvent(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
-            m.NetworkId,
-            m.HeadId,
-            m.ChestId,
-            m.LegsId,
-            m.FeetId,
-            m.WeaponId,
-            m.WeaponUpgrade,
-            m.Power,
-            m.MaxHealth,
-            m.WeaponEnchantLines,
-            m.ArmorFx);
+    public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks)
+    {
+        EquipmentLook look = m.Look;
+        sinks.Entities.SendEntityEquipmentChangedEvent(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in look);
+    }
 
     public static void AttackPhase(in OutboundAttackPhase m, OutboundBatch batch, WorldSinks sinks)
     {

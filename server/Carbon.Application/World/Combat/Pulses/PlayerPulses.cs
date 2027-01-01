@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
@@ -49,14 +50,15 @@ internal sealed class PlayerPulses(
         state.IsPersistenceDirty = true;
         announcer.QueueCombatHit(
             simulation.Entities.GetTransform(state.Entity).Position,
-            attackerNetId,
-            victimNetId,
-            pulse.Applied,
-            hp.Current,
-            false,
-            false,
-            (ushort)pulse.EffectId,
-            pulse.Level);
+            new CombatHitSnapshot(
+                AttackerNetworkId: attackerNetId,
+                DefenderNetworkId: victimNetId,
+                Damage: pulse.Applied,
+                RemainingHealth: hp.Current,
+                IsCritical: false,
+                IsKilled: false,
+                StatusEffectId: (ushort)pulse.EffectId,
+                StatusEffectLevel: pulse.Level));
 
         if (hp.Current <= 0f && !state.IsDead)
         {

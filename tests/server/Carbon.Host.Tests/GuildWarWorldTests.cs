@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Social.Guilds;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Application.World.Projectiles;
 using Carbon.Combat.Components;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.War;
@@ -648,7 +649,19 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Health(b[0]).Current.Should().Be(before);
 
         void Shoot() => _ = f.Field.Projectiles.Spawn(
-            f.Player(a[0]).Session.PlayerNetworkId, a[0], fromPlayer: true, shooter: spot, spot, new Vector2(300f, 0f), 1, 40f, false, 40U, boutId: bout);
+            spot,
+            new ProjectileState(
+                    Entity: default,
+                    OwnerNetworkId: f.Player(a[0]).Session.PlayerNetworkId,
+                    OwnerConnectionId: a[0],
+                    FromPlayer: true,
+                    VisualArchetype: 1,
+                    Damage: 40f,
+                    IsCritical: false,
+                    Velocity: new Vector2(300f, 0f),
+                    RemainingTicks: 40U,
+                    BoutId: bout,
+                    Shooter: spot));
     }
 
     [Theory]

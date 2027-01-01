@@ -70,10 +70,7 @@ public sealed class FurnaceHandlers
             p.TileX,
             p.TileY,
             p.Slot,
-            p.Take,
-            p.BagSlot,
-            p.Quantity,
-            p.ExpectedItemId).ConfigureAwait(false);
+            new SlotTransfer(p.Take, p.BagSlot, p.Quantity, p.ExpectedItemId)).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TransferFurnaceItem, ct).ConfigureAwait(false);
