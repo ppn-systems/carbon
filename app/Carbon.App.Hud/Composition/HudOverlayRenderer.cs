@@ -39,7 +39,7 @@ public sealed class HudOverlayRenderer : IDisposable
     /// </summary>
     /// <param name="session">The session whose ports the windows and elements are built with.</param>
     /// <param name="device">OpenGL graphics device the HUD renders with.</param>
-    /// <param name="stores">Where the player's maps, settings and heroes are kept.</param>
+    /// <param name="stores">Where the player's maps, settings and heroes and the resources are.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
@@ -52,25 +52,11 @@ public sealed class HudOverlayRenderer : IDisposable
         HudUiState? state = null,
         UiScaleState? uiScale = null,
         TimeProvider? time = null)
-        : this(session, device, stores, ResourcePathLocator.Machine(), artRepository, state, uiScale, time)
     {
-    }
-
-    /// <summary>The same, with the resources of the machine.</summary>
-    public HudOverlayRenderer(
-        IWorldSession session,
-        IGraphicsDevice device,
-        HudStores stores,
-        ResourceRoots resources,
-        IVectorArtLibrary? artRepository = null,
-        HudUiState? state = null,
-        UiScaleState? uiScale = null,
-        TimeProvider? time = null)
-    {
-        ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(stores);
+        ResourceRoots resources = stores.Resources;
         PlayerFiles files = stores.Files ?? PlayerFiles.InMemory();
         this.Settings = files.Settings.Settings;
         GameText.UseKeys(this.Settings.Keys.Bindings);

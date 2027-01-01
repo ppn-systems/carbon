@@ -163,7 +163,7 @@ internal static class MenuCaptureScenes
 
     private static LanguageScene Languages(MenuFlow flow)
     {
-        CaptureListSamples.Languages();
+        CaptureListSamples.Languages(flow.Options.Resources);
         return new LanguageScene(flow);
     }
 

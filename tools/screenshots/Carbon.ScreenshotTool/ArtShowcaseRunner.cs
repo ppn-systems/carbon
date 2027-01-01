@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.IO;
 using Carbon.App.Ui.Fonts;
@@ -23,8 +24,9 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal static class ArtShowcaseRunner
 {
-    public static int Run(string outputDir)
+    public static int Run(string outputDir, ResourceRoots resources)
     {
+        ArgumentNullException.ThrowIfNull(resources);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputDir);
         _ = Directory.CreateDirectory(outputDir);
 
@@ -46,7 +48,7 @@ internal static class ArtShowcaseRunner
             if (!rendered)
             {
                 rendered = true;
-                failure = RenderAndCapture(w, outputDir);
+                failure = RenderAndCapture(w, outputDir, resources);
                 w.Close();
             }
         };
@@ -62,9 +64,9 @@ internal static class ArtShowcaseRunner
     }
 
     /// <summary>Draws every sheet; returns why one could not be drawn, or <see langword="null"/> when all were.</summary>
-    private static string? RenderAndCapture(IGameWindow window, string outputDir)
+    private static string? RenderAndCapture(IGameWindow window, string outputDir, ResourceRoots resources)
     {
-        VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
+        VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault(resources);
         if (art is null)
         {
             return "no art: resources/art/catalog.cvg.json was not found above the tool or the working directory";
@@ -78,12 +80,12 @@ internal static class ArtShowcaseRunner
 
         using GeometryBatch geom = new(window.Device);
         using SpriteBatch sprites = new(window.Device);
-        (GameFontSet fonts, Texture2D whitePixel) = GameFontLoader.LoadSet(window.Device);
+        (GameFontSet fonts, Texture2D whitePixel) = GameFontLoader.LoadSet(window.Device, resources);
 
         try
         {
             window.Device.SetViewport(0, 0, (uint)window.Width, (uint)window.Height);
-            using SheetSurface surface = new(window, geom, sprites, fonts, art, itemRules, outputDir);
+            using SheetSurface surface = new(window, geom, sprites, fonts, art, itemRules, outputDir, resources);
             foreach (IShowcaseSheet sheet in SheetList.All)
             {
                 sheet.Draw(surface);

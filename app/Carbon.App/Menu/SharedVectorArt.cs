@@ -22,16 +22,8 @@ internal sealed class SharedVectorArt
     public SharedVectorArt(
         IReadOnlyList<string>? overlayDirectories = null,
         Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compile = null)
-        : this(ResourcePathLocator.Machine(), overlayDirectories, compile)
     {
-    }
-
-    public SharedVectorArt(
-        ResourceRoots resources,
-        IReadOnlyList<string>? overlayDirectories = null,
-        Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compile = null)
-    {
-        _compile = compile ?? (overlays => VectorArtLibrary.LoadOrDefault(resources, overlayDirectories: overlays));
+        _compile = compile ?? (static overlays => VectorArtLibrary.LoadOrDefault(ResourcePathLocator.Machine(), overlayDirectories: overlays));
         _current = this.Create(overlayDirectories);
     }
 

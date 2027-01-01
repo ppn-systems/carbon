@@ -116,14 +116,14 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <param name="view">The start of the world and the forced quality.</param>
     /// <param name="resources">Where the resources may lie.</param>
     /// <param name="artRepository">The vector art, loaded from <paramref name="resources"/> when <see langword="null"/>.</param>
-    /// <param name="modAssets">The asset directories of the mod packs.</param>
+    /// <param name="modAssets">The asset directories of the mod packs; none when <see langword="null"/>.</param>
     public WorldSceneRenderer(
-        IGraphicsDevice device, ViewOptions view, ResourceRoots resources, IVectorArtLibrary? artRepository, ModAssetRoots modAssets)
+        IGraphicsDevice device, ViewOptions view, ResourceRoots resources, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
     {
         _resources = resources ?? throw new ArgumentNullException(nameof(resources));
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(view);
-        ArgumentNullException.ThrowIfNull(modAssets);
+        modAssets ??= ModAssetRoots.Empty;
         this.TimeScale = view.TimeScale;
         _preset = new WorldPreset(view.GraphicsQualityOverride);
         _sky = new WorldSky(view.StartHour, view.DayLengthSeconds, view.WeatherRainOverride, view.WeatherPast);

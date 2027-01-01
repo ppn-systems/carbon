@@ -29,22 +29,8 @@ internal sealed class EffectiveModAssets : IDisposable
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
 
-    /// <summary>The same over the places the machine was searched for before they were handed in.</summary>
-    public EffectiveModAssets(
-        IServerModAssetSource server,
-        PathOptions options,
-        ModAssetRoots localPacks,
-        UiScaleState ui,
-        GameAudio? audio,
-        UiSettings settings,
-        Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compileArt = null)
-        : this(server, options, ResourcePathLocator.Machine(), localPacks, ui, audio, settings, compileArt)
-    {
-    }
-
     /// <param name="server">Tells when the server's assets change.</param>
     /// <param name="options">Names the local mods folder.</param>
-    /// <param name="resources">Where the shipped art is searched for.</param>
     /// <param name="localPacks">What the local packs held at start.</param>
     /// <param name="ui">Whose fonts are built again after a change.</param>
     /// <param name="audio">Whose overlays are loaded again after a change; <see langword="null"/> without sound.</param>
@@ -53,7 +39,6 @@ internal sealed class EffectiveModAssets : IDisposable
     public EffectiveModAssets(
         IServerModAssetSource server,
         PathOptions options,
-        ResourceRoots resources,
         ModAssetRoots localPacks,
         UiScaleState ui,
         GameAudio? audio,
@@ -68,7 +53,7 @@ internal sealed class EffectiveModAssets : IDisposable
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _serverModAssets = server.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.Roots = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
-        this.VectorArt = new SharedVectorArt(resources, this.Roots.Art, compileArt);
+        this.VectorArt = new SharedVectorArt(this.Roots.Art, compileArt);
         _ = this.VectorArt.WarmAsync();
         server.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }

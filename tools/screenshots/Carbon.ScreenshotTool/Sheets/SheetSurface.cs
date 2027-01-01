@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
 using System;
 using System.IO;
 using System.Numerics;
@@ -26,8 +27,10 @@ internal sealed class SheetSurface : IDisposable
     private SpriteVfxLibrary? _vfx;
 
     public SheetSurface(
-        IGameWindow window, GeometryBatch geometry, SpriteBatch sprites, GameFontSet fonts, VectorArtLibrary art, ItemRules items, string outputDir)
+        IGameWindow window, GeometryBatch geometry, SpriteBatch sprites, GameFontSet fonts, VectorArtLibrary art, ItemRules items, string outputDir,
+        ResourceRoots resources)
     {
+        this.Resources = resources;
         _window = window;
         _outputDir = outputDir;
         this.Geometry = geometry;
@@ -47,6 +50,9 @@ internal sealed class SheetSurface : IDisposable
 
     public VectorArtLibrary Art { get; }
 
+    /// <summary>Gets where the resources may lie.</summary>
+    public ResourceRoots Resources { get; }
+
     public ItemRules Items { get; }
 
     /// <summary>Gets the projection that maps one unit to one screen pixel.</summary>
@@ -59,7 +65,7 @@ internal sealed class SheetSurface : IDisposable
     public IGraphicsDevice Device => _window.Device;
 
     /// <summary>Gets the shipped effect sprites, loaded the first time a sheet asks.</summary>
-    public SpriteVfxLibrary Vfx => _vfx ??= SpriteVfxLibrary.Load(_window.Device);
+    public SpriteVfxLibrary Vfx => _vfx ??= SpriteVfxLibrary.Load(_window.Device, this.Resources);
 
     /// <summary>Fills the window with <paramref name="colour"/>.</summary>
     public void Clear(Vector4 colour)

@@ -17,14 +17,16 @@ public static class Program
     /// <summary>Runs either the offline showcase generator or the full desktop loop with automated capture hooks.</summary>
     public static Task<int> Main(string[] args)
     {
+        string playerFolder = PcMachine.PlayerFolder();
+        DesktopOptions options = PcMachine.Options(playerFolder);
         if (args is { Length: >= 2 } && string.Equals(args[0], "--showcase", StringComparison.OrdinalIgnoreCase))
         {
-            string saved = new UiSettingsStore(UiSettingsStore.PlayerPath).Settings.General.Language;
-            _ = GameText.Initialize(saved, DesktopOptions.FromEnvironment().View.Language);
-            return Task.FromResult(ArtShowcaseRunner.Run(args[1]));
+            string saved = new UiSettingsStore(UiSettingsStore.PathIn(playerFolder)).Settings.General.Language;
+            GameText.Load(options.Resources);
+            _ = GameText.Initialize(saved, options.View.Language);
+            return Task.FromResult(ArtShowcaseRunner.Run(args[1], options.Resources));
         }
 
-        DesktopOptions options = DesktopOptions.FromEnvironment();
         ToolWords words = ToolWords.Read(Environment.GetEnvironmentVariable);
         DesktopCaptureSession capture = new(options.Paths, options.Automation, words);
         return DesktopApplication.RunAsync(options, capture, words.Debug ? CaptureDebugSample.Diagnostics() : null, capture.Attach);

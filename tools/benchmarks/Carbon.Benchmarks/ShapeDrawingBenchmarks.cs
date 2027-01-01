@@ -49,7 +49,7 @@ public class ShapeDrawingBenchmarks : IDisposable
     [GlobalSetup]
     public void Setup()
     {
-        string root = VectorArtValidator.TryFindArtRootDirectory()
+        string root = VectorArtValidator.TryFindArtRootDirectory(BenchmarkResources.Roots())
             ?? throw new InvalidOperationException("The art root was not found.");
         _art = VectorArtLibrary.LoadFromDirectory(root);
         _batch = new GeometryBatch(_device) { MinLineThickness = ArtPixel };
