@@ -18,7 +18,7 @@ internal static class WorldBootStep
     public static async Task LoadAsync(ServerSettings settings, ServerWorlds worlds, ServerCommunity community, ILogger logger)
     {
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
-        if (settings.Launch.Singleplayer is not null)
+        if (settings.Launch.LocalWorld is not null)
         {
             await worlds.OwnerEnd.ReconcileAsync().ConfigureAwait(false);
         }

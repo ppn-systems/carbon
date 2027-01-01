@@ -167,8 +167,8 @@ public sealed class SingleplayerHostAuthTests
             _ => null,
         }, ["--singleplayer", "--parent-pid", "4242"]);
 
-        launch.Singleplayer.Should().NotBeNull();
-        launch.Singleplayer!.Secret.Should().Be(EphemeralSecret);
+        launch.LocalWorld.Should().NotBeNull();
+        launch.LocalWorld!.Secret.Should().Be(EphemeralSecret);
         launch.ParentPid.Should().Be(4242);
         launch.Listeners.WebSocketEnabled.Should().BeFalse();
         launch.Listeners.WebSocketPort.Should().Be(0);
@@ -187,8 +187,8 @@ public sealed class SingleplayerHostAuthTests
             _ => null,
         }, ["--singleplayer"]);
 
-        launch.Singleplayer!.AllowCheats.Should().Be(allowed);
-        launch.Singleplayer.GameMode.Should().Be(expected);
+        launch.LocalWorld!.AllowCheats.Should().Be(allowed);
+        launch.LocalWorld.GameMode.Should().Be(expected);
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public sealed class SingleplayerHostAuthTests
             name => name == "CARBON_SINGLEPLAYER_ALLOW_CHEATS" ? "0" : null,
             ["--singleplayer", "--allow-cheats"]);
 
-        launch.Singleplayer!.AllowCheats.Should().BeTrue();
+        launch.LocalWorld!.AllowCheats.Should().BeTrue();
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public sealed class SingleplayerHostAuthTests
             },
             ["--singleplayer", "--parent-pid=4321"]);
 
-        launch.Singleplayer!.Secret.Should().Be(EphemeralSecret);
+        launch.LocalWorld!.Secret.Should().Be(EphemeralSecret);
         launch.ParentPid.Should().Be(4321);
         launch.Listeners.WebSocketEnabled.Should().BeFalse();
         launch.Listeners.WebSocketPort.Should().Be(0);

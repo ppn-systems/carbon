@@ -36,7 +36,7 @@ internal static class MonitoringStep
         StopCountdown countdown = Countdown(worlds, community.Chat, texts, stop);
         TickStatistics statistics = new(FixedTickClock.WorldTickRate, TimeProvider.System);
         worlds.Directory.Saves.Observer = statistics;
-        HeartbeatFile? heartbeat = settings.Launch.Singleplayer is not null || heartbeatFile is null
+        HeartbeatFile? heartbeat = settings.Launch.LocalWorld is not null || heartbeatFile is null
             ? null
             : new HeartbeatFile(statistics, heartbeatFile, logger, TimeProvider.System);
         return new ServerMonitoring

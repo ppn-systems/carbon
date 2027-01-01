@@ -16,7 +16,7 @@ using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Launch.Settings;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
@@ -30,16 +30,16 @@ internal static class WorldStep
         ServerSettings settings, ServerContent content, ServerStores stores, GameplayEntropy entropy, ServerWire wire, ILogger logger)
     {
         ServerLaunch launch = settings.Launch;
-        SingleplayerSettings? singleplayer = launch.Singleplayer;
+        LocalWorldLaunch? localWorld = launch.LocalWorld;
         CarbonDatabase database = stores.Database;
         ServerGameConfig game = content.Game;
 
         ChatProfanityMask nameMask = new(content.ChatRules.MaskedWords);
         ShutdownDoors doors = new();
-        WorldDoor door = new(singleplayer is not null);
+        WorldDoor door = new(localWorld is not null);
 
         // What the worlds share is made before the first of them.
-        WorldRules rules = singleplayer?.Rules ?? WorldRules.Standard;
+        WorldRules rules = localWorld?.Rules ?? WorldRules.Standard;
         SharedWorldState shared = new(database.Tower, new SharedBounties(database.Bounties, entropy, game.Creatures, game.Economy.Items));
 
         // ADR-202 D5: the festival of the world's rules holds from its start, until a command says otherwise.
@@ -48,7 +48,7 @@ internal static class WorldStep
         // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
         ConnectionRoleTracker roles = new(
             content.Roles,
-            singleplayerAllowCheats: singleplayer?.AllowCheats == true,
+            singleplayerAllowCheats: localWorld?.AllowCheats == true,
             ownerAccountsCsv: launch.Accounts.Owners,
             onLevelChanged: (connectionId, level) =>
             {
@@ -60,7 +60,7 @@ internal static class WorldStep
             door: door);
 
         OwnerLifeEndTracker ownerEnd = new(
-            database.Accounts, database.Characters, singleplayer?.EndFile, game.Progression.PowerRealms, logger);
+            database.Accounts, database.Characters, localWorld?.EndFile, game.Progression.PowerRealms, logger);
 
         WorldDirectory directory = new(content.Worlds, template => new AuthoritativeWorldDependencies
         {
@@ -94,9 +94,9 @@ internal static class WorldStep
             NameMask = nameMask,
             ClosedArrivalGround = () => door.AdmitsGuests,
             Shared = shared,
-            SingleplayerMode = singleplayer is not null,
+            SingleplayerMode = localWorld is not null,
             Rules = rules,
-            SingleplayerDefaultGameMode = singleplayer?.GameMode ?? GameMode.Survival,
+            SingleplayerDefaultGameMode = localWorld?.GameMode ?? GameMode.Survival,
             SingleplayerCheatsOverride = roles,
             RoleTracker = roles,
             CodexStore = database.Codex,

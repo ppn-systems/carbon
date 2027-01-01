@@ -116,7 +116,7 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
                 },
                 Entropy = new GameplayEntropySettings { EpochSeconds = 3600 },
                 Accounts = new AccountSettings { Owners = string.Empty, MaxRegistrationsPerAddress = 0 },
-                Singleplayer = new SingleplayerSettings
+                LocalWorld = new LocalWorldLaunch
                 {
                     Secret = Secret,
                     CallTo = "127.0.0.1:" + LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture),

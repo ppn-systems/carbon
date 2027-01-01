@@ -16,7 +16,7 @@ internal static class OwnerStep
     public static async Task ProvisionAsync(ServerSettings settings, ServerStores stores, ServerAccounts accounts,
         string settingsDirectory, ILogger logger)
     {
-        if (settings.Launch.Singleplayer is not null)
+        if (settings.Launch.LocalWorld is not null)
         {
             return;
         }

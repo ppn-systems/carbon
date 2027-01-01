@@ -52,7 +52,7 @@ internal static class ContentStep
                 ServerOnlyDocuments,
                 modsDir,
                 operatorDocuments: OperatorDocuments,
-                rewrite: RewriteOf(launch.Singleplayer, configDir));
+                rewrite: RewriteOf(launch.LocalWorld, configDir));
             ModdingComposition.LogLoadedConfigAndMods(config, logger);
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);
@@ -83,14 +83,14 @@ internal static class ContentStep
     }
 
     // A server leaves out what only singleplayer has; a singleplayer world applies its own rules (ADR-202 D2).
-    private static Action<IDictionary<string, byte[]>>? RewriteOf(SingleplayerSettings? singleplayer, string configDir)
+    private static Action<IDictionary<string, byte[]>>? RewriteOf(LocalWorldLaunch? localWorld, string configDir)
     {
-        if (singleplayer is null)
+        if (localWorld is null)
         {
             return documents => SingleplayerOnlyEntries.OmitFrom(documents, configDir);
         }
 
-        WorldRules rules = singleplayer.Rules;
+        WorldRules rules = localWorld.Rules;
         return rules == WorldRules.Standard ? null : documents => RuledDocuments.Apply(rules, documents);
     }
 

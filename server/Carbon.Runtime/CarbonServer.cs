@@ -13,7 +13,7 @@ using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Launch;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Runtime.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;

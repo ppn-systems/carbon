@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common.Sidecar;
 
-namespace Carbon.Runtime.Lifecycle.Singleplayer;
+namespace Carbon.Runtime.Lifecycle.LocalWorld;
 
 /// <summary>
 /// What the owner of a local world asks of it (ADR-064, ADR-199, ADR-203). A server that is not a local world, and one

@@ -10,7 +10,7 @@ using Carbon.Application.Data.Stores.Identity;
 using Carbon.Progression.Config;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Runtime.Lifecycle.Singleplayer;
+namespace Carbon.Runtime.Lifecycle.LocalWorld;
 
 /// <summary>
 /// Whether the owner of a local world has lost their one life, and the file beside the world that says so to the list of

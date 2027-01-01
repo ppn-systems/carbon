@@ -16,7 +16,7 @@ internal static class LaunchCheck
     /// What a singleplayer world is (ADR-064): no WebSocket listener, no config watching. On a public server nothing changes.
     /// </summary>
     public static ServerLaunch AsWhatItIs(ServerLaunch launch) =>
-        launch.Singleplayer is null
+        launch.LocalWorld is null
             ? launch
             : launch with
             {
@@ -50,5 +50,5 @@ internal static class LaunchCheck
     }
 
     /// <summary>The secret of a launch holds for every local world (ADR-064).</summary>
-    public static bool LacksSecret(ServerLaunch launch) => launch.Singleplayer is { Secret.Length: < ShortestSecret };
+    public static bool LacksSecret(ServerLaunch launch) => launch.LocalWorld is { Secret.Length: < ShortestSecret };
 }

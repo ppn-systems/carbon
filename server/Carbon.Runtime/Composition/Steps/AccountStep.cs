@@ -28,7 +28,7 @@ internal static class AccountStep
         SignInRules rules = new(
             new LoginAttemptGate(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System),
             worlds.Door,
-            launch.Singleplayer?.Secret,
+            launch.LocalWorld?.Secret,
             worlds.Doors,
             new KickedAccounts(TimeProvider.System),
             TimeProvider.System);

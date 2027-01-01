@@ -17,7 +17,7 @@ internal static class WorldLock
     public const string FileName = "world.lock";
 
     /// <summary>How long a new host waits for the previous one to finish saving.</summary>
-    public static readonly TimeSpan OldHostWait = TimeSpan.FromSeconds(8);
+    public static readonly TimeSpan OldServerWait = TimeSpan.FromSeconds(8);
 
     private static readonly TimeSpan s_retryDelay = TimeSpan.FromMilliseconds(100);
 

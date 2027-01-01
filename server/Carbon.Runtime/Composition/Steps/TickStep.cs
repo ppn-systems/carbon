@@ -5,7 +5,7 @@ using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch.Settings;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Runtime.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 

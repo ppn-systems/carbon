@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common.Sidecar;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Runtime.Lifecycle.Singleplayer;
+namespace Carbon.Runtime.Lifecycle.LocalWorld;
 
 /// <summary>
 /// The requests of a local world's owner: the door to the local network, the pause, Allow Cheats and GameMode
@@ -22,7 +22,7 @@ internal sealed class LocalWorldControls : ILocalWorldRequests
     private readonly IWorldAdminService? _world;
     private readonly GameMode _defaultGameMode;
     private readonly WorldPause? _pause;
-    private readonly LocalNetworkControl? _network;
+    private readonly LocalWorldDoor? _door;
     private readonly bool _cheatsNever;
 
     public LocalWorldControls(
@@ -30,9 +30,9 @@ internal sealed class LocalWorldControls : ILocalWorldRequests
         ICommandTreeSynchronizer treeSynchronizer,
         ILogger logger,
         IWorldAdminService? world = null,
-        SidecarWorldTerms terms = default,
+        LocalWorldTerms terms = default,
         WorldPause? pause = null,
-        LocalNetworkControl? network = null)
+        LocalWorldDoor? door = null)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
@@ -40,7 +40,7 @@ internal sealed class LocalWorldControls : ILocalWorldRequests
         _world = world;
         _defaultGameMode = terms.DefaultGameMode;
         _pause = pause;
-        _network = network;
+        _door = door;
         _cheatsNever = terms.CheatsNever;
     }
 
@@ -49,16 +49,16 @@ internal sealed class LocalWorldControls : ILocalWorldRequests
     {
         if (open)
         {
-            _network?.Open();
+            _door?.Open();
         }
         else
         {
-            _network?.Close();
+            _door?.Close();
         }
     }
 
     /// <inheritdoc/>
-    public void SendOut(string guest) => _network?.SendOut(guest);
+    public void SendOut(string guest) => _door?.SendOut(guest);
 
     /// <inheritdoc/>
     public void SetPaused(bool paused)

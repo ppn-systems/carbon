@@ -6,7 +6,7 @@ using Carbon.Economy.Rules;
 namespace Carbon.Runtime.Launch.Settings;
 
 /// <summary>What only a local singleplayer world has (ADR-064): a launch says it, the file never does.</summary>
-public sealed record SingleplayerSettings
+public sealed record LocalWorldLaunch
 {
     /// <summary>Gets the per-launch secret of the local client; empty when none was given. Never printed.</summary>
     public string Secret { get; init; } = string.Empty;
@@ -43,5 +43,5 @@ public sealed record SingleplayerSettings
 
     /// <summary>Everything but what is secret.</summary>
     public override string ToString() =>
-        $"{nameof(SingleplayerSettings)} {{ GameMode = {this.GameMode}, AllowCheats = {this.AllowCheats}, Rules = {this.Rules} }}";
+        $"{nameof(LocalWorldLaunch)} {{ GameMode = {this.GameMode}, AllowCheats = {this.AllowCheats}, Rules = {this.Rules} }}";
 }

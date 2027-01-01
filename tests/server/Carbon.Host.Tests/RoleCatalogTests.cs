@@ -165,11 +165,11 @@ public sealed class RoleCatalogTests
             _ => null,
         });
 
-        dedicated.Singleplayer.Should().BeNull("multiplayer hosts must never honor CARBON_SINGLEPLAYER_ALLOW_CHEATS");
+        dedicated.LocalWorld.Should().BeNull("multiplayer hosts must never honor CARBON_SINGLEPLAYER_ALLOW_CHEATS");
         dedicated.Accounts.Owners.Should().Be("alice, bob");
 
         ServerLaunch dedicatedCli = LaunchReader.Read(new HostRuntimeOptions(), _ => null, ["--allow-cheats"]);
-        dedicatedCli.Singleplayer.Should().BeNull("--allow-cheats requires --singleplayer");
+        dedicatedCli.LocalWorld.Should().BeNull("--allow-cheats requires --singleplayer");
 
         ServerLaunch singleplayer = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
         {
@@ -179,8 +179,8 @@ public sealed class RoleCatalogTests
             _ => null,
         });
 
-        singleplayer.Singleplayer.Should().NotBeNull();
-        singleplayer.Singleplayer!.AllowCheats.Should().BeTrue();
+        singleplayer.LocalWorld.Should().NotBeNull();
+        singleplayer.LocalWorld!.AllowCheats.Should().BeTrue();
     }
 
     [Fact]

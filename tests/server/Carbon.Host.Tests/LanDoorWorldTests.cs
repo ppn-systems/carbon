@@ -16,7 +16,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Steps;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Runtime.Networking;
 using Carbon.Testing;
 using FluentAssertions;
@@ -54,7 +54,7 @@ public sealed class LanDoorWorldTests : IDisposable
         using LanWorldBeacon caller = new(static () => new LanCall(1, "Valley", 57210, 1, 8), wire, clock, NullLogger.Instance);
         GuestFarewell farewell = new(
             new SessionCloser(worlds.Wire.Transports, NullLogger.Instance), worlds.Directory, worlds.Directory.Operator);
-        LocalNetworkControl control = new(worlds.Seats, worlds.Door, farewell, caller, static (_, _) => { }, NullLogger.Instance);
+        LocalWorldDoor control = new(worlds.Seats, worlds.Door, farewell, caller, static (_, _) => { }, NullLogger.Instance);
 
         clock.Advance(LanCall.Interval);
         calls.Should().Be(0, "a shut world is silent");

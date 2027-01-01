@@ -31,6 +31,6 @@ public static class LaunchReader
             },
         };
         draft = ArgumentOverrides.Apply(draft, args ?? []);
-        return LaunchCheck.Apply(SingleplayerRules.Apply(draft));
+        return LaunchCheck.Apply(LocalWorldRules.Apply(draft));
     }
 }

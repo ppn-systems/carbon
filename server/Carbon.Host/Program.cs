@@ -83,7 +83,7 @@ public static class Program
     // A local world listens to its parent, a public server to its console.
     private static ParentProcessWatchdog Attend(CarbonServer server, ServerLaunch launch, CancellationTokenSource stop, ILogger logger)
     {
-        bool local = launch.Singleplayer is not null;
+        bool local = launch.LocalWorld is not null;
         if (!local)
         {
             _ = new ServerConsoleCommandLoop(server.Dispatcher, server.Roles, logger).StartBackground(server.Stopping);
@@ -102,7 +102,7 @@ public static class Program
     // The line a local world's client waits for.
     private static async Task SayReadyAsync(ServerLaunch launch, ServerPorts ports)
     {
-        if (launch.Singleplayer is not null)
+        if (launch.LocalWorld is not null)
         {
             await Console.Out.WriteLineAsync($"CARBON_HOST_READY tcp={ports.Tcp} udp={ports.Udp}").ConfigureAwait(false);
             await Console.Out.FlushAsync().ConfigureAwait(false);

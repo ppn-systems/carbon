@@ -4,7 +4,7 @@ using System;
 using Carbon.Runtime.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Runtime.Lifecycle.Singleplayer;
+namespace Carbon.Runtime.Lifecycle.LocalWorld;
 
 /// <summary>
 /// The pause of a local world (ADR-199). Any thread asks; the tick loop takes a <see cref="TickVerdict"/> once per period.

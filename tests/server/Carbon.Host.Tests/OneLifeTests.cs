@@ -22,7 +22,7 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Economy.Rules;
 using Carbon.Handlers.Session;
 using Carbon.Progression.Config;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -239,7 +239,7 @@ public sealed class OneLifeTests
         IWorldAdminService admin = Substitute.For<IWorldAdminService>();
         SingleplayerControlChannel channel = new(
             new LocalWorldControls(
-                cheats, Substitute.For<ICommandTreeSynchronizer>(), NullLogger.Instance, admin, new SidecarWorldTerms(default, CheatsNever: true)));
+                cheats, Substitute.For<ICommandTreeSynchronizer>(), NullLogger.Instance, admin, new LocalWorldTerms(default, CheatsNever: true)));
 
         channel.HandleLine(command);
 

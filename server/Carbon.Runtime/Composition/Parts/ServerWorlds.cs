@@ -18,7 +18,7 @@ internal sealed record ServerWorlds
 
     public required SharedWorldState Shared { get; init; }
 
-    public required Lifecycle.Singleplayer.OwnerLifeEndTracker OwnerEnd { get; init; }
+    public required Lifecycle.LocalWorld.OwnerLifeEndTracker OwnerEnd { get; init; }
 
     public required ShutdownDoors Doors { get; init; }
 

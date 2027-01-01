@@ -74,5 +74,5 @@ internal static class NetworkStep
     }
 
     internal static ObservabilityPaths? ObservabilityFor(ServerLaunch launch, ServerFolders folders) =>
-        launch.Singleplayer is null ? folders.Observability : null;
+        launch.LocalWorld is null ? folders.Observability : null;
 }

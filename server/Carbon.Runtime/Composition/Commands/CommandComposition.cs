@@ -7,7 +7,7 @@ using Carbon.Application.Commands;
 using Carbon.Application.Commands.BuiltIn;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Configuration.Reload;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Runtime.Composition.Commands;
@@ -28,7 +28,7 @@ internal static class CommandComposition
     {
         RoleCatalogLoader.BindHotReload(game.Config, accounts.Roles);
         // Guests are told why before the host stops, however it is asked to (ADR-203 D7).
-        Action? farewell = session.Network is { } network ? network.Close : null;
+        Action? farewell = session.Door is { } door ? door.Close : null;
         ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop, farewell);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
@@ -57,10 +57,10 @@ internal static class CommandComposition
             ModScriptRolls = game.Modding.Rolls,
         });
 
-        LocalWorldControls? controls = session.Singleplayer is { } local
+        LocalWorldControls? controls = session.LocalWorld is { } local
             ? new LocalWorldControls(
                 accounts.Roles, commandDispatcher, logger, game.World.Operator,
-                new SidecarWorldTerms(local.GameMode, CheatsNever: !local.Rules.AllowsCheats), session.Pause, session.Network)
+                new LocalWorldTerms(local.GameMode, CheatsNever: !local.Rules.AllowsCheats), session.Pause, session.Door)
             : null;
 
         return (commandDispatcher, controls);

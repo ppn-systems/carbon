@@ -9,13 +9,13 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Runtime.Networking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Runtime.Lifecycle.Singleplayer;
+namespace Carbon.Runtime.Lifecycle.LocalWorld;
 
 /// <summary>
 /// What the owner of a local world asks about its door (ADR-203 D1, D7): open it, shut it, send a guest out. Every change
 /// of the door or of who is in is told to the launcher, and the world is called to its networks only while it is open.
 /// </summary>
-internal sealed class LocalNetworkControl
+internal sealed class LocalWorldDoor
 {
     private readonly GuestSeats _seats;
     private readonly IWorldDoor _door;
@@ -25,7 +25,7 @@ internal sealed class LocalNetworkControl
     private readonly ILogger _logger;
     private readonly Lock _report = new();
 
-    public LocalNetworkControl(
+    public LocalWorldDoor(
         GuestSeats seats, IWorldDoor door, GuestFarewell farewell, LanWorldBeacon caller, Action<bool, IReadOnlyList<string>> write, ILogger logger)
     {
         _seats = seats ?? throw new ArgumentNullException(nameof(seats));

@@ -21,9 +21,9 @@ internal static class StoreStep
         CarbonDatabase? database = null;
         try
         {
-            if (launch.Singleplayer is not null)
+            if (launch.LocalWorld is not null)
             {
-                worldLock = await WorldLock.TryAcquireAsync(launch.Database.Directory, WorldLock.OldHostWait).ConfigureAwait(false)
+                worldLock = await WorldLock.TryAcquireAsync(launch.Database.Directory, WorldLock.OldServerWait).ConfigureAwait(false)
                     ?? throw new RefusedStartException(ServerExitCode.WorldInUse, "This world is already open in another game.");
             }
 

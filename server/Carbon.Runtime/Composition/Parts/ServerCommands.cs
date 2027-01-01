@@ -4,7 +4,7 @@ using System;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Commands;
 using Carbon.Runtime.Configuration.Reload;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 
 namespace Carbon.Runtime.Composition.Parts;
 
