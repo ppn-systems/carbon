@@ -237,7 +237,7 @@ public sealed class OneLifeTests
         ISingleplayerCheatsOverride cheats = Substitute.For<ISingleplayerCheatsOverride>();
         cheats.IsSingleplayerAllowCheatsEnabled.Returns(true);
         IWorldAdminService admin = Substitute.For<IWorldAdminService>();
-        SingleplayerControlChannel channel = new(
+        LocalWorldChannel channel = new(
             new LocalWorldControls(
                 cheats, Substitute.For<ICommandTreeSynchronizer>(), NullLogger.Instance, admin, new LocalWorldTerms(default, CheatsNever: true)));
 

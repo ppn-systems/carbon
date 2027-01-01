@@ -30,7 +30,7 @@ public static class Program
     internal static async Task<int> RunAsync(string[] args, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return (int)await HostBoundary.RunAsync(args, (settings, loggers, logger) => StartAsync(settings, loggers, logger, tickLoop))
+        return (int)await ProgramBoundary.RunAsync(args, (settings, loggers, logger) => StartAsync(settings, loggers, logger, tickLoop))
             .ConfigureAwait(false);
     }
 
@@ -86,14 +86,14 @@ public static class Program
         bool local = launch.LocalWorld is not null;
         if (!local)
         {
-            _ = new ServerConsoleCommandLoop(server.Dispatcher, server.Roles, logger).StartBackground(server.Stopping);
+            _ = new ConsoleCommandLoop(server.Dispatcher, server.Roles, logger).StartBackground(server.Stopping);
         }
 
         return new ParentProcessWatchdog(
             launch.ParentPid,
             watchStdinEof: local,
             stop,
-            onControlLine: local ? new SingleplayerControlChannel(server).HandleLine : null,
+            onControlLine: local ? new LocalWorldChannel(server).HandleLine : null,
             logger: logger,
             // Guests are told why before the host stops (ADR-203 D7).
             beforeStop: local ? () => server.SetLanOpen(false) : null);

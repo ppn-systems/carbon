@@ -10,7 +10,7 @@ namespace Carbon.Host.Lifecycle;
 /// Reads the line-oriented singleplayer sidecar control commands received over redirected <c>stdin</c> into the calls of
 /// the local world (ADR-064).
 /// </summary>
-internal sealed class SingleplayerControlChannel(ILocalWorldRequests world)
+internal sealed class LocalWorldChannel(ILocalWorldRequests world)
 {
     private readonly ILocalWorldRequests _world = world ?? throw new ArgumentNullException(nameof(world));
 

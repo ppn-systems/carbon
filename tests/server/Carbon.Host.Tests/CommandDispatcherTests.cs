@@ -152,7 +152,7 @@ public sealed class CommandDispatcherTests
         using DispatcherHarness h = DispatcherHarness.Create();
         using StringReader input = new("/seed\n\n/stop\n");
         using StringWriter output = new();
-        ServerConsoleCommandLoop loop = new(h.Dispatcher, h.RoleTracker, NullLogger.Instance, input, output);
+        ConsoleCommandLoop loop = new(h.Dispatcher, h.RoleTracker, NullLogger.Instance, input, output);
 
         await loop.RunAsync(default).ConfigureAwait(true);
 

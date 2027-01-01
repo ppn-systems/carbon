@@ -13,7 +13,7 @@ namespace Carbon.Host;
 /// Turns a start that fails into one line and a code: a refusal is a sentence on standard error without a stack trace,
 /// anything else one critical log line.
 /// </summary>
-internal static class HostBoundary
+internal static class ProgramBoundary
 {
     /// <summary>Reads the settings, opens the log and runs <paramref name="start"/> inside them.</summary>
     public static async Task<ServerExitCode> RunAsync(
@@ -23,7 +23,7 @@ internal static class HostBoundary
         ILogger logger = loggers.CreateLogger("Carbon.Host");
         try
         {
-            ServerSettings settings = SettingsStep.Read(args);
+            ServerSettings settings = SettingsReader.Read(args);
             loggers.Dispose();
             loggers = HostLoggerFactory.Create(settings.Operations.LogLevel);
             logger = loggers.CreateLogger("Carbon.Host");

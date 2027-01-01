@@ -11,7 +11,7 @@ using Nalix.Hosting;
 namespace Carbon.Host.Launch;
 
 /// <summary>The first step: the file, the variables and the arguments, read into <see cref="ServerSettings"/>.</summary>
-internal static class SettingsStep
+internal static class SettingsReader
 {
     /// <summary>Reads the settings.</summary>
     /// <exception cref="RefusedStartException">The operator wrote something the server does not take.</exception>

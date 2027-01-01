@@ -16,7 +16,7 @@ namespace Carbon.Host.Lifecycle;
 /// Interactive dedicated-server <c>stdin</c> command loop (ADR-065). Never started in singleplayer mode and exits
 /// silently when <c>stdin</c> hits EOF (Docker, systemd, background services).
 /// </summary>
-internal sealed class ServerConsoleCommandLoop
+internal sealed class ConsoleCommandLoop
 {
     private readonly ICommandDispatcher _dispatcher;
     private readonly IConnectionRoleTracker _roles;
@@ -24,7 +24,7 @@ internal sealed class ServerConsoleCommandLoop
     private readonly TextReader _input;
     private readonly TextWriter _output;
 
-    public ServerConsoleCommandLoop(
+    public ConsoleCommandLoop(
         ICommandDispatcher dispatcher,
         IConnectionRoleTracker roles,
         ILogger logger,
