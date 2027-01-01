@@ -19,7 +19,7 @@ namespace Carbon.Desktop.LocalWorlds;
 /// <summary>
 /// Launches and manages an unwindowed loopback-only <c>Carbon.Host</c> sidecar process for offline singleplayer (ADR-064).
 /// </summary>
-public sealed class ProcessLocalWorld : ILocalWorld, IDisposable
+internal sealed class ProcessLocalWorld : ILocalWorld, IDisposable
 {
     private const string LocalUsername = "local";
     private const int MaxStartAttempts = 2;
