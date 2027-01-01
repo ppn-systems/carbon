@@ -70,8 +70,26 @@ internal sealed class StatusEffectService : IStatusBoard
     }
 
     /// <summary>
-    /// Applies one application of <paramref name="definition"/> to a living entity, which gets its buffer if it has none;
-    /// returns whether the buffer changed.
+    /// Applies <paramref name="application"/> to a living entity, which gets its buffer if it has none; returns whether the
+    /// buffer changed.
+    /// </summary>
+    public bool Apply(Entity target, in StatusApplication application)
+    {
+        ArgumentNullException.ThrowIfNull(application.Definition, nameof(application));
+        if (!_simulation.Entities.IsAlive(target))
+        {
+            return false;
+        }
+
+        StatusEffectBuffer buffer = this.Attach(target);
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        bool changed = StatusApplicationRule.Apply(buffer, in application, this.Catalog, _tickRate);
+        this.MarkIfLookChanged(target, buffer, beforeVisual);
+        return changed;
+    }
+
+    /// <summary>
+    /// Applies one stack of <paramref name="definition"/>, as <see cref="Apply(Entity, in StatusApplication)"/> does.
     /// </summary>
     public bool Apply(
         Entity target,
@@ -80,22 +98,8 @@ internal sealed class StatusEffectService : IStatusBoard
         StatusSource source,
         ushort sourceId,
         float durationSeconds = 0f,
-        byte stacks = 1,
-        byte level = 1)
-    {
-        ArgumentNullException.ThrowIfNull(definition);
-        if (!_simulation.Entities.IsAlive(target))
-        {
-            return false;
-        }
-
-        StatusEffectBuffer buffer = this.Attach(target);
-        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
-        StatusApplication application = new(definition, caster, source, sourceId, durationSeconds, stacks, level);
-        bool changed = StatusApplicationRule.Apply(buffer, in application, this.Catalog, _tickRate);
-        this.MarkIfLookChanged(target, buffer, beforeVisual);
-        return changed;
-    }
+        byte level = 1) =>
+        this.Apply(target, new StatusApplication(definition, caster, source, sourceId, durationSeconds, Stacks: 1, level));
 
     /// <summary>Applies the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>
     public bool Apply(Entity target, string key, StatusSource source, ushort sourceId = 0, float durationSeconds = 0f, byte level = 1) =>
@@ -253,7 +257,7 @@ internal sealed class StatusEffectService : IStatusBoard
             float maxSeconds = MaxRestoreSeconds(saved.Definition, needsConfig);
             // The screenshot debug override (persistedOnly false) may hold an effect longer than one application lasts.
             float seconds = persistedOnly ? MathF.Min(saved.RemainingMs / 1000f, maxSeconds) : saved.RemainingMs / 1000f;
-            _ = this.Apply(entity, saved.Definition, Entity.Null, StatusSource.None, 0, seconds, saved.Stacks, saved.Level);
+            _ = this.Apply(entity, new StatusApplication(saved.Definition, Entity.Null, StatusSource.None, SourceId: 0, seconds, saved.Stacks, saved.Level));
         }
     }
 
