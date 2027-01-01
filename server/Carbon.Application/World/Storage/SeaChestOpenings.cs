@@ -4,14 +4,13 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Progression.Quests;
 
-namespace Carbon.Application.World.SeaPlaces;
+namespace Carbon.Application.World.Storage;
 
 /// <summary>
 /// Announces the deed of opening a sea chest that the fall of its guards filled (ADR-223 D10). One filling counts once for

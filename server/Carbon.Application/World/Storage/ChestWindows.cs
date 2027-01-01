@@ -7,7 +7,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages.Inventory;
-using Carbon.Application.World.SeaPlaces;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Storage;
