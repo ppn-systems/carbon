@@ -118,12 +118,12 @@ internal static class NetworkComposition
     internal static void SeedDefaultNetworkOptions(ConfigurationManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
-        if (ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
+        if (ContainsSection(manager.ConfigFilePath, "[Runtime]"))
         {
             return;
         }
 
-        _ = manager.Get<HostRuntimeOptions>();
+        _ = manager.Get<RuntimeOptions>();
 
         _ = manager.Get<ConnectionHubOptions>();
         manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);

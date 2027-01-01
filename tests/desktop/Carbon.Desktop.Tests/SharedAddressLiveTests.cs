@@ -151,7 +151,7 @@ public sealed class SharedAddressLiveTests
             }
 
             host.Port = FreeTcpPort();
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+            RuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,

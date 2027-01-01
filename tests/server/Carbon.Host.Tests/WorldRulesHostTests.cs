@@ -109,6 +109,6 @@ public sealed class WorldRulesHostTests : IDisposable
     {
         Dictionary<string, string> env = rules.ToDictionary(rule => "CARBON_SINGLEPLAYER_" + rule.Rule, rule => rule.Word);
         env["CARBON_DB_DIR"] = Path.Combine(_root, "db");
-        return HostFolders.Resolve(LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
+        return HostFolders.Resolve(LaunchReader.Read(new RuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
     }
 }

@@ -8,11 +8,11 @@ using Nalix.Environment.Configuration.Binding;
 namespace Carbon.Runtime.Launch;
 
 /// <summary>
-/// The <c>[HostRuntime]</c> section of the operator's file: what the file may say, and nothing else. What the server runs
+/// The <c>[Runtime]</c> section of the operator's file: what the file may say, and nothing else. What the server runs
 /// with is a <see cref="ServerLaunch"/>, read from this by the host's <c>LaunchReader</c>.
 /// </summary>
 [IniComment("Carbon dedicated game server runtime configuration.")]
-public sealed partial class HostRuntimeOptions : ConfigurationLoader
+public sealed partial class RuntimeOptions : ConfigurationLoader
 {
     /// <summary>Default local database directory for dev and tests.</summary>
     public const string DefaultDatabaseDirectory = "carbon_db";
@@ -77,13 +77,13 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     [IniComment("Accounts one client address may register in 10 minutes; 0 = no limit.")]
     public int MaxRegistrationsPerAddress { get; set; } = RegistrationLimits.DefaultPerAddress;
 
-    /// <summary>Binds the <c>[HostRuntime]</c> section of <paramref name="config"/>.</summary>
-    internal static HostRuntimeOptions FromIni(IniConfig config)
+    /// <summary>Binds the <c>[Runtime]</c> section of <paramref name="config"/>.</summary>
+    internal static RuntimeOptions FromIni(IniConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
 
-        HostRuntimeOptions options = new();
-        options.BindProperties(config, "HostRuntime");
+        RuntimeOptions options = new();
+        options.BindProperties(config, "Runtime");
         return options;
     }
 }

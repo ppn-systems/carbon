@@ -161,7 +161,7 @@ public sealed class SingleplayerHostAuthTests
     [Fact]
     public void Launch_SingleplayerArgsAndEnv_DisableWebSocketsAndHotReload()
     {
-        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
+        ServerLaunch launch = LaunchReader.Read(new RuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
             _ => null,
@@ -180,7 +180,7 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("0", "survival", false, GameMode.Survival)]
     public void Launch_SingleplayerFlagAlone_KeepsTheVariablesThatDependOnIt(string cheats, string mode, bool allowed, GameMode expected)
     {
-        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
+        ServerLaunch launch = LaunchReader.Read(new RuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_ALLOW_CHEATS" => cheats,
             "CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE" => mode,
@@ -195,7 +195,7 @@ public sealed class SingleplayerHostAuthTests
     public void Launch_AFlag_WinsOverTheVariable()
     {
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => name == "CARBON_SINGLEPLAYER_ALLOW_CHEATS" ? "0" : null,
             ["--singleplayer", "--allow-cheats"]);
 
@@ -302,7 +302,7 @@ public sealed class SingleplayerHostAuthTests
     public void Launch_Singleplayer_KeepsItsFieldsAndNeverPrintsTheSecrets()
     {
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => name switch
             {
                 "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,

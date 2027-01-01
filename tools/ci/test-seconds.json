@@ -934,7 +934,7 @@
  "Carbon.Host.Tests.ServerExitCodeTests": 0.0,
  "Carbon.Host.Tests.HostRefusedStartTests": 19.2,
  "Carbon.Host.Tests.HostRestartStateTests": 18.2,
- "Carbon.Host.Tests.HostRuntimeOptionsTests": 0.3,
+ "Carbon.Host.Tests.RuntimeOptionsTests": 0.3,
  "Carbon.Host.Tests.HostSignalShutdownTests": 31.6,
  "Carbon.Host.Tests.HostStartRecordTests": 63.5,
  "Carbon.Host.Tests.HostWorldLockTests": 20.8,

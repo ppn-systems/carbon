@@ -106,7 +106,7 @@ public sealed class LaunchWordsTests
 
     private static string Read(Func<string, string?> env, string setting, params string[] args)
     {
-        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env, args);
+        ServerLaunch launch = LaunchReader.Read(new RuntimeOptions(), env, args);
         object? value = setting switch
         {
             "DatabaseDirectory" => launch.Database.Directory,

@@ -89,7 +89,7 @@ public sealed class KickedReconnectTests
         using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
-        HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+        RuntimeOptions file = new() { WorldSeed = 1337UL };
         ListenerSettings listeners = new()
         {
             WebSocketPort = 0,

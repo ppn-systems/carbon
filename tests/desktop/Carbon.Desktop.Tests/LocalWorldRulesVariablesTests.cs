@@ -31,7 +31,7 @@ public sealed class LocalWorldRulesVariablesTests
 
         (ProcessStartInfo startInfo, _, _, _) = LocalHostLaunchOptions.CreateStartInfo("host", ".", world);
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => startInfo.Environment.TryGetValue(name, out string? value) ? value : null,
             ["--singleplayer"]);
 
@@ -45,7 +45,7 @@ public sealed class LocalWorldRulesVariablesTests
 
         (ProcessStartInfo startInfo, _, _, _) = LocalHostLaunchOptions.CreateStartInfo("host", ".", world);
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => startInfo.Environment.TryGetValue(name, out string? value) ? value : null,
             ["--singleplayer"]);
 

@@ -31,21 +31,21 @@ internal static class LaunchCheck
         DatabaseSettings database = launch.Database;
         if (string.IsNullOrWhiteSpace(database.Directory))
         {
-            database = database with { Directory = HostRuntimeOptions.DefaultDatabaseDirectory };
+            database = database with { Directory = RuntimeOptions.DefaultDatabaseDirectory };
         }
 
         if (launch.Listeners.UdpPort == 0)
         {
-            throw new RefusedSettingException("HostRuntime.UdpPort must be between 1 and 65535.");
+            throw new RefusedSettingException("Runtime.UdpPort must be between 1 and 65535.");
         }
 
         if (launch.Entropy.EpochSeconds <= 0)
         {
-            throw new RefusedSettingException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
+            throw new RefusedSettingException("Runtime.GameplayEpochSeconds must be greater than 0.");
         }
 
         return launch.Accounts.MaxRegistrationsPerAddress < 0
-            ? throw new RefusedSettingException("HostRuntime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.")
+            ? throw new RefusedSettingException("Runtime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.")
             : launch with { Database = database };
     }
 

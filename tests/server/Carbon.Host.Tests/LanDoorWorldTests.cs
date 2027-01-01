@@ -42,7 +42,7 @@ public sealed class LanDoorWorldTests : IDisposable
             ["CARBON_DB_DIR"] = Path.Combine(_root, "db"),
         };
         ServerLaunch launch = HostFolders.Resolve(
-            LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
+            LaunchReader.Read(new RuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
         using ServerStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
         ServerWorlds worlds = WorldStep.Create(
             new ServerSettings(launch, OperationsVariables.Read(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
@@ -79,7 +79,7 @@ public sealed class LanDoorWorldTests : IDisposable
             ["CARBON_DB_DIR"] = Path.Combine(_root, "db"),
         };
         ServerLaunch launch = HostFolders.Resolve(
-            LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
+            LaunchReader.Read(new RuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"])).Launch;
         using ServerStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
         ServerWorlds worlds = WorldStep.Create(
             new ServerSettings(launch, OperationsVariables.Read(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),

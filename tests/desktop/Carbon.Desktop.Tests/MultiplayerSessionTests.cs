@@ -159,7 +159,7 @@ public sealed class MultiplayerSessionTests
             SessionTransportRegistry transportRegistry = new();
             WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+            RuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,

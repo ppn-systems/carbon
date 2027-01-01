@@ -16,7 +16,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>How the host reads its database, runtime, and Nalix INI settings (audit SEC-4, ADR-026).</summary>
-public sealed class HostRuntimeOptionsTests
+public sealed class RuntimeOptionsTests
 {
     [Fact]
     public void FromEnvironment_NoDirectory_UsesDefaultCarbonDb()
@@ -107,7 +107,7 @@ public sealed class HostRuntimeOptionsTests
             File.WriteAllText(
                 iniPath,
                 $"""
-                [HostRuntime]
+                [Runtime]
                 DatabaseDirectory = {dbDir}
                 WorldSeed = 9876543210
                 TileSize = 16
@@ -137,7 +137,7 @@ public sealed class HostRuntimeOptionsTests
             _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
             using ConfigurationManager manager = new();
             manager.SetConfigFilePath(tempConfigPath, autoReload: false);
-            _ = manager.Get<HostRuntimeOptions>();
+            _ = manager.Get<RuntimeOptions>();
             manager.Flush();
 
             string emittedIni = File.ReadAllText(tempConfigPath);
@@ -166,7 +166,7 @@ public sealed class HostRuntimeOptionsTests
             File.WriteAllText(
                 iniPath,
                 """
-                [HostRuntime]
+                [Runtime]
                 WorldSeed = 4242
                 UdpPort = 60010
                 GameplayEpochSeconds = 900
@@ -193,17 +193,17 @@ public sealed class HostRuntimeOptionsTests
         try
         {
             string iniPath = Path.Combine(tempDir, "registrations.ini");
-            File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = 40\n");
+            File.WriteAllText(iniPath, "[Runtime]\nMaxRegistrationsPerAddress = 40\n");
 
             using IniConfig ini = new(iniPath);
 
-            new HostRuntimeOptions().MaxRegistrationsPerAddress.Should().Be(5);
+            new RuntimeOptions().MaxRegistrationsPerAddress.Should().Be(5);
             Read(ini).Accounts.MaxRegistrationsPerAddress.Should().Be(40);
             Read(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).Accounts.MaxRegistrationsPerAddress
                 .Should().Be(0);
             Action negative = () => Read(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
             negative.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_MAX_REGISTRATIONS_PER_ADDRESS*");
-            File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = -1\n");
+            File.WriteAllText(iniPath, "[Runtime]\nMaxRegistrationsPerAddress = -1\n");
             using IniConfig broken = new(iniPath);
             Action fromFile = () => Read(broken);
             fromFile.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
@@ -211,6 +211,28 @@ public sealed class HostRuntimeOptionsTests
         finally
         {
             DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
+    public void Read_KeyUnderTheRuntimeSectionOfTheOperatorFile_ReachesTheLaunch()
+    {
+        // The section the server reads is the one Nalix derives from the name of the class, not one a test names.
+        _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
+        string path = Path.Combine(Directories.ConfigurationDirectory, $"runtime-section-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[Runtime]\nUdpPort = 60011\n");
+            using ConfigurationManager manager = new();
+            manager.SetConfigFilePath(path, autoReload: false);
+
+            ServerLaunch launch = LaunchReader.Read(manager.Get<RuntimeOptions>(), static _ => null);
+
+            launch.Listeners.UdpPort.Should().Be(60011);
+        }
+        finally
+        {
+            DeleteIfExists(path);
         }
     }
 
@@ -224,7 +246,7 @@ public sealed class HostRuntimeOptionsTests
             File.WriteAllText(
                 iniPath,
                 """
-                [HostRuntime]
+                [Runtime]
                 Directory = /srv/ini-db
                 """);
 
@@ -254,7 +276,7 @@ public sealed class HostRuntimeOptionsTests
                 firstRun.SetConfigFilePath(tempPath, autoReload: false);
                 NetworkComposition.SeedDefaultNetworkOptions(firstRun);
 
-                File.ReadAllText(tempPath).Should().Contain("[HostRuntime]");
+                File.ReadAllText(tempPath).Should().Contain("[Runtime]");
                 firstRun.Get<ConnectionHubOptions>().IsEnableLatency.Should().BeFalse();
 
                 NetworkSocketOptions socket = firstRun.Get<NetworkSocketOptions>();
@@ -328,10 +350,10 @@ public sealed class HostRuntimeOptionsTests
         }
     }
 
-    private static ServerLaunch Read(Func<string, string?> env) => LaunchReader.Read(new HostRuntimeOptions(), env);
+    private static ServerLaunch Read(Func<string, string?> env) => LaunchReader.Read(new RuntimeOptions(), env);
 
     private static ServerLaunch Read(IniConfig ini, Func<string, string?>? env = null) =>
-        LaunchReader.Read(HostRuntimeOptions.FromIni(ini), env ?? (static _ => null));
+        LaunchReader.Read(RuntimeOptions.FromIni(ini), env ?? (static _ => null));
 
     private static string CreateTempDirectory()
     {

@@ -24,7 +24,7 @@ internal static class SettingsReader
         try
         {
             ServerLaunch launch = LaunchReader.Read(
-                ConfigurationManager.Instance.Get<HostRuntimeOptions>(), Environment.GetEnvironmentVariable, args);
+                ConfigurationManager.Instance.Get<RuntimeOptions>(), Environment.GetEnvironmentVariable, args);
             if (LaunchCheck.LacksSecret(launch))
             {
                 throw new RefusedStartException(LaunchCheck.SecretRequired);

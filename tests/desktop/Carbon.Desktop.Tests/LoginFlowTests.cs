@@ -236,7 +236,7 @@ public sealed class LoginFlowTests : IDisposable
                 rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
             WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+            RuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sinks, d => d with
             {

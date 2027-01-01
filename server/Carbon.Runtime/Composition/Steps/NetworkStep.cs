@@ -58,7 +58,7 @@ internal static class NetworkStep
         List<ListenerPort> ports =
         [
             new(SocketType.Stream, tcpPort, "CARBON_TCP_PORT ([NetworkSocket] Port)"),
-            new(SocketType.Dgram, launch.Listeners.UdpPort, "CARBON_UDP_PORT ([HostRuntime] UdpPort)"),
+            new(SocketType.Dgram, launch.Listeners.UdpPort, "CARBON_UDP_PORT ([Runtime] UdpPort)"),
         ];
         if (webSocketPort != 0)
         {
