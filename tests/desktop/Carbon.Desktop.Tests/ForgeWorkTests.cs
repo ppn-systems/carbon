@@ -333,7 +333,7 @@ public sealed class ForgeWorkTests : IDisposable
 
     private ForgeContext Look()
     {
-        HudWindowFrame window = new(null, null!, null!, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+        WindowFrame window = new(null, null!, null!, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
         return _forge.Frame(in window, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium).Forge;
     }
 

@@ -36,7 +36,7 @@ internal sealed class AuctionOwnPane
             : string.Empty;
     }
 
-    public static void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionEntry entry, AuctionViewState view, bool pointerDown)
+    public static void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionEntry entry, AuctionViewState view, bool pointerDown)
     {
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, layout.PaneLine(1), entry.Gold), diamond: false);
         RectangleF cancel = layout.PaneButton;
@@ -45,7 +45,7 @@ internal sealed class AuctionOwnPane
             UiButton.Resolve(in cancel, f.Mouse, pointerDown));
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionEntry entry, AuctionViewState view, bool pointerDown)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionEntry entry, AuctionViewState view, bool pointerDown)
     {
         AuctionWords.Center(in f, _time, layout.PaneLine(0), UiPalette.TextMuted);
         RectangleF price = layout.PaneLine(1);

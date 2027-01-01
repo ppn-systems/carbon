@@ -31,7 +31,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
     private static readonly Vector2 s_cursor = new(700f, 400f);
 
     // Built by Create over the session the presses go to: the HUD answers what lies under the pointer from its ports.
-    private HudOverlayRenderer? _hud;
+    private HudOverlay? _hud;
 
     public void Dispose() => _hud?.Dispose();
 
@@ -82,7 +82,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         RecordingWorldSession session = new() { World = world };
-        _hud = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        _hud = new HudOverlay(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
         WorldInteractionInput input = new(session, _hud, Interactions.Controller(session),
             new TraderSearch(session, session, session.Trading),
             Interactions.Opener(session, _hud));

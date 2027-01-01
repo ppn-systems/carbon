@@ -23,13 +23,13 @@ public sealed partial class WorldGameplaySceneInputTests
     public void ANoticeInThePauseMenu_ShowsAtOnce()
     {
         this.Press(Key.Escape);
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeTrue();
         this.Say("Ann waves");
 
         this.Frame();
 
-        _scene.HudRenderer!.Toasts.Count.Should().Be(1);
-        _scene.HudRenderer!.Toasts.DisplayText(0).Should().Be("Ann waves");
+        _scene.HudOverlay!.Toasts.Count.Should().Be(1);
+        _scene.HudOverlay!.Toasts.DisplayText(0).Should().Be("Ann waves");
     }
 
     [Fact]
@@ -41,8 +41,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Frame();
 
-        _scene.HudRenderer!.Toasts.Count.Should().Be(1);
-        _scene.HudRenderer!.Toasts.DisplayText(0).Should().Be("Ann waves");
+        _scene.HudOverlay!.Toasts.Count.Should().Be(1);
+        _scene.HudOverlay!.Toasts.DisplayText(0).Should().Be("Ann waves");
     }
 
     [Fact]

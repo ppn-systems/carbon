@@ -30,9 +30,9 @@ public sealed class QuickTradeClickTests : IDisposable
     private const int Height = 720;
 
     private readonly SubstituteWorldSession _world = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly List<string> _sent = [];
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly PlayerTradeDriver _interaction;
 
     public QuickTradeClickTests()
@@ -40,7 +40,7 @@ public sealed class QuickTradeClickTests : IDisposable
         _world.Inner.PlayerTrade.Returns(new Recorder(_sent));
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _interaction = new PlayerTradeDriver(_world, _hud, new ManualClock());
         _hud.PlayerTradeWindow.Show(View());
     }

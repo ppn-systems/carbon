@@ -34,8 +34,8 @@ public sealed class ChestRefusalTests : IDisposable
 {
     private readonly RecordingWorldSession _world = new() { World = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)) };
     private readonly IChestSession _storage = Substitute.For<IChestSession>();
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
     private readonly ILocalizer _previous = GameText.Current;
 
     public ChestRefusalTests()
@@ -44,7 +44,7 @@ public sealed class ChestRefusalTests : IDisposable
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
         _world.Chests = _storage;
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
     }
 
     public void Dispose()

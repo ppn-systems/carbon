@@ -30,7 +30,7 @@ internal sealed class SkillNeedView
     private string _time = string.Empty;
 
     /// <summary>Writes what the next rank asks for, and keeps the crosses of what is short in <paramref name="signs"/>.</summary>
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank, UiGlyphQueue signs, bool isOwnWorld = false)
+    public void DrawText(in WindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank, UiGlyphQueue signs, bool isOwnWorld = false)
     {
         SkillNeed need = SkillNeed.Of(_combat, skill, rank);
         if (need.Next.Verdict == SkillRankVerdict.HighestRank)
@@ -60,7 +60,7 @@ internal sealed class SkillNeedView
         }
     }
 
-    public void DrawDrill(in HudWindowFrame f, in SkillWindowLayout layout, in SkillDrill drill, bool isOwnWorld = false)
+    public void DrawDrill(in WindowFrame f, in SkillWindowLayout layout, in SkillDrill drill, bool isOwnWorld = false)
     {
         this.Left(
             in f,
@@ -83,7 +83,7 @@ internal sealed class SkillNeedView
     private static string Share(ulong have, ulong need) =>
         GameText.Format("hud.skills.have_of", TextArg.Compact("have", have), TextArg.Compact("need", need));
 
-    private void Pair(in HudWindowFrame f, in RectangleF row, string key, string value, bool lacks, UiGlyphQueue signs)
+    private void Pair(in WindowFrame f, in RectangleF row, string key, string value, bool lacks, UiGlyphQueue signs)
     {
         this.Left(in f, row, GameText.Get(key), UiPalette.TextMuted);
         float width = f.Font.MeasureString(value, scale: UiMetrics.BodyScale).Width;
@@ -96,6 +96,6 @@ internal sealed class SkillNeedView
             f.Font, value, new Vector2(row.Right - width, row.Y), lacks ? UiPalette.TextMuted : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
-    private void Left(in HudWindowFrame f, in RectangleF row, string text, ColorRgba color) =>
+    private void Left(in WindowFrame f, in RectangleF row, string text, ColorRgba color) =>
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, f.Font, text, new Vector2(row.X, row.Y), row.Width, color, UiPalette.TextOutline, UiMetrics.BodyScale);
 }

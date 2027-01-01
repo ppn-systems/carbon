@@ -81,13 +81,13 @@ public sealed class PingLineTests : IDisposable
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        using HudOverlay hud = new(QuietWorld.Session(), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         hud.Settings.Display.ShowPing = wanted;
         hud.State.IsOwnWorld = ownWorld;
         StillWorld world = new() { Ping = new PingReading(state, 42, 42, 42, 0) };
         hud.Surface.Link = world;
         PingLineElement line = new(hud.Surface);
-        HudFrame frame = new(
+        ElementFrame frame = new(
             hud.Surface.Resources.ActiveHudFontSet, hud.Surface.Resources.GeometryBatch, hud.Surface.Resources.UiSkin,
             null, 0f, 1280, 720, null, null);
 
@@ -103,7 +103,7 @@ public sealed class PingLineTests : IDisposable
     public void Rect_At1280By720_IsInTheMiddleOfTheTopEdgeAboveTheTopCards()
     {
         RectangleF line = PingLinePlace.Rect(1280);
-        HudTopStack stack = new();
+        TopCardStack stack = new();
 
         stack.Arrange(new TopCards(default, default, default, new TopCard(320f, 40f), default, default, default, default, default, default), 400f, 720, 0f, PingLinePlace.Foot);
 

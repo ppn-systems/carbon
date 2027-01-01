@@ -207,7 +207,7 @@ The host can also listen on WebSocket (port 57206); the desktop client does not 
 flowchart TD
     prog["Carbon.Desktop (Program, Window & ProcessLocalWorld)"]
     game["Carbon.App (ComposedGame & Scenes)"]
-    hud["Carbon.App.Hud (HudOverlayRenderer)"]
+    hud["Carbon.App.Hud (HudOverlay)"]
     rend["Carbon.App.Rendering (WorldSceneRenderer)"]
     net["Carbon.App.Networking (MultiplayerSession)"]
     ui["Carbon.App.Ui (Night Glass Windows)"]
@@ -260,7 +260,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    clocks["FrameClocks"] --> composer["FrameComposer (WorldFrame)"] --> terrain["TerrainMeshPass"] --> geom["GeometryBatch (Land, ShadowPass, HousesPass, StandingPass, CanopyPass, WeatherPass)"] --> vfx["SpriteVfxPass"] --> post["Lightmap FBO & Post-Process"] --> hudpass["HudOverlayRenderer (Night Glass HUD)"]
+    clocks["FrameClocks"] --> composer["FrameComposer (WorldFrame)"] --> terrain["TerrainMeshPass"] --> geom["GeometryBatch (Land, ShadowPass, HousesPass, StandingPass, CanopyPass, WeatherPass)"] --> vfx["SpriteVfxPass"] --> post["Lightmap FBO & Post-Process"] --> hudpass["HudOverlay (Night Glass HUD)"]
 ```
 
 - Bone-rigged `.cvg.json` vector assets are compiled at startup by `VectorArtLibrary`.

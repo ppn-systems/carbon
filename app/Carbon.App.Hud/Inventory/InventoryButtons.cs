@@ -48,7 +48,7 @@ internal sealed class InventoryButtons
         Offers(in page, button) && Rect(in page, button).Contains(mouse);
 
     /// <summary>Puts every button the page offers on the keyboard's ring.</summary>
-    public static void CollectFocus(HudFocusTargets targets, in InventoryPage page)
+    public static void CollectFocus(FocusTargets targets, in InventoryPage page)
     {
         ArgumentNullException.ThrowIfNull(targets);
         foreach (InventoryButton button in s_focused)

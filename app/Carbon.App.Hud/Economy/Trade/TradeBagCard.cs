@@ -41,11 +41,11 @@ internal sealed class TradeBagCard
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in TradeView view) => view.Layout.Bag.Draw(f.SpriteBatch, f.Skin, _cells);
+    public void DrawSkin(in WindowFrame f, in TradeView view) => view.Layout.Bag.Draw(f.SpriteBatch, f.Skin, _cells);
 
-    public void DrawIcons(in HudWindowFrame f, in TradeView view) => view.Layout.Bag.DrawIcons(f.Geometry, f.Art, _cells, f.AnimTime, f.Quality);
+    public void DrawIcons(in WindowFrame f, in TradeView view) => view.Layout.Bag.DrawIcons(f.Geometry, f.Art, _cells, f.AnimTime, f.Quality);
 
-    public void DrawText(in HudWindowFrame f, in TradeView view)
+    public void DrawText(in WindowFrame f, in TradeView view)
     {
         view.Layout.Bag.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _cells, _bag);
         Span<char> number = stackalloc char[16];

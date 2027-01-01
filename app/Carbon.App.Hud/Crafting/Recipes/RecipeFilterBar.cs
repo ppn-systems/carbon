@@ -60,7 +60,7 @@ internal sealed class RecipeFilterBar(RecipeBrowser browser)
 
     private RectangleF Search(in PlayerModalLayout layout) => GetSearchRect(in layout, browser.Station is not null);
 
-    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout)
+    public void CollectFocus(FocusTargets targets, in PlayerModalLayout layout)
     {
         for (int i = 0; i < CraftingText.TabKeys.Length; i++)
         {

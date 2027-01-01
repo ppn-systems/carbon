@@ -8,12 +8,12 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>The invitation cards above the minimap (trade, duel and party).</summary>
-internal sealed class InvitationElement(HudSurface surface) : HudElementView
+internal sealed class InvitationElement(HudSurface surface) : ElementView
 {
     /// <summary>Puts this frame's invitations into their places; call it before the column is moved down.</summary>
     public void Arrange(float frameDt)
     {
-        HudUiState state = surface.State;
+        HudState state = surface.State;
         InvitationFeed.Offer(state, state.FrameTime, state.Invitations);
         state.Invitations.Arrange(frameDt);
     }
@@ -24,7 +24,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         return surface.State.Invitations.HitTest(point, width, out _) != InvitationHit.None ? PlateKind.Plate : PlateKind.None;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         InvitationStack stack = surface.State.Invitations;
         for (int i = 0; i < stack.Count; i++)
@@ -35,7 +35,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         InvitationStack stack = surface.State.Invitations;
         for (int i = 0; i < stack.Count; i++)
@@ -46,7 +46,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         InvitationStack stack = surface.State.Invitations;
         for (int i = 0; i < stack.Count; i++)

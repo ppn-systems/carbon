@@ -49,7 +49,7 @@ public sealed class MakingWindowScrollTests : IDisposable
     {
         CraftingModalWidget widget = new(_world, _world, _world, _world, new ItemCardFactory(_world, _world));
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
-        widget.CollectFocus(new HudFocusTargets(), Width, Height);
+        widget.CollectFocus(new FocusTargets(), Width, Height);
         RectangleF thumb = UiScrollBar.ThumbRect(CraftingModalLayout.GetScrollTrackRect(in layout), widget.Browser.List.Range);
         _ = widget.TryHandleClick(Center(thumb), Width, Height, out _, out _);
         widget.Drag(Center(thumb) + new Vector2(0f, 100f), Width, Height);
@@ -87,7 +87,7 @@ public sealed class MakingWindowScrollTests : IDisposable
     public void Repair_HeldPointerOnTheThumb_DragsTheListAndANewPressEndsTheDrag()
     {
         this.Damage(RepairLayout.MaxRows + 4);
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlay hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
         hud.RepairWindow.Open(RepairVenue.Station);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         Vector2 row = Center(RepairLayout.ItemRowRect(ox, oy, 0));

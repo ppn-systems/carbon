@@ -77,7 +77,7 @@ public sealed class WindowWorldChangeTests : IDisposable
 
         PlayerModalLayout layout = InventoryModalLayout.Compute(ScreenWidth, ScreenHeight, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, BagSlotOf(Side.Second));
-        Click(stage.Hud.PlayerWindow, slot, HudMouseButton.Right);
+        Click(stage.Hud.PlayerWindow, slot, ClickButton.Right);
 
         _ = stage.World.Inner.Bag.Received(1).TryQuickMoveInventorySlot((ushort)BagSlotOf(Side.Second));
     }
@@ -91,7 +91,7 @@ public sealed class WindowWorldChangeTests : IDisposable
                         static s => s.Hud.ChestWindow, static s => s.Hud.ChestWindow.Sync(0.1f),
             after: static s => s.Hud.ChestWindow.Sync(0.1f));
 
-        Click(stage.Hud.ChestWindow, ChestLayout.For(ScreenWidth, ScreenHeight, 27).SlotRect(1), HudMouseButton.Right);
+        Click(stage.Hud.ChestWindow, ChestLayout.For(ScreenWidth, ScreenHeight, 27).SlotRect(1), ClickButton.Right);
 
         _ = stage.World.Inner.Storage.Received(1).TryTake(1, ushort.MaxValue, 1, 2);
     }
@@ -214,7 +214,7 @@ public sealed class WindowWorldChangeTests : IDisposable
         float tileSize = new ChunkWorld2D(new ProceduralWorldGenerator(1UL)).TileSize;
         stage.Hud.WorldMapWindow.Map.Camera.Centre.Should().Be(PositionOf(Side.Second) / tileSize);
         WorldMapLayout layout = WorldMapLayout.Compute(ScreenWidth, ScreenHeight);
-        HudWindowInput input = new(WindowRecordStage.Middle(layout.MapViewport), ScreenWidth, ScreenHeight, PingPressed: true);
+        WindowInput input = new(WindowRecordStage.Middle(layout.MapViewport), ScreenWidth, ScreenHeight, PingPressed: true);
         stage.Hud.WorldMapWindow.HandleInput(in input);
         Vector2 middle = PositionOf(Side.Second) / tileSize;
         _ = stage.World.Inner.Parties.Received(1).TryPing((int)middle.X, (int)middle.Y, Arg.Any<PartyPingKind>());
@@ -223,7 +223,8 @@ public sealed class WindowWorldChangeTests : IDisposable
     // Opens the window over the first side, moves the stand-in to the second, and compares what it then draws with what a
     // window built over the second side draws.
     private static void Change(
-        WindowRecordStage stage, Func<WindowRecordStage, HudWindow> window, Action<WindowRecordStage> open, Action<WindowRecordStage>? after = null)
+        WindowRecordStage stage, Func<WindowRecordStage, InGameWindow> window, Action<WindowRecordStage> open,
+        Action<WindowRecordStage>? after = null)
     {
         Answer(stage, Side.First);
         stage.State.Windows.CloseAll();
@@ -245,16 +246,16 @@ public sealed class WindowWorldChangeTests : IDisposable
         stage.World.Inner.ClearReceivedCalls();
     }
 
-    private static string Draw(WindowRecordStage stage, HudWindow window)
+    private static string Draw(WindowRecordStage stage, InGameWindow window)
     {
         stage.Draw(window, ScreenWidth, ScreenHeight, at: 100f);
         return FrameRecorder.Record(() => stage.Draw(window, ScreenWidth, ScreenHeight, at: 100f));
     }
 
-    private static void Click(HudWindow window, RectangleF rect, HudMouseButton button = HudMouseButton.Left)
+    private static void Click(InGameWindow window, RectangleF rect, ClickButton button = ClickButton.Left)
     {
-        bool right = button == HudMouseButton.Right;
-        HudWindowInput input = new(WindowRecordStage.Middle(rect), ScreenWidth, ScreenHeight, LeftPressed: !right, RightPressed: right);
+        bool right = button == ClickButton.Right;
+        WindowInput input = new(WindowRecordStage.Middle(rect), ScreenWidth, ScreenHeight, LeftPressed: !right, RightPressed: right);
         window.HandleInput(in input);
     }
 

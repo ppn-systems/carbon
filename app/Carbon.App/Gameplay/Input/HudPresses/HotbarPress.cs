@@ -7,7 +7,7 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 namespace Carbon.App.Gameplay.Input.HudPresses;
 
 /// <summary>A click on a hotbar slot selects it.</summary>
-internal sealed class HotbarPress(IBagRequests bag, HudOverlayRenderer hud) : IPressHandler
+internal sealed class HotbarPress(IBagRequests bag, HudOverlay hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {

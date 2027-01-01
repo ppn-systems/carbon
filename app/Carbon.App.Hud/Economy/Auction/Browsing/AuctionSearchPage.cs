@@ -31,7 +31,7 @@ internal sealed class AuctionSearchPage
         _economy = economy;
     }
 
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         UiTextField.Draw(f.SpriteBatch, f.Skin, layout.Name, view.Name, Hovered(layout.Name, f.Mouse), magnifier: true);
         UiChip.Draw(f.SpriteBatch, f.Skin, layout.Category, view.Category != ItemCategory.None || view.Open == AuctionFilter.Category, Hovered(layout.Category, f.Mouse));
@@ -58,7 +58,7 @@ internal sealed class AuctionSearchPage
         UiPager.Draw(f.SpriteBatch, f.Skin, layout.Pager, contents.Page, Pages(contents), f.Mouse, pointerDown);
     }
 
-    public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents)
+    public void DrawIcons(in WindowFrame f, in AuctionLayout layout, AuctionContents contents)
     {
         for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
         {
@@ -67,7 +67,7 @@ internal sealed class AuctionSearchPage
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
     {
         AuctionLabels labels = view.Labels;
         UiTextField.DrawText(f.SpriteBatch, f.Skin, f.Font, layout.Name, view.Name, GameText.Get("auction.search.name"), magnifier: true);

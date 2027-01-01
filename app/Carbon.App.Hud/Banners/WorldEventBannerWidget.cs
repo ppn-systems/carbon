@@ -39,7 +39,7 @@ internal sealed class WorldEventBannerWidget
     private bool _isWarning;
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.TopMargin;
+    public float Top { get; set; } = TopCardStack.TopMargin;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>
@@ -148,7 +148,7 @@ internal sealed class WorldEventBannerWidget
 
     private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
 
-    internal static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle, float top = HudTopStack.TopMargin)
+    internal static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle, float top = TopCardStack.TopMargin)
     {
         float titleW = font.MeasureString(title, TextLayoutOptions.Default, TitleScale).Width;
         float subW = font.MeasureString(subtitle, TextLayoutOptions.Default, 0.94f).Width;

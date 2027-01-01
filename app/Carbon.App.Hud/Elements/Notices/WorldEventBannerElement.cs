@@ -10,7 +10,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>Top-centre banner announcing nocturnal world events such as Blood Moon (ADR-068).</summary>
-internal sealed class WorldEventBannerElement(HudSurface surface, IWorldTerrainView terrain) : HudElementView, ITopBanner
+internal sealed class WorldEventBannerElement(HudSurface surface, IWorldTerrainView terrain) : ElementView, ITopBanner
 {
     private readonly WorldEventBannerWidget _widget = new();
 
@@ -27,7 +27,7 @@ internal sealed class WorldEventBannerElement(HudSurface surface, IWorldTerrainV
     /// <summary>Shows the banner of an event's phase (tests and previews).</summary>
     public void Show(NightEventKind activeEvent, NightEventPhase phase) => _widget.Update(activeEvent, phase, 0f);
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         _widget.Update(terrain.Sky.NightEvent, terrain.Sky.NightEventPhase, step.FrameDt, step.Covered || this.IsWaiting);
         if (surface.TopStack.IsEvicted(TopBanner.WorldEvent))
@@ -36,7 +36,7 @@ internal sealed class WorldEventBannerElement(HudSurface surface, IWorldTerrainV
         }
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.IsWaiting)
         {
@@ -45,7 +45,7 @@ internal sealed class WorldEventBannerElement(HudSurface surface, IWorldTerrainV
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.IsWaiting)
         {

@@ -267,7 +267,7 @@ internal sealed class CodexItemUses
     public void Drag(Vector2 point, bool down, in CodexModalLayout modal) =>
         _ = _bar.HandlePointer(new CodexCompendiumLayout(modal).IngredientTrack(_range, _sources.Length), _range, point, pressed: false, down);
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal)
+    public void CollectFocus(FocusTargets targets, in CodexModalLayout modal)
     {
         CodexCompendiumLayout layout = new(modal);
         UiRowList rows = layout.IngredientRows(_range, _sources.Length);

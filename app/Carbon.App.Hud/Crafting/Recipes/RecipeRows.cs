@@ -76,7 +76,7 @@ internal sealed class RecipeRows
         }
     }
 
-    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout)
+    public void CollectFocus(FocusTargets targets, in PlayerModalLayout layout)
     {
         foreach (ShownRecipe row in this.Shown(in layout))
         {

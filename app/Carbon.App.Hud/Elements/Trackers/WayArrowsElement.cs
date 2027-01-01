@@ -23,7 +23,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The arrows at the screen edge that point at the quest mark and at party pings, with their distance (ADR-122).</summary>
-internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView terrain, IQuestSession quests, KnownVillages? villages = null) : HudElementView
+internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView terrain, IQuestSession quests, KnownVillages? villages = null) : ElementView
 {
     /// <summary>A mark nearer than this is on screen: no arrow, in tiles.</summary>
     internal const float HideWithinTiles = 12f;
@@ -34,7 +34,7 @@ internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView ter
 
     private readonly QuestMarkText _questText = new();
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (this.TryAimQuest(in f, out _, out Vector2 at, out Vector2 towards, out _))
         {
@@ -52,7 +52,7 @@ internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView ter
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryAimQuest(in f, out QuestMarker marker, out Vector2 at, out _, out int tiles))
         {
@@ -69,7 +69,7 @@ internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView ter
         }
     }
 
-    private bool TryAimQuest(in HudFrame f, out QuestMarker marker, out Vector2 at, out Vector2 towards, out int tiles)
+    private bool TryAimQuest(in ElementFrame f, out QuestMarker marker, out Vector2 at, out Vector2 towards, out int tiles)
     {
         marker = default;
         at = default;
@@ -84,7 +84,7 @@ internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView ter
         return this.TryAim(in f, marker.TileX, marker.TileY, hideWithin, out at, out towards, out tiles);
     }
 
-    private bool TryAim(in HudFrame f, int tileX, int tileY, float hideWithin, out Vector2 at, out Vector2 towards, out int tiles)
+    private bool TryAim(in ElementFrame f, int tileX, int tileY, float hideWithin, out Vector2 at, out Vector2 towards, out int tiles)
     {
         Vector2 player = terrain.LocalPlayerInterpolatedPosition / MathF.Max(1f, terrain.ChunkWorld.TileSize);
         towards = new Vector2(tileX + 0.5f, tileY + 0.5f) - player;
@@ -110,7 +110,7 @@ internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView ter
         Math.Clamp(arrow.Y + LabelBelow, LabelMargin, Math.Max(LabelMargin, viewportHeight - (LabelLine * 2f) - LabelMargin)));
 
     // The name above the distance, under the arrow.
-    private static void DrawLabel(SpriteBatch spriteBatch, in HudFrame f, string name, int tiles, Vector2 at, ColorRgba color)
+    private static void DrawLabel(SpriteBatch spriteBatch, in ElementFrame f, string name, int tiles, Vector2 at, ColorRgba color)
     {
         Span<char> buffer = stackalloc char[32];
         ReadOnlySpan<char> distance = MinimapNavigationBanner.FormatDistance(tiles, GameText.Get("world_map.distance_unit"), buffer);

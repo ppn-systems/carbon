@@ -191,7 +191,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         _uses.Drag(point, down, in layout);
     }
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state)
+    public void CollectFocus(FocusTargets targets, in CodexModalLayout modal, CodexModalState state)
     {
         CodexCompendiumLayout layout = new(modal);
         this.Rebuild(modal, state);

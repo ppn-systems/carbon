@@ -16,7 +16,7 @@ namespace Carbon.App.Hud.Banners;
 
 /// <summary>
 /// Top-centre pill displaying live server resource-pack download progress or transient transfer faults (ADR-071).
-/// <see cref="HudTopStack"/> places it under the war card and the connection banner.
+/// <see cref="TopCardStack"/> places it under the war card and the connection banner.
 /// </summary>
 internal sealed class ModAssetSyncBannerWidget
 {
@@ -36,7 +36,7 @@ internal sealed class ModAssetSyncBannerWidget
     public bool IsVisible => _progress.IsSyncing || _faultTimer > 0f;
 
     /// <summary>Gets or sets where the pill starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.ConnectionTop;
+    public float Top { get; set; } = TopCardStack.ConnectionTop;
 
     /// <summary>Gets the pill's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>

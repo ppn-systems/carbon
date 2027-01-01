@@ -14,7 +14,7 @@ internal static class GuildWarSides
     internal static readonly ColorRgba Own = new(76, 146, 230, 255);
 
     /// <summary>Theirs.</summary>
-    internal static readonly ColorRgba Enemy = HudCardColors.Bad;
+    internal static readonly ColorRgba Enemy = CardColors.Bad;
 
     /// <summary>Gets the colour of the side that leads by score; none while neither does.</summary>
     internal static ColorRgba Leading(GuildWarView war)

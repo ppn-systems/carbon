@@ -34,7 +34,7 @@ internal sealed class WorldLoadingScene : MenuScene
     private readonly LoadingBar _bar = new();
     private readonly ChunkMapPainter _map;
     private readonly CachedText _percentText = new();
-    private readonly HudTwoLineText _errorLines = new();
+    private readonly CachedTwoLineText _errorLines = new();
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
 
     private float _completeHold;

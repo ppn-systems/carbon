@@ -8,9 +8,9 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The day/night clock at the top of the right-hand column.</summary>
-internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock, IWorldTerrainView terrain) : HudElementView
+internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock, IWorldTerrainView terrain) : ElementView
 {
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) =>
         clock.DrawSkin(
             spriteBatch,
             f.Skin,
@@ -21,7 +21,7 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             terrain.Sky.NightEvent,
             terrain.Sky.NightEventPhase);
 
-    internal override void DrawGeometry(in HudFrame f) =>
+    internal override void DrawGeometry(in ElementFrame f) =>
         clock.DrawGeometry(
             f.Geometry,
             f.ViewportWidth,
@@ -31,7 +31,7 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             terrain.Sky.NightEvent,
             terrain.Sky.NightEventPhase);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         clock.DrawText(
             spriteBatch,
             f.Fonts.Ui,

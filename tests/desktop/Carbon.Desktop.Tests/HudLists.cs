@@ -11,12 +11,12 @@ using NSubstitute;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The element classes of one <see cref="HudComposition"/> list, in its order.</summary>
+/// <summary>The element classes of one <see cref="ElementOrder"/> list, in its order.</summary>
 internal static class HudLists
 {
-    public static Type[] Of(Func<HudComposition, HudElementView[]> list)
+    public static Type[] Of(Func<ElementOrder, ElementView[]> list)
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
         return [.. list(hud.Elements.Composition).Select(element => element.GetType())];
     }
 }

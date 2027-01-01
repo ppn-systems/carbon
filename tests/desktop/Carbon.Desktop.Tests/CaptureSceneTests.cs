@@ -143,12 +143,12 @@ public sealed class CaptureSceneTests
     [InlineData("invite", false)]
     [InlineData("request", true)]
     public void TradeSceneShown_NoPlayerTargeted(string mode, bool shown) =>
-        PlayerTradeCaptureAutomation.IsSceneShown(mode, new HudUiState(), Substitute.For<IPlayerTradeSession>()).Should().Be(shown);
+        PlayerTradeCaptureAutomation.IsSceneShown(mode, new HudState(), Substitute.For<IPlayerTradeSession>()).Should().Be(shown);
 
     [Fact]
     public void TradeSceneShown_OnePlayerTargeted_IsTheTargetScene_NotTheInvite()
     {
-        HudUiState state = new();
+        HudState state = new();
         state.FocusPlayerTarget(7UL);
 
         PlayerTradeCaptureAutomation.IsSceneShown("target", state, Substitute.For<IPlayerTradeSession>()).Should().BeTrue();
@@ -173,7 +173,7 @@ public sealed class CaptureSceneTests
         new(QuietWorld.Session(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
 
     private static string? Missing(AutomationOptions options, ToolWords? words = null) =>
-        SceneCheck.Missing(words ?? new ToolWords(), options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);
+        SceneCheck.Missing(words ?? new ToolWords(), options, new HudState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);
 
     private static string Words(string env) =>
         string.Join(' ', env.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));

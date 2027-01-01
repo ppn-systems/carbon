@@ -455,8 +455,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void GameplayHotkeyRouter_InSingleplayer_IgnoresSocialToggle()
     {
-        HudUiState state = new() { IsOwnWorld = true };
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Carbon.App.VectorArt.VectorArtLibrary.LoadOrDefault(TestMachine.Resources), state, _flow.Stage.Ui);
+        HudState state = new() { IsOwnWorld = true };
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Carbon.App.VectorArt.VectorArtLibrary.LoadOrDefault(TestMachine.Resources), state, _flow.Stage.Ui);
         GameplayHotkeyRouter router = new(_session, _session.Pets, _session, hud, state);
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };

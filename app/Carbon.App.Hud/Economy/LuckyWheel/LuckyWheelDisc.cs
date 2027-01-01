@@ -54,7 +54,7 @@ internal static class LuckyWheelDisc
         return new RectangleF(at.X - (IconCell * 0.5f), at.Y - (IconCell * ItemCell.IconCenterShare), IconCell, IconCell);
     }
 
-    public static void DrawGeometry(in HudWindowFrame f, in LuckyWheelLayout layout, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
+    public static void DrawGeometry(in WindowFrame f, in LuckyWheelLayout layout, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
     {
         Vector2 center = layout.WheelCenter;
         f.Geometry.FillCircle(center, LuckyWheelLayout.BezelRadius + 3f, s_bezelRim, 48);
@@ -72,7 +72,7 @@ internal static class LuckyWheelDisc
     }
 
     /// <summary>Writes how much each wedge gives, in a text pass.</summary>
-    public static void DrawAmounts(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin)
+    public static void DrawAmounts(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin)
     {
         Span<char> text = stackalloc char[NumberText.MaxLength + 1];
         for (int i = 0; i < table.Wedges.Length; i++)
@@ -102,7 +102,7 @@ internal static class LuckyWheelDisc
     private static Vector2 Polar(Vector2 center, float angle, float radius) =>
         center + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
 
-    private static void DrawWedges(in HudWindowFrame f, Vector2 center, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
+    private static void DrawWedges(in WindowFrame f, Vector2 center, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
     {
         int count = table.Wedges.Length;
         Span<Vector2> triangle = stackalloc Vector2[3];
@@ -132,7 +132,7 @@ internal static class LuckyWheelDisc
         }
     }
 
-    private static void DrawPrizes(in HudWindowFrame f, in LuckyWheelLayout layout, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin)
+    private static void DrawPrizes(in WindowFrame f, in LuckyWheelLayout layout, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin)
     {
         Vector2 center = layout.WheelCenter;
         int count = table.Wedges.Length;
@@ -153,7 +153,7 @@ internal static class LuckyWheelDisc
         }
     }
 
-    private static void DrawBulbs(in HudWindowFrame f, Vector2 center, LuckyWheelSpin spin)
+    private static void DrawBulbs(in WindowFrame f, Vector2 center, LuckyWheelSpin spin)
     {
         int chase = (int)(f.AnimTime * (spin.IsSpinning ? 14f : 3.2f)) % Bulbs;
         for (int bulb = 0; bulb < Bulbs; bulb++)
@@ -167,7 +167,7 @@ internal static class LuckyWheelDisc
         }
     }
 
-    private static void DrawFlapper(in HudWindowFrame f, Vector2 center, LuckyWheelSpin spin)
+    private static void DrawFlapper(in WindowFrame f, Vector2 center, LuckyWheelSpin spin)
     {
         Vector2 pivot = new(center.X, center.Y - LuckyWheelLayout.BezelRadius - 6f);
         float kick = spin.FlapperKick * 0.42f;

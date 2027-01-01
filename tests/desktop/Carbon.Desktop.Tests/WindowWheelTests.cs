@@ -51,9 +51,9 @@ public sealed class WindowWheelTests : IDisposable
 
     private readonly MultiplayerSession _config = new(new ServerOptions(), TestMachine.Paths());
     private readonly SubstituteWorldSession _social = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private HudOverlayRenderer? _built;
+    private HudOverlay? _built;
 
     public WindowWheelTests()
     {
@@ -99,8 +99,8 @@ public sealed class WindowWheelTests : IDisposable
 
         static bool Overrides(Type type) => type.GetMethods(Own).Any(m => m.Name == "HandleWheel");
 
-        IEnumerable<Type> windows = typeof(HudOverlayRenderer).Assembly.GetTypes()
-            .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(HudWindow)) || t.IsSubclassOf(typeof(HudPlayerTab))));
+        IEnumerable<Type> windows = typeof(HudOverlay).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(InGameWindow)) || t.IsSubclassOf(typeof(PlayerTab))));
         string[] deaf = [.. windows
             .Where(t => (Scrolls(t) || t.GetFields(Own).Any(f => f.FieldType.Name.EndsWith("Widget", StringComparison.Ordinal) && Scrolls(f.FieldType))) && !Overrides(t))
             .Select(t => t.Name)];
@@ -108,7 +108,7 @@ public sealed class WindowWheelTests : IDisposable
         deaf.Should().BeEmpty();
     }
 
-    private HudOverlayRenderer Hud => _built ?? throw new InvalidOperationException("no window was opened");
+    private HudOverlay Hud => _built ?? throw new InvalidOperationException("no window was opened");
 
     private static Vector2 Centre(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
@@ -119,7 +119,7 @@ public sealed class WindowWheelTests : IDisposable
     {
         // A window holds the ports of the session its HUD was built over.
         IWorldSession session = window == "social" ? _social : _config;
-        _built = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _built = new HudOverlay(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         Vector2 middle = new(Width * 0.5f, Height * 0.5f);
         switch (window)
         {
@@ -128,7 +128,7 @@ public sealed class WindowWheelTests : IDisposable
                 this.Hud.State.Windows.Open(this.Hud.PlayerWindow);
                 CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(this.Hud.CraftingTab);
                 // A list knows how far it can turn once the window has looked at the world.
-                crafting.CollectFocus(new HudFocusTargets(), Width, Height);
+                crafting.CollectFocus(new FocusTargets(), Width, Height);
                 return (middle, () => crafting.Browser.List.Range.First);
             case "forge":
                 this.Hud.State.Windows.Open(this.Hud.ForgeWindow);
@@ -158,7 +158,7 @@ public sealed class WindowWheelTests : IDisposable
 
                 // The window learns whose lists it shows from the first click on it; the title does nothing else.
                 IWorldSession self = _social;
-                HudWindowInput title = new(new Vector2(social.X + 24f, social.Y + 12f), Width, Height, LeftPressed: true);
+                WindowInput title = new(new Vector2(social.X + 24f, social.Y + 12f), Width, Height, LeftPressed: true);
                 this.Hud.Input.DeliverInput(in title);
                 return (Centre(list), () => widget.Blocked.List.Range.First);
             case "codex":

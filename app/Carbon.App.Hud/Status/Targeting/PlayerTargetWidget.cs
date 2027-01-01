@@ -30,8 +30,8 @@ internal static class PlayerTargetWidget
     /// <summary>Most players kept in the target list.</summary>
     public const int MaxTargets = 3;
 
-    private const float X = HudColumnLayout.EdgeMargin;
-    private const float CardW = HudColumnLayout.ColumnWidth;
+    private const float X = RightColumnLayout.EdgeMargin;
+    private const float CardW = RightColumnLayout.ColumnWidth;
     private const float CardH = 83f;
     private const float IconSize = 26f;
     private const float RowH = 22f;

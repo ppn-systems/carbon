@@ -78,7 +78,7 @@ internal sealed class ForgeWindowPainter
         }
 
         ForgeContext forge = frame.Forge;
-        HudWindowFrame window = frame.Window;
+        WindowFrame window = frame.Window;
         RectangleF stage = GetStageRect(forge.Ox, forge.Oy);
         if (gear.TryGetHovered(mouse, forge.Slots, forge.Ox, forge.Oy, out ItemSlot item, out RectangleF anchor) ||
             shown.TryHover(mouse, in forge, out item, out anchor))

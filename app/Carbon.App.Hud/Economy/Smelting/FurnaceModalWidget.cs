@@ -42,7 +42,7 @@ internal sealed class FurnaceModalWidget
     private ItemCellState _fuel;
     private ItemCellState _output;
 
-    public void Render(in HudWindowFrame f, FurnaceView furnace, int dragSlot, DateTimeOffset now, bool pointerDown)
+    public void Render(in WindowFrame f, FurnaceView furnace, int dragSlot, DateTimeOffset now, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(furnace);
         FurnaceLayout layout = FurnaceLayout.For(f.ViewportWidth, f.ViewportHeight);
@@ -160,7 +160,7 @@ internal sealed class FurnaceModalWidget
         return ItemCellState.OfStack(rules, count == 0 ? 0U : itemId, count) with { Hover = hover, Chosen = hover && dragging };
     }
 
-    private void DrawText(in HudWindowFrame f, FurnaceLayout layout, FurnaceView furnace, SmeltingTable table, int dragSlot, DateTimeOffset now)
+    private void DrawText(in WindowFrame f, FurnaceLayout layout, FurnaceView furnace, SmeltingTable table, int dragSlot, DateTimeOffset now)
     {
         float titleLeft = layout.Window.X + UiMetrics.WindowInset;
         UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, GameText.Get("structure.furnace"), titleLeft, layout.Window.Y, layout.Close.X - titleLeft);
@@ -203,7 +203,7 @@ internal sealed class FurnaceModalWidget
         }
     }
 
-    private void DrawCaption(in HudWindowFrame f, string key, in RectangleF cell) =>
+    private void DrawCaption(in WindowFrame f, string key, in RectangleF cell) =>
         UiText.DrawCenteredText(
             f.SpriteBatch, f.Font, GameText.Get(key), FurnaceLayout.CaptionOver(in cell), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
 }

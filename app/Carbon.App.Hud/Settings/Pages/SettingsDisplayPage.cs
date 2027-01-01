@@ -50,7 +50,7 @@ internal sealed class SettingsDisplayPage : SettingsPageView
 
     public override RectangleF RowRect(int index, float ox, float oy) => GetDisplayOptionRect(ox, oy, index);
 
-    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public override void CollectStops(FocusTargets targets, float ox, float oy)
     {
         for (int i = 0; i < _rows.All.Count; i++)
         {

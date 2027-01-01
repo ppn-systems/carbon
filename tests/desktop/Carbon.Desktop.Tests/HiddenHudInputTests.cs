@@ -79,7 +79,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Click(MouseButton.Left, Centre(SettingsRects.Done(1280, 720, SettingsPage.Mods)));
         this.Frame(); // the choices are written once the page is gone
 
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeTrue();
         this.Toasts().Should().Contain(GameText.Get("settings.mods_save_failed"));
     }
 
@@ -99,7 +99,7 @@ public sealed partial class WorldGameplaySceneInputTests
         if (clickOutside)
         {
             this.Click(MouseButton.Left, new Vector2(4f, 4f));
-            _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
+            _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeFalse();
             this.Press(Key.F13);
         }
         else
@@ -134,7 +134,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(activate);
         this.Frame(); // the choices are written once the page is gone
 
-        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue("Done goes back to the game menu");
+        _scene.HudOverlay!.SettingsWindow.IsOpen.Should().BeTrue("Done goes back to the game menu");
         ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("aaa", "bbb");
     }
 
@@ -146,8 +146,8 @@ public sealed partial class WorldGameplaySceneInputTests
         _localWorld.TrySetCheatsEnabled(true).Returns(true);
         _worlds.Update("w", "World", true, null).Returns(_ => throw new IOException("full"));
         this.Press(Key.Escape);
-        object hud = typeof(WorldGameplayScene).GetField("_hudRenderer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_scene)!;
-        SettingsWindow window = ((HudOverlayRenderer)hud).SettingsWindow;
+        object hud = typeof(WorldGameplayScene).GetField("_hudOverlay", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_scene)!;
+        SettingsWindow window = ((HudOverlay)hud).SettingsWindow;
         ((SettingsModalWidget)typeof(SettingsWindow).GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!)
             .SelectTab(SettingsPage.Options);
         this.Click(MouseButton.Left, Centre(SettingsRects.LocalCheats(1280, 720)));
@@ -162,8 +162,8 @@ public sealed partial class WorldGameplaySceneInputTests
     private List<string> Toasts()
     {
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        object hud = typeof(WorldGameplayScene).GetField("_hudRenderer", Private)!.GetValue(_scene)!;
-        ToastFeedWidget feed = ((HudOverlayRenderer)hud).Toasts;
+        object hud = typeof(WorldGameplayScene).GetField("_hudOverlay", Private)!.GetValue(_scene)!;
+        ToastFeedWidget feed = ((HudOverlay)hud).Toasts;
         List<string> shown = [];
         for (int i = 0; i < feed.Count; i++)
         {

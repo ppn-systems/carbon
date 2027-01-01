@@ -67,10 +67,10 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.Hold(s_ground, wasDown: false);
         this.Hold(s_ground, key: Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
         this.Hold(s_ground);
         this.Hold(s_ground, key: Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
         _session.Building.ClearReceivedCalls();
@@ -94,7 +94,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.E);
         this.Hold(s_ground, wasDown: false);
         this.Hold(s_ground, key: Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
         _session.Building.ClearReceivedCalls();
@@ -163,9 +163,9 @@ public sealed partial class WorldGameplaySceneInputTests
                 return s_ground;
             case PressedOn.WindowCross:
                 this.Press(Key.E);
-                return this.FindPoint(p => _scene.HudRenderer!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
+                return this.FindPoint(p => _scene.HudOverlay!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
             case PressedOn.HudButton:
-                return this.FindPoint(p => _scene.HudRenderer!.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => _scene.HudOverlay!.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressedOn.ChatTab:
                 // The closed chat takes no click; the pointer over it brings its box and tabs.
                 RectangleF full = ChatPanelLayout.GetPanelRect(1280, 720);

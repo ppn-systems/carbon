@@ -94,7 +94,7 @@ public sealed class SkillIconTests
         int icon = SkillGlyphRenderer.IconPixels(layout.Scale);
         RectangleF strip = layout.Strip;
 
-        for (int slot = 0; slot < HudBarLayout.SkillBarSlotCount; slot++)
+        for (int slot = 0; slot < BottomBarLayout.SkillBarSlotCount; slot++)
         {
             RectangleF rect = layout.BarSlot(slot);
             rect.Width.Should().BeGreaterThanOrEqualTo(icon + 2);
@@ -114,7 +114,7 @@ public sealed class SkillIconTests
     public void SkillBar_EveryIcon_StaysInsideItsSlot()
     {
         using GeometryCapture capture = new();
-        RectangleF slot = new(0f, 0f, HudBarLayout.SkillBarSlotSize, HudBarLayout.SkillBarSlotSize);
+        RectangleF slot = new(0f, 0f, BottomBarLayout.SkillBarSlotSize, BottomBarLayout.SkillBarSlotSize);
         foreach (SkillAnimationArchetype kind in s_kinds)
         {
             IReadOnlyList<VertexColor> drawn = capture.Draw(batch =>

@@ -37,9 +37,9 @@ public sealed class ForgeWindowRecordTests : IDisposable
 {
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly StringBuilder _transcript = new();
 
     public ForgeWindowRecordTests()
@@ -47,7 +47,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         _world.Inner.Items.Returns(_items);
         _world.Inner.LocalPlayerGold.Returns(1_000_000L);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _hud.State.Windows.Open(_hud.ForgeWindow);
     }
 
@@ -175,14 +175,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
     private void Press(RectangleF rect, string name)
     {
         Vector2 point = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        HudWindowInput input = new(point, Width, Height, LeftPressed: true);
+        WindowInput input = new(point, Width, Height, LeftPressed: true);
         _ = this.Window.HandlePointer(in input);
         this.Note(name);
     }
 
     private void Wheel(int notches)
     {
-        HudWindowInput input = new(default, Width, Height, Wheel: notches);
+        WindowInput input = new(default, Width, Height, Wheel: notches);
         _ = this.Window.HandleWheel(in input, notches);
         this.Note($"wheel {notches}");
     }
@@ -205,7 +205,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
     private void Keys(string what)
     {
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         this.Window.CollectFocus(targets, Width, Height);
         Dictionary<RectangleF, string> names = this.Names();
         _ = _transcript.Append(what).Append(':');

@@ -59,7 +59,7 @@ internal sealed class RewardCells
         return new RectangleF(_line.X + (index * (side + ItemCell.Gap)), _line.Y + ((_line.Height - side) * 0.5f), side, side);
     }
 
-    public void DrawSkin(in HudWindowFrame f)
+    public void DrawSkin(in WindowFrame f)
     {
         for (int i = 0; i < this.Count; i++)
         {
@@ -68,7 +68,7 @@ internal sealed class RewardCells
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f, ThingSwell? swell = null)
+    public void DrawGeometry(in WindowFrame f, ThingSwell? swell = null)
     {
         for (int i = 0; i < this.Count; i++)
         {
@@ -78,7 +78,7 @@ internal sealed class RewardCells
         }
     }
 
-    public void DrawText(in HudWindowFrame f)
+    public void DrawText(in WindowFrame f)
     {
         for (int i = 0; i < this.Count; i++)
         {
@@ -88,7 +88,7 @@ internal sealed class RewardCells
     }
 
     /// <summary>Draws the card of the cell under the pointer and returns whether there is one.</summary>
-    public bool DrawCard(in HudWindowFrame f)
+    public bool DrawCard(in WindowFrame f)
     {
         for (int i = 0; i < this.Count; i++)
         {

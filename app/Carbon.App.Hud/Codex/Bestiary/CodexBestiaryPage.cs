@@ -192,7 +192,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         _ = _drops.HandlePointer(layout.Drops(places, state.DropScroll), state, point, pressed: false, down);
     }
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state)
+    public void CollectFocus(FocusTargets targets, in CodexModalLayout modal, CodexModalState state)
     {
         CodexBestiaryLayout layout = this.Rebuild(modal, state);
         CodexCellGrid drops = this.FitDrops(layout, state);

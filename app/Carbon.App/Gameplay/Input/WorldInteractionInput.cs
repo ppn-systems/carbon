@@ -18,7 +18,7 @@ namespace Carbon.App.Gameplay.Input;
 internal sealed class WorldInteractionInput
 {
     private readonly IWorldSession _session;
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly InteractionKeys _keys;
     private readonly PointerOverHud _pointer;
     private readonly BuildGesture _building;
@@ -33,11 +33,11 @@ internal sealed class WorldInteractionInput
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
     /// <param name="session">World session.</param>
-    /// <param name="hud">HUD renderer (hit tests).</param>
+    /// <param name="hud">The HUD (hit tests).</param>
     /// <param name="interaction">Interact and door keys.</param>
     /// <param name="traders">Trader clicks.</param>
     /// <param name="windows">Opens the window an NPC or a structure offers.</param>
-    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InteractionController interaction, TraderSearch traders, IWindowOpener windows)
+    public WorldInteractionInput(IWorldSession session, HudOverlay hud, InteractionController interaction, TraderSearch traders, IWindowOpener windows)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));

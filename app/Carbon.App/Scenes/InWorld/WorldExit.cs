@@ -65,7 +65,7 @@ internal sealed class WorldExit(MenuFlow flow)
     }
 
     /// <summary>Draws the saving picture, if it is time for it.</summary>
-    public void Draw(SceneContext context, SpriteBatch spriteBatch, HudOverlayRenderer hud)
+    public void Draw(SceneContext context, SpriteBatch spriteBatch, HudOverlay hud)
     {
         context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
         context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);

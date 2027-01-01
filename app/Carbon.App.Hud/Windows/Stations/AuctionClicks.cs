@@ -37,7 +37,7 @@ internal sealed class AuctionClicks(
     }
 
     /// <summary>Handles the pointer and the wheel over the open window, once a frame.</summary>
-    public void Handle(AuctionContents contents, in HudWindowInput input)
+    public void Handle(AuctionContents contents, in WindowInput input)
     {
         if (input.Confirm && this.View.Open != AuctionFilter.None)
         {
@@ -80,7 +80,7 @@ internal sealed class AuctionClicks(
     }
 
     // The claim box's own bar: a press or a held drag on it is not a click on a row.
-    private bool Scroll(AuctionContents contents, in HudWindowInput input)
+    private bool Scroll(AuctionContents contents, in WindowInput input)
     {
         this.View.ClaimRows.Resize((contents.Claims.Count + 1) / 2, AuctionLayout.ClaimsInView / 2);
         AuctionLayout layout = AuctionLayout.For(input.ViewportWidth, input.ViewportHeight);

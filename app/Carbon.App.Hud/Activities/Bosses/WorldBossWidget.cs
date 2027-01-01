@@ -22,7 +22,7 @@ namespace Carbon.App.Hud.Activities.Bosses;
 /// </summary>
 internal sealed class WorldBossWidget
 {
-    private const float Width = HudColumnLayout.ColumnWidth;
+    private const float Width = RightColumnLayout.ColumnWidth;
     private const float LineHeight = 19f;
     private const float TitleLineHeight = LineHeight + 1f;
 
@@ -54,7 +54,7 @@ internal sealed class WorldBossWidget
 
     /// <summary>Gets the card.</summary>
     public static RectangleF Rect(int viewportWidth, float top, WorldBossPhase phase) =>
-        HudColumnLayout.GetCardRect(viewportWidth, top, HeightOf(phase));
+        RightColumnLayout.GetCardRect(viewportWidth, top, HeightOf(phase));
 
     /// <summary>Draws the card.</summary>
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, WorldBossPhase phase, int viewportWidth, float top)
@@ -62,7 +62,7 @@ internal sealed class WorldBossWidget
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
         RectangleF card = Rect(viewportWidth, top, phase);
-        HudPlate.Draw(spriteBatch, skin, in card, edge: HudCardColors.Bad);
+        HudPlate.Draw(spriteBatch, skin, in card, edge: CardColors.Bad);
     }
 
     /// <summary>Draws the lines of the current phase.</summary>

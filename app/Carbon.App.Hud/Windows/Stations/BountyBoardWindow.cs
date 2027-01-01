@@ -18,7 +18,7 @@ using Carbon.Maps.Building;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The Daily Bounty Board window (ADR-077).</summary>
-public sealed class BountyBoardWindow : HudWindow
+public sealed class BountyBoardWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly BountyBoardModalWidget _widget;
@@ -90,7 +90,7 @@ public sealed class BountyBoardWindow : HudWindow
         }
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (!input.LeftPressed)
         {
@@ -162,7 +162,7 @@ public sealed class BountyBoardWindow : HudWindow
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(138);
         BountyBoardView board = _bounties.Board;
@@ -188,7 +188,7 @@ public sealed class BountyBoardWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => BountyBoardLayout.Contains(mouse, width, height);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         BountyPage page = this.Page(_bounties);
         RectangleF panel = BountyBoardLayout.Panel(width, height);

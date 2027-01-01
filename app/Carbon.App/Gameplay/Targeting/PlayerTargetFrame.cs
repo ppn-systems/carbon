@@ -28,7 +28,7 @@ namespace Carbon.App.Gameplay.Targeting;
 /// <param name="trade">Trade between players.</param>
 /// <param name="social">Friends and guild.</param>
 /// <param name="hud">HUD that draws the frame.</param>
-internal sealed class PlayerTargetFrame(IWorldTerrainView terrain, IDuelSession duels, IPartySession parties, IPlayerTradeSession trade, ISocialSession social, HudOverlayRenderer hud)
+internal sealed class PlayerTargetFrame(IWorldTerrainView terrain, IDuelSession duels, IPartySession parties, IPlayerTradeSession trade, ISocialSession social, HudOverlay hud)
 {
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
 
@@ -42,7 +42,7 @@ internal sealed class PlayerTargetFrame(IWorldTerrainView terrain, IDuelSession 
         }
 
         (Vector2 mouse, _, _) = CanvasPointer.Of(hud, input.MouseScreenPosition, width, height);
-        HudUiState state = hud.State;
+        HudState state = hud.State;
         int count = PlayerTargetWidget.Resolve(terrain, state.PlayerTargets, _targets);
         if (count == 0)
         {

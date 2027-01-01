@@ -41,7 +41,7 @@ internal sealed class AuctionSalePanel
     public static ItemSlot Chosen(AuctionViewState view, ReadOnlySpan<ItemSlot> bag) =>
         (uint)view.SellSlot < PlayerInventoryLayout.BagLimit ? bag[view.SellSlot] : ItemSlot.Empty;
 
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
     {
         UiTextField.Draw(f.SpriteBatch, f.Skin, layout.Price, view.Price, f.Mouse is { } at && layout.Price.Contains(at));
         if (_state == AuctionSaleState.Ready)
@@ -57,7 +57,7 @@ internal sealed class AuctionSalePanel
         UiButton.Draw(f.SpriteBatch, f.Skin, in sell, UiButtonKind.Primary, this.SellState(f.Mouse, in sell, pointerDown));
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
     {
         if (view.SellSlot < 0)
         {

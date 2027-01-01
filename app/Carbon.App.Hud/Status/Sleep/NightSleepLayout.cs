@@ -15,7 +15,7 @@ internal static class NightSleepLayout
     /// <summary>Gets the plate of the button, or of the line that says why not, on the HUD canvas.</summary>
     public static RectangleF Plate(int viewportWidth, int viewportHeight, float width = Width)
     {
-        RectangleF bar = HudBarLayout.GetJourneyBarRect(viewportWidth, viewportHeight);
+        RectangleF bar = BottomBarLayout.GetJourneyBarRect(viewportWidth, viewportHeight);
         return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), bar.Y - (Height - bar.Height), width, Height);
     }
 }

@@ -30,7 +30,7 @@ internal sealed class PetModalWidget(IHudDisplay surface, TimeProvider time, IPe
 
     public PetMoments Moments { get; } = new();
 
-    public void Render(in HudWindowFrame f, PetChoice choice, bool pointerDown)
+    public void Render(in WindowFrame f, PetChoice choice, bool pointerDown)
     {
         PetView pets = petsFeature.View;
         choice.Follow(pets);
@@ -84,7 +84,7 @@ internal sealed class PetModalWidget(IHudDisplay surface, TimeProvider time, IPe
     }
 
     // What there is to do in the game, over as many lines as it takes.
-    private void EmptyStable(in HudWindowFrame f, in PetWindowLayout layout)
+    private void EmptyStable(in WindowFrame f, in PetWindowLayout layout)
     {
         RectangleF body = layout.Body;
         string text = GameText.Get("pets.empty");

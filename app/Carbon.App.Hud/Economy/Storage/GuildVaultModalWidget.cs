@@ -28,7 +28,7 @@ internal sealed class GuildVaultModalWidget
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
 
-    public void Render(in HudWindowFrame f, GuildVaultContents vault, GuildVaultViewState view, bool pointerDown)
+    public void Render(in WindowFrame f, GuildVaultContents vault, GuildVaultViewState view, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(view);

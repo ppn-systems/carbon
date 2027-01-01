@@ -82,7 +82,7 @@ internal sealed class TowerModalWidget
     }
 
     /// <summary>Draws the window on the shared frame (docs/art/hud-ui.md).</summary>
-    public void Render(in HudWindowFrame f, bool pointerDown)
+    public void Render(in WindowFrame f, bool pointerDown)
     {
         TowerView view = _tower.View;
         RectangleF panel = TowerWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
@@ -143,7 +143,7 @@ internal sealed class TowerModalWidget
         return rows;
     }
 
-    private void DrawRows(in HudWindowFrame f, in TowerView view, in RectangleF panel, int rows, bool pointerDown)
+    private void DrawRows(in WindowFrame f, in TowerView view, in RectangleF panel, int rows, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         NineSliceUiSkin skin = f.Skin;
@@ -174,7 +174,7 @@ internal sealed class TowerModalWidget
         }
     }
 
-    private void DrawText(in HudWindowFrame f, in TowerView view, in RectangleF panel, int rows, bool pointerDown)
+    private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, int rows, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -232,7 +232,7 @@ internal sealed class TowerModalWidget
         UiText.DrawCenteredText(spriteBatch, font, footer, in status, view.Error == TowerError.None ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 
-    private void DrawCard(in HudWindowFrame f, int rows)
+    private void DrawCard(in WindowFrame f, int rows)
     {
         for (int i = 0; i < rows; i++)
         {

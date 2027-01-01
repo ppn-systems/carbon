@@ -24,7 +24,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.Escape);
         RectangleF signOut = SettingsRects.MenuSignOut(1280, 720);
         Vector2 centre = new(signOut.X + (signOut.Width * 0.5f), signOut.Y + (signOut.Height * 0.5f));
-        for (int i = 0; i < MaxControls && _scene.HudRenderer!.Input.FocusedRect?.Contains(centre) != true; i++)
+        for (int i = 0; i < MaxControls && _scene.HudOverlay!.Input.FocusedRect?.Contains(centre) != true; i++)
         {
             this.Press(Key.Tab);
         }

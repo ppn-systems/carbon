@@ -11,7 +11,7 @@ namespace Carbon.App.Hud.Economy.Auction.Browsing;
 /// <summary>The open filter list, over everything else: the present choice marked, the keyboard's or pointer's lit.</summary>
 internal static class AuctionFilterList
 {
-    public static void Render(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view)
+    public static void Render(in WindowFrame f, in AuctionLayout layout, AuctionViewState view)
     {
         if (view.Open == AuctionFilter.None)
         {

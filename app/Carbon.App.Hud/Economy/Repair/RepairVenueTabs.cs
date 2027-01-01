@@ -38,7 +38,7 @@ internal static class RepairVenueTabs
         return venue != RepairVenue.None && RepairPlaces.HasBoth(economy);
     }
 
-    public static void CollectFocus(HudFocusTargets targets, float ox, float oy, IWorldEconomyView economy)
+    public static void CollectFocus(FocusTargets targets, float ox, float oy, IWorldEconomyView economy)
     {
         if (RepairPlaces.HasBoth(economy))
         {

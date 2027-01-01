@@ -22,12 +22,12 @@ namespace Carbon.App.Gameplay.Rifts;
 /// <param name="npcs">What an NPC does.</param>
 /// <param name="hud">HUD whose rift window the leader opens.</param>
 /// <param name="options">What the client does by itself.</param>
-internal sealed class RiftAutomation(IWorldTerrainView terrain, IRiftSession rift, INpcCapabilityLookup npcs, HudOverlayRenderer hud, AutomationOptions options)
+internal sealed class RiftAutomation(IWorldTerrainView terrain, IRiftSession rift, INpcCapabilityLookup npcs, HudOverlay hud, AutomationOptions options)
 {
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly IRiftSession _rift = rift ?? throw new ArgumentNullException(nameof(rift));
     private readonly INpcCapabilityLookup _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
-    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly HudOverlay _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private int _nextFrame;
     private int _seenFrame;

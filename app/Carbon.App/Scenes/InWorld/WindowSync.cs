@@ -17,7 +17,7 @@ namespace Carbon.App.Scenes.InWorld;
 /// </summary>
 internal sealed class WindowSync
 {
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly PlayerFeatures _players;
     private readonly TreasureInteraction _treasure;
     private readonly NearbyStorage _storage;
@@ -25,7 +25,7 @@ internal sealed class WindowSync
 
     public WindowSync(
         IWorldSession session,
-        HudOverlayRenderer hud,
+        HudOverlay hud,
         PlayerFeatures players,
         TreasureInteraction treasure,
         TraderSearch traders,
@@ -41,7 +41,7 @@ internal sealed class WindowSync
     /// <summary>Brings every window up to date; the windows that only a server has wait in singleplayer.</summary>
     public void Step(int frame, float dt)
     {
-        HudUiState state = _hud.State;
+        HudState state = _hud.State;
         _hud.TradeWindow.Sync(dt);
         _hud.FurnaceWindow.Sync(dt);
         _storage.Sync();

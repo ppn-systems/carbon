@@ -15,7 +15,7 @@ namespace Carbon.App.Hud.Character.Skills;
 /// <summary>Draws what stands over one slot of the skill bar: its icon, its wait or lack, and its short answers.</summary>
 internal static class SkillSlotPainter
 {
-    private const float SlotSize = HudBarLayout.SkillBarSlotSize;
+    private const float SlotSize = BottomBarLayout.SkillBarSlotSize;
 
     /// <summary>The icons are drawn for a 34 unit slot.</summary>
     private const float GlyphScale = SlotSize / 34f;
