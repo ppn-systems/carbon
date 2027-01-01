@@ -189,7 +189,7 @@ internal sealed class LiveServer : IAsyncDisposable
         _roster = chat.Roster;
         _social = new SocialParts(
             new SocialRules(),
-            new SocialOutboundSink(sender),
+            new SocialSink(sender),
             chat.Notices,
             nameMask,
             _stores.Social,
@@ -200,14 +200,14 @@ internal sealed class LiveServer : IAsyncDisposable
             vaultWorld: this.Worlds.VaultSteps,
             vaultConfig: () => this.Worlds.DefaultWorld.Features.Tables.Guild);
         PartyParts party = new(
-            new PartyRules(), new PartyOutboundSink(sender), chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
+            new PartyRules(), new PartySink(sender), chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
         this.Worlds.Shared.JoinParties(party.Roster, party.Heartbeat);
-        AuctionService auction = new(_stores.Auction, this.Worlds.AuctionSteps, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.Features.Tables.AuctionTerms, NullLogger.Instance);
+        AuctionService auction = new(_stores.Auction, this.Worlds.AuctionSteps, new AuctionSink(sender), () => this.Worlds.DefaultWorld.Features.Tables.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,
             this.Worlds.MailSteps,
             new MailPost(
-                new MailOutboundSink(sender),
+                new MailSink(sender),
                 name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL),
             new MailChatRules(chat.Moderation, chatRules.MaskedWords),
             () => this.Worlds.DefaultWorld.Features.Tables.MailTerms,

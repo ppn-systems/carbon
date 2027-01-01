@@ -23,7 +23,7 @@ public sealed class BrokenFileTests : IDisposable
     {
         uint before = _fixture.Config.ManifestVersion;
         RecordingLogger logger = new();
-        using ConfigHotReloadWatcher watcher = new(_fixture.Config, logger);
+        using ConfigWatcher watcher = new(_fixture.Config, logger);
 
         string original = _fixture.Read("skills.json");
         _fixture.Edit("skills.json", root => root["skills"] = null);
@@ -42,7 +42,7 @@ public sealed class BrokenFileTests : IDisposable
     {
         uint before = _fixture.Config.ManifestVersion;
         RecordingLogger logger = new();
-        using ConfigHotReloadWatcher watcher = new(_fixture.Config, logger);
+        using ConfigWatcher watcher = new(_fixture.Config, logger);
 
         _fixture.WriteScript("""{"version":1,"rules":null}""");
         _fixture.Edit("progression.json", root => root["experience"]!["kill"]!["levelDifference"]!["graceLevels"] = 9);
@@ -55,7 +55,7 @@ public sealed class BrokenFileTests : IDisposable
     public void Watcher_RolesChanged_TakesThemOverWithoutReload()
     {
         RecordingLogger logger = new();
-        using ConfigHotReloadWatcher watcher = new(_fixture.Config, logger);
+        using ConfigWatcher watcher = new(_fixture.Config, logger);
         _fixture.Roles.ResolveRole("moderator").HasGrant("command.ban").Should().BeFalse("the shipped moderator may not ban");
 
         _fixture.Edit("roles.json", root => root["roles"]!["moderator"]!["permissions"]!.AsArray().Add((JsonNode)"command.ban"));

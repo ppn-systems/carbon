@@ -230,7 +230,7 @@ public sealed class OperatorShutdownTests
             Sessions = commandWorld,
             Roster = Substitute.For<IOnlinePlayerRoster>(),
             ChatModeration = Substitute.For<IChatModerationService>(),
-            OutboundSink = Substitute.For<ICommandOutboundSink>(),
+            CommandSink = Substitute.For<ICommandSink>(),
             RoleTracker = new ConnectionRoleTracker(CarbonRoles.CreateDefault()),
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

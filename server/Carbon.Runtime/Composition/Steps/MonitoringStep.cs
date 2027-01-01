@@ -9,6 +9,7 @@ using Carbon.Application.Commands;
 using Carbon.Application.Data;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch.Settings;
 using Carbon.Runtime.Lifecycle.Operations;
@@ -22,11 +23,11 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class MonitoringStep
 {
     /// <summary>Creates them.</summary>
-    public static HostMonitoring Create(
-        HostSettings settings,
-        HostStores stores,
-        HostWorlds worlds,
-        HostCommunity community,
+    public static ServerMonitoring Create(
+        ServerSettings settings,
+        ServerStores stores,
+        ServerWorlds worlds,
+        ServerCommunity community,
         CancellationTokenSource stop,
         string? heartbeatFile,
         ILogger logger)
@@ -35,10 +36,10 @@ internal static class MonitoringStep
         StopCountdown countdown = Countdown(worlds, community.Chat, texts, stop);
         TickStatistics statistics = new(FixedTickClock.WorldTickRate, TimeProvider.System);
         worlds.Directory.Saves.Observer = statistics;
-        HeartbeatFile? heartbeat = settings.Launch.Singleplayer is not null || heartbeatFile is null
+        HeartbeatFile? heartbeat = settings.Launch.LocalWorld is not null || heartbeatFile is null
             ? null
             : new HeartbeatFile(statistics, heartbeatFile, logger, TimeProvider.System);
-        return new HostMonitoring
+        return new ServerMonitoring
         {
             Countdown = countdown,
             Stop = stop,
@@ -50,7 +51,7 @@ internal static class MonitoringStep
         };
     }
 
-    private static StopCountdown Countdown(HostWorlds worlds, ChatParts chat, ServerTexts texts, CancellationTokenSource stop)
+    private static StopCountdown Countdown(ServerWorlds worlds, ChatParts chat, ServerTexts texts, CancellationTokenSource stop)
     {
         StopCountdown countdown = new(
             line => chat.Moderator.BroadcastAnnouncement(string.Empty, line),
@@ -62,7 +63,7 @@ internal static class MonitoringStep
         return countdown;
     }
 
-    private static ServerStatusReporter Status(TickStatistics statistics, HostWorlds worlds, HostCommunity community, ILogger logger) =>
+    private static ServerStatusReporter Status(TickStatistics statistics, ServerWorlds worlds, ServerCommunity community, ILogger logger) =>
         new(
             statistics,
             () =>
@@ -79,7 +80,7 @@ internal static class MonitoringStep
 
     private static DatabaseBackupService Backups(
         OperationsSettings operations,
-        HostStores stores,
+        ServerStores stores,
         WorldDirectory world,
         SocialParts social,
         ServerTexts texts,

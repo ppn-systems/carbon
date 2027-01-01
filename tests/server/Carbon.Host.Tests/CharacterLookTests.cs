@@ -133,7 +133,7 @@ public sealed class CharacterLookTests : IDisposable
         CharacterRecord storedKin = (await _characters.FindByIdAsync(created.Character.Id).ConfigureAwait(true))!;
         storedKin.Look.Should().Be(kin, "the look round-trips through the database");
 
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = await this.CreateWorldAsync(sink, races).ConfigureAwait(true);
         EnterWorldOutcome enteredKin = world.TryEnterWorld(41UL, storedKin);
         EnterWorldOutcome enteredHuman = world.TryEnterWorld(42UL, (await _characters.FindByIdAsync(plain.Character.Id).ConfigureAwait(true))!);
@@ -152,7 +152,7 @@ public sealed class CharacterLookTests : IDisposable
     public async Task ApplyGameData_RaceModifierChanges_RecomputeConnectedPlayersStats()
     {
         RaceCatalog races = RaceCompiler.LoadFromJson(TestRaceJson);
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = await this.CreateWorldAsync(sink, RaceCatalog.LoadShippedDefaults()).ConfigureAwait(true);
         CharacterRecord kin = Character(Guid.NewGuid(), "Reloaded", new CharacterLook(4242, 0, [0, 0]));
         float before = world.TryEnterWorld(51UL, kin).MaxHealth;
@@ -187,7 +187,7 @@ public sealed class CharacterLookTests : IDisposable
         Guid account = await RegisterAsync(auth, "skin_owner").ConfigureAwait(true);
         CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
-        AuthoritativeWorld world = await this.CreateWorldAsync(new RecordingOutboundSink(), races).ConfigureAwait(true);
+        AuthoritativeWorld world = await this.CreateWorldAsync(new RecordingSink(), races).ConfigureAwait(true);
 
         CharacterLook updatedLook = new(4242, 5, [1, 2]);
         world.TryEnterWorld(1UL, created.Character!, updatedLook).Look.Should().Be(updatedLook);
@@ -229,7 +229,7 @@ public sealed class CharacterLookTests : IDisposable
     private TestAccounts CreateAuth(RaceCatalog races) =>
         new(_db.Accounts, _characters, new Pbkdf2PasswordHasher(), races: () => races);
 
-    private async Task<AuthoritativeWorld> CreateWorldAsync(RecordingOutboundSink sink, RaceCatalog races)
+    private async Task<AuthoritativeWorld> CreateWorldAsync(RecordingSink sink, RaceCatalog races)
     {
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {

@@ -8,7 +8,7 @@ namespace Carbon.Host.Launch.Parsing;
 /// <summary>The first source of a launch: the operator's file.</summary>
 internal static class FileLaunch
 {
-    public static LaunchDraft Draft(HostRuntimeOptions file) =>
+    public static LaunchDraft Draft(RuntimeOptions file) =>
         new(new ServerLaunch
         {
             Database = new DatabaseSettings { Directory = file.DatabaseDirectory },

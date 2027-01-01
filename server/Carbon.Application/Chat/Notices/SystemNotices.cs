@@ -15,9 +15,9 @@ public sealed class SystemNotices : ISystemNoticeService
 {
     private readonly ChatRoster _roster;
     private readonly ChatOffers _offers;
-    private readonly IChatOutboundSink _sink;
+    private readonly IChatSink _sink;
 
-    internal SystemNotices(ChatRoster roster, ChatOffers offers, IChatOutboundSink sink)
+    internal SystemNotices(ChatRoster roster, ChatOffers offers, IChatSink sink)
     {
         _roster = roster;
         _offers = offers;

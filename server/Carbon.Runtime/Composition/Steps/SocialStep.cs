@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 
@@ -13,7 +14,7 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class SocialStep
 {
     /// <summary>Creates and loads friends and guilds. The caller closes what comes back.</summary>
-    public static async Task<SocialParts> CreateAsync(HostStores stores, HostWorlds worlds, ChatParts chat, ILogger logger)
+    public static async Task<SocialParts> CreateAsync(ServerStores stores, ServerWorlds worlds, ChatParts chat, ILogger logger)
     {
         WorldDirectory world = worlds.Directory;
 
@@ -21,7 +22,7 @@ internal static class SocialStep
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
         SocialParts social = new(
             new SocialRules(),
-            new SocialOutboundSink(worlds.Wire.Sender),
+            new SocialSink(worlds.Wire.Sender),
             chat.Notices,
             worlds.NameMask,
             stores.Database.Social,

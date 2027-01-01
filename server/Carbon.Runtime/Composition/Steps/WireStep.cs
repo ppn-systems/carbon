@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Networking;
 using Carbon.Runtime.Networking.Sinks.Combat;
 using Carbon.Runtime.Networking.Sinks.Commands;
@@ -17,11 +18,11 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class WireStep
 {
     /// <summary>Creates the registry, the sender and the sinks.</summary>
-    public static HostWire Create(ILoggerFactory loggers)
+    public static ServerWire Create(ILoggerFactory loggers)
     {
         SessionTransportRegistry transports = new();
         StreamSender sender = new(transports, loggers.CreateLogger("Carbon.Host.Networking.StreamSender"));
-        return new HostWire(transports, sender, CreateSinks(sender, loggers.CreateLogger("Carbon.Host.Networking.DatagramSender")));
+        return new ServerWire(transports, sender, CreateSinks(sender, loggers.CreateLogger("Carbon.Host.Networking.DatagramSender")));
     }
 
     /// <summary>The sinks a world sends through, over the live connections of <paramref name="sender"/>.</summary>
@@ -34,26 +35,26 @@ internal static class WireStep
         Combat = new CombatEventSink(sender),
         Statuses = new StatusEffectSink(sender),
         Players = new PlayerStateSink(sender),
-        Fishing = new FishingOutboundSink(sender),
-        Quests = new QuestOutboundSink(sender),
-        Treasure = new TreasureOutboundSink(sender),
-        Defences = new DefenceOutboundSink(sender),
-        Rifts = new RiftOutboundSink(sender),
-        Towers = new TowerOutboundSink(sender),
-        Seasons = new SeasonOutboundSink(sender),
-        Shrines = new ShrineOutboundSink(sender),
-        Lightning = new LightningOutboundSink(sender),
-        Commerce = new CommerceOutboundSink(sender),
-        Furnaces = new FurnaceOutboundSink(sender),
-        Chests = new ChestOutboundSink(sender),
-        Trades = new PlayerTradeOutboundSink(sender),
-        Duels = new DuelOutboundSink(sender),
-        Pets = new PetOutboundSink(sender),
-        GuildWars = new GuildWarOutboundSink(sender),
-        WorldBoss = new WorldBossOutboundSink(sender),
-        Chat = new ChatOutboundSink(sender),
-        Commands = new CommandOutboundSink(sender),
+        Fishing = new FishingSink(sender),
+        Quests = new QuestSink(sender),
+        Treasure = new TreasureSink(sender),
+        Defences = new DefenceSink(sender),
+        Rifts = new RiftSink(sender),
+        Towers = new TowerSink(sender),
+        Seasons = new SeasonSink(sender),
+        Shrines = new ShrineSink(sender),
+        Lightning = new LightningSink(sender),
+        Commerce = new CommerceSink(sender),
+        Furnaces = new FurnaceSink(sender),
+        Chests = new ChestSink(sender),
+        Trades = new PlayerTradeSink(sender),
+        Duels = new DuelSink(sender),
+        Pets = new PetSink(sender),
+        GuildWars = new GuildWarSink(sender),
+        WorldBoss = new WorldBossSink(sender),
+        Chat = new ChatSink(sender),
+        Commands = new CommandSink(sender),
         Environment = new WorldEnvironmentSink(sender),
-        Codex = new CodexOutboundSink(sender),
+        Codex = new CodexSink(sender),
     };
 }

@@ -60,7 +60,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
@@ -100,7 +100,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -241,7 +241,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -455,7 +455,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -548,7 +548,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
@@ -611,7 +611,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
@@ -680,7 +680,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -817,7 +817,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AccountStore accounts = factory.Accounts;
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
@@ -912,7 +912,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AccountStore accounts = factory.Accounts;
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             DateTimeOffset now = ManualClock.DefaultStart;
             Guid accountId = Guid.NewGuid();
@@ -1033,7 +1033,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             configDir.Should().NotBeNull("the host ships resources/config next to its binaries");
             GameEconomy economy = GameEconomy.LoadFromDirectory(configDir);
@@ -1120,7 +1120,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -1202,7 +1202,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
@@ -1267,7 +1267,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             // 600 food/min (×0.5 idle) empties the meter fast enough to test in a few hundred ticks.
             NeedsConfig needs = new() { FoodDecayPerMinute = 600f };
@@ -1324,7 +1324,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             // Empty in 12 s idle, then lethal malnutrition after 60 s.
             NeedsConfig needs = new() { FoodDecayPerMinute = 1000f, MalnutritionGainPerMinute = 1f };
@@ -1386,7 +1386,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             DateTimeOffset now = ManualClock.DefaultStart;
             (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = CreateSurvivalWorld(factory, sink, new NeedsConfig(), out _, out _);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -1440,7 +1440,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             NeedsConfig needs = new();
@@ -1507,7 +1507,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
 
             // 600 food/min (x0.5 idle) makes the player hungry enough to eat within a few seconds.
             NeedsConfig needs = new() { FoodDecayPerMinute = 600f };
@@ -1587,7 +1587,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             CharacterStore characters = factory.Characters;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             NeedsConfig needs = new();
             AuthoritativeWorld world = CreateSurvivalWorld(factory, sink, needs, out GameEconomy economy, out _);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1679,7 +1679,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
     private static AuthoritativeWorld CreateSurvivalWorld(
         CarbonDatabase db,
-        RecordingOutboundSink sink,
+        RecordingSink sink,
         NeedsConfig needs,
         out GameEconomy economy,
         out FoodCatalog food)
@@ -1719,7 +1719,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             AccountStore accounts = factory.Accounts;
             CharacterStore characters = factory.Characters;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             DateTimeOffset now = ManualClock.DefaultStart;
             Guid accountId = Guid.NewGuid();
             (await accounts.TryCreateAsync(new AccountRecord(accountId, "merchant", "MERCHANT", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
@@ -1793,7 +1793,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
@@ -1884,7 +1884,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {

@@ -100,7 +100,7 @@ internal sealed class CommandHarness : IDisposable
             ZoneTransfer = transfer,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = Substitute.For<ICommandOutboundSink>(),
+            CommandSink = Substitute.For<ICommandSink>(),
             RoleTracker = tracker,
             Accounts = accounts,
             RememberTokens = _db.RememberTokens,
@@ -138,7 +138,7 @@ internal sealed class CommandHarness : IDisposable
         return new WorldAdminOutcome(OpStatus.Ok, "a0", "a1", "a2", "a3");
     }
 
-    private sealed class AnnouncementSink(List<string> effects) : IChatOutboundSink
+    private sealed class AnnouncementSink(List<string> effects) : IChatSink
     {
         public void SendChatMessageEvent(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, bool isOutgoing)
         {

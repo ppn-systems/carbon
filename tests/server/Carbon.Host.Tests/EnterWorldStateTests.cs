@@ -67,7 +67,7 @@ public sealed class EnterWorldStateTests
     [Fact]
     public void TryEnterWorld_NegativeSavedGold_EntersWithAnEmptyWalletAndSendsIt()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         CharacterRecord hero = CreateHero(world) with { Gold = -50L, Diamonds = 4L, WalletSequence = 9UL };
 
@@ -78,7 +78,7 @@ public sealed class EnterWorldStateTests
     }
 
     private static AuthoritativeWorld CreateWorld(TestSinks? sink = null) =>
-        TestWorld.Create(sink ?? new RecordingOutboundSink(), d => d with
+        TestWorld.Create(sink ?? new RecordingSink(), d => d with
         {
             Entropy = TestGameplayEntropy.Create(1337UL),
         });

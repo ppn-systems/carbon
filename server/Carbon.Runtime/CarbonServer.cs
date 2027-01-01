@@ -9,9 +9,11 @@ using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Network;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Launch;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Runtime.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
@@ -29,7 +31,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     private readonly ServerSetup _setup;
     private readonly TaskCompletionSource<ServerPorts> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _stop;
-    private volatile HostCommands? _commands;
+    private volatile ServerCommands? _commands;
     private volatile StopCountdown? _countdown;
     private bool _networkBuilt;
 
@@ -50,7 +52,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     /// Gets the end of the server: by then the world is saved and the stores are closed. It fails with
     /// <see cref="RefusedStartException"/> when the server refuses to start, and with what went wrong otherwise.
     /// </summary>
-    public Task<HostExitCode> Completion { get; private set; } = null!;
+    public Task<ServerExitCode> Completion { get; private set; } = null!;
 
     /// <summary>Gets what every part of the run stops on.</summary>
     internal CancellationToken Stopping { get; private set; }
@@ -73,7 +75,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     }
 
     /// <summary>Asks for the stop and waits for it.</summary>
-    public async Task<HostExitCode> StopAsync()
+    public async Task<ServerExitCode> StopAsync()
     {
         this.RequestStop();
         return await this.Completion.ConfigureAwait(false);
@@ -112,7 +114,7 @@ public sealed class CarbonServer : ILocalWorldRequests
         }
     }
 
-    private async Task<HostExitCode> RunAsync()
+    private async Task<ServerExitCode> RunAsync()
     {
         try
         {
@@ -145,23 +147,23 @@ public sealed class CarbonServer : ILocalWorldRequests
     }
 
     // The steps of the start in their order. What a step opens is closed here, last opened first.
-    private async Task<HostExitCode> StartPartsAsync()
+    private async Task<ServerExitCode> StartPartsAsync()
     {
         ILoggerFactory loggers = _setup.Loggers;
         ILogger logger = loggers.CreateLogger("Carbon.Host");
 
         // The limits Carbon depends on, whoever starts the server: Nalix reads them from its one configuration.
         _ = NetworkApplication.CreateBuilder();
-        Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
-        HostSettings settings = Checked(_setup);
+        NetworkComposition.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
+        ServerSettings settings = Checked(_setup);
 
-        using HostStores stores = await StoreStep.OpenAsync(settings.Launch).ConfigureAwait(false);
-        HostContent content = ContentStep.Load(settings.Launch, logger);
+        using ServerStores stores = await StoreStep.OpenAsync(settings.Launch).ConfigureAwait(false);
+        ServerContent content = ContentStep.Load(settings.Launch, logger);
         await WorldSettingsStep.CheckAsync(stores.Database.WorldSettings, content.Worlds, settings.Launch.WorldSeed).ConfigureAwait(false);
         GameplayEntropy entropy = await EntropyStep.LoadAsync(stores, settings.Launch).ConfigureAwait(false);
-        HostWorlds worlds = WorldStep.Create(settings, content, stores, entropy, WireStep.Create(loggers), logger);
-        using HostCommunity community = await CommunityStep.CreateAsync(content, stores, worlds, logger).ConfigureAwait(false);
-        using HostAccounts accounts = AccountStep.Create(settings, stores, worlds, logger);
+        ServerWorlds worlds = WorldStep.Create(settings, content, stores, entropy, WireStep.Create(loggers), logger);
+        using ServerCommunity community = await CommunityStep.CreateAsync(content, stores, worlds, logger).ConfigureAwait(false);
+        using ServerAccounts accounts = AccountStep.Create(settings, stores, worlds, logger);
         await WorldBootStep.LoadAsync(settings, worlds, community, logger).ConfigureAwait(false);
 
         if (settings.Launch.VerifyBoot)
@@ -175,22 +177,22 @@ public sealed class CarbonServer : ILocalWorldRequests
                     AuthoritativeWorld.GeneratorVersion);
             }
 
-            return HostExitCode.Stopped;
+            return ServerExitCode.Stopped;
         }
 
         await OwnerStep.ProvisionAsync(settings, stores, accounts, _setup.Folders.Settings, logger).ConfigureAwait(false);
         _setup.OnBooted?.Invoke(this);
-        HostMonitoring monitoring = MonitoringStep.Create(
+        ServerMonitoring monitoring = MonitoringStep.Create(
             settings, stores, worlds, community, _stop, _setup.Folders.HeartbeatFile, logger);
         _countdown = monitoring.Countdown;
-        using HostCommands commands = CommandStep.Create(
+        using ServerCommands commands = CommandStep.Create(
             settings, worlds, community, accounts, monitoring, _setup.OnDoorChanged, logger);
         _commands = commands;
 
         try
         {
             _networkBuilt = true;
-            HostNetwork network = NetworkStep.Build(
+            ServerNetwork network = NetworkStep.Build(
                 settings, worlds, community, accounts, commands,
                 new ServerHandover(_setup.Folders, this.Stopping, this.AnnounceAsync), logger);
             await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable scope = network.ConfigureAwait(false);
@@ -215,7 +217,7 @@ public sealed class CarbonServer : ILocalWorldRequests
     }
 
     // What the shell has checked already is checked again: a program that embeds the server has no shell.
-    private static HostSettings Checked(ServerSetup setup)
+    private static ServerSettings Checked(ServerSetup setup)
     {
         try
         {
@@ -225,7 +227,7 @@ public sealed class CarbonServer : ILocalWorldRequests
                 throw new RefusedStartException(LaunchCheck.SecretRequired);
             }
 
-            return new HostSettings(launch, setup.Operations);
+            return new ServerSettings(launch, setup.Operations);
         }
         catch (RefusedSettingException refused)
         {

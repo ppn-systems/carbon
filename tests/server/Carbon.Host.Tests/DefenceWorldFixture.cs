@@ -62,7 +62,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public FarmPlotStore FarmPlots => _stores.FarmPlots;
 
-    public RecordingOutboundSink Sink { get; private set; } = new();
+    public RecordingSink Sink { get; private set; } = new();
 
     public GameEconomy Economy { get; }
 
@@ -309,7 +309,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     public async Task RestartAsync((ulong OwnerId, ulong GuestId)[]? grants = null)
     {
         await this.World.FlushDirtyPersistenceAsync().ConfigureAwait(false);
-        this.Sink = new RecordingOutboundSink();
+        this.Sink = new RecordingSink();
         this.World = this.CreateWorld(WorldKind.Overworld);
         this.World.LoadBuildPermissions(grants ?? []);
         await this.World.InitializeFromStoreAsync().ConfigureAwait(false);

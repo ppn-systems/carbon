@@ -62,7 +62,7 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
         }
         finally
         {
-            (await server.StopAsync().ConfigureAwait(true)).Should().Be(HostExitCode.Stopped);
+            (await server.StopAsync().ConfigureAwait(true)).Should().Be(ServerExitCode.Stopped);
         }
 
         InstanceManager.Instance.GetExistingInstance<IConnectionHub>().Should().BeNull("a stopped server leaves no hub");
@@ -116,7 +116,7 @@ public sealed class TwoWorldsInOneProcessTests : IDisposable
                 },
                 Entropy = new GameplayEntropySettings { EpochSeconds = 3600 },
                 Accounts = new AccountSettings { Owners = string.Empty, MaxRegistrationsPerAddress = 0 },
-                Singleplayer = new SingleplayerSettings
+                LocalWorld = new LocalWorldLaunch
                 {
                     Secret = Secret,
                     CallTo = "127.0.0.1:" + LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture),

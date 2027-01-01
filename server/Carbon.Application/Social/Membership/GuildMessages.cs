@@ -23,7 +23,7 @@ internal sealed class GuildMessages(
     GuildRegistry registry,
     ShownCharacters shown,
     GuildDirectoryQueries directory,
-    ISocialOutboundSink sink,
+    ISocialSink sink,
     Func<long> createCost)
 {
     public void CollectOnlineMembersLocked(Guild guild, List<ulong> output)

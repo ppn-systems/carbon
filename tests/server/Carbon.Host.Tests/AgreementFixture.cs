@@ -29,7 +29,7 @@ internal sealed class AgreementFixture
 
     public AgreementFixture(WorldKind kind = WorldKind.Overworld)
     {
-        this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        this.World = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldSeed = 0UL,
             WorldKind = kind,

@@ -29,7 +29,7 @@ public sealed class RecallScrollWorldTests
     [Fact]
     public async Task ReadWhileTheRecordIsHeld_TheScrollStaysInTheBag()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingSink sink) = await EnterAsync().ConfigureAwait(true);
         WorldProbe.Parts(world).SaveHolds.Hold(hero.SourceCharacter.Id);
 
         Read(directory, sink);
@@ -41,7 +41,7 @@ public sealed class RecallScrollWorldTests
     [Fact]
     public async Task JourneyThatSucceeds_SpendsTheScroll()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingSink sink) = await EnterAsync().ConfigureAwait(true);
         world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
 
         Read(directory, sink);
@@ -53,7 +53,7 @@ public sealed class RecallScrollWorldTests
     [Fact]
     public async Task JourneyRefusedAfterTheTick_GivesTheScrollBack()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingSink sink) = await EnterAsync().ConfigureAwait(true);
         world.SetHomeRecallCallback(static _ => Task.FromResult(WorldTransferOutcome.Failed(OpStatus.Conflict)));
 
         Read(directory, sink);
@@ -65,7 +65,7 @@ public sealed class RecallScrollWorldTests
     [Fact]
     public async Task JourneyThatThrows_GivesTheScrollBack()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingSink sink) = await EnterAsync().ConfigureAwait(true);
         world.SetHomeRecallCallback(static _ => Task.FromException<WorldTransferOutcome>(new InvalidOperationException("no road")));
 
         Read(directory, sink);
@@ -77,7 +77,7 @@ public sealed class RecallScrollWorldTests
     [Fact]
     public async Task JourneyRefusedWithAFullBag_LeavesTheScrollAtTheFeetAsTheirs()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingSink sink) = await EnterAsync().ConfigureAwait(true);
         uint sword = ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("iron_sword");
         world.SetHomeRecallCallback(_ =>
         {
@@ -97,7 +97,7 @@ public sealed class RecallScrollWorldTests
     }
 
     // The preparation runs its five seconds; the last ticks send what the journey's end staged.
-    private static void Read(WorldDirectory directory, RecordingOutboundSink sink)
+    private static void Read(WorldDirectory directory, RecordingSink sink)
     {
         sink.Journeys.Clear();
         directory.EnqueueAttackInput(Conn, 0UL, Vector2.Zero, 0);
@@ -107,9 +107,9 @@ public sealed class RecallScrollWorldTests
         }
     }
 
-    private static async Task<(WorldDirectory Directory, AuthoritativeWorld World, PlayerState Hero, RecordingOutboundSink Sink)> EnterAsync()
+    private static async Task<(WorldDirectory Directory, AuthoritativeWorld World, PlayerState Hero, RecordingSink Sink)> EnterAsync()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, sink));
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

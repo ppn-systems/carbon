@@ -202,7 +202,7 @@ public sealed class StaminaWorldTests
         private readonly Guid _heroId;
         private uint _clientTick;
 
-        private StaminaWorld(CarbonDatabase db, AuthoritativeWorld world, RecordingOutboundSink sink, Guid heroId, int propTileX, int propTileY)
+        private StaminaWorld(CarbonDatabase db, AuthoritativeWorld world, RecordingSink sink, Guid heroId, int propTileX, int propTileY)
         {
             _db = db;
             _heroId = heroId;
@@ -214,7 +214,7 @@ public sealed class StaminaWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public int PropTileX { get; }
 
@@ -223,7 +223,7 @@ public sealed class StaminaWorldTests
         public static async Task<StaminaWorld> CreateAsync(float stamina, bool starving = false)
         {
             CarbonDatabase db = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,

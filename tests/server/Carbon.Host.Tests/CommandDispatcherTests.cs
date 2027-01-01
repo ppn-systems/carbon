@@ -125,7 +125,7 @@ public sealed class CommandDispatcherTests
         AccountRecord? updatedAcct = await h.Accounts.FindByIdAsync(h.PlayerCaller.AccountId).ConfigureAwait(true);
         updatedAcct!.RoleId.Should().Be("gm");
         h.RoleTracker.ResolveConnectionRole(h.PlayerCaller.ConnectionId).Slug.Should().Be("gm");
-        h.OutboundSink.SentTrees.Should().Contain(t => t.ConnectionId == h.PlayerCaller.ConnectionId);
+        h.CommandSink.SentTrees.Should().Contain(t => t.ConnectionId == h.PlayerCaller.ConnectionId);
 
         // Owner bans NormalGuy: persists ban, revokes remember tokens, disconnects live session.
         Bytes32 hash = new([.. new byte[32]]);
@@ -140,10 +140,10 @@ public sealed class CommandDispatcherTests
         h.DisconnectedAccounts.Should().Equal((h.PlayerCaller.AccountId, 0UL));
 
         // Reload broadcasts updated trees.
-        int beforeBroadcast = h.OutboundSink.SentTrees.Count;
+        int beforeBroadcast = h.CommandSink.SentTrees.Count;
         CommandOutcome reloadRes = await h.Dispatcher.ExecuteAsync(h.ConsoleCaller, "/reload").ConfigureAwait(true);
         reloadRes.Code.Should().Be(CommandFeedbackCode.ConfigReloaded);
-        h.OutboundSink.SentTrees.Count.Should().BeGreaterThan(beforeBroadcast);
+        h.CommandSink.SentTrees.Count.Should().BeGreaterThan(beforeBroadcast);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class CommandDispatcherTests
         using DispatcherHarness h = DispatcherHarness.Create();
         using StringReader input = new("/seed\n\n/stop\n");
         using StringWriter output = new();
-        ServerConsoleCommandLoop loop = new(h.Dispatcher, h.RoleTracker, NullLogger.Instance, input, output);
+        ConsoleCommandLoop loop = new(h.Dispatcher, h.RoleTracker, NullLogger.Instance, input, output);
 
         await loop.RunAsync(default).ConfigureAwait(true);
 
@@ -169,7 +169,7 @@ public sealed class CommandDispatcherTests
             ConnectionRoleTracker roleTracker,
             AccountStore accounts,
             RememberTokenStore rememberTokens,
-            RecordingCommandSink outboundSink,
+            RecordingCommandSink commandSink,
             CommandCaller playerCaller,
             CommandCaller modCaller,
             CommandCaller ownerCaller,
@@ -180,7 +180,7 @@ public sealed class CommandDispatcherTests
             this.RoleTracker = roleTracker;
             this.Accounts = accounts;
             this.RememberTokens = rememberTokens;
-            this.OutboundSink = outboundSink;
+            this.CommandSink = commandSink;
             this.PlayerCaller = playerCaller;
             this.ModCaller = modCaller;
             this.OwnerCaller = ownerCaller;
@@ -193,7 +193,7 @@ public sealed class CommandDispatcherTests
         public ICommandWorld World { get; private init; } = null!;
         public CarbonDatabase Database { get; private init; } = null!;
         public RememberTokenStore RememberTokens { get; }
-        public RecordingCommandSink OutboundSink { get; }
+        public RecordingCommandSink CommandSink { get; }
         public CommandCaller PlayerCaller { get; }
         public CommandCaller ModCaller { get; }
         public CommandCaller OwnerCaller { get; }
@@ -245,7 +245,7 @@ public sealed class CommandDispatcherTests
                 Sessions = world,
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
-                OutboundSink = sink,
+                CommandSink = sink,
                 RoleTracker = tracker,
                 Accounts = accounts,
                 RememberTokens = tokens,
@@ -269,7 +269,7 @@ public sealed class CommandDispatcherTests
         }
     }
 
-    private sealed class RecordingCommandSink : ICommandOutboundSink, IChatOutboundSink
+    private sealed class RecordingCommandSink : ICommandSink, IChatSink
     {
         public List<(ulong ConnectionId, string[] Entries)> SentTrees { get; } = [];
         public List<(ulong ConnectionId, CommandFeedbackCode Code, bool IsError, string[] Args)> SentFeedback { get; } = [];

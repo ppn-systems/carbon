@@ -16,11 +16,11 @@ public sealed class PartyHeartbeat
     private readonly System.Threading.Lock _gate;
     private readonly PartyBook _book;
     private readonly PartyMembership _membership;
-    private readonly IPartyOutboundSink _sink;
+    private readonly IPartySink _sink;
     private readonly TimeProvider _time;
     private readonly List<(Party Party, ulong ConnectionId)> _scratch = new(256);
 
-    internal PartyHeartbeat(System.Threading.Lock gate, PartyBook book, PartyMembership membership, IPartyOutboundSink sink, TimeProvider time)
+    internal PartyHeartbeat(System.Threading.Lock gate, PartyBook book, PartyMembership membership, IPartySink sink, TimeProvider time)
     {
         _gate = gate;
         _book = book;

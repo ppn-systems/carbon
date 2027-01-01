@@ -47,7 +47,7 @@ public sealed class ConstructionPhase3BuildTests
         using CarbonDatabase stores = database.Open();
         BuildPermissionStore repo = stores.BuildPermissions;
 
-        RecordingOutboundSink sink1 = new();
+        RecordingSink sink1 = new();
         AuthoritativeWorld world1 = CreateWorld(sink1, repo);
         Vector2 spawn = world1.DefaultSpawnWorldPosition;
         EnterPlayer(world1, OwnerConn, s_ownerId, "OwnerHero", spawn);
@@ -60,7 +60,7 @@ public sealed class ConstructionPhase3BuildTests
         IReadOnlyList<(ulong OwnerId, ulong GuestId)> persisted = await repo.LoadAllAsync().ConfigureAwait(true);
         persisted.Should().HaveCount(1);
 
-        RecordingOutboundSink sink2 = new();
+        RecordingSink sink2 = new();
         AuthoritativeWorld world2 = CreateWorld(sink2, repo);
         world2.LoadBuildPermissions(persisted);
 
@@ -87,7 +87,7 @@ public sealed class ConstructionPhase3BuildTests
     [Fact]
     public void RoofToggle_AndMonsterOverlap_AndWorkshopCraftBonus_WorkAuthoritatively()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink, buildPermissions: null);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         int ox = (int)MathF.Floor(spawn.X / TileSize);
@@ -222,7 +222,7 @@ public sealed class ConstructionPhase3BuildTests
         throw new InvalidOperationException($"No clear tile found near spawn for {type}.");
     }
 
-    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, BuildPermissionStore? buildPermissions) =>
+    private static AuthoritativeWorld CreateWorld(RecordingSink sink, BuildPermissionStore? buildPermissions) =>
         TestWorld.Create(sink, d => d with
         {
             TileSize = TileSize,

@@ -53,7 +53,7 @@ public sealed partial class TraderWorldTests
         ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + 60));
 
         // A first boot finds where the trader stands, so the buyers below start within reach.
-        RecordingOutboundSink scoutSink = new();
+        RecordingSink scoutSink = new();
         AuthoritativeWorld scout = await CreateWorldAsync(stores, scoutSink, time).ConfigureAwait(true);
         scout.TryEnterWorld(Conn, Character("Scout", fx, fy, gold: 0)).Status.Should().Be(OpStatus.Ok);
         Step(scout, SettleTicks);
@@ -61,7 +61,7 @@ public sealed partial class TraderWorldTests
         (int bx, int by) = ((int)(stands.PositionX / 32f), (int)(stands.PositionY / 32f));
         uint ore = scout.Features.Tables.Items!.ResolveId("iron_ore");
 
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = await CreateWorldAsync(stores, sink, time).ConfigureAwait(true);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         world.TryEnterWorld(Conn, Character("Buyer", bx, by, gold: 50_000, new ItemSlot(ore, 5))).Status.Should().Be(OpStatus.Ok);
@@ -93,7 +93,7 @@ public sealed partial class TraderWorldTests
         (await Run(world, BuyLine(world, wanderer, stock, 0, all, stock.Epoch))).Should().Be(OpStatus.Ok);
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        RecordingOutboundSink sink2 = new();
+        RecordingSink sink2 = new();
         AuthoritativeWorld restarted = await CreateWorldAsync(stores, sink2, time).ConfigureAwait(true);
         await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
         restarted.TryEnterWorld(Conn, Character("Buyer2", bx, by, gold: 50_000)).Status.Should().Be(OpStatus.Ok);
@@ -142,7 +142,7 @@ public sealed partial class TraderWorldTests
             long departs = NextVisit(village, 1_800_000_000L / Window) + WanderingSchedule.VisitSeconds;
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(departs - 299));
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -180,7 +180,7 @@ public sealed partial class TraderWorldTests
             long arrives = NextVisit(village, 1_800_000_000L / Window);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + WanderingSchedule.VisitSeconds));
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             world.TryEnterWorld(Conn, Character("Buyer", fx, fy, gold: 0)).Status.Should().Be(OpStatus.Ok);
@@ -204,12 +204,12 @@ public sealed partial class TraderWorldTests
         }
     }
 
-    private static int Told(RecordingOutboundSink sink, ulong connection, SystemNoticeKind kind, PointOfInterest village) =>
+    private static int Told(RecordingSink sink, ulong connection, SystemNoticeKind kind, PointOfInterest village) =>
         sink.SystemNotices.Count(n => n.Kind == kind && n.Recipients.Contains(connection) &&
             n.Args[0] == village.TileX.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
             n.Args[1] == village.TileY.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-    private static ulong WandererIn(RecordingOutboundSink sink) =>
+    private static ulong WandererIn(RecordingSink sink) =>
         sink.Spawns.First(s => s.Snapshot.ArchetypeId == WanderingTraderNpc.ArchetypeId).Snapshot.NetworkId;
 
     private static PointOfInterest VillageNear(int tileX, int tileY)

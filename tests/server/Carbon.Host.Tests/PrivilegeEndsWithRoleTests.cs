@@ -50,7 +50,7 @@ public sealed class PrivilegeEndsWithRoleTests
             Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.Sinks.Commands,
+            CommandSink = world.Sinks.Commands,
             RoleTracker = tracker,
             Accounts = accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

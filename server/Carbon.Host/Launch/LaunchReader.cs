@@ -10,12 +10,12 @@ namespace Carbon.Host.Launch;
 public static class LaunchReader
 {
     /// <summary>The file, then the variables, then the arguments, then the rules of singleplayer, then the check.</summary>
-    /// <param name="file">The <c>[HostRuntime]</c> section; it is not changed.</param>
+    /// <param name="file">The <c>[Runtime]</c> section; it is not changed.</param>
     /// <param name="readEnv">Environment variable reader.</param>
     /// <param name="args">Arguments of <c>Carbon.Host</c>; one wins over a variable.</param>
     /// <returns>The launch.</returns>
     /// <exception cref="RefusedSettingException">A variable or argument is not one the server understands, or the whole cannot run.</exception>
-    public static ServerLaunch Read(HostRuntimeOptions file, Func<string, string?> readEnv, string[]? args = null)
+    public static ServerLaunch Read(RuntimeOptions file, Func<string, string?> readEnv, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(readEnv);
@@ -31,6 +31,6 @@ public static class LaunchReader
             },
         };
         draft = ArgumentOverrides.Apply(draft, args ?? []);
-        return LaunchCheck.Apply(SingleplayerRules.Apply(draft));
+        return LaunchCheck.Apply(LocalWorldRules.Apply(draft));
     }
 }

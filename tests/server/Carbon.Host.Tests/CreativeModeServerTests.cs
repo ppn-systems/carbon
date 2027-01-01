@@ -87,7 +87,7 @@ public sealed class CreativeModeServerTests
             Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.Sinks.Commands,
+            CommandSink = world.Sinks.Commands,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

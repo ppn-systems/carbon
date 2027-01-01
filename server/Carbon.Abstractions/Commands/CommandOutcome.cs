@@ -9,7 +9,7 @@ namespace Carbon.Abstractions.Commands;
 /// <summary>
 /// Structured outcome returned by <see cref="ICommandDispatcher.ExecuteAsync"/> (ADR-065).
 /// Multi-line responses (<c>/help</c>, selector fan-outs) attach follow-up lines via <see cref="AdditionalLines"/>
-/// so commands never couple directly to <see cref="ICommandOutboundSink"/>.
+/// so commands never couple directly to <see cref="ICommandSink"/>.
 /// </summary>
 public readonly record struct CommandOutcome(
     CommandFeedbackCode Code,

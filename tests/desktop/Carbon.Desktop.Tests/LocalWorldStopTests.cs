@@ -27,8 +27,8 @@ public sealed class LocalWorldStopTests : IDisposable
     [Fact]
     public void ExitCodesTheClientKnows_AreTheHosts()
     {
-        LocalServerReadiness.WorldAlreadyOpenExitCode.Should().Be((int)HostExitCode.WorldInUse);
-        LocalServerReadiness.WorldOutdatedExitCode.Should().Be((int)HostExitCode.SchemaMismatch);
+        LocalServerReadiness.WorldAlreadyOpenExitCode.Should().Be((int)ServerExitCode.WorldInUse);
+        LocalServerReadiness.WorldOutdatedExitCode.Should().Be((int)ServerExitCode.SchemaMismatch);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class LocalWorldStopTests : IDisposable
             return;
         }
 
-        using ProcessLocalWorld world = this.Running($"echo 'Final persistence flush failed' >&2; exit {(int)HostExitCode.SaveFailed}");
+        using ProcessLocalWorld world = this.Running($"echo 'Final persistence flush failed' >&2; exit {(int)ServerExitCode.SaveFailed}");
 
         LocalWorldStop stop = await world.StopAsync().ConfigureAwait(true);
 

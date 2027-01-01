@@ -2,6 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Application.World.Entropy;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Simulation.Clock;
 
@@ -14,7 +15,7 @@ internal static class EntropyStep
     /// ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays), never the
     /// public world seed. The secret is never logged.
     /// </summary>
-    public static Task<GameplayEntropy> LoadAsync(HostStores stores, ServerLaunch launch) =>
+    public static Task<GameplayEntropy> LoadAsync(ServerStores stores, ServerLaunch launch) =>
         GameplayEntropy.LoadAsync(
             stores.Database.GameplaySecrets,
             launch.Entropy.Secret,

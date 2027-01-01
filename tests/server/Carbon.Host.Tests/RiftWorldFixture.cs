@@ -77,7 +77,7 @@ internal sealed class RiftWorldFixture : IDisposable
 
     public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
-    public RecordingOutboundSink Sink { get; } = new();
+    public RecordingSink Sink { get; } = new();
 
     public PartyFixture.FakeNotices Notices { get; private set; } = null!;
 

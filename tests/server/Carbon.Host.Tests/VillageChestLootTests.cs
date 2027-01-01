@@ -303,7 +303,7 @@ public sealed class VillageChestLootTests
         {
             this.Characters = database.Characters;
             _accounts = database.Accounts;
-            this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            this.World = TestWorld.Create(new RecordingSink(), d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,

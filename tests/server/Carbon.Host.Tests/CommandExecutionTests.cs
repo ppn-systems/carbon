@@ -31,10 +31,10 @@ public sealed class CommandExecutionTests
     [Fact]
     public async Task WorldCommands_TpGiveGoldHealGodTimeWeather_ExecuteSafelyOnTick()
     {
-        using TickAllocationHarness worldHarness = TickAllocationHarness.Create(players: 1, sink: new RecordingOutboundSink());
+        using TickAllocationHarness worldHarness = TickAllocationHarness.Create(players: 1, sink: new RecordingSink());
         AuthoritativeWorld world = worldHarness.World;
         ulong connId = worldHarness.Connections[0];
-        RecordingOutboundSink sink = (RecordingOutboundSink)world.Sinks.Commands;
+        RecordingSink sink = (RecordingSink)world.Sinks.Commands;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
         CommandDispatcher dispatcher = CreateDispatcherForWorld(worldHarness.Directory, connId, clock, out CommandCaller owner, out ChatParts chat);
@@ -139,7 +139,7 @@ public sealed class CommandExecutionTests
             ZoneTransfer = directory.Operator,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = sink,
+            CommandSink = sink,
             RoleTracker = tracker,
             Accounts = accounts,
             RememberTokens = tokens,
@@ -168,7 +168,7 @@ public sealed class CommandExecutionTests
         crossTp.Args[1].Should().Be("overworld");
         directory.ResolveForConnection(78UL).WorldId.Should().Be("overworld");
 
-        // Non-console /help attaches paginated entries in AdditionalLines without OutboundSink coupling.
+        // Non-console /help attaches paginated entries in AdditionalLines without CommandSink coupling.
         CommandOutcome helpRes = await dispatcher.ExecuteAsync(caller, "/help 1").ConfigureAwait(true);
         helpRes.IsError.Should().BeFalse();
         helpRes.Code.Should().Be(CommandFeedbackCode.HelpHeader);
@@ -198,7 +198,7 @@ public sealed class CommandExecutionTests
             Sessions = directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.Sinks.Commands,
+            CommandSink = world.Sinks.Commands,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

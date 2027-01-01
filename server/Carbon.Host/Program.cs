@@ -7,7 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Host.Lifecycle;
 using Carbon.Runtime;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
@@ -30,13 +30,13 @@ public static class Program
     internal static async Task<int> RunAsync(string[] args, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return (int)await HostBoundary.RunAsync(args, (settings, loggers, logger) => StartAsync(settings, loggers, logger, tickLoop))
+        return (int)await ProgramBoundary.RunAsync(args, (settings, loggers, logger) => StartAsync(settings, loggers, logger, tickLoop))
             .ConfigureAwait(false);
     }
 
     // The process around the server: its signals, its standard streams and the watch on its parent.
-    private static async Task<HostExitCode> StartAsync(
-        HostSettings settings, ILoggerFactory loggers, ILogger logger, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
+    private static async Task<ServerExitCode> StartAsync(
+        ServerSettings settings, ILoggerFactory loggers, ILogger logger, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         if (logger.IsEnabled(LogLevel.Information))
         {
@@ -83,17 +83,17 @@ public static class Program
     // A local world listens to its parent, a public server to its console.
     private static ParentProcessWatchdog Attend(CarbonServer server, ServerLaunch launch, CancellationTokenSource stop, ILogger logger)
     {
-        bool local = launch.Singleplayer is not null;
+        bool local = launch.LocalWorld is not null;
         if (!local)
         {
-            _ = new ServerConsoleCommandLoop(server.Dispatcher, server.Roles, logger).StartBackground(server.Stopping);
+            _ = new ConsoleCommandLoop(server.Dispatcher, server.Roles, logger).StartBackground(server.Stopping);
         }
 
         return new ParentProcessWatchdog(
             launch.ParentPid,
             watchStdinEof: local,
             stop,
-            onControlLine: local ? new SingleplayerControlChannel(server).HandleLine : null,
+            onControlLine: local ? new LocalWorldChannel(server).HandleLine : null,
             logger: logger,
             // Guests are told why before the host stops (ADR-203 D7).
             beforeStop: local ? () => server.SetLanOpen(false) : null);
@@ -102,7 +102,7 @@ public static class Program
     // The line a local world's client waits for.
     private static async Task SayReadyAsync(ServerLaunch launch, ServerPorts ports)
     {
-        if (launch.Singleplayer is not null)
+        if (launch.LocalWorld is not null)
         {
             await Console.Out.WriteLineAsync($"CARBON_HOST_READY tcp={ports.Tcp} udp={ports.Udp}").ConfigureAwait(false);
             await Console.Out.FlushAsync().ConfigureAwait(false);

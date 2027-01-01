@@ -94,7 +94,7 @@ public sealed class WorldDirectoryLeftoverTests
     private sealed class Fixture : IDisposable
     {
         private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-        private readonly RecordingOutboundSink _sink = new();
+        private readonly RecordingSink _sink = new();
         private readonly WorldDirectory _directory;
 
         public Fixture()

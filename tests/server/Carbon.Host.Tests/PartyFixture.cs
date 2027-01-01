@@ -159,7 +159,7 @@ internal sealed class PartyFixture : IDisposable
         public bool IsBlocking(ulong connectionId, string name) => this.Blocked.Contains((connectionId, name));
     }
 
-    internal sealed class FakeSink : IPartyOutboundSink
+    internal sealed class FakeSink : IPartySink
     {
         public Dictionary<ulong, PartyStatusView> Statuses { get; } = [];
 

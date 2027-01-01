@@ -594,7 +594,7 @@ public sealed class SocialServiceTests
         LastOnlineOf(h.SocialSink.LastGuildInfo(Ann), "Bob").Should().Be(seen * 1000L);
     }
 
-    private sealed class RecordingSocialSink : ISocialOutboundSink
+    private sealed class RecordingSocialSink : ISocialSink
     {
         public List<(ulong Connection, SentFriendList List)> FriendLists { get; } = [];
 
@@ -652,7 +652,7 @@ public sealed class SocialServiceTests
         public GuildApplicationsView LastApplications(ulong connection) => this.Applications.Last(a => a.Connection == connection).View;
     }
 
-    private sealed class RecordingChatSink : IChatOutboundSink
+    private sealed class RecordingChatSink : IChatSink
     {
         public List<SentLine> Lines { get; } = [];
 

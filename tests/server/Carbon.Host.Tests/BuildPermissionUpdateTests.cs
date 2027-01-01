@@ -43,7 +43,7 @@ public sealed class BuildPermissionUpdateTests
 
     private static AuthoritativeWorld CreateWorld()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             Entropy = TestGameplayEntropy.Create(1337UL),
         });

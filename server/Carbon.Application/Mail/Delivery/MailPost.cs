@@ -8,4 +8,4 @@ namespace Carbon.Application.Mail.Delivery;
 /// <summary>How the mail reaches players.</summary>
 /// <param name="Sink">Sends the answers.</param>
 /// <param name="FindOnline">Gets the connection of an online character by name, or 0.</param>
-public sealed record MailPost(IMailOutboundSink Sink, Func<string, ulong> FindOnline);
+public sealed record MailPost(IMailSink Sink, Func<string, ulong> FindOnline);

@@ -133,11 +133,11 @@ public sealed class LunarAndBloodMoonTests
     {
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
-            sink: new RecordingOutboundSink());
+            sink: new RecordingSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        RecordingOutboundSink sink =
-            (RecordingOutboundSink)world.Sinks.Commands;
+        RecordingSink sink =
+            (RecordingSink)world.Sinks.Commands;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));
         ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
@@ -153,7 +153,7 @@ public sealed class LunarAndBloodMoonTests
             Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.Sinks.Commands,
+            CommandSink = world.Sinks.Commands,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

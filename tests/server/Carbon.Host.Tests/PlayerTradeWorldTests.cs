@@ -579,7 +579,7 @@ public sealed class PlayerTradeWorldTests
             });
         }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public CarbonDatabase Factory { get; }
 

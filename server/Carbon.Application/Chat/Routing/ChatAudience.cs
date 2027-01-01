@@ -10,7 +10,7 @@ using Carbon.Contracts.Social.Chat;
 namespace Carbon.Application.Chat.Routing;
 
 /// <summary>Sends a line to those who may hear it: the block list of each listener is applied here.</summary>
-internal sealed class ChatAudience(ChatRoster roster, IChatOutboundSink sink)
+internal sealed class ChatAudience(ChatRoster roster, IChatSink sink)
 {
     public void SendToAll(ChatMember sender, string line)
     {

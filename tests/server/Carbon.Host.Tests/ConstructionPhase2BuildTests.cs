@@ -41,7 +41,7 @@ public sealed class ConstructionPhase2BuildTests
     [Fact]
     public void DoorAutomation_OpensOnApproach_ClosesAfterDelay_AndRespectsHoldOpen()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateEmptyWorld(sink);
         EnterPlayer(world, "DoorUser", []);
         Vector2 spawnPos = world.DefaultSpawnWorldPosition;
@@ -113,7 +113,7 @@ public sealed class ConstructionPhase2BuildTests
     [Fact]
     public void TryRepairAndTryUninstallStructure_WorkAuthoritativelyInWorld()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateEmptyWorld(sink);
 
         EnterPlayer(
@@ -216,7 +216,7 @@ public sealed class ConstructionPhase2BuildTests
         }
     }
 
-    private static AuthoritativeWorld CreateEmptyWorld(RecordingOutboundSink sink) =>
+    private static AuthoritativeWorld CreateEmptyWorld(RecordingSink sink) =>
         TestWorld.Create(sink, d => d with
         {
             TileSize = TileSize,
@@ -275,7 +275,7 @@ public sealed class ConstructionPhase2BuildTests
     [Fact]
     public void DamageStructureFromMonster_ReplicatesIsDamagedTrue_WhilePlacementKeepsIsDamagedFalse()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateEmptyWorld(sink);
         EnterPlayer(
             world,

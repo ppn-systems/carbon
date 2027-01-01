@@ -60,7 +60,7 @@ internal sealed class PetWorldFixture
 
         _creatures = _creatures with { Pets = PetRules.LoadFromJson(pets, _creatures.Catalog) };
         this.Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
-        this.Sink = new RecordingOutboundSink();
+        this.Sink = new RecordingSink();
         this.World = TestWorld.Create(this.Sink, d => d with
         {
             TickRate = TickRate,
@@ -91,7 +91,7 @@ internal sealed class PetWorldFixture
 
     public ManualClock Time { get; }
 
-    public RecordingOutboundSink Sink { get; }
+    public RecordingSink Sink { get; }
 
     public List<Entity> Spawned { get; } = [];
 

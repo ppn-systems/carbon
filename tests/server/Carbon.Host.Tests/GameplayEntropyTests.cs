@@ -184,7 +184,7 @@ public sealed class GameplayEntropyTests
 
         secret.Should().BeNull("the secret then comes from the database");
         salt.Should().BeNull("the salt is then random per boot");
-        epochSeconds.Should().Be(HostRuntimeOptions.DefaultGameplayEpochSeconds);
+        epochSeconds.Should().Be(RuntimeOptions.DefaultGameplayEpochSeconds);
     }
 
     [Theory]
@@ -206,7 +206,7 @@ public sealed class GameplayEntropyTests
         using TestDatabase database = TestDatabase.Create();
         using CarbonDatabase stores = database.Open();
         GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             TickRate = TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
@@ -261,7 +261,7 @@ public sealed class GameplayEntropyTests
 
     private static (GameplayKey? Secret, ulong? BootSalt, int EpochSeconds) ReadEntropy(Func<string, string?> env)
     {
-        GameplayEntropySettings settings = LaunchReader.Read(new HostRuntimeOptions(), env).Entropy;
+        GameplayEntropySettings settings = LaunchReader.Read(new RuntimeOptions(), env).Entropy;
         return (settings.Secret, settings.BootSalt, settings.EpochSeconds);
     }
 

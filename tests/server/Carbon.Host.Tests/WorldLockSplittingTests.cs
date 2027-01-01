@@ -29,7 +29,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             CharacterStore characters = factory.Characters;
             Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
 
-            LockProbingOutboundSink sink = new();
+            LockProbingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunkDeltas,
@@ -136,7 +136,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         }
     }
 
-    private sealed class LockProbingOutboundSink : TestSinks
+    private sealed class LockProbingSink : TestSinks
     {
         private AuthoritativeWorld? _world;
 

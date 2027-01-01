@@ -19,7 +19,7 @@ public sealed class OutboundTickBufferTests
     public void Dispatch_BeforeSwap_SendsNothing()
     {
         OutboundTickBuffer buffer = new();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         buffer.Pending.SlotChanges.Add(new OutboundSlotChange(7UL, 3, new ItemSlot(4U, 2)));
 
         buffer.Dispatch(sink);
@@ -31,7 +31,7 @@ public sealed class OutboundTickBufferTests
     public void Swap_ThenDispatch_SendsStagedMessagesOnce()
     {
         OutboundTickBuffer buffer = new();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         buffer.Pending.SlotChanges.Add(new OutboundSlotChange(7UL, 3, new ItemSlot(4U, 2)));
         buffer.Pending.Despawns.Add(new OutboundDespawn(7UL, 1234UL));
 
@@ -48,7 +48,7 @@ public sealed class OutboundTickBufferTests
     public void Swap_RepeatedAcrossTicks_ReusesBatchesWithoutLeakingOldMessages()
     {
         OutboundTickBuffer buffer = new();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
 
         buffer.Pending.Despawns.Add(new OutboundDespawn(1UL, 1UL));
         buffer.Swap();
@@ -66,7 +66,7 @@ public sealed class OutboundTickBufferTests
     {
         // ADR-038: these sink calls lost the values the wire no longer carries; what is left must still line up.
         OutboundTickBuffer buffer = new();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         _ = buffer.Pending.AddRecipient(9UL);
         buffer.Pending.PropChanges.Add(new OutboundPropChange(0, 1, -3, 8, 12.5f, IsDestroyed: false));
         buffer.Pending.StructureChanges.Add(new OutboundStructureChange(0, 1, 4, -6, 7, 1, false, false));
@@ -90,7 +90,7 @@ public sealed class OutboundTickBufferTests
     public void Dispatch_WhenCombatHitAndDespawnShareTick_DispatchesCombatHitBeforeDespawn()
     {
         OutboundTickBuffer buffer = new();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         _ = buffer.Pending.AddRecipient(7UL);
         buffer.Pending.Despawns.Add(new OutboundDespawn(7UL, 444UL));
         buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, new CombatHitSnapshot(10UL, 444UL, 50f, 0f, IsCritical: false, IsKilled: true, StatusEffectId: 0, StatusEffectLevel: 0)));
@@ -106,7 +106,7 @@ public sealed class OutboundTickBufferTests
     public void Dispatch_WhenCastAndItsHitShareTick_AnnouncesTheCastFirst()
     {
         OutboundTickBuffer buffer = new();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         _ = buffer.Pending.AddRecipient(7UL);
         buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, new CombatHitSnapshot(10UL, 444UL, 50f, 20f, IsCritical: false, IsKilled: false, StatusEffectId: 0, StatusEffectLevel: 0)));
         buffer.Pending.SkillCasts.Add(new OutboundSkillCast(0, 1, 10UL, 2, 40f, 60f));

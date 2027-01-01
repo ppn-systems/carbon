@@ -55,10 +55,10 @@ public sealed class ConfigSyncLiveTests
             using CarbonDatabase db = CarbonDatabase.CreateInMemory();
             using TestAccounts authService = new(db.Accounts, db.Characters, new Pbkdf2PasswordHasher(), rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-            HostRuntimeOptions file = new();
+            WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            RuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sinks, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,

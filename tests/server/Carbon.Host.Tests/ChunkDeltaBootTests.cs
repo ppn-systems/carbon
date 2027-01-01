@@ -38,7 +38,7 @@ public sealed class ChunkDeltaBootTests
             Persisted(3, current),
         ]).ConfigureAwait(true);
         CapturingLogger logger = new();
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldSeed = Seed,
             ChunkDeltaStore = db.ChunkDeltas,
@@ -68,7 +68,7 @@ public sealed class ChunkDeltaBootTests
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         await db.ChunkDeltas.SaveBatchAsync([Persisted(1, rows[0]), Persisted(2, rows[1])]).ConfigureAwait(true);
         CapturingLogger logger = new();
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldSeed = Seed,
             ChunkDeltaStore = db.ChunkDeltas,

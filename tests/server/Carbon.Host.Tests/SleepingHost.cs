@@ -48,7 +48,7 @@ internal sealed class SleepingHost
         this.Enter(Conn, "overworld");
     }
 
-    public RecordingOutboundSink Sink { get; } = new();
+    public RecordingSink Sink { get; } = new();
 
     public WorldDirectory Directory { get; }
 

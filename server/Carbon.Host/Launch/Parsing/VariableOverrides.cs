@@ -29,8 +29,8 @@ internal static class VariableOverrides
         return draft with
         {
             Launch = launch,
-            AsksSingleplayer = variables.Switch("CARBON_SINGLEPLAYER") ?? draft.AsksSingleplayer,
-            Sidecar = Sidecar(draft.Sidecar, variables),
+            AsksLocalWorld = variables.Switch("CARBON_SINGLEPLAYER") ?? draft.AsksLocalWorld,
+            LocalWorld = LocalWorld(draft.LocalWorld, variables),
         };
     }
 
@@ -70,7 +70,7 @@ internal static class VariableOverrides
                 ?? file.MaxRegistrationsPerAddress,
         };
 
-    private static SingleplayerSettings Sidecar(SingleplayerSettings asked, VariableReader variables) =>
+    private static LocalWorldLaunch LocalWorld(LocalWorldLaunch asked, VariableReader variables) =>
         asked with
         {
             Secret = variables.Text("CARBON_SINGLEPLAYER_SECRET") ?? asked.Secret,
