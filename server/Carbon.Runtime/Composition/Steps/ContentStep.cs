@@ -11,7 +11,8 @@ using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy.Rules;
 using Carbon.Progression.Achievements;
 using Carbon.Runtime.Composition.Accounts;
-using Carbon.Runtime.Composition.Runtime;
+using Carbon.Runtime.Composition.Modding;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Launch.Settings;
@@ -34,7 +35,7 @@ internal static class ContentStep
 
     /// <summary>Reads the content.</summary>
     /// <exception cref="RefusedStartException">A folder is missing or a document is refused.</exception>
-    public static HostContent Load(ServerLaunch launch, ILogger logger)
+    public static ServerContent Load(ServerLaunch launch, ILogger logger)
     {
         try
         {
@@ -51,12 +52,12 @@ internal static class ContentStep
                 ServerOnlyDocuments,
                 modsDir,
                 operatorDocuments: OperatorDocuments,
-                rewrite: RewriteOf(launch.Singleplayer, configDir));
-            HostModdingComposition.LogLoadedConfigAndMods(config, logger);
+                rewrite: RewriteOf(launch.LocalWorld, configDir));
+            ModdingComposition.LogLoadedConfigAndMods(config, logger);
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);
             DebugContentCheck.Apply(launch.Debug, game.StatusEffects, game.Economy.ItemRules);
-            return new HostContent
+            return new ServerContent
             {
                 Config = config,
                 Game = game,
@@ -82,14 +83,14 @@ internal static class ContentStep
     }
 
     // A server leaves out what only singleplayer has; a singleplayer world applies its own rules (ADR-202 D2).
-    private static Action<IDictionary<string, byte[]>>? RewriteOf(SingleplayerSettings? singleplayer, string configDir)
+    private static Action<IDictionary<string, byte[]>>? RewriteOf(LocalWorldLaunch? localWorld, string configDir)
     {
-        if (singleplayer is null)
+        if (localWorld is null)
         {
             return documents => SingleplayerOnlyEntries.OmitFrom(documents, configDir);
         }
 
-        WorldRules rules = singleplayer.Rules;
+        WorldRules rules = localWorld.Rules;
         return rules == WorldRules.Standard ? null : documents => RuledDocuments.Apply(rules, documents);
     }
 

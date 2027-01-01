@@ -23,19 +23,19 @@ public sealed class WorldScriptContext : IScriptContext
 {
     private readonly IWorldAdminService _world;
     private readonly ISystemNoticeService? _notices;
-    private readonly ICommandOutboundSink? _outboundSink;
+    private readonly ICommandSink? _commandSink;
     private readonly ILogger? _logger;
 
     /// <summary>Initializes a new instance of the <see cref="WorldScriptContext"/> class.</summary>
     public WorldScriptContext(
         IWorldAdminService world,
         ISystemNoticeService? notices = null,
-        ICommandOutboundSink? outboundSink = null,
+        ICommandSink? commandSink = null,
         ILogger? logger = null)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _notices = notices;
-        _outboundSink = outboundSink;
+        _commandSink = commandSink;
         _logger = logger;
     }
 
@@ -65,9 +65,9 @@ public sealed class WorldScriptContext : IScriptContext
             return;
         }
 
-        if (playerConnectionId != 0UL && _outboundSink is not null)
+        if (playerConnectionId != 0UL && _commandSink is not null)
         {
-            _outboundSink.SendCommandFeedbackEvent(
+            _commandSink.SendCommandFeedbackEvent(
                 playerConnectionId,
                 CommandFeedbackCode.ModScriptMessage,
                 isError: false,

@@ -45,7 +45,7 @@ public sealed class SecurityAntiCheatTests
     [Fact]
     public async Task SubmitPlaceStructureAsync_WithoutBuildHammer_ReturnsForbidden_AndEnforcesHammerTier()
     {
-        AuthoritativeWorld world = CreateWorld(new RecordingOutboundSink());
+        AuthoritativeWorld world = CreateWorld(new RecordingSink());
         Vector2 pos = world.DefaultSpawnWorldPosition;
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);
@@ -80,7 +80,7 @@ public sealed class SecurityAntiCheatTests
     [Fact]
     public void DeadPlayer_AllNonRespawnMutations_ReturnForbidden_AndActiveBuildJobIsCancelled()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         EntitySpawnSnapshot mob = FindMonster(world, sink);
 
@@ -139,7 +139,7 @@ public sealed class SecurityAntiCheatTests
     [Fact]
     public void TryToggleDoor_BlockedBySolidWall_ReturnsOutOfRange()
     {
-        AuthoritativeWorld world = CreateWorld(new RecordingOutboundSink());
+        AuthoritativeWorld world = CreateWorld(new RecordingSink());
         Vector2 pos = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Conn, Character("DoorTester", pos.X, pos.Y, [])).Status.Should().Be(OpStatus.Ok);
 
@@ -232,7 +232,7 @@ public sealed class SecurityAntiCheatTests
         }
     }
 
-    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink) =>
+    private static AuthoritativeWorld CreateWorld(RecordingSink sink) =>
         TestWorld.Create(sink, d => d with
         {
             TileSize = TileSize,
@@ -269,7 +269,7 @@ public sealed class SecurityAntiCheatTests
         return (originX + 2, originY);
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingSink sink)
     {
         for (int probeX = 1; probeX <= 12; probeX++)
         {

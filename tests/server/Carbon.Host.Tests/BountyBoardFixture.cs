@@ -70,7 +70,7 @@ internal sealed class BountyBoardFixture : IDisposable
 
     public BountyService Service { get; }
 
-    public RecordingOutboundSink Sink { get; } = new();
+    public RecordingSink Sink { get; } = new();
 
     public GroundLootBook Loot => _world.LyingLoot;
 

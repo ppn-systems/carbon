@@ -235,10 +235,10 @@ public sealed class LoginFlowTests : IDisposable
                 new Pbkdf2PasswordHasher(),
                 rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+            WorldSinks sinks = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            RuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sinks, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,

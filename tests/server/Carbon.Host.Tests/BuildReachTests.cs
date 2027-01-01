@@ -92,7 +92,7 @@ public sealed class BuildReachTests
 
     private static (AuthoritativeWorld World, Vector2 At) Enter(StructureCatalog? catalog)
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             TileSize = TileSize,
             Entropy = TestGameplayEntropy.Create(1337UL),

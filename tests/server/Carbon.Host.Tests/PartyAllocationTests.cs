@@ -108,7 +108,7 @@ public sealed class PartyAllocationTests
         window.Bytes.Should().Be(0, $"{window}");
     }
 
-    private sealed class QuietSink : IPartyOutboundSink
+    private sealed class QuietSink : IPartySink
     {
         public int Vitals { get; private set; }
 

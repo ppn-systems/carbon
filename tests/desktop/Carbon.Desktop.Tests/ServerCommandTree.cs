@@ -31,7 +31,7 @@ internal static class ServerCommandTree
             Sessions = (IWorldSessionGateway)commandWorld,
             Roster = Substitute.For<IOnlinePlayerRoster>(),
             ChatModeration = Substitute.For<IChatModerationService>(),
-            OutboundSink = Substitute.For<ICommandOutboundSink>(),
+            CommandSink = Substitute.For<ICommandSink>(),
             RoleTracker = new ConnectionRoleTracker(catalog),
             Accounts = db.Accounts,
             RememberTokens = db.RememberTokens,

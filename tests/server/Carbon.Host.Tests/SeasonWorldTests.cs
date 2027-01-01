@@ -287,7 +287,7 @@ public sealed class SeasonWorldTests
 
             string seasons = Path.Combine(config, "seasons.json");
             File.WriteAllText(seasons, File.ReadAllText(seasons).Replace("\"tokenDropChance\": 0.08", "\"tokenDropChance\": 1", StringComparison.Ordinal));
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 Economy = GameEconomy.LoadFromDirectory(config),
@@ -398,7 +398,7 @@ public sealed class SeasonWorldTests
 
         public ManualClock Clock { get; }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public AuthoritativeWorld Hub => this.World("skyhaven");
 

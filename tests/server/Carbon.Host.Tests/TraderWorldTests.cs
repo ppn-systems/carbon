@@ -50,7 +50,7 @@ public sealed partial class TraderWorldTests
         ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
         (int fx, int fy) = MerchantFrontTile();
 
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = await CreateWorldAsync(stores, sink, time).ConfigureAwait(true);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         world.TryEnterWorld(Conn, Character("Buyer", fx, fy, gold: 5_000)).Status.Should().Be(OpStatus.Ok);
@@ -101,7 +101,7 @@ public sealed partial class TraderWorldTests
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
         // A restarted server (same clock) remembers the sale: the slot is not refilled mid-epoch.
-        RecordingOutboundSink sink2 = new();
+        RecordingSink sink2 = new();
         AuthoritativeWorld restarted = await CreateWorldAsync(stores, sink2, time).ConfigureAwait(true);
         await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
         restarted.TryEnterWorld(Conn, Character("Buyer2", fx, fy, gold: 10)).Status.Should().Be(OpStatus.Ok);
@@ -133,7 +133,7 @@ public sealed partial class TraderWorldTests
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             world.TryEnterWorld(Conn, Character("Novice", fx, fy, gold: 0)).Status.Should().Be(OpStatus.Ok);
@@ -174,7 +174,7 @@ public sealed partial class TraderWorldTests
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
@@ -235,7 +235,7 @@ public sealed partial class TraderWorldTests
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             uint leather = world.Features.Tables.Items!.ResolveId("leather");
@@ -287,7 +287,7 @@ public sealed partial class TraderWorldTests
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             world.TryEnterWorld(Conn, Character("Buyer", fx, fy, gold: 50_000)).Status.Should().Be(OpStatus.Ok);
@@ -342,7 +342,7 @@ public sealed partial class TraderWorldTests
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.OreExchange);
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             uint ironOre = world.Features.Tables.Items!.ResolveId("iron_ore");
@@ -398,7 +398,7 @@ public sealed partial class TraderWorldTests
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.FoodMarket);
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             uint bread = world.Features.Tables.Items!.ResolveId("bread");
@@ -455,7 +455,7 @@ public sealed partial class TraderWorldTests
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             uint sword = world.Features.Tables.Items!.ResolveId("wood_sword");
@@ -553,7 +553,7 @@ public sealed partial class TraderWorldTests
     /// <summary>Boots a world like the host does: the gameplay secret comes from the database, the boot salt is fresh.</summary>
     private static Task<AuthoritativeWorld> CreateWorldAsync(
         CarbonDatabase factory,
-        RecordingOutboundSink sink,
+        RecordingSink sink,
         TimeProvider time,
         TraderStockStore? traderStock = null,
         CharacterStore? characters = null,
@@ -573,7 +573,7 @@ public sealed partial class TraderWorldTests
         CharacterStore characters,
         TraderStockStore traderStock,
         WorldRowsStore worldRows,
-        RecordingOutboundSink sink,
+        RecordingSink sink,
         TimeProvider time)
     {
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(secrets, null, null, 30).ConfigureAwait(true);

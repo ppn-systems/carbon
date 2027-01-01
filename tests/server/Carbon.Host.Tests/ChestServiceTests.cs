@@ -647,7 +647,7 @@ public sealed class ChestServiceTests
             });
         }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 

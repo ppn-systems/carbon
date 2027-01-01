@@ -57,7 +57,7 @@ public sealed class ChampionAffixWorldTests
         };
         CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { Ranks = ranks } };
 
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
@@ -92,7 +92,7 @@ public sealed class ChampionAffixWorldTests
         return saved!.StatusEffects.Contains("marked:", StringComparison.Ordinal);
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink, MonsterCatalog catalog)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingSink sink, MonsterCatalog catalog)
     {
         HashSet<ushort> affixeableArchetypes = [];
         foreach (MonsterDefinition def in catalog.Definitions)

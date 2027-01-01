@@ -25,7 +25,7 @@ public static class BuiltInCommandCatalog
             () => registry?.Ordered ?? commands,
             deps.RoleTracker,
             deps.Roster,
-            deps.OutboundSink);
+            deps.CommandSink);
 
         CommandBinder binder = new(deps.Roster);
         CommandAuditLogger auditLogger = new(deps.Logger);
@@ -50,7 +50,7 @@ public static class BuiltInCommandCatalog
         {
             if (commands[i].Descriptor.Name is "save" or "backup")
             {
-                commands[i] = new AnnouncedCommand(commands[i], deps.OutboundSink, deps.Time);
+                commands[i] = new AnnouncedCommand(commands[i], deps.CommandSink, deps.Time);
             }
         }
 

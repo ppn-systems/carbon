@@ -15,7 +15,7 @@ namespace Carbon.Application.Achievements;
 /// <summary>Says what happened to a character's achievements and titles (ADR-108). Never called under a lock.</summary>
 public sealed class AchievementAnnouncer
 {
-    private readonly IAchievementOutboundSink _sink;
+    private readonly IAchievementSink _sink;
     private readonly ISystemNoticeService _notices;
     private readonly IGuildChannel? _guild;
 
@@ -23,7 +23,7 @@ public sealed class AchievementAnnouncer
     /// <param name="sink">Outbound packets.</param>
     /// <param name="notices">The earned lines.</param>
     /// <param name="guild">Who hears a rare achievement.</param>
-    public AchievementAnnouncer(IAchievementOutboundSink sink, ISystemNoticeService notices, IGuildChannel? guild = null)
+    public AchievementAnnouncer(IAchievementSink sink, ISystemNoticeService notices, IGuildChannel? guild = null)
     {
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _notices = notices ?? throw new ArgumentNullException(nameof(notices));

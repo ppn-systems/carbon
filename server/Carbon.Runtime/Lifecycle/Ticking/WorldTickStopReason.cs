@@ -2,7 +2,7 @@
 
 namespace Carbon.Runtime.Lifecycle.Ticking;
 
-/// <summary>How a tick run ended; <see cref="HostExitCodeExtensions"/> says which code the host then ends with.</summary>
+/// <summary>How a tick run ended; <see cref="ServerExitCodeExtensions"/> says which code the host then ends with.</summary>
 internal enum WorldTickStopReason
 {
     /// <summary>The host asked the run to stop (orderly shutdown).</summary>

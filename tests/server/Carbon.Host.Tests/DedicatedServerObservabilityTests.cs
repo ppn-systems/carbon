@@ -9,8 +9,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Runtime.Composition;
 using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Composition.Steps;
 using Carbon.Runtime.Networking;
 using Carbon.Testing;
@@ -30,7 +30,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Dedicated servers wire <c>UseObservability</c> in <see cref="Startup.Build"/>, while local singleplayer worlds do not (ADR-190).
+/// Dedicated servers wire <c>UseObservability</c> in <see cref="NetworkComposition.Build"/>, while local singleplayer worlds do not (ADR-190).
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed class DedicatedServerObservabilityTests
@@ -46,11 +46,11 @@ public sealed class DedicatedServerObservabilityTests
             Content = new ContentSettings { ConfigDirectory = string.Empty, ModsDirectory = string.Empty, HotReload = false },
             Entropy = new GameplayEntropySettings { EpochSeconds = 3600 },
             Accounts = new AccountSettings { Owners = string.Empty, MaxRegistrationsPerAddress = 0 },
-            Singleplayer = null,
+            LocalWorld = null,
         };
         ServerLaunch singleplayer = dedicated with
         {
-            Singleplayer = new SingleplayerSettings { Secret = "0123456789abcdef" },
+            LocalWorld = new LocalWorldLaunch { Secret = "0123456789abcdef" },
         };
 
         ServerFolders folders = HostFolders.Resolve(dedicated).Folders;

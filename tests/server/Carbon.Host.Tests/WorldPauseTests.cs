@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Abstractions.World.Snapshots.Combat;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Runtime.Lifecycle.Ticking;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

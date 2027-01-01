@@ -35,10 +35,10 @@ internal static class HostFolders
             new ServerFolders
             {
                 Settings = Path.GetDirectoryName(Path.GetFullPath(ConfigurationManager.Instance.ConfigFilePath))!,
-                Observability = launch.Singleplayer is null
+                Observability = launch.LocalWorld is null
                     ? new ObservabilityPaths(ObservabilityKey.DefaultPath, Path.Combine(Directories.DataDirectory, "observability-history"))
                     : null,
-                HeartbeatFile = launch.Singleplayer is null ? HeartbeatFile.DefaultPath : null,
+                HeartbeatFile = launch.LocalWorld is null ? HeartbeatFile.DefaultPath : null,
             });
     }
 }

@@ -41,7 +41,7 @@ public sealed class BossSignatureWorldTests
     {
         GameEconomy economy = CertainPiece();
         CreatureContent creatures = TestCreatures.WithoutWanderers();
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             Economy = economy,
             Creatures = creatures,

@@ -221,7 +221,7 @@ public sealed class MountWorldTests
     [Fact]
     public void SelectingAMount_TellsOtherClientsThroughTheHeldItem()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         (AuthoritativeWorld world, PlayerState state) = Enter(Sword, bagged: Wolf, sink: sink);
         Vector2 at = Position(world, state);
         _ = world.TryEnterWorld(2UL, Character(at, new InventoryContainer(PlayerInventoryLayout.TotalCapacity)));
@@ -304,9 +304,9 @@ public sealed class MountWorldTests
         uint bagged = 0,
         float durability = 0f,
         Ground ground = Ground.Grass,
-        RecordingOutboundSink? sink = null)
+        RecordingSink? sink = null)
     {
-        AuthoritativeWorld world = TestWorld.Create(sink ?? new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(sink ?? new RecordingSink(), d => d with
         {
             WorldSeed = 42UL,
             TileSize = Tile,

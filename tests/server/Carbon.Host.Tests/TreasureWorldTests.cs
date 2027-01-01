@@ -614,7 +614,7 @@ public sealed class TreasureWorldTests
             this.Store = store ?? TestWorld.EphemeralDatabase.TreasureHunts;
             this.MapId = economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             this.PotionId = (ushort)economy.ItemRules.ItemCatalog.ResolveId("small_health_potion");
-            this.Sink = new RecordingOutboundSink();
+            this.Sink = new RecordingSink();
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldKind = worldKind,
@@ -691,7 +691,7 @@ public sealed class TreasureWorldTests
 
         private readonly CreatureContent _creatures;
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public TreasureHuntStore Store { get; }
 

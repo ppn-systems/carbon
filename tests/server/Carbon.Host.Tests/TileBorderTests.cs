@@ -32,7 +32,7 @@ public sealed class TileBorderTests
     [InlineData(-64f, false)]
     public void SpikeTrap_BitesOnlyOnItsOwnTile(float coordinate, bool onIt)
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
         world.Chunks.Buildings.ForcePlaceStructure(-3, -3, StructureKind.SpikeTrap);
         TrapField traps = new(world.Chunks.Buildings, StructureCatalog.LoadEmbedded(), Tile);
 
@@ -44,7 +44,7 @@ public sealed class TileBorderTests
     [InlineData(-6400.001f, -201)]
     public void ChasingMonster_BreaksTheWallNextToTheTileItStandsOn(float x, int standsOn)
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
         BuildingGrid buildings = world.Chunks.Buildings;
         buildings.ForcePlaceStructure(standsOn + 1, -300, StructureKind.WoodWall);
         WorldSimulation simulation = world.Simulation;

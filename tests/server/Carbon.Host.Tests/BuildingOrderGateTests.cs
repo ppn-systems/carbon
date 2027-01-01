@@ -32,7 +32,7 @@ public sealed class BuildingOrderGateTests
     [Fact]
     public async Task SpawnBalloon_EveryOrderOfAStranger_IsRefusedAndItStands()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink());
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         (int x, int y) = world.Chunks.Buildings.PlacedStructures.First(p => p.Value.Type == StructureKind.AirshipBalloon).Key;
         Enter(world, Beside(x, y), ItemSlot.Empty);
@@ -101,7 +101,7 @@ public sealed class BuildingOrderGateTests
         slots.Should().ContainSingle(s => s.Slot.ItemId == sapling.Id).Which.Slot.Quantity.Should().Be(1, "the sapling stays in the hand");
     }
 
-    private static AuthoritativeWorld Arena() => TestWorld.Create(new RecordingOutboundSink(), d => d with
+    private static AuthoritativeWorld Arena() => TestWorld.Create(new RecordingSink(), d => d with
     {
         WorldId = "tower",
         GeneratorKind = WorldGeneratorKinds.Tower,

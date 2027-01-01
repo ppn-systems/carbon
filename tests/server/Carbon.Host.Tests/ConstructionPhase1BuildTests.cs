@@ -39,7 +39,7 @@ public sealed class ConstructionPhase1BuildTests
     [Fact]
     public async Task PlaceBatch_ThreeWoodWalls_AutoContinuesBuildQueueUntilAllComplete()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         AchievementProbe achievements = new();
         world.Shared.Achievements.Set(achievements.Ledger);
@@ -74,7 +74,7 @@ public sealed class ConstructionPhase1BuildTests
     [Fact]
     public async Task PlaceStructure_WithEastRotation_StoresRotatedFootprintAndRecord()
     {
-        AuthoritativeWorld world = CreateWorld(new RecordingOutboundSink());
+        AuthoritativeWorld world = CreateWorld(new RecordingSink());
         Vector2 pos = world.DefaultSpawnWorldPosition;
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);
@@ -157,7 +157,7 @@ public sealed class ConstructionPhase1BuildTests
         }
     }
 
-    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink) =>
+    private static AuthoritativeWorld CreateWorld(RecordingSink sink) =>
         TestWorld.Create(sink, d => d with
         {
             TileSize = TileSize,

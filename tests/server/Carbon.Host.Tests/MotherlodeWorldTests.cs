@@ -99,7 +99,7 @@ public sealed class MotherlodeWorldTests
 
         public Fixture()
         {
-            this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            this.World = TestWorld.Create(new RecordingSink(), d => d with
             {
                 WorldId = "caverns",
                 WorldKind = WorldKind.Dungeon,

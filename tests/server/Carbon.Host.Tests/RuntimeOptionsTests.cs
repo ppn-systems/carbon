@@ -1,0 +1,392 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Carbon.Runtime.Composition.Network;
+using FluentAssertions;
+using Nalix.Codec.Options;
+using Nalix.Environment.Configuration;
+using Nalix.Environment.Configuration.Binding;
+using Nalix.Environment.IO;
+using Nalix.Environment.Options;
+using Nalix.Network.Options;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>How the host reads its database, runtime, and Nalix INI settings (audit SEC-4, ADR-026).</summary>
+public sealed class RuntimeOptionsTests
+{
+    [Fact]
+    public void FromEnvironment_NoDirectory_UsesDefaultCarbonDb()
+    {
+        ServerLaunch launch = Read(Env());
+
+        launch.Database.Directory.Should().Be("carbon_db");
+    }
+
+    [Fact]
+    public void FromEnvironment_WithDirectory_UsesIt()
+    {
+        ServerLaunch launch = Read(Env(("CARBON_DB_DIR", " /var/lib/carbon/db ")));
+
+        launch.Database.Directory.Should().Be("/var/lib/carbon/db");
+    }
+
+    [Theory]
+    [InlineData("CARBON_WORLD_SEED", "13O7")]
+    [InlineData("CARBON_WORLD_SEED", "-1")]
+    [InlineData("CARBON_WORLD_SEED", "18446744073709551616")]
+    [InlineData("CARBON_TCP_PORT", "0")]
+    [InlineData("CARBON_TCP_PORT", "65536")]
+    [InlineData("CARBON_UDP_PORT", "57208/udp")]
+    [InlineData("CARBON_WS_PORT", "off")]
+    [InlineData("CARBON_GAMEPLAY_EPOCH_SECONDS", "0")]
+    [InlineData("CARBON_PARENT_PID", "abc")]
+    public void FromEnvironment_MalformedNumber_FailsFastNamingTheVariable(string variable, string value)
+    {
+        Action read = () => Read(Env((variable, value)));
+
+        read.Should().Throw<InvalidOperationException>().WithMessage($"{variable} must be a whole number*'{value}'*");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void FromEnvironment_BlankNumbers_KeepTheDefaults(string blank)
+    {
+        ServerLaunch launch = Read(Env(
+            ("CARBON_WORLD_SEED", blank), ("CARBON_UDP_PORT", blank)));
+
+        launch.WorldSeed.Should().Be(1337UL);
+        launch.Listeners.UdpPort.Should().Be(57208);
+    }
+
+    [Fact]
+    public void FromEnvironment_NumbersAtTheirLimits_AreTaken()
+    {
+        ServerLaunch launch = Read(Env(
+            ("CARBON_WORLD_SEED", "18446744073709551615"), ("CARBON_WS_PORT", "0")));
+
+        launch.WorldSeed.Should().Be(ulong.MaxValue);
+        launch.Listeners.WebSocketEnabled.Should().BeFalse("port 0 turns the listener off");
+    }
+
+    [Theory]
+    [InlineData("20")]
+    [InlineData("60")]
+    [InlineData("30Hz")]
+    public void FromEnvironment_AnotherTickRate_StopsTheStartAndSaysWhy(string rate)
+    {
+        Action read = () => Read(Env(("CARBON_TICK_RATE", rate)));
+
+        read.Should().Throw<InvalidOperationException>().WithMessage("CARBON_TICK_RATE is no longer a setting*30 ticks a second*");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" 30 ")]
+    public void FromEnvironment_NoOtherTickRate_Starts(string rate)
+    {
+        Action read = () => Read(Env(("CARBON_TICK_RATE", rate)));
+
+        read.Should().NotThrow();
+    }
+
+    [Fact]
+    public void FromIni_ReadsAllRuntimeFieldsAndSkipsIgnoredSecrets()
+    {
+        string tempDir = CreateTempDirectory();
+        string tempConfigPath = Path.Combine(Directories.ConfigurationDirectory, $"ignored-check-{Guid.NewGuid():N}.ini");
+        try
+        {
+            // TileSize and Frequency are no settings any more (ADR-175 D1): a file that still has them is read as before.
+            string iniPath = Path.Combine(tempDir, "runtime.ini");
+            const string dbDir = "/var/lib/carbon/db";
+            File.WriteAllText(
+                iniPath,
+                $"""
+                [Runtime]
+                DatabaseDirectory = {dbDir}
+                WorldSeed = 9876543210
+                TileSize = 16
+                Frequency = 0.0015
+                UdpPort = 60008
+                EnableWebSocket = False
+                ConfigDirectory = /srv/cfg
+                ConfigHotReload = False
+                GameplayEpochSeconds = 900
+                """);
+
+            using IniConfig ini = new(iniPath);
+            ServerLaunch launch = Read(ini);
+
+            launch.Database.Directory.Should().Be(dbDir);
+            launch.WorldSeed.Should().Be(9876543210UL);
+            launch.Listeners.UdpPort.Should().Be(60008);
+            launch.Listeners.WebSocketEnabled.Should().BeFalse();
+            launch.Content.ConfigDirectory.Should().Be("/srv/cfg");
+            launch.Content.HotReload.Should().BeFalse();
+            launch.Entropy.EpochSeconds.Should().Be(900);
+            launch.Listeners.TcpPort.Should().BeNull();
+            launch.Listeners.WebSocketHost.Should().BeNull();
+            launch.Listeners.WebSocketPort.Should().BeNull();
+            launch.Listeners.WebSocketPath.Should().BeNull();
+
+            _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
+            using ConfigurationManager manager = new();
+            manager.SetConfigFilePath(tempConfigPath, autoReload: false);
+            _ = manager.Get<RuntimeOptions>();
+            manager.Flush();
+
+            string emittedIni = File.ReadAllText(tempConfigPath);
+            emittedIni.Should().NotContain("GameplaySecret");
+            emittedIni.Should().NotContain("GameplayBootSalt");
+            emittedIni.Should().NotContain("DebugOverrides");
+            emittedIni.Should().NotContain("TcpPort");
+            emittedIni.Should().NotContain("WebSocketHost");
+            emittedIni.Should().NotContain("WebSocketPort");
+            emittedIni.Should().NotContain("WebSocketPath");
+        }
+        finally
+        {
+            DeleteIfExists(tempConfigPath);
+            DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
+    public void FromIni_WithCarbonEnvOverrides_OverridesOnlySetVariablesAndPreservesIni()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            string iniPath = Path.Combine(tempDir, "override.ini");
+            File.WriteAllText(
+                iniPath,
+                """
+                [Runtime]
+                WorldSeed = 4242
+                UdpPort = 60010
+                GameplayEpochSeconds = 900
+                """);
+
+            using IniConfig ini = new(iniPath);
+            ServerLaunch launch = Read(ini, Env(("CARBON_TCP_PORT", "59001")));
+
+            launch.Listeners.TcpPort.Should().Be(59001);
+            launch.WorldSeed.Should().Be(4242UL);
+            launch.Listeners.UdpPort.Should().Be(60010);
+            launch.Entropy.EpochSeconds.Should().Be(900);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
+    public void MaxRegistrationsPerAddress_IniThenEnvironment_OverridesTheDefaultAndRefusesANegative()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            string iniPath = Path.Combine(tempDir, "registrations.ini");
+            File.WriteAllText(iniPath, "[Runtime]\nMaxRegistrationsPerAddress = 40\n");
+
+            using IniConfig ini = new(iniPath);
+
+            new RuntimeOptions().MaxRegistrationsPerAddress.Should().Be(5);
+            Read(ini).Accounts.MaxRegistrationsPerAddress.Should().Be(40);
+            Read(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).Accounts.MaxRegistrationsPerAddress
+                .Should().Be(0);
+            Action negative = () => Read(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
+            negative.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_MAX_REGISTRATIONS_PER_ADDRESS*");
+            File.WriteAllText(iniPath, "[Runtime]\nMaxRegistrationsPerAddress = -1\n");
+            using IniConfig broken = new(iniPath);
+            Action fromFile = () => Read(broken);
+            fromFile.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
+    public void Read_KeyUnderTheRuntimeSectionOfTheOperatorFile_ReachesTheLaunch()
+    {
+        // The server reads the file through Nalix, which names the section after the class. The literal in FromIni is only
+        // what the tests that hand over an IniConfig bind.
+        _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
+        string path = Path.Combine(Directories.ConfigurationDirectory, $"runtime-section-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[Runtime]\nUdpPort = 60011\n");
+            using ConfigurationManager manager = new();
+            manager.SetConfigFilePath(path, autoReload: false);
+
+            ServerLaunch launch = LaunchReader.Read(manager.Get<RuntimeOptions>(), static _ => null);
+
+            launch.Listeners.UdpPort.Should().Be(60011);
+        }
+        finally
+        {
+            DeleteIfExists(path);
+        }
+    }
+
+    [Fact]
+    public void FromIni_SqliteDefaultWithPostgresEnvOnly_FailsFastSec4()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            string iniPath = Path.Combine(tempDir, "sec4.ini");
+            File.WriteAllText(
+                iniPath,
+                """
+                [Runtime]
+                Directory = /srv/ini-db
+                """);
+
+            using IniConfig ini = new(iniPath);
+            ServerLaunch launch = Read(ini, Env(("CARBON_DB_DIR", "/srv/env-db")));
+
+            launch.Database.Directory.Should().Be("/srv/env-db");
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
+    public void SeedDefaultNetworkOptions_FirstRunWritesCarbonDefaults_AndDoesNotOverwriteOperatorEdits()
+    {
+        string tempPath = Path.Combine(Directories.ConfigurationDirectory, $"seed-defaults-{Guid.NewGuid():N}.ini");
+        try
+        {
+            _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
+            // Simulate Nalix.Hosting.Bootstrap.Initialize() having already created server.ini with [Hosting] on first load.
+            File.WriteAllText(tempPath, "[Hosting]\nDisableStartupBanner = False\n");
+
+            using (ConfigurationManager firstRun = new())
+            {
+                firstRun.SetConfigFilePath(tempPath, autoReload: false);
+                NetworkComposition.SeedDefaultNetworkOptions(firstRun);
+
+                File.ReadAllText(tempPath).Should().Contain("[Runtime]");
+                firstRun.Get<ConnectionHubOptions>().IsEnableLatency.Should().BeFalse();
+
+                NetworkSocketOptions socket = firstRun.Get<NetworkSocketOptions>();
+                socket.Port.Should().Be(57207);
+                socket.NoDelay.Should().BeTrue();
+                socket.KeepAlive.Should().BeTrue();
+                socket.MaxParallel.Should().Be(4);
+
+                DatagramOptions datagram = firstRun.Get<DatagramOptions>();
+                datagram.MaxSessions.Should().Be(2000);
+                datagram.TicketLifetimeSeconds.Should().Be(30);
+                datagram.ReceiveWorkers.Should().Be(2);
+
+                DatagramEngineOptions datagramEngine = firstRun.Get<DatagramEngineOptions>();
+                datagramEngine.ChannelCount.Should().Be(8);
+                datagramEngine.IdleTimeoutMs.Should().Be(60_000);
+                datagramEngine.UnreliableExpiryMs.Should().Be(100);
+
+                ConnectionGuardOptions guard = firstRun.Get<ConnectionGuardOptions>();
+                guard.MaxConnections.Should().Be(2000);
+                guard.MaxPacketPerSecond.Should().Be(240);
+                guard.MaxErrorThreshold.Should().Be(50);
+                guard.EnableProgressiveBanning.Should().BeTrue();
+
+                NetworkWebSocketOptions ws = firstRun.Get<NetworkWebSocketOptions>();
+                ws.Host.Should().Be("localhost");
+                ws.Port.Should().Be(57206);
+                ws.Path.Should().Be("/ws/");
+                ws.MaxMessageSize.Should().Be(128 * 1024);
+
+                SecurityOptions security = firstRun.Get<SecurityOptions>();
+                security.Pbkdf2Iterations.Should().Be(310_000, "passwords are hashed at the count servers have always run with");
+            }
+
+            string iniText = File.ReadAllText(tempPath);
+            iniText.Should().Contain("[Security]");
+            iniText.Should().Contain("Pbkdf2Iterations = 310000");
+            iniText.Should().Contain("Pbkdf2Iterations may be raised at any time", "the file says what a change of the count does");
+
+            string[] lines = File.ReadAllLines(tempPath);
+            int editedLine = -1;
+            int editedSecurityLine = -1;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].StartsWith("MaxPacketPerSecond", StringComparison.Ordinal))
+                {
+                    lines[i] = "MaxPacketPerSecond = 500";
+                    editedLine = i;
+                }
+                else if (lines[i].StartsWith("Pbkdf2Iterations", StringComparison.Ordinal))
+                {
+                    lines[i] = "Pbkdf2Iterations = 25000";
+                    editedSecurityLine = i;
+                }
+            }
+
+            editedLine.Should().BeGreaterThanOrEqualTo(0);
+            editedSecurityLine.Should().BeGreaterThanOrEqualTo(0);
+            File.WriteAllLines(tempPath, lines);
+
+            using ConfigurationManager secondRun = new();
+            secondRun.SetConfigFilePath(tempPath, autoReload: false);
+            NetworkComposition.SeedDefaultNetworkOptions(secondRun);
+
+            secondRun.Get<ConnectionGuardOptions>().MaxPacketPerSecond.Should().Be(500);
+            secondRun.Get<SecurityOptions>().Pbkdf2Iterations.Should().Be(25000);
+        }
+        finally
+        {
+            DeleteIfExists(tempPath);
+        }
+    }
+
+    private static ServerLaunch Read(Func<string, string?> env) => LaunchReader.Read(new RuntimeOptions(), env);
+
+    private static ServerLaunch Read(IniConfig ini, Func<string, string?>? env = null) =>
+        LaunchReader.Read(RuntimeOptions.FromIni(ini), env ?? (static _ => null));
+
+    private static string CreateTempDirectory()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-host-cfg-{Guid.NewGuid():N}");
+        _ = Directory.CreateDirectory(path);
+        return path;
+    }
+
+    private static void DeleteIfExists(string path)
+    {
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static void DeleteDirectoryIfExists(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
+        }
+    }
+
+    private static Func<string, string?> Env(params (string Name, string Value)[] variables)
+    {
+        Dictionary<string, string> map = [];
+        foreach ((string name, string value) in variables)
+        {
+            map[name] = value;
+        }
+
+        return name => map.GetValueOrDefault(name);
+    }
+}

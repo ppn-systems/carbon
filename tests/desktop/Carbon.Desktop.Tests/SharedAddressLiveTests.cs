@@ -21,7 +21,7 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
-using Carbon.Runtime.Composition;
+using Carbon.Runtime.Composition.Network;
 using Carbon.Runtime.Configuration;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Launch.Settings;
@@ -111,7 +111,7 @@ public sealed class SharedAddressLiveTests
         {
             using ConfigurationManager manager = new();
             manager.SetConfigFilePath(path, autoReload: false);
-            Startup.SeedDefaultNetworkOptions(manager);
+            NetworkComposition.SeedDefaultNetworkOptions(manager);
             return manager.Get<TokenBucketOptions>();
         }
         finally
@@ -151,7 +151,7 @@ public sealed class SharedAddressLiveTests
             }
 
             host.Port = FreeTcpPort();
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+            RuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,

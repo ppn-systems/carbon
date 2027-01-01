@@ -9,7 +9,7 @@ using Carbon.Economy.Vault;
 namespace Carbon.Application.Social.Vault;
 
 /// <summary>What players are told about the guild vault (ADR-085).</summary>
-internal sealed class VaultMessages(ISocialOutboundSink sink)
+internal sealed class VaultMessages(ISocialSink sink)
 {
     public void Refuse(ulong connectionId, GuildVaultAction action, GuildVaultResult result) =>
         sink.SendGuildVaultChangedEvent(connectionId, new GuildVaultView(result, action, 0, 0, 0L, 0L, 0L, 0, []));

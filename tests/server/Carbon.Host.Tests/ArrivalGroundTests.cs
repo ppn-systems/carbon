@@ -77,7 +77,7 @@ public sealed class ArrivalGroundTests
 
     private static AuthoritativeWorld CreateWorld(bool closed, WorldKind kind = WorldKind.Overworld, string generator = "procedural")
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldKind = kind,
             GeneratorKind = generator,

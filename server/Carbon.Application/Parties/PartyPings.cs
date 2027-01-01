@@ -19,7 +19,7 @@ public sealed class PartyPings : IPartyPingService
     private readonly System.Threading.Lock _gate;
     private readonly PartyOnline _online;
     private readonly PartyBook _book;
-    private readonly IPartyOutboundSink _sink;
+    private readonly IPartySink _sink;
     private readonly IChatBlockList? _blocks;
     private readonly Func<ulong, string> _worldOf;
     private readonly TimeProvider _time;
@@ -28,7 +28,7 @@ public sealed class PartyPings : IPartyPingService
         System.Threading.Lock gate,
         PartyOnline online,
         PartyBook book,
-        IPartyOutboundSink sink,
+        IPartySink sink,
         IChatBlockList? blocks,
         Func<ulong, string> worldOf,
         TimeProvider time)

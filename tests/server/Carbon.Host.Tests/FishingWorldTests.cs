@@ -362,7 +362,7 @@ public sealed partial class FishingWorldTests
                 ? s_economy
                 : LoadEconomy(fishingJson ?? File.ReadAllText(Path.Combine(s_configDir, "fishing.json")), treasureJson);
             this.RodId = (ushort)economy.ItemRules.ItemCatalog.ResolveId("wood_rod");
-            this.Sink = new RecordingOutboundSink();
+            this.Sink = new RecordingSink();
             this.World = TestWorld.Create(sink ?? this.Sink, d => d with
             {
                 TickRate = TickRate,
@@ -418,7 +418,7 @@ public sealed partial class FishingWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public ushort RodId { get; }
 

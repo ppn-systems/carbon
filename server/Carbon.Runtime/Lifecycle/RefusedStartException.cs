@@ -9,14 +9,14 @@ public sealed class RefusedStartException : Exception
 {
     /// <summary>Initializes a new instance of the <see cref="RefusedStartException"/> class.</summary>
     public RefusedStartException()
-        : this(HostExitCode.Faulted, "The start was refused.")
+        : this(ServerExitCode.Faulted, "The start was refused.")
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="RefusedStartException"/> class.</summary>
     /// <param name="message">The sentence.</param>
     public RefusedStartException(string message)
-        : this(HostExitCode.Refused, message)
+        : this(ServerExitCode.Refused, message)
     {
     }
 
@@ -24,7 +24,7 @@ public sealed class RefusedStartException : Exception
     /// <param name="message">The sentence.</param>
     /// <param name="innerException">The cause.</param>
     public RefusedStartException(string message, Exception innerException)
-        : this(HostExitCode.Refused, message, innerException)
+        : this(ServerExitCode.Refused, message, innerException)
     {
     }
 
@@ -32,9 +32,9 @@ public sealed class RefusedStartException : Exception
     /// <param name="code">The code the host ends with.</param>
     /// <param name="message">The sentence.</param>
     /// <param name="innerException">The cause, when there is one.</param>
-    internal RefusedStartException(HostExitCode code, string message, Exception? innerException = null)
+    internal RefusedStartException(ServerExitCode code, string message, Exception? innerException = null)
         : base(message.ReplaceLineEndings(" "), innerException) => this.Code = code;
 
     /// <summary>Gets the code the host ends with.</summary>
-    public HostExitCode Code { get; }
+    public ServerExitCode Code { get; }
 }

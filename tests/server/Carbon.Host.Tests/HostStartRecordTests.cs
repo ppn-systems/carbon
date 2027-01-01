@@ -11,7 +11,7 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// The start of the real host as it is recorded: what it says on the way, in order, and the code and last words of each
-/// ending a process can be brought to (a failed tick and a failed last save are proven at <see cref="HostLifetime"/>).
+/// ending a process can be brought to (a failed tick and a failed last save are proven at <see cref="ServerRun"/>).
 /// </summary>
 public sealed class HostStartRecordTests : IDisposable
 {

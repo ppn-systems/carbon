@@ -78,7 +78,7 @@ public sealed class TradingRecordingTests
     public void Villagers_OfSkyhaven_AreThoseRecorded()
     {
         WorldTemplateCatalog.LoadEmbedded().TryGet("skyhaven", out WorldTemplate? template).Should().BeTrue();
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, _ => TestWorld.Dependencies(template!, sink) with
         {
             Economy = s_economy,
@@ -361,7 +361,7 @@ public sealed class TradingRecordingTests
             });
         }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

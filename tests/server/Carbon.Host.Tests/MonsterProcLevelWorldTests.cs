@@ -78,7 +78,7 @@ public sealed class MonsterProcLevelWorldTests
 
     private static (ushort MonsterLevel, byte EffectLevel) FightAt(float startHour)
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
@@ -112,7 +112,7 @@ public sealed class MonsterProcLevelWorldTests
         return byte.Parse(entry.Split(':')[3], CultureInfo.InvariantCulture);
     }
 
-    private static EntitySpawnSnapshot FindMonsterAboveLevelOne(AuthoritativeWorld world, RecordingOutboundSink sink)
+    private static EntitySpawnSnapshot FindMonsterAboveLevelOne(AuthoritativeWorld world, RecordingSink sink)
     {
         for (int probeX = 1; probeX <= 40; probeX++)
         {

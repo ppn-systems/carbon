@@ -21,7 +21,7 @@ public sealed class PartyParts
     /// <param name="time">Clock (tests pass a fake).</param>
     public PartyParts(
         PartyRules rules,
-        IPartyOutboundSink sink,
+        IPartySink sink,
         ISystemNoticeService notices,
         Func<ulong, string> worldOf,
         IChatBlockList? blocks = null,

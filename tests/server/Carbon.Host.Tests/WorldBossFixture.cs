@@ -113,7 +113,7 @@ internal sealed class WorldBossFixture
 
     public AuthoritativeWorld World { get; }
 
-    public RecordingOutboundSink Sink { get; } = new();
+    public RecordingSink Sink { get; } = new();
 
     public ISystemNoticeService Notices { get; } = Substitute.For<ISystemNoticeService>();
 

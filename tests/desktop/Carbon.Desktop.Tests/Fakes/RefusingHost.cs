@@ -47,7 +47,7 @@ internal sealed class RefusingHost : IAsyncDisposable
         SessionTransportRegistry registry = new();
         WorldSinks sink = global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         ushort tcpPort = FreeTcpPort();
-        HostRuntimeOptions file = new();
+        RuntimeOptions file = new();
         ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
         WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sink, d => d with
         {

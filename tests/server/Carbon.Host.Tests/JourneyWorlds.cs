@@ -45,7 +45,7 @@ internal sealed class JourneyWorlds
             return configure?.Invoke(dependencies) ?? dependencies;
         });
 
-    public RecordingOutboundSink Sink { get; } = new();
+    public RecordingSink Sink { get; } = new();
 
     public WorldDirectory Directory { get; }
 

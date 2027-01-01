@@ -114,7 +114,7 @@ public sealed class HandReachWorldTests
 
     private sealed class Scene
     {
-        private readonly RecordingOutboundSink _sink = new();
+        private readonly RecordingSink _sink = new();
         private readonly AuthoritativeWorld _world;
         private readonly GameEconomy _economy;
         private readonly int _x;

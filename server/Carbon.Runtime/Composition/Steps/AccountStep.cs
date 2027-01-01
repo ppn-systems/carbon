@@ -6,6 +6,7 @@ using Carbon.Application.Identity.Passwords;
 using Carbon.Application.Identity.Security;
 using Carbon.Application.World;
 using Carbon.Runtime.Composition.Accounts;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Security;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,7 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class AccountStep
 {
     /// <summary>Creates the account services. The caller closes what comes back.</summary>
-    public static HostAccounts Create(HostSettings settings, HostStores stores, HostWorlds worlds, ILogger logger)
+    public static ServerAccounts Create(ServerSettings settings, ServerStores stores, ServerWorlds worlds, ILogger logger)
     {
         ServerLaunch launch = settings.Launch;
         WorldDirectory world = worlds.Directory;
@@ -27,7 +28,7 @@ internal static class AccountStep
         SignInRules rules = new(
             new LoginAttemptGate(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System),
             worlds.Door,
-            launch.Singleplayer?.Secret,
+            launch.LocalWorld?.Secret,
             worlds.Doors,
             new KickedAccounts(TimeProvider.System),
             TimeProvider.System);
@@ -47,7 +48,7 @@ internal static class AccountStep
                 ArmorFxLines = launch.Debug.ArmorFxLines,
             });
 
-        return new HostAccounts
+        return new ServerAccounts
         {
             Services = AccountServices.Create(accounts, passwords, rules, content, logger),
             Passwords = new PasswordChangeService(

@@ -321,7 +321,7 @@ public sealed class ReportCommandTests
         public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> results) => ValueTask.FromResult(true);
     }
 
-    private sealed class NoticeSink : IChatOutboundSink
+    private sealed class NoticeSink : IChatSink
     {
         public List<(ulong To, SystemNoticeKind Kind, string Args)> Notices { get; } = [];
 

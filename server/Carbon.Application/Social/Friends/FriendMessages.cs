@@ -15,7 +15,7 @@ namespace Carbon.Application.Social.Friends;
 /// What players are told about their friends (ADR-060 D3): the list, who is online, and the copy of a friend each
 /// online player keeps. The <c>Locked</c> methods need the social gate; the <c>Send</c> methods run outside it.
 /// </summary>
-internal sealed class FriendMessages(SocialState state, ISocialOutboundSink sink, ShownCharacters shown)
+internal sealed class FriendMessages(SocialState state, ISocialSink sink, ShownCharacters shown)
 {
     public FriendListView BuildLocked(SocialMember member)
     {

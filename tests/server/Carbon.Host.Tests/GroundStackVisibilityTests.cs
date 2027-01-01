@@ -87,7 +87,7 @@ public sealed class GroundStackVisibilityTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public Vector2 Origin { get; }
 

@@ -24,8 +24,8 @@ internal static class ArgumentOverrides
             string? inline = equals < 0 ? null : args[i][(equals + 1)..];
             draft = name switch
             {
-                "--singleplayer" => Flag(args[i], inline, draft with { AsksSingleplayer = true }),
-                "--allow-cheats" => Flag(args[i], inline, draft with { Sidecar = draft.Sidecar with { AllowCheats = true } }),
+                "--singleplayer" => Flag(args[i], inline, draft with { AsksLocalWorld = true }),
+                "--allow-cheats" => Flag(args[i], inline, draft with { LocalWorld = draft.LocalWorld with { AllowCheats = true } }),
                 "--verify-boot" => Flag(args[i], inline, draft with { Launch = draft.Launch with { VerifyBoot = true } }),
                 "--parent-pid" => ParentPid(draft, Value(args, ref i, name, inline)),
                 "--mods-dir" => ModsDirectory(draft, Value(args, ref i, name, inline)),

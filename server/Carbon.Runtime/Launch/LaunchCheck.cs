@@ -16,7 +16,7 @@ internal static class LaunchCheck
     /// What a singleplayer world is (ADR-064): no WebSocket listener, no config watching. On a public server nothing changes.
     /// </summary>
     public static ServerLaunch AsWhatItIs(ServerLaunch launch) =>
-        launch.Singleplayer is null
+        launch.LocalWorld is null
             ? launch
             : launch with
             {
@@ -31,24 +31,24 @@ internal static class LaunchCheck
         DatabaseSettings database = launch.Database;
         if (string.IsNullOrWhiteSpace(database.Directory))
         {
-            database = database with { Directory = HostRuntimeOptions.DefaultDatabaseDirectory };
+            database = database with { Directory = RuntimeOptions.DefaultDatabaseDirectory };
         }
 
         if (launch.Listeners.UdpPort == 0)
         {
-            throw new RefusedSettingException("HostRuntime.UdpPort must be between 1 and 65535.");
+            throw new RefusedSettingException("Runtime.UdpPort must be between 1 and 65535.");
         }
 
         if (launch.Entropy.EpochSeconds <= 0)
         {
-            throw new RefusedSettingException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
+            throw new RefusedSettingException("Runtime.GameplayEpochSeconds must be greater than 0.");
         }
 
         return launch.Accounts.MaxRegistrationsPerAddress < 0
-            ? throw new RefusedSettingException("HostRuntime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.")
+            ? throw new RefusedSettingException("Runtime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.")
             : launch with { Database = database };
     }
 
     /// <summary>The secret of a launch holds for every local world (ADR-064).</summary>
-    public static bool LacksSecret(ServerLaunch launch) => launch.Singleplayer is { Secret.Length: < ShortestSecret };
+    public static bool LacksSecret(ServerLaunch launch) => launch.LocalWorld is { Secret.Length: < ShortestSecret };
 }

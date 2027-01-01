@@ -298,7 +298,7 @@ internal sealed class GuildVaultFixture : IDisposable
         public void Accept(ulong connectionId) => _offers[connectionId](true);
     }
 
-    internal sealed class VaultSink : ISocialOutboundSink
+    internal sealed class VaultSink : ISocialSink
     {
         private readonly Lock _gate = new();
 

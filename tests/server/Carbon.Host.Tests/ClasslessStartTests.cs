@@ -121,7 +121,7 @@ public sealed class ClasslessStartTests : IDisposable
 
     private async Task<AuthoritativeWorld> CreateWorldAsync()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             ChunkDeltaStore = _factory.ChunkDeltas,
             CharacterStore = _characters,

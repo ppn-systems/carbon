@@ -36,7 +36,7 @@ internal sealed class OrderDesk : IDisposable
         AccountStore? accounts = null,
         RememberTokenStore? tokens = null,
         TimeProvider? time = null,
-        ICommandOutboundSink? sink = null,
+        ICommandSink? sink = null,
         Task? backup = null)
     {
         this.Catalog = CarbonRoles.CreateDefault();
@@ -55,7 +55,7 @@ internal sealed class OrderDesk : IDisposable
         this.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
         this.AnswerAdminActions(static _ => new WorldAdminOutcome(OpStatus.Ok, "a0", "a1", "a2", "a3"));
 
-        _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
+        _chat = new ChatParts(new ChatRules(), Substitute.For<IChatSink>(), null);
         this.Lifecycle = Substitute.For<IServerLifecyclePort>();
         this.Disconnect = Substitute.For<IConnectionDisconnectPort>();
 
@@ -67,7 +67,7 @@ internal sealed class OrderDesk : IDisposable
             ZoneTransfer = (IWorldZoneTransferService)this.World,
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
-            OutboundSink = sink ?? Substitute.For<ICommandOutboundSink>(),
+            CommandSink = sink ?? Substitute.For<ICommandSink>(),
             Time = time ?? new ManualClock(),
             ServerBackup = backup is null ? null : new BackupAfter(backup),
             RoleTracker = _tracker,

@@ -64,7 +64,7 @@ internal sealed class LiveHero : IAsyncDisposable
         TestAccounts auth = new(database.Accounts, characters, hasher, rememberTokens: database.RememberTokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = LiveServer.FreeTcpPort();
-        HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+        RuntimeOptions file = new() { WorldSeed = 1337UL };
         ListenerSettings listeners = new()
         {
             WebSocketPort = 0,

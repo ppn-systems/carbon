@@ -67,7 +67,7 @@ public sealed class MonsterArrivalWorldTests
     [Fact]
     public void Monsters_OfTheOpenWorld_NeverCarryTheBit()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d);
         List<EntitySpawnSnapshot> monsters = [];
         for (int probe = 1; probe <= 12 && monsters.Count == 0; probe++)

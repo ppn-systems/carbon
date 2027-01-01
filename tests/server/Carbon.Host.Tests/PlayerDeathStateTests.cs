@@ -128,7 +128,7 @@ public sealed class PlayerDeathStateTests
     [InlineData(Carbon.Contracts.Entities.Death.RespawnMode.InPlaceWithDiamond)]
     public async Task RespawnCharacter_FromAHeroWhoStands_IsOkMovesNobodyAndTakesNothing(Carbon.Contracts.Entities.Death.RespawnMode mode)
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = DeathFixture.CreateWorld(sink);
         CharacterRecord hero = DeathFixture.Character("Alive") with { PositionX = 4_000f, PositionY = 4_000f, CurrentHealth = 40f, Diamonds = 2L };
         world.TryEnterWorld(VictimConn, hero).Status.Should().Be(OpStatus.Ok);
@@ -260,7 +260,7 @@ public sealed class PlayerDeathStateTests
 
     private sealed class DeathFixture
     {
-        private DeathFixture(AuthoritativeWorld world, RecordingOutboundSink sink, CharacterRecord victim)
+        private DeathFixture(AuthoritativeWorld world, RecordingSink sink, CharacterRecord victim)
         {
             this.World = world;
             this.Sink = sink;
@@ -269,7 +269,7 @@ public sealed class PlayerDeathStateTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public CharacterRecord Victim { get; }
 
@@ -281,7 +281,7 @@ public sealed class PlayerDeathStateTests
 
         public int HitsAtDeath { get; private set; }
 
-        public static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, GameEconomy? economy = null) =>
+        public static AuthoritativeWorld CreateWorld(RecordingSink sink, GameEconomy? economy = null) =>
             TestWorld.Create(sink, d => d with
             {
                 Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
@@ -295,7 +295,7 @@ public sealed class PlayerDeathStateTests
         /// <summary>Puts a 1 HP player next to a wild monster and steps until the monster kills them.</summary>
         public static DeathFixture KillVictim(GameEconomy? economy = null, ulong power = 100UL, long gold = 0L, long diamonds = 0L, bool quit = false)
         {
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = CreateWorld(sink, economy);
             EntitySpawnSnapshot mob = FindMonster(world, sink);
             CharacterRecord victim = Character("Victim") with
@@ -368,7 +368,7 @@ public sealed class PlayerDeathStateTests
             return record!;
         }
 
-        private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink)
+        private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingSink sink)
         {
             for (int probeX = 1; probeX <= 12; probeX++)
             {

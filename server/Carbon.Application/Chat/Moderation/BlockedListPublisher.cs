@@ -7,7 +7,7 @@ using Carbon.Abstractions.Chat;
 namespace Carbon.Application.Chat.Moderation;
 
 /// <summary>Sends a player the list of names they block (ADR-066).</summary>
-internal sealed class BlockedListPublisher(ChatRoster roster, IChatOutboundSink sink)
+internal sealed class BlockedListPublisher(ChatRoster roster, IChatSink sink)
 {
     /// <summary>Sends the list to whoever plays the character this moderation belongs to.</summary>
     public void Publish(ChatModeration moderation)

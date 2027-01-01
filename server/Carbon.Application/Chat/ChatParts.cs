@@ -37,7 +37,7 @@ public sealed class ChatParts
     /// <param name="evidence">Keeps the recent lines for <c>/report</c>; <see langword="null"/> keeps none.</param>
     public ChatParts(
         ChatRules rules,
-        IChatOutboundSink sink,
+        IChatSink sink,
         ChatModerationStore? store,
         TimeProvider? time = null,
         ILogger? logger = null,

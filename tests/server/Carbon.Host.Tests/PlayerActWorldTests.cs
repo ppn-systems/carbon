@@ -35,7 +35,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public void ASwingIntoTheAir_IsToldToThoseWhoKnowThePlayerAndToNobodyElse()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.IronSword, 1, 0UL, 200f));
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.IronSword, 1, 0UL, 200f));
         Enter(world, Stranger, "Stranger", spawn + new Vector2(8_000f, 0f), ItemSlot.Empty);
         world.StepFixedTick();
 
@@ -52,7 +52,7 @@ public sealed class PlayerActWorldTests
     public void AMeal_IsTold()
     {
         uint bread = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "bread").Id;
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(bread, 3));
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(new ItemSlot(bread, 3));
 
         Attack(world, spawn);
 
@@ -62,7 +62,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public void ADrink_IsTold()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.ManaTonic, 3));
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.ManaTonic, 3));
 
         Attack(world, spawn);
 
@@ -72,7 +72,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public void AHealingHerb_IsEatenRatherThanDrunk()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.BerryHerb, 3));
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.BerryHerb, 3));
 
         Attack(world, spawn);
 
@@ -97,7 +97,7 @@ public sealed class PlayerActWorldTests
     public void ARecallScrollThatIsRead_IsNoDrink()
     {
         uint scroll = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "home_recall_scroll").Id;
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(scroll, 2));
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(new ItemSlot(scroll, 2));
         world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
 
         Attack(world, spawn);
@@ -113,7 +113,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public async Task ARefusedCommand_TellsNoAct()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(ItemSlot.Empty);
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(ItemSlot.Empty);
         (int x, int y) = TileOf(spawn);
 
         Task<WorldMutationOutcome> request = world.SubmitDemolishStructureAsync(Actor, x + 1, y).AsTask();
@@ -126,7 +126,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public async Task TheSameAct_IsNotToldAgainWhileTheFirstRuns()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(ItemSlot.Empty);
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(ItemSlot.Empty);
         (int x, int y) = TileOf(spawn);
         world.Chunks.Buildings.ForcePlaceStructure(x + 1, y, StructureKind.WoodDoor);
 
@@ -147,7 +147,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public async Task AMassBuildingOfSixtyTiles_SentInTwoBatchesOnOneTick_TellsOneAct()
     {
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(
+        (AuthoritativeWorld world, RecordingSink sink, Vector2 spawn) = Arrange(
             new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
             new ItemSlot(StarterGameCatalog.WoodLog, 99),
             new ItemSlot(StarterGameCatalog.WoodLog, 99));
@@ -184,7 +184,7 @@ public sealed class PlayerActWorldTests
     [Fact]
     public void ABlowOnAMonster_IsToldOnceAndNotAgainByItsHit()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         EntitySpawnSnapshot? monster = null;
         for (int probeX = 1; probeX <= 6 && monster is null; probeX++)
@@ -213,9 +213,9 @@ public sealed class PlayerActWorldTests
         sink.PlayerActs.Should().ContainSingle().Which.Act.Should().Be(PlayerAct.Swing);
     }
 
-    private static (AuthoritativeWorld World, RecordingOutboundSink Sink, Vector2 Spawn) Arrange(params ItemSlot[] held)
+    private static (AuthoritativeWorld World, RecordingSink Sink, Vector2 Spawn) Arrange(params ItemSlot[] held)
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         Enter(world, Actor, "Actor", spawn, held);
@@ -228,7 +228,7 @@ public sealed class PlayerActWorldTests
         return (world, sink, spawn);
     }
 
-    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink)
+    private static AuthoritativeWorld CreateWorld(RecordingSink sink)
     {
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         NeedsConfig needs = NeedsConfig.LoadFromJson(File.ReadAllText(Path.Combine(configDir, "needs.json")));

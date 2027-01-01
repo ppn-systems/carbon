@@ -21,7 +21,7 @@ public sealed class SpawnIdentityWorldTests
     [Fact]
     public void StepFixedTick_TwoPlayersNearby_EachSpawnCarriesTheOtherPlayersIdentity()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             Entropy = TestGameplayEntropy.Create(1337UL),
