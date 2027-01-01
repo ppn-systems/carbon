@@ -8,6 +8,7 @@ using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Treasure.Hunts;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Treasure.Rewards;
 
@@ -39,6 +40,7 @@ internal sealed class TreasurePrize(TreasureHuntLedger ledger, BagLocks bags, Pl
             hunt.Record.CharacterId, state.Session.PlayerNetworkId, hunt.Record.Tier, hunt.Record.TileX, hunt.Record.TileY);
         ledger.DeleteLocked(payment.CharacterId, payment);
         deeds.RecordDeed(state, AchievementDeed.TreasureFound, hunt.Record.Tier);
+        deeds.RecordQuestDeed(state, PlayerDeed.Treasure, 0U);
         flush.Start();
         return true;
     }

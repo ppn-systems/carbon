@@ -15,6 +15,12 @@ namespace Carbon.Progression.Quests;
 /// <param name="Hidden">Whether the player hid the tracker line.</param>
 public readonly record struct CharacterQuest(int Completed, bool Accepted, long Progress, bool Hidden, string? QuestId = null)
 {
+    /// <summary>
+    /// What the character has answered in the story. It belongs to the character, not to the current quest, and stays when
+    /// the chain moves on.
+    /// </summary>
+    public QuestAnswers Answers { get; init; }
+
     /// <summary>The quest at a place of the chain, not yet accepted; past the end there is no id.</summary>
     public static CharacterQuest Offered(QuestCatalog chain, int index, bool hidden)
     {
@@ -32,7 +38,7 @@ public readonly record struct CharacterQuest(int Completed, bool Accepted, long 
         int index = chain.IndexOf(this.QuestId);
         return index >= 0
             ? this with { Completed = index }
-            : Offered(chain, Math.Min(this.Completed, chain.Count), this.Hidden);
+            : Offered(chain, Math.Min(this.Completed, chain.Count), this.Hidden) with { Answers = this.Answers };
     }
 
     /// <summary>The current quest taken, with nothing done yet. The chain must not be over.</summary>
@@ -56,9 +62,13 @@ public readonly record struct CharacterQuest(int Completed, bool Accepted, long 
         return next > this.Progress ? this with { Progress = next } : this;
     }
 
+    /// <summary>The choice of the current quest answered, for a hand-in that <see cref="QuestChoiceRules"/> allows.</summary>
+    public CharacterQuest Answer(QuestChoice choice, byte answer) =>
+        answer == QuestAnswers.NotAnswered ? this : this with { Answers = this.Answers.With(choice, answer) };
+
     /// <summary>The tracker line shown or hidden.</summary>
     public CharacterQuest Track(bool tracked) => this with { Hidden = !tracked };
 
-    /// <summary>The next quest of the chain, offered.</summary>
-    public CharacterQuest PassOn(QuestCatalog chain) => Offered(chain, this.Completed + 1, this.Hidden);
+    /// <summary>The next quest of the chain, offered; the answers stay.</summary>
+    public CharacterQuest PassOn(QuestCatalog chain) => Offered(chain, this.Completed + 1, this.Hidden) with { Answers = this.Answers };
 }
