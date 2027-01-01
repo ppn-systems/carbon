@@ -22,6 +22,7 @@ using Carbon.Application.World.Persistence.WorldState;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Smelting;
+using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Storage;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
