@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
@@ -88,6 +89,65 @@ public sealed class NalixDatabasePersistenceTests
 
         IReadOnlyList<GuildRecord> guilds = await reopened.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true);
         guilds.Should().ContainSingle(g => g.GuildId == guildId && g.Name == "Wardens");
+    }
+
+    [Fact]
+    public async Task AutomaticCheckpoint_RunsOncePerInterval_AndACommitSurvivesAStopWithoutDispose()
+    {
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-checkpoint-");
+        try
+        {
+            string dbDir = Path.Combine(temp.FullName, "db");
+            TimerClock clock = new(new DateTimeOffset(2026, 12, 30, 8, 0, 0, TimeSpan.Zero));
+            TimeSpan interval = TimeSpan.FromSeconds(300);
+            using CarbonDatabase database = CarbonDatabase.OpenDirectory(dbDir, clock);
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            await database.Accounts.TryCreateAsync(Account("first")).ConfigureAwait(true);
+
+            clock.Advance(interval - TimeSpan.FromSeconds(1));
+            Snapshots(dbDir).Should().BeEmpty("the interval is not over");
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            string[] first = Snapshots(dbDir);
+            first.Should().ContainSingle();
+
+            clock.Advance(interval);
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            Snapshots(dbDir).Should().Equal(first, "nothing was committed since");
+
+            await database.Accounts.TryCreateAsync(Account("second")).ConfigureAwait(true);
+            clock.Advance(interval);
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            Snapshots(dbDir).Should().HaveCount(2);
+
+            // What is on the disk now is what a process that is killed leaves.
+            await database.Accounts.TryCreateAsync(Account("last")).ConfigureAwait(true);
+            string left = Directory.CreateDirectory(Path.Combine(temp.FullName, "left")).FullName;
+            foreach (string file in Directory.GetFiles(dbDir).Where(file => Path.GetFileName(file) != "db.lock"))
+            {
+                File.Copy(file, Path.Combine(left, Path.GetFileName(file)));
+            }
+
+            using CarbonDatabase reopened = CarbonDatabase.OpenDirectory(left);
+            foreach (string name in new[] { "first", "second", "last" })
+            {
+                (await reopened.Accounts.FindByUsernameAsync(name).ConfigureAwait(true)).Should().NotBeNull(name);
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+
+        static AccountRecord Account(string name) =>
+            new(Guid.NewGuid(), name, name, new PasswordVerifier("v1"), DateTimeOffset.UnixEpoch, IsBanned: false);
+
+        static string[] Snapshots(string directory)
+        {
+            string[] files = Directory.GetFiles(directory, "snap_*.dat");
+            Array.Sort(files, StringComparer.Ordinal);
+            return files;
+        }
     }
 
     [Fact]
