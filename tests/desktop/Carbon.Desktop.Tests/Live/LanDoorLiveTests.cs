@@ -168,6 +168,7 @@ public sealed class LanDoorLiveTests : IDisposable
     {
         IEnumerable<ChatLine> answers = client.Lines.Where(l => l.CommandFeedbackCode != CommandFeedbackCode.None);
         int before = answers.Count();
+        await this.ReadyAsync(client).ConfigureAwait(true);
         client.Client.Chat.TrySendCommand(command).Should().BeTrue();
         await this.UntilAsync(() => answers.Count() > before, $"{command} is answered").ConfigureAwait(true);
         return answers.Last();
@@ -182,9 +183,14 @@ public sealed class LanDoorLiveTests : IDisposable
         return (west, await this.PlaceABedAsync(builder, x, y, s_eastBedOffsets).ConfigureAwait(true));
     }
 
+    // A loaded machine can lose a link, and a client that is taking it up again sends nothing: a player waits for it.
+    private Task ReadyAsync(LiveHeroClient client) => this.UntilAsync(
+        () => client.Client.IsReady && client.Client.LinkState == SessionLinkState.Online, $"{client.Name} is online");
+
     // Until the bed shows or the server refuses the site: how long that takes says nothing.
     private async Task<(int X, int Y)> PlaceABedAsync(LiveHeroClient builder, int x, int y, (int X, int Y)[] offsets)
     {
+        await this.ReadyAsync(builder).ConfigureAwait(true);
         ConcurrentQueue<OpStatus> refusals = new();
         using IDisposable replies = builder.Client.Connection.Tcp!.On<MutationResult>(reply =>
         {
