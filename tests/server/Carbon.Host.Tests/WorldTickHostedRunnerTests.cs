@@ -77,7 +77,7 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
-    public async Task HostLifetime_WhenATickThrows_StopsTheNetworkAppAndExitsOne()
+    public async Task ServerRun_WhenATickThrows_StopsTheNetworkAppAndExitsOne()
     {
         // TS-5 end to end: the failed tick ends the app that would otherwise keep accepting players, and the host exits 1.
         RecordingLoop world = new() { ThrowOnTick = 3 };
@@ -102,7 +102,7 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
-    public async Task HostLifetime_WhenTheAppStops_StopsTheTicksAndExitsZero()
+    public async Task ServerRun_WhenTheAppStops_StopsTheTicksAndExitsZero()
     {
         RecordingLoop world = new();
         using CancellationTokenSource stop = new();
@@ -120,7 +120,7 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
-    public async Task HostLifetime_WhenStopCancelsRunAppWithOperationCanceled_ExitsZero()
+    public async Task ServerRun_WhenStopCancelsRunAppWithOperationCanceled_ExitsZero()
     {
         RecordingLoop world = new();
         using CancellationTokenSource stop = new();
@@ -143,7 +143,7 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
-    public async Task HostLifetime_WhenCtrlCTriggersObjectDisposedInRunApp_ExitsZero()
+    public async Task ServerRun_WhenCtrlCTriggersObjectDisposedInRunApp_ExitsZero()
     {
         RecordingLoop world = new();
         using CancellationTokenSource stop = new();
@@ -238,7 +238,7 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
-    public async Task HostLifetime_WhenTheAppFailsInAnotherWay_StopsTheTicksSavesAndExitsOne()
+    public async Task ServerRun_WhenTheAppFailsInAnotherWay_StopsTheTicksSavesAndExitsOne()
     {
         RecordingLoop world = new();
         using CancellationTokenSource stop = new();
@@ -261,7 +261,7 @@ public sealed class WorldTickHostedRunnerTests
     }
 
     [Fact]
-    public async Task HostLifetime_WhenTheLastSaveFails_ExitsSix()
+    public async Task ServerRun_WhenTheLastSaveFails_ExitsSix()
     {
         RecordingLoop world = new() { FailFlush = true };
         using CancellationTokenSource stop = new();

@@ -89,7 +89,7 @@ ADR-169 holds D6 to D9 with their price in bytes. No opcode changes, and the pro
 
 - Domain-driven design, SOLID and one responsibility per class (ADR-111): a rule stands once; more partial files are not a split.
 - Old code goes in the commit that replaces it. No forwarding member, no `Obsolete`, no interface with one implementation unless a test needs it.
-- Nothing allocates in the tick or in a send in steady state; `RealOutboundSinkTests`, `ServerTickAllocationTests` and `EntityDeltaDatagramTests` keep their budgets.
+- Nothing allocates in the tick or in a send in steady state; `RealSinkTests`, `ServerTickAllocationTests` and `EntityDeltaDatagramTests` keep their budgets.
 - The tick is not slower. The benchmark `*WorldTick*` runs the engine only and does not see replication; it is run because the engine table changes, and `TickTimingReport` is what measures this prompt.
 - The world's lock is held where it is held today; sending happens after it is released. The lock of the client (`_world.Gate`) stays around what it guards.
 - Every packet is leased, and every sender sets every field. Everything also works with UDP down.
@@ -99,10 +99,10 @@ ADR-169 holds D6 to D9 with their price in bytes. No opcode changes, and the pro
 
 ## Definition of done
 
-- [ ] Part 1: the text of the scripted run and `OutboundSinkBytes.txt` did not change by one character.
+- [ ] Part 1: the text of the scripted run and `SinkBytes.txt` did not change by one character.
 - [ ] Part 1: `MonsterSpawnService` is gone; no type touched under `World/Replication`, `World/Monsters` or in the files of the entity sink has more than 250 lines or seven constructor parameters.
 - [ ] Part 1: `git grep -nE "Recipients\.(Add|AddRange)\(" -- server` finds the batch only.
-- [ ] Part 2: `OutboundSinkBytes.txt` differs in the line of `EntitySpawn` only, by one byte; the text of the scripted run differs by repeated rows, by the new field and by nothing else, and the pull request shows how that was checked.
+- [ ] Part 2: `SinkBytes.txt` differs in the line of `EntitySpawn` only, by one byte; the text of the scripted run differs by repeated rows, by the new field and by nothing else, and the pull request shows how that was checked.
 - [ ] Part 2: ADR-169 is written, and the pull request gives the bytes per second and player that D6 adds, with 50 players together.
 - [ ] `TickTimingReport` and `*WorldTick*`, base and branch on the same machine: the means are within the noise of three runs, allocated bytes per tick are not higher.
 - [ ] Each test of task 3 was red on the base; the pull request says how each was seen red.
