@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.C2S;
-using Carbon.Desktop.Gameplay.Duels;
+using Carbon.App.Gameplay.Duels;
 using FluentAssertions;
 using Xunit;
 

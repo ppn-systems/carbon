@@ -34,7 +34,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.App.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Economy.Config;

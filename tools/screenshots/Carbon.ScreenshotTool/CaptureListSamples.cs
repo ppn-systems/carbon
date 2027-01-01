@@ -8,7 +8,7 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.Configuration.Ini;
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Desktop.Menu;
+using Carbon.App.Menu;
 using Carbon.Economy.Rules;
 
 namespace Carbon.ScreenshotTool;

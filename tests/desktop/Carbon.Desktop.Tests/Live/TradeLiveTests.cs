@@ -9,7 +9,7 @@ using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.C2S;
 using Carbon.Contracts.Items.Inventory.C2S;
-using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.App.Gameplay.PlayerTrade;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

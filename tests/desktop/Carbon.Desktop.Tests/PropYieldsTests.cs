@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using Carbon.App.Abstractions.Catalogs;
-using Carbon.Desktop.Gameplay.Input;
+using Carbon.App.Gameplay.Input;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using FluentAssertions;

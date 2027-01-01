@@ -15,7 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.App.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;

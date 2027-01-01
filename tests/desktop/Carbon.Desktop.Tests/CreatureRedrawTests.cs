@@ -13,7 +13,7 @@ using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.App.VectorArt.Rendering.Rigs;
 using Carbon.App.VectorArt.Rendering.Shapes;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Scenes.InWorld;
+using Carbon.App.Scenes.InWorld;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

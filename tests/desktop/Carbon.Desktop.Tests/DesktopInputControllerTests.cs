@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Hud.Settings;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;

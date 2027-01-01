@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Input;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Xunit;

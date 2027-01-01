@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.App.Abstractions.World.Exploration;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.App.Gameplay.Interaction;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

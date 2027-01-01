@@ -13,7 +13,7 @@ using Carbon.App.Hud.Social.Party;
 using Carbon.App.Ui.Fonts;
 using Carbon.App.Ui.Skin;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Scenes.Loading;
+using Carbon.App.Scenes.Loading;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

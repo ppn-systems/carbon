@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.App.Abstractions.Localization;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Graphics.Windowing.Abstractions;
 using FluentAssertions;
 using NSubstitute;

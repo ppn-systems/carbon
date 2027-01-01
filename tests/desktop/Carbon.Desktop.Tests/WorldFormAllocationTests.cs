@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Scenes.Browsing;
-using Carbon.Desktop.Scenes.Browsing.Worlds;
+using Carbon.App.Scenes;
+using Carbon.App.Scenes.Browsing;
+using Carbon.App.Scenes.Browsing.Worlds;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;

@@ -1,0 +1,40 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Ui.Menu.Widgets;
+using Carbon.App.Ui.Skin;
+using Carbon.App.Scenes.Frame;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+
+namespace Carbon.App.Scenes.Title;
+
+/// <summary>
+/// What the Profile button shows: the hero's face, on a square the size of the Language button. While the hero still
+/// has the name it came with, an ember bar on the left asks for a choice.
+/// </summary>
+internal sealed class TitleHeroChip(HeroFace face)
+{
+    private const float FaceSide = 32f;
+    private const float BarWidth = 3f;
+    private const float SignRadius = 11.5f;
+
+    /// <summary>Gets whether the hero has not been named yet.</summary>
+    public bool IsUnnamed => HeroProfile.IsDefaultName(face.Hero.Name);
+
+    public void DrawGeometry(GeometryBatch geometry, MenuButton button)
+    {
+        RectangleF b = button.ContentBounds();
+        Vector2 center = new(b.X + (b.Width * 0.5f), b.Y + (b.Height * 0.5f));
+        if (button.Appear >= 1f && !face.Draw(geometry, center, FaceSide))
+        {
+            MenuIcons.DrawProfileIcon(geometry, center, SignRadius, UiPalette.TextPrimary);
+        }
+
+        if (this.IsUnnamed)
+        {
+            geometry.FillRectangle(new RectangleF(b.X, b.Y, BarWidth, b.Height), UiPalette.Ember.WithAlphaFactor(button.Appear));
+        }
+    }
+}

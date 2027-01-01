@@ -14,7 +14,7 @@ using Carbon.App.VectorArt;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Death.S2C;
-using Carbon.Desktop.Gameplay.Input.HudPresses;
+using Carbon.App.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;

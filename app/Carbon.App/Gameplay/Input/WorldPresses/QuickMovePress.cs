@@ -1,0 +1,22 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+
+namespace Carbon.App.Gameplay.Input.WorldPresses;
+
+/// <summary>A right press on a hotbar slot quick-moves what is in it.</summary>
+internal sealed class QuickMovePress(IBagRequests bag, HudOverlayRenderer hud) : IPressHandler
+{
+    public bool TryHandle(in WorldPress press)
+    {
+        if (!press.HudShown ||
+            !hud.Elements.Hotbar.TryHitTestHotbar(press.Input.MouseScreenPosition, press.Width, press.Height, out byte slot))
+        {
+            return false;
+        }
+
+        _ = bag.TryQuickMoveInventorySlot(slot);
+        return true;
+    }
+}

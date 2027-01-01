@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.App.Audio;
 using Carbon.App.Audio.Tracking;
 using Carbon.App.Hud.Elements;
-using Carbon.Desktop.Gameplay.Audio;
+using Carbon.App.Gameplay.Audio;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

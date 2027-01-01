@@ -3,4 +3,4 @@
 app/Carbon.App.Networking/Configuration/SessionConfigSync.cs	Config download failed: {}
 app/Carbon.App.Ui/Fonts/EmbeddedPixelFont.cs	CarbonPixelFallback
 app/Carbon.App.VectorArt/Dtos/Blueprints/CvgItemBlueprintDto.cs	Item
-desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs	WorldGameplay
+app/Carbon.App/Scenes/WorldGameplayScene.cs	WorldGameplay

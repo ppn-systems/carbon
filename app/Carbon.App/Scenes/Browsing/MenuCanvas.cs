@@ -1,0 +1,8 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.App.Ui.Skin;
+
+namespace Carbon.App.Scenes.Browsing;
+
+/// <summary>What a page draws with besides the batches: the skin, the canvas size and the clock.</summary>
+internal readonly record struct MenuCanvas(NineSliceUiSkin? Skin, int Width, int Height, float Time);

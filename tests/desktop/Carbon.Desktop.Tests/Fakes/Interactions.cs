@@ -2,7 +2,7 @@
 
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Hud.Composition;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.App.Gameplay.Interaction;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

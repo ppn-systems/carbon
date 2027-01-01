@@ -6,7 +6,7 @@ using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Lan;
 using Carbon.App.Hud.Settings;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;

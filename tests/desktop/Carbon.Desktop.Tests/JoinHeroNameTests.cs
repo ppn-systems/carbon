@@ -8,7 +8,7 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Profiles;
 using Carbon.App.Abstractions.Configuration.Profiles;
 using Carbon.App.Abstractions.Identity;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.App.Ui.Menu.Forms;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;

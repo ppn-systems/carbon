@@ -7,7 +7,7 @@ using Carbon.App.Abstractions.Configuration.Servers;
 using Carbon.App.Abstractions.Identity;
 using Carbon.App.VectorArt;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Menu;
+using Carbon.App.Menu;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;

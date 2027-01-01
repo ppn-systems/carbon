@@ -7,7 +7,7 @@ using Carbon.App.Audio;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Networking.Session;
 using Carbon.Contracts.Identity.Characters.C2S;
-using Carbon.Desktop.Gameplay.Audio;
+using Carbon.App.Gameplay.Audio;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Nalix.SDK.Options;

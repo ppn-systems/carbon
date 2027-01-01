@@ -31,7 +31,7 @@ using Carbon.App.VectorArt;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Gameplay.Input.WorldPresses;
+using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;

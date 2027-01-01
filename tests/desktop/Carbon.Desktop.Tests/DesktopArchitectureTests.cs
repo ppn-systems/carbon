@@ -12,7 +12,7 @@ using Carbon.App.Hud.Composition;
 using Carbon.App.Networking.Session;
 using Carbon.App.Rendering.Composition;
 using Carbon.App.VectorArt;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Skills;

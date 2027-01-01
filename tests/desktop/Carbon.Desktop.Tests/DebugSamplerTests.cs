@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.App.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Diagnostics;
+using Carbon.App.Diagnostics;
 using FluentAssertions;
 using Xunit;
 

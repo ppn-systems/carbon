@@ -23,7 +23,7 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
