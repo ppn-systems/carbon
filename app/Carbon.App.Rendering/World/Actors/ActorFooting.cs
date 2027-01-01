@@ -8,6 +8,7 @@ using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Mounts;
 using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.VectorArt;
@@ -82,7 +83,7 @@ internal readonly record struct ActorFooting(
 
         Vector2 position = views.Terrain.LocalPlayerInterpolatedPosition;
         bool flying = own.Combat.IsLocalPlayerFlying;
-        float hoverBob = flying ? MathF.Sin(animTime * 3.0f) * 2.0f : 0f;
+        float hoverBob = flying ? FlightClouds.Bob(LocalActorPresenter.LocalActorTrackKey, animTime, reduceMotion: false) : 0f;
         float jump = MathF.Max(0f, MathF.Max(0f, views.Terrain.LocalPlayerJumpHeight) + hoverBob);
         float radius = sim.Entities.GetCollider(entity).Radius;
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;

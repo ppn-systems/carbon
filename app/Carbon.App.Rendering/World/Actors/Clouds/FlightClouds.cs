@@ -1,0 +1,206 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Carbon.App.Rendering.Common;
+using Carbon.Simulation.ECS.Components;
+
+namespace Carbon.App.Rendering.World.Actors.Clouds;
+
+/// <summary>
+/// Who flies and what their cloud does (ADR-078), kept for each figure while it is drawn. The own flight is told; the
+/// flight of another is read from its replicated height, here and nowhere else.
+/// </summary>
+internal sealed class FlightClouds
+{
+    private readonly Dictionary<ulong, Track> _tracks = new(16);
+
+    /// <summary>Gets the number of figures remembered.</summary>
+    public int Count => _tracks.Count;
+
+    /// <summary>Gets whether a replicated height is the one a flyer rests at. A jump only passes through it.</summary>
+    public static bool HoldsFlightHeight(float height) =>
+        MathF.Abs(height - CreativeColliders.FlightVisualHeight) <= FlightCloudLook.HeightTolerance;
+
+    /// <summary>Gets how far a flyer and its cloud are lifted by their bob this frame.</summary>
+    public static float Bob(ulong key, float animTime, bool reduceMotion) => reduceMotion
+        ? 0f
+        : MathF.Sin((animTime * FlightCloudLook.BobSpeed) + (key % 7)) * FlightCloudLook.BobHeight;
+
+    /// <summary>Gets where <paramref name="footing"/> is for a flyer: over the water, off any mount, boat or bed.</summary>
+    public static ActorFooting Aloft(in ActorFooting footing) => footing with
+    {
+        Wade = default,
+        Mount = null,
+        Boat = null,
+        Aboard = false,
+        Rest = default,
+        InBed = false,
+        Radius = footing.BodyRadius,
+    };
+
+    /// <summary>Gets whether <paramref name="key"/> was last seen in flight.</summary>
+    public bool IsAloft(ulong key) => _tracks.TryGetValue(key, out Track track) && track.Flying;
+
+    /// <summary>Gets how far the cloud of <paramref name="key"/> has gathered.</summary>
+    public float Presence(ulong key) => _tracks.TryGetValue(key, out Track track) ? track.Presence : 0f;
+
+    /// <summary>
+    /// Gets whether the pose of a jump is kept from <paramref name="key"/>: one who flies never tucks, and neither does
+    /// one whose height has just come to rest where flight holds it.
+    /// </summary>
+    public bool KeepsFromJumping(ulong key) =>
+        _tracks.TryGetValue(key, out Track track) && (track.Flying || track.Held >= 2);
+
+    /// <summary>
+    /// Reads whether another player flies from the height replicated for it. It does once the height has rested at
+    /// flight's for <see cref="FlightCloudLook.SettleSeconds"/>, and stops as soon as it leaves.
+    /// </summary>
+    public bool ReadFlight(ulong key, float height, float animTime)
+    {
+        if (!HoldsFlightHeight(height))
+        {
+            ref Track known = ref CollectionsMarshal.GetValueRefOrNullRef(_tracks, key);
+            if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref known))
+            {
+                known.Held = 0;
+                known.Flying = false;
+            }
+
+            return false;
+        }
+
+        ref Track track = ref CollectionsMarshal.GetValueRefOrAddDefault(_tracks, key, out bool existed);
+        if (!existed || animTime - track.LastRead > FlightCloudLook.StaleSeconds || animTime < track.LastRead)
+        {
+            track = new Track { LastSeen = animTime };
+        }
+
+        if (track.Held == 0)
+        {
+            track.HeldSince = animTime;
+        }
+
+        if (animTime > track.HeldSince || track.Held == 0)
+        {
+            track.Held = Math.Min(track.Held + 1, 1000);
+        }
+
+        // A hair of slack, so that summed frame times do not put the moment off by a frame.
+        track.Flying |= animTime - track.HeldSince >= FlightCloudLook.SettleSeconds - 0.001f;
+        track.LastRead = animTime;
+        return track.Flying;
+    }
+
+    /// <summary>
+    /// Moves the cloud of <paramref name="key"/> on to this frame and gets what is drawn of it. Nothing is kept for one
+    /// who does not fly and has no cloud left.
+    /// </summary>
+    /// <param name="key">The figure.</param>
+    /// <param name="flying">Whether it flies.</param>
+    /// <param name="soles">Where its soles stand.</param>
+    /// <param name="velocity">World units a second.</param>
+    /// <param name="animTime">The animation clock.</param>
+    /// <param name="feel">The impact settings.</param>
+    /// <param name="plain">Whether the Low preset draws less.</param>
+    public CloudScene Step(ulong key, bool flying, Vector2 soles, Vector2 velocity, float animTime, ImpactFeelOptions feel, bool plain)
+    {
+        ref Track track = ref CollectionsMarshal.GetValueRefOrNullRef(_tracks, key);
+        if (System.Runtime.CompilerServices.Unsafe.IsNullRef(ref track))
+        {
+            if (!flying)
+            {
+                return default;
+            }
+
+            track = ref CollectionsMarshal.GetValueRefOrAddDefault(_tracks, key, out _);
+            track = new Track { LastSeen = animTime };
+        }
+
+        float dt = animTime - track.LastSeen;
+        bool leapt = track.Drawn && Vector2.DistanceSquared(soles, track.Soles) > FlightCloudLook.LeapDistance * FlightCloudLook.LeapDistance;
+        if (dt < 0f || dt > FlightCloudLook.StaleSeconds || leapt)
+        {
+            track = new Track { LastSeen = animTime, LastRead = track.LastRead, Held = track.Held, HeldSince = track.HeldSince };
+            dt = 0f;
+        }
+
+        track.Flying = flying;
+        track.LastSeen = animTime;
+        track.Soles = soles;
+        track.Drawn = true;
+        track.Presence = flying
+            ? MathF.Min(1f, track.Presence + (dt / FlightCloudLook.GatherSeconds))
+            : MathF.Max(0f, track.Presence - (dt / FlightCloudLook.PartSeconds));
+
+        Vector2 way = velocity / FlightCloudLook.CruiseSpeed;
+        if (way.LengthSquared() > 1f)
+        {
+            way = Vector2.Normalize(way);
+        }
+
+        track.Way = Vector2.Lerp(track.Way, way, 1f - MathF.Exp(-dt * FlightCloudLook.Answer));
+        bool still = feel.ReduceMotion;
+        if (!still && !plain && flying && velocity.Length() >= FlightCloudLook.WispSpeed && animTime - track.LastWisp >= FlightCloudLook.WispEverySeconds)
+        {
+            // Left at the trailing end, now to one side and now to the other.
+            int turn = track.Turn++;
+            Vector2 back = -Vector2.Normalize(velocity);
+            Vector2 across = new(-back.Y, back.X);
+            track.Wisps.Add(new Wisp(soles + (back * 12f) + (across * (((turn % 3) - 1) * 6f)) + new Vector2(0f, 2f), animTime));
+            track.LastWisp = animTime;
+        }
+
+        CloudScene scene = new(key, soles, track.Presence, flying)
+        {
+            Stretch = still ? Vector2.Zero : -track.Way,
+            Lag = still ? Vector2.Zero : Vector2.Clamp((way - track.Way) * -FlightCloudLook.LagCells * 2f, new Vector2(-FlightCloudLook.LagCells), new Vector2(FlightCloudLook.LagCells)),
+            Breath = still ? 0f : animTime + (key % 11),
+            Still = still,
+            Plain = plain,
+            Wisps = still || plain ? default : track.Wisps,
+            Time = animTime,
+        };
+
+        if (track.Presence <= 0f && !flying && track.Held == 0)
+        {
+            _ = _tracks.Remove(key);
+        }
+
+        return scene;
+    }
+
+    /// <summary>Drops the cloud of <paramref name="key"/> at once: it died, mounted, went aboard or only looks on.</summary>
+    public void Forget(ulong key) => _ = _tracks.Remove(key);
+
+    /// <summary>Drops the figures that are no longer drawn.</summary>
+    public void Prune(float animTime)
+    {
+        foreach (KeyValuePair<ulong, Track> entry in _tracks)
+        {
+            float last = MathF.Max(entry.Value.LastSeen, entry.Value.LastRead);
+            if (animTime - last > FlightCloudLook.ForgetSeconds || animTime < last)
+            {
+                _ = _tracks.Remove(entry.Key);
+            }
+        }
+    }
+
+    private struct Track
+    {
+        public bool Flying;
+        public bool Drawn;
+        public int Held;
+        public int Turn;
+        public float HeldSince;
+        public float LastRead;
+        public float LastSeen;
+        public float LastWisp;
+        public float Presence;
+        public Vector2 Soles;
+        public Vector2 Way;
+        public WispTrail Wisps;
+    }
+}

@@ -14,6 +14,7 @@ using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Effects;
 using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Motion;
 using Carbon.App.Rendering.World.Actors.Mounts;
 using Carbon.App.Rendering.World.Actors.Poses;
@@ -46,6 +47,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private readonly FigureAnimator _motion = new();
     private readonly BodySigns _signs = new();
     private readonly JumpMotionTracker _jumpMotion = new();
+    private readonly FlightCloudPainter _cloudPainter = new();
     private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
     private readonly BoatChoreography _boats = new();
@@ -57,12 +59,17 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>How the animals under riders stand.</summary>
     public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _motion);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, this.Jumps, this.Mounts, _boats, _acts, _signs);
+    /// <summary>Who flies, and where their clouds are.</summary>
+    public FlightClouds Clouds { get; } = new();
+
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, this.Jumps, this.CloudRides, this.Mounts, _boats, _acts, _signs);
 
     private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(
-        art, _signs, new RemoteFigurePresenter(art, _motion, this.Jumps, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle, _signs));
+        art, _signs, new RemoteFigurePresenter(art, _motion, this.Jumps, this.CloudRides, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle, _signs));
 
     private JumpTrack Jumps => new(_jumpMotion, _jumpDust);
+
+    private CloudTrack CloudRides => new(this.Clouds, _cloudPainter);
 
     private RemoteLootPresenter Loot => _loot ??= new RemoteLootPresenter(art, loot);
 
@@ -80,6 +87,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         _signs.Advance(dt);
         _motion.Prune(animTime);
         _mounts?.Prune(animTime);
+        this.Clouds.Prune(animTime);
     }
 
     /// <summary>
