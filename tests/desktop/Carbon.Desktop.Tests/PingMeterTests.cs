@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Networking.Connection;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Networking.Connection;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

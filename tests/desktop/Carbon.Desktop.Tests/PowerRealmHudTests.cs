@@ -2,8 +2,8 @@
 
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Rendering.Camera;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Rendering.Camera;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;

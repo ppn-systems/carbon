@@ -6,12 +6,12 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
+using Carbon.App.Ui.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Batching.Common;
 using NSubstitute;
 

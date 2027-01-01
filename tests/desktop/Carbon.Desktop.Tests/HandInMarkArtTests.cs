@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Hud.Activities.Bounties.Rendering;
+using Carbon.App.Hud.Activities.Quests.Presentation;
+using Carbon.App.Hud.ItemCells;
+using Carbon.App.Hud.ItemCells.Stage;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Hud.Activities.Bounties.Rendering;
-using Carbon.Desktop.Hud.Activities.Quests.Presentation;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.ItemCells.Stage;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Device;

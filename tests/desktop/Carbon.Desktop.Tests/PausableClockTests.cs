@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

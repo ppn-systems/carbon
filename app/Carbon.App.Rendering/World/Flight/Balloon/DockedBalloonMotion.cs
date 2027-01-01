@@ -1,0 +1,29 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+
+namespace Carbon.App.Rendering.World.Flight.Balloon;
+
+/// <summary>How a moored balloon moves: it bobs by at most two cells and leans at most two with the wind.</summary>
+/// <param name="Bob">Cells it stands above its resting height; negative is below.</param>
+/// <param name="Lean">Cells the crown stands downwind of the skirt.</param>
+internal readonly record struct DockedBalloonMotion(int Bob, int Lean)
+{
+    public const int Travel = 2;
+
+    /// <summary>Returns the motion at a moment; a still balloon (reduced motion, the low preset) rests.</summary>
+    public static DockedBalloonMotion At(float time, Vector2 anchor, in WindField wind, bool still)
+    {
+        if (still)
+        {
+            return default;
+        }
+
+        float phase = (anchor.X * 0.03f) + (anchor.Y * 0.02f);
+        int bob = (int)MathF.Round(Travel * MathF.Sin((time * (1.5f + (0.6f * wind.Rain))) + phase));
+        float push = Travel * wind.Push(anchor, 0.15f, 0.85f);
+        return new DockedBalloonMotion(bob, (int)MathF.Round(push));
+    }
+}

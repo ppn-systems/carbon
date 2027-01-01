@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Build;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Build;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Settings;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;

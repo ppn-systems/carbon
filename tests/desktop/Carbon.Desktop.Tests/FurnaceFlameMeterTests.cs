@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Economy.Smelting;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Economy.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using FluentAssertions;

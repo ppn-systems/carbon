@@ -2,16 +2,16 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Inventory.Bags;
+using Carbon.App.Hud.Social.Mail;
+using Carbon.App.Hud.Windows.Menus;
+using Carbon.App.Ui.Controls.Text;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Inventory.Bags;
-using Carbon.Desktop.Hud.Social.Mail;
-using Carbon.Desktop.Hud.Windows.Menus;
-using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Gameplay.Automation;

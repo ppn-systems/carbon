@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Gameplay.Input;

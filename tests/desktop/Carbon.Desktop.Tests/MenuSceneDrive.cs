@@ -3,14 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Ui.Menu.Widgets;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu.Launching;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Servers;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

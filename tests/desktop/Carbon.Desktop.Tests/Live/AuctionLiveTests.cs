@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Economy.Auction;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.C2S;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Economy.Auction;
 using Carbon.Economy.Auction;
 using Carbon.Items.Containers;
 using FluentAssertions;

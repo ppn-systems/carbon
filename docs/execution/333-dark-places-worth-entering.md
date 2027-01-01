@@ -5,17 +5,17 @@
 > **Depends on:** 318 (it edits the sound cues); 325; 326 part 1; 327 pull request 2 (it edits the audio table)
 > **ADR:** none (ADR-041, ADR-051, ADR-068, ADR-076, ADR-111 and docs/art/look.md keep their rules)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Rendering/World/Underground/**` (new)
-> - `desktop/Carbon.Desktop.Rendering/World/{RiftTorchRenderer,RiftPoolRenderer,CavePortalLights}.cs` (they move there or go)
-> - `desktop/Carbon.Desktop.Rendering/World/Terrain/{ChunkGeometryBaker,CliffBaker}.cs`, new files under `desktop/Carbon.Desktop.Rendering/World/Terrain/Underground/`
-> - `desktop/Carbon.Desktop.Rendering/World/Structures/{PixelFlame,FlameShape,FlameBlock,StationLight,StationLights,StationFires}.cs`, `desktop/Carbon.Desktop.Rendering/World/Actors/{MonsterRankLight,FiguresInView}.cs`
-> - `desktop/Carbon.Desktop.Rendering/Atmospherics/{SkyLightRule,SkyConditions,WorldSky,SceneSky,GroundSky,BiomeParticles,AmbientParticleKind,BiomeLook,LandAir}.cs`, `desktop/Carbon.Desktop.Rendering/World/Weathering/BiomeParticleField.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Props/{PropsInView,PropsPainter}.cs`, `desktop/Carbon.Desktop.VectorArt/{CompiledPropLight,CompiledPropArt,Compilation/PropArtCompiler,Dtos/CvgPointLightDto,Dtos/CvgPropBlueprintDto,Rendering/VectorPropRenderer}.cs` (the soul brazier: its flame, and a light for each variant)
-> - `desktop/Carbon.Desktop.Rendering/PostProcessing/TimeOfDayGrading.cs`, `desktop/Carbon.Desktop.Rendering/World/WorldLightingPass.cs`
+> - `app/Carbon.App.Rendering/World/Underground/**` (new)
+> - `app/Carbon.App.Rendering/World/{RiftTorchRenderer,RiftPoolRenderer,CavePortalLights}.cs` (they move there or go)
+> - `app/Carbon.App.Rendering/World/Terrain/{ChunkGeometryBaker,CliffBaker}.cs`, new files under `app/Carbon.App.Rendering/World/Terrain/Underground/`
+> - `app/Carbon.App.Rendering/World/Structures/{PixelFlame,FlameShape,FlameBlock,StationLight,StationLights,StationFires}.cs`, `app/Carbon.App.Rendering/World/Actors/{MonsterRankLight,FiguresInView}.cs`
+> - `app/Carbon.App.Rendering/Atmospherics/{SkyLightRule,SkyConditions,WorldSky,SceneSky,GroundSky,BiomeParticles,AmbientParticleKind,BiomeLook,LandAir}.cs`, `app/Carbon.App.Rendering/World/Weathering/BiomeParticleField.cs`
+> - `app/Carbon.App.Rendering/World/Props/{PropsInView,PropsPainter}.cs`, `app/Carbon.App.VectorArt/{CompiledPropLight,CompiledPropArt,Compilation/PropArtCompiler,Dtos/CvgPointLightDto,Dtos/CvgPropBlueprintDto,Rendering/VectorPropRenderer}.cs` (the soul brazier: its flame, and a light for each variant)
+> - `app/Carbon.App.Rendering/PostProcessing/TimeOfDayGrading.cs`, `app/Carbon.App.Rendering/World/WorldLightingPass.cs`
 > - `engine/Carbon.Maps/Generators/TowerGenerator.cs` (the tile around an arena)
 > - `resources/art/biomes/cavern.cvg.json`, `resources/art/props/{soul_brazier,stalagmite_spire,cobweb_cluster,bone_pile}.cvg.json`, `resources/art/structures/{cave_exit,crypt_chest}.cvg.json`
-> - `desktop/Carbon.Desktop.Audio/{WorldSoundCues,AudioCueIds}.cs`, `resources/audio/audio.json`, `resources/audio/ATTRIBUTION.txt`, `resources/audio/ambience/cave.ogg`, `tools/audio/build_audio_assets.py`
-> - Caller edits only: `WorldEffectsPass.cs`, `WorldSceneRenderer.cs`, `Passes/{GroundEffectsPass,FrameClocks,FrameComposer,WorldFrame}.cs` (all in `desktop/Carbon.Desktop.Rendering/World/**`), `desktop/Carbon.Desktop.Rendering/Overlays/{NameplateLayout,WorldEntityOverlayRenderer}.cs` (D8)
+> - `app/Carbon.App.Audio/{WorldSoundCues,AudioCueIds}.cs`, `resources/audio/audio.json`, `resources/audio/ATTRIBUTION.txt`, `resources/audio/ambience/cave.ogg`, `tools/audio/build_audio_assets.py`
+> - Caller edits only: `WorldEffectsPass.cs`, `WorldSceneRenderer.cs`, `Passes/{GroundEffectsPass,FrameClocks,FrameComposer,WorldFrame}.cs` (all in `app/Carbon.App.Rendering/World/**`), `app/Carbon.App.Rendering/Overlays/{NameplateLayout,WorldEntityOverlayRenderer}.cs` (D8)
 > - `tests/desktop/Carbon.Desktop.Tests/**`, `tests/engine/Carbon.Maps.Tests/**`, `tests/server/Carbon.Host.Tests/**`
 > - `tools/screenshots/scenarios.txt`, `tools/screenshots/Carbon.ScreenshotTool/**` (the sheets of task 4, one driver), `tools/screenshots/README.md`
 > - `docs/art/{look,graphics-quality}.md`, `docs/technical/audio.md`, `docs/screenshots/333-dark-places-worth-entering/**`
@@ -106,7 +106,7 @@ The owner's coordinator decided the following; do not ask, and do not widen it. 
 - [ ] Every decision is done, or the pull request says why not.
 - [ ] The tests of task 2 pass, and those that name a fault failed before.
 - [ ] In the captures at full size one can name the kind of place, the walls, the landmark and every monster in view without the HUD.
-- [ ] `git grep -n "IsRunning" desktop/Carbon.Desktop.Rendering/World/Underground` finds only the pools of poison.
+- [ ] `git grep -n "IsRunning" app/Carbon.App.Rendering/World/Underground` finds only the pools of poison.
 - [ ] The pull request shows the pictures of task 4 and `CARBON_FRAME_STATS=360` of base and branch for `cave_grotto`, `rift_room` and `tower_floor`: draws equal, bytes at most 10, vertices inside D14.
 - [ ] The scenes of `tools/screenshots/frame-budgets.json` keep their budgets, and no surface fingerprint moved.
 - [ ] No existing assertion got weaker; the ones the decisions change are listed (a rift room without a run now has torches, `RiftHudTests`). Every Verification command ends with 0 warnings and 0 errors.

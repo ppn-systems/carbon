@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Minimap.Exploration;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.WorldMap;
+using Carbon.App.Hud.Minimap.WorldMap.Painters;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;

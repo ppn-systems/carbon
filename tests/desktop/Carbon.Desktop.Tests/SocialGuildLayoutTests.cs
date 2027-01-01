@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Hud.Social;
+using Carbon.App.Hud.Social.Guild;
+using Carbon.App.Hud.Social.Tabs;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Social.Guild;
-using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

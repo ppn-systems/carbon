@@ -9,7 +9,7 @@
 > - `engine/Carbon.Items/Rift/**`, `engine/Carbon.Maps/Rift/**`
 > - `server/Carbon.Application/World/Rift/**`, `server/Carbon.Application/World/Hosting/Composition/Rift*.cs`, `server/Carbon.Abstractions/World/**` (rift only), `server/Carbon.Handlers/{Rift,Items}/Rift*.cs`
 > - `contracts/Carbon.Contracts.Items/Rift*.cs`, `contracts/Carbon.Contracts.Items/S2C/RiftStatus.cs` (comments, retiring a value)
-> - `desktop/Carbon.Desktop.Hud/Rift/**`, `desktop/Carbon.Desktop.Hud/Windows/RiftWindow.cs`, `desktop/Carbon.Desktop.Hud/Elements/RiftRunElement.cs`, `desktop/Carbon.Desktop.Abstractions/World/Rift*`, `desktop/Carbon.Desktop.Networking/Commerce/RiftSession.cs`, `desktop/Carbon.Desktop/Gameplay/Rifts/**`
+> - `app/Carbon.App.Hud/Rift/**`, `app/Carbon.App.Hud/Windows/RiftWindow.cs`, `app/Carbon.App.Hud/Elements/RiftRunElement.cs`, `app/Carbon.App.Abstractions/World/Rift*`, `app/Carbon.App.Networking/Commerce/RiftSession.cs`, `desktop/Carbon.Desktop/Gameplay/Rifts/**`
 > - `resources/config/rift.json`, `resources/localization/{en,vi}.ini`
 > - `tools/balance-sim/**`, `tools/screenshots/**`, `docs/balance/**`
 > - `tests/**`

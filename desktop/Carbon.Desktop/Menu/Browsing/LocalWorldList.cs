@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu.Browsing.Worlds;
 
 namespace Carbon.Desktop.Menu.Browsing;

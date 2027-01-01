@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Session;
 
 namespace Carbon.ScreenshotTool.Drivers;
 

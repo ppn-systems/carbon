@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.Desktop.Gameplay.Interaction;
 
 namespace Carbon.Desktop.Tests.Fakes;

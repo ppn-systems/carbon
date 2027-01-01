@@ -10,7 +10,7 @@ namespace WireAudit;
 /// <summary>The production source files of a repository, as repository-relative path and text.</summary>
 internal static class SourceTree
 {
-    private static readonly string[] s_sourceRoots = ["contracts", "engine", "graphics", "server", "desktop", "wasm"];
+    private static readonly string[] s_sourceRoots = ["contracts", "engine", "graphics", "server", "app", "desktop", "wasm"];
 
     public static string FindRepoRoot()
     {

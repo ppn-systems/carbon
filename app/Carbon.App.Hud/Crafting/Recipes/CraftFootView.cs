@@ -1,0 +1,89 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Ui.Controls;
+using Carbon.App.Ui.Controls.Layout;
+using Carbon.App.Ui.Controls.Text;
+using Carbon.App.Ui.Skin;
+using Carbon.App.Ui.Skin.Elements;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Crafting;
+using static Carbon.App.Hud.Crafting.CraftingModalLayout;
+
+namespace Carbon.App.Hud.Crafting.Recipes;
+
+/// <summary>The foot of the chosen recipe: how many crafts, the fee, why none is possible and the button.</summary>
+internal sealed class CraftFootView
+{
+    private readonly CraftingText _text = new();
+    private readonly CachedLabel<int> _quantity = new();
+
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in PlayerModalLayout layout, CraftRecipePane pane, CraftingRecipe recipe, Vector2? mouse, bool pointerDown)
+    {
+        RectangleF pin = GetPinRect(in layout);
+        UiButton.Draw(spriteBatch, skin, in pin, UiButtonKind.Secondary, UiButton.Resolve(in pin, mouse, pointerDown, pane.CanPin(recipe.Id)));
+        if (pane.Marks.IsPinned(recipe.Id))
+        {
+            skin.DrawEdge(spriteBatch, in pin, UiSide.Bottom, 3f, UiPalette.Ember);
+        }
+
+        RectangleF stepper = GetStepperRect(in layout);
+        UiStepper.Draw(spriteBatch, skin, in stepper, pane.Quantity, 1, pane.Outlook.Plan.Max, hasMax: true, mouse, pointerDown);
+        RectangleF craft = GetCraftButtonRect(in layout);
+        UiButton.Draw(spriteBatch, skin, in craft, UiButtonKind.Primary, UiButton.Resolve(in craft, mouse, pointerDown, pane.Outlook.CanCraft));
+    }
+
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
+        NineSliceUiSkin skin,
+        BitmapFont font,
+        IWorldEconomyView economy,
+        in PlayerModalLayout layout,
+        CraftRecipePane pane,
+        CraftingRecipe recipe,
+        Vector2? mouse,
+        bool pointerDown)
+    {
+        RectangleF stepper = GetStepperRect(in layout);
+        UiStepper.DrawText(spriteBatch, font, in stepper, _quantity.Get(pane.Quantity, static q => $"{q}"), GameText.Get("craft.max"));
+        RectangleF pin = GetPinRect(in layout);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get(pane.Marks.IsPinned(recipe.Id) ? "craft.unpin" : "craft.pin"), in pin, UiButton.Resolve(in pin, mouse, pointerDown, pane.CanPin(recipe.Id)));
+        if (ShowsFee(pane))
+        {
+            bool affordable = economy.LocalPlayerGold >= pane.BatchFee;
+            Vector2 at = FeeAt(skin, font, in layout, pane);
+            if (!affordable)
+            {
+                MoneyText.QueueCross(signs, skin, at);
+            }
+
+            MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
+            MoneyText.DrawText(spriteBatch, skin, font, pane.BatchFee, at, diamond: false, affordable);
+        }
+
+        if (!pane.Outlook.CanCraft)
+        {
+            _ = TwoLineText.Draw(spriteBatch, font, _text.Reason(pane.Outlook.Plan.Block, recipe.Station), GetReasonRect(in layout), UiPalette.DangerText, centered: true);
+        }
+
+        RectangleF craft = GetCraftButtonRect(in layout);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("craft.craft_button"), in craft, UiButton.Resolve(in craft, mouse, pointerDown, pane.Outlook.CanCraft));
+    }
+
+    private static bool ShowsFee(CraftRecipePane pane) => pane.Outlook.FeeKnown && pane.Outlook.Fee > 0;
+
+    // The fee ends at the right edge of its box: the sign stands as far before the end as the price is wide.
+    private static Vector2 FeeAt(NineSliceUiSkin skin, BitmapFont font, in PlayerModalLayout layout, CraftRecipePane pane)
+    {
+        RectangleF fee = GetFeeRect(in layout);
+        return new Vector2(MathF.Floor(fee.Right - MoneyText.Measure(skin, font, pane.BatchFee)), fee.Y + (fee.Height * 0.5f));
+    }
+}

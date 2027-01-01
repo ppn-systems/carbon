@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Fonts;
 using Carbon.Configuration.Ini;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;

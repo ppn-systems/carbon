@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Audio.Voices.World;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Audio.Voices.World;
 using FluentAssertions;
 using Xunit;
 

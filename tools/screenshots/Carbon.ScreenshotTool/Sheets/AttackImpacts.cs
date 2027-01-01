@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Rendering.Effects.Sheets;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Effects.Sheets;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.States;

@@ -11,7 +11,7 @@ using System.Xml.Linq;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>A production project discovered on disk under one of the layer folders.</summary>
-/// <param name="Layer">Top-level folder (contracts, engine, graphics, server, desktop, wasm).</param>
+/// <param name="Layer">Top-level folder (contracts, engine, graphics, server, app, desktop, wasm).</param>
 /// <param name="ProjectPath">Absolute path of the <c>.csproj</c> file.</param>
 /// <param name="AssemblyName">Assembly name (falls back to the project file name).</param>
 /// <param name="RootNamespace">Root namespace (falls back to the assembly name).</param>
@@ -34,7 +34,7 @@ internal sealed record ProductionProject(
 internal static class RepositoryLayout
 {
     /// <summary>Layer folders that hold production code, as defined in AGENTS.md.</summary>
-    public static readonly IReadOnlyList<string> Layers = ["contracts", "engine", "graphics", "server", "desktop", "wasm"];
+    public static readonly IReadOnlyList<string> Layers = ["contracts", "engine", "graphics", "server", "app", "desktop", "wasm"];
 
     private static readonly Lazy<string> s_root = new(FindRoot);
     private static readonly Lazy<IReadOnlyList<ProductionProject>> s_projects = new(DiscoverProjects);
@@ -46,8 +46,45 @@ internal static class RepositoryLayout
 
     public static IReadOnlyList<(ProductionProject Project, Assembly Assembly)> Assemblies => s_assemblies.Value;
 
-    public static IEnumerable<(ProductionProject Project, Assembly Assembly)> AssembliesIn(params string[] layers) =>
-        Assemblies.Where(a => layers.Contains(a.Project.Layer, StringComparer.Ordinal));
+    /// <summary>The compiled assemblies of the layers. A layer with none fails, so a guard cannot pass on an empty scan.</summary>
+    public static IEnumerable<(ProductionProject Project, Assembly Assembly)> AssembliesIn(params string[] layers)
+    {
+        foreach (string layer in layers)
+        {
+            if (!Assemblies.Any(a => a.Project.Layer == layer))
+            {
+                throw new InvalidOperationException($"the scan found no assembly in layer '{layer}'");
+            }
+        }
+
+        return Assemblies.Where(a => layers.Contains(a.Project.Layer, StringComparer.Ordinal));
+    }
+
+    /// <summary>The C# files of the client, <c>app/</c> and <c>desktop/</c>, each with its text. A layer with none fails.</summary>
+    public static IEnumerable<(string Path, string Text)> ClientSources()
+    {
+        foreach (string layer in (string[])["app", "desktop"])
+        {
+            string[] files = [.. Projects
+                .Where(p => p.Layer == layer)
+                .SelectMany(SourceFiles)];
+            if (files.Length == 0)
+            {
+                throw new InvalidOperationException($"the scan found no source file in layer '{layer}'");
+            }
+
+            foreach (string file in files)
+            {
+                yield return (Relative(file), File.ReadAllText(file));
+            }
+        }
+    }
+
+    /// <summary><see cref="TrackedFiles"/> of a folder that holds files: none found fails, so a guard cannot pass on an empty scan.</summary>
+    public static IReadOnlyList<string> ScannedFiles(string relativeDirectory) =>
+        TrackedFiles(relativeDirectory) is { Count: > 0 } files
+            ? files
+            : throw new InvalidOperationException($"the scan found no file under '{relativeDirectory}'");
 
     /// <summary>Returns all types of an assembly, tolerating partially loadable assemblies.</summary>
     public static Type[] GetTypesSafe(Assembly assembly)

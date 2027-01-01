@@ -3,8 +3,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.App.Abstractions.Session;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Session;
 
 namespace Carbon.ScreenshotTool.Drivers;
 

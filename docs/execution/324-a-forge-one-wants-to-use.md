@@ -5,13 +5,13 @@
 > **Depends on:** 169 (all parts: input of the forge and the skill master), 316 (`HudOverlayRenderer` in parts), 297 (it divides the capture tool), 312 and 319 (all parts: they edit the language files, `hud-ui.md` and the sheet beside the skill windows; 319 also brings the sign of potential and the muted shortfall used here)
 > **ADR:** none (docs/art/look.md, ADR-024, ADR-052, ADR-080, ADR-093 and ADR-111 keep their rules; docs/art/hud-ui.md gets the changes named in task 4)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Hud/Crafting/**`
-> - `desktop/Carbon.Desktop.Hud/Character/{SkillMasterModalWidget,ClassSkillsModalWidget,ClassSkillsLayout,SkillTabs,SkillTooltipBuilder,SkillBarWidget,SkillSlotFace,SkillGlyphRenderer,TrainingQuestion,PlayerModalTabs,PlayerModalLayout}.cs`, new files under `desktop/Carbon.Desktop.Hud/Character/Skills/**`
-> - `desktop/Carbon.Desktop.Hud/ItemCells/**` (one new shared part), `desktop/Carbon.Desktop.Hud/Common/SlotReactions.cs`
-> - `desktop/Carbon.Desktop.Hud/Elements/{SkillBarElement,PinnedTrackerElement}.cs`
-> - `desktop/Carbon.Desktop.Rendering/Effects/Forge/StageCanvas.cs`
+> - `app/Carbon.App.Hud/Crafting/**`
+> - `app/Carbon.App.Hud/Character/{SkillMasterModalWidget,ClassSkillsModalWidget,ClassSkillsLayout,SkillTabs,SkillTooltipBuilder,SkillBarWidget,SkillSlotFace,SkillGlyphRenderer,TrainingQuestion,PlayerModalTabs,PlayerModalLayout}.cs`, new files under `app/Carbon.App.Hud/Character/Skills/**`
+> - `app/Carbon.App.Hud/ItemCells/**` (one new shared part), `app/Carbon.App.Hud/Common/SlotReactions.cs`
+> - `app/Carbon.App.Hud/Elements/{SkillBarElement,PinnedTrackerElement}.cs`
+> - `app/Carbon.App.Rendering/Effects/Forge/StageCanvas.cs`
 > - `resources/localization/en.ini`, `resources/localization/vi.ini`
-> - Caller edits only: `desktop/Carbon.Desktop.Hud/Windows/{ForgeWindow,SkillMasterWindow,SkillsTab,CraftingTab}.cs`, `desktop/Carbon.Desktop.Hud/Elements/HudColumnFit.cs`, `desktop/Carbon.Desktop.Hud/Inventory/InventoryModalLayout.cs`, `tests/architecture/Carbon.Architecture.Tests/ServerAuthorityTests.cs` (file names in its list)
+> - Caller edits only: `app/Carbon.App.Hud/Windows/{ForgeWindow,SkillMasterWindow,SkillsTab,CraftingTab}.cs`, `app/Carbon.App.Hud/Elements/HudColumnFit.cs`, `app/Carbon.App.Hud/Inventory/InventoryModalLayout.cs`, `tests/architecture/Carbon.Architecture.Tests/ServerAuthorityTests.cs` (file names in its list)
 > - `tests/desktop/Carbon.Desktop.Tests/**`
 > - `tools/screenshots/scenarios.txt`, `tools/screenshots/Carbon.ScreenshotTool/**` (samples only)
 > - `docs/art/hud-ui.md`, `docs/{enhancement,enchanting,gem-sockets,progression}.md`, `docs/screenshots/324-a-forge-one-wants-to-use/**`

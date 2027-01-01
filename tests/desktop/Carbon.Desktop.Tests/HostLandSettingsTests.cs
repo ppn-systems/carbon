@@ -2,8 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Singleplayer;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Singleplayer;
 using Carbon.Maps.Generators;
 using FluentAssertions;
 using Xunit;

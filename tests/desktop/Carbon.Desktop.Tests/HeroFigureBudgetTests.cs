@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Testing;
 using FluentAssertions;

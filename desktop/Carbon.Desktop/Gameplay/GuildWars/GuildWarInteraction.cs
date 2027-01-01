@@ -2,15 +2,15 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Social.GuildWars;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.GuildWars;
@@ -83,7 +83,7 @@ internal sealed class GuildWarInteraction(IWorldTerrainView terrain, IGuildWarSe
             return false;
         }
 
-        Carbon.Desktop.Ui.Fonts.UiScaleState ui = _hud.UiScale;
+        Carbon.App.Ui.Fonts.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
         GuildWarView? war = _hud.State.GuildWar;

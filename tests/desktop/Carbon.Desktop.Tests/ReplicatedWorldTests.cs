@@ -3,8 +3,8 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Networking.Core;
+using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Networking.Core;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

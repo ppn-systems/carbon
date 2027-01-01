@@ -17,9 +17,9 @@ The screens, the HUD and the input of the client read the keyboard and the mouse
 ## Findings
 
 - Verified on `master` at `fe56e15de`: `KeyboardSnapshot` and `MouseSnapshot` take `Silk.NET.Input.Key` and `MouseButton` in their public methods, and each value of `EditingKey` is defined by a `Key` of Silk.
-- Verified: 6 files of `Carbon.Desktop.Hud` and 26 of `Carbon.Desktop` import `Silk.NET.Input`, and about 20 files of the client's tests.
+- Verified: 6 files of `Carbon.App.Hud` and 26 of `Carbon.Desktop` import `Silk.NET.Input`, and about 20 files of the client's tests.
 - Verified: `InputState` buffers keys by their number in arrays of fixed size, and holds the events of Silk's devices.
-- Verified: `InputKey` and `InputButton` in `Carbon.Desktop.Abstractions` already repeat the library's names and values, because that project may not reference `graphics/`. Bindings are converted by value, and the player's settings file keeps them.
+- Verified: `InputKey` and `InputButton` in `Carbon.App.Abstractions` already repeat the library's names and values, because that project may not reference `graphics/`. Bindings are converted by value, and the player's settings file keeps them.
 - Verified: `KeyCapture` goes through every value of `Key` with `Enum.GetValues`.
 
 ## Tasks

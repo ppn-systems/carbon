@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.World.Loot;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Definitions;
 

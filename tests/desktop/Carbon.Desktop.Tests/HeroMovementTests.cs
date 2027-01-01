@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Tests.RecordedRun;
 using Carbon.Simulation.ECS.Systems;
 using FluentAssertions;

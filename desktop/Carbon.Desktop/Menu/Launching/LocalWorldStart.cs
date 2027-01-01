@@ -4,11 +4,11 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
 
 namespace Carbon.Desktop.Menu.Launching;
 

@@ -3,9 +3,9 @@
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Networking.Player.Inventory;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Items.Inventory.S2C;
-using Carbon.Desktop.Networking.Player.Inventory;
-using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 

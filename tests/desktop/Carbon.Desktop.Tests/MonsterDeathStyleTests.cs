@@ -3,12 +3,12 @@
 using System;
 using System.IO;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Animation.Poses;
+using Carbon.App.VectorArt.Compilation.Rigs;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compilation.Rigs;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using FluentAssertions;
 using Xunit;
 

@@ -3,10 +3,10 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.Rendering.Effects;
+using Carbon.App.VectorArt.Animation.Poses;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Actors;

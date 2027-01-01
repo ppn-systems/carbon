@@ -3,22 +3,22 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.Rendering.Overlays;
+using Carbon.App.Rendering.Overlays.LootAndFishing;
+using Carbon.App.Rendering.Overlays.Nameplates;
+using Carbon.App.Rendering.World.Actors;
+using Carbon.App.Rendering.World.Fishing;
+using Carbon.App.Rendering.World.Fishing.Painters;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.Ui.Fonts;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
-using Carbon.Desktop.Rendering.Overlays.Nameplates;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Desktop.Rendering.World.Fishing.Painters;
-using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
@@ -201,7 +201,7 @@ public sealed class BoatAndRodReviewTests
         StillWorld world = new();
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(s_land);
-        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
+        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.App.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         CatchPlateRenderer plate = new();
         CatchCard card = new(374U, s_land - new Vector2(0f, 57f), 1f);
 
@@ -276,7 +276,7 @@ public sealed class BoatAndRodReviewTests
         CombatFeedbackTracker feedback = new();
         camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
-        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
+        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.App.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= 3; frame++)

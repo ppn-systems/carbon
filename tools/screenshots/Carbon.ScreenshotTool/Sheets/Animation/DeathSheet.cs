@@ -2,11 +2,11 @@
 
 using System.Globalization;
 using System.Numerics;
+using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Poses;
+using Carbon.App.VectorArt.Animation.Poses;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Rendering.World.Actors.Badges;
-using Carbon.Desktop.Rendering.World.Actors.Poses;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Progression.Actors;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;

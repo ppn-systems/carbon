@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Targeting;
-using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

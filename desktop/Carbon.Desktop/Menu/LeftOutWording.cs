@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Menu;
 

@@ -2,9 +2,9 @@
 
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Networking.Singleplayer;
 using Carbon.Desktop.Menu.Browsing.Worlds;
-using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Worlds;

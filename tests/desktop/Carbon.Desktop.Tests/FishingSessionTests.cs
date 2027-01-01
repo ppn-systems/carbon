@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Networking.Player.Activities;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -114,7 +114,7 @@ public sealed class FishingSessionTests
     {
         FishingSession fishing = this.Session();
         Push(fishing, FishingPhase.Waiting);
-        fishing.View.Should().Be(new Carbon.Desktop.Abstractions.World.Views.FishingView(FishingPhase.Waiting, 1, 0));
+        fishing.View.Should().Be(new Carbon.App.Abstractions.World.Views.FishingView(FishingPhase.Waiting, 1, 0));
 
         Push(fishing, end);
 

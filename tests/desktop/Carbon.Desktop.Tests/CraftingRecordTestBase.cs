@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows.PlayerTabs;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Crafting;
+using Carbon.App.Hud.ItemCells;
+using Carbon.App.Hud.Windows.PlayerTabs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

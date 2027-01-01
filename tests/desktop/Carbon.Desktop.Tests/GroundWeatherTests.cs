@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Weathering;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Weathering;
 using FluentAssertions;
 using Xunit;
 

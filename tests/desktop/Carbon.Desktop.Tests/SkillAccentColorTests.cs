@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Character.Skills;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Hud.Character.Skills;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Skills;
 using FluentAssertions;

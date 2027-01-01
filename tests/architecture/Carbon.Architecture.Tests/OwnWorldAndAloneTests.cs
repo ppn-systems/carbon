@@ -21,19 +21,19 @@ public sealed class OwnWorldAndAloneTests
     // Whether the world is on this machine, open or not.
     private static readonly string[] s_ownWorld =
     [
-        "Carbon.Desktop.Hud/Character/ClassSkillsModalWidget.cs",
-        "Carbon.Desktop.Hud/Character/Skills/SkillMasterModalWidget.cs",
-        "Carbon.Desktop.Hud/Character/Skills/SkillMomentStyle.cs",
-        "Carbon.Desktop.Hud/Elements/Bars/PingLineElement.cs",
-        "Carbon.Desktop.Hud/Elements/HudSurface.cs",
-        "Carbon.Desktop.Hud/Elements/HudUiState.cs",
-        "Carbon.Desktop.Hud/Settings/SettingsChrome.cs",
-        "Carbon.Desktop.Hud/Settings/Pages/SettingsDisplayPage.cs",
-        "Carbon.Desktop.Hud/Settings/Pages/SettingsGameMenuPage.cs",
-        "Carbon.Desktop.Hud/Settings/SettingsModalWidget.cs",
-        "Carbon.Desktop.Hud/Settings/Pages/SettingsModsView.cs",
-        "Carbon.Desktop.Hud/Settings/SettingsPageView.cs",
-        "Carbon.Desktop.Hud/Windows/Menus/SettingsWindow.cs",
+        "Carbon.App.Hud/Character/ClassSkillsModalWidget.cs",
+        "Carbon.App.Hud/Character/Skills/SkillMasterModalWidget.cs",
+        "Carbon.App.Hud/Character/Skills/SkillMomentStyle.cs",
+        "Carbon.App.Hud/Elements/Bars/PingLineElement.cs",
+        "Carbon.App.Hud/Elements/HudSurface.cs",
+        "Carbon.App.Hud/Elements/HudUiState.cs",
+        "Carbon.App.Hud/Settings/SettingsChrome.cs",
+        "Carbon.App.Hud/Settings/Pages/SettingsDisplayPage.cs",
+        "Carbon.App.Hud/Settings/Pages/SettingsGameMenuPage.cs",
+        "Carbon.App.Hud/Settings/SettingsModalWidget.cs",
+        "Carbon.App.Hud/Settings/Pages/SettingsModsView.cs",
+        "Carbon.App.Hud/Settings/SettingsPageView.cs",
+        "Carbon.App.Hud/Windows/Menus/SettingsWindow.cs",
         "Carbon.Desktop/Menu/DebugFactsSource.cs",
         "Carbon.Desktop/Gameplay/LocalWorldSettings.cs",
         "Carbon.Desktop/Menu/PlayEntrance.cs",
@@ -46,15 +46,15 @@ public sealed class OwnWorldAndAloneTests
     // Whether anybody else can be here.
     private static readonly string[] s_alone =
     [
-        "Carbon.Desktop.Hud/Elements/Notices/DuelBannerElement.cs",
-        "Carbon.Desktop.Hud/Elements/Notices/GuildWarElement.cs",
-        "Carbon.Desktop.Hud/Elements/Bars/PartyFrameElement.cs",
-        "Carbon.Desktop.Hud/Elements/Bars/PlayerTargetElement.cs",
-        "Carbon.Desktop.Hud/Composition/HudFrameStepper.cs",
-        "Carbon.Desktop.Hud/Composition/HudInput.cs",
-        "Carbon.Desktop.Hud/Elements/Notices/InvitationFeed.cs",
-        "Carbon.Desktop.Hud/Activities/Rift/RiftOpenPage.cs",
-        "Carbon.Desktop.Hud/Windows/Menus/SocialWindow.cs",
+        "Carbon.App.Hud/Elements/Notices/DuelBannerElement.cs",
+        "Carbon.App.Hud/Elements/Notices/GuildWarElement.cs",
+        "Carbon.App.Hud/Elements/Bars/PartyFrameElement.cs",
+        "Carbon.App.Hud/Elements/Bars/PlayerTargetElement.cs",
+        "Carbon.App.Hud/Composition/HudFrameStepper.cs",
+        "Carbon.App.Hud/Composition/HudInput.cs",
+        "Carbon.App.Hud/Elements/Notices/InvitationFeed.cs",
+        "Carbon.App.Hud/Activities/Rift/RiftOpenPage.cs",
+        "Carbon.App.Hud/Windows/Menus/SocialWindow.cs",
         "Carbon.Desktop/Gameplay/Automation/SceneAutomation.cs",
         "Carbon.Desktop/Gameplay/Input/HudPresses/ChatInput.cs",
         "Carbon.Desktop/Gameplay/Input/HudPresses/ChatSessionActions.cs",
@@ -67,16 +67,16 @@ public sealed class OwnWorldAndAloneTests
     [Fact]
     public void EveryFileThatAsksAboutTheWorld_IsNamedUnderTheQuestionItAsks()
     {
-        string desktop = Path.Combine(RepositoryLayout.Root, "desktop");
         List<string> ownWorld = [];
         List<string> alone = [];
         List<string> old = [];
-        foreach (string relative in RepositoryLayout.TrackedFiles("desktop").Where(static f => f.EndsWith(".cs", StringComparison.Ordinal)))
+        foreach (string relative in s_clientLayers.SelectMany(RepositoryLayout.ScannedFiles).Where(static f => f.EndsWith(".cs", StringComparison.Ordinal)))
         {
             HashSet<string> names = [.. CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(RepositoryLayout.Root, relative)))
                 .GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>()
                 .Select(static n => n.Identifier.ValueText)];
-            string file = Path.GetRelativePath(desktop, Path.Combine(RepositoryLayout.Root, relative)).Replace('\\', '/');
+            // The lists name a file below its layer: the project folder tells the layers apart.
+            string file = relative[(relative.IndexOf('/', StringComparison.Ordinal) + 1)..];
             if (names.Contains("IsOwnWorld"))
             {
                 ownWorld.Add(file);

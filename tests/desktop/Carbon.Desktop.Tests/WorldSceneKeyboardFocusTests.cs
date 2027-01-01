@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Hud.Economy.Trade;
+using Carbon.App.Hud.Social;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Economy.Storage;
-using Carbon.Desktop.Hud.Economy.Trade;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Catalog;

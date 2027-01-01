@@ -4,14 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Configuration;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Tests;
 

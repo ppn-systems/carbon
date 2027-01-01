@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Player.Activities;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

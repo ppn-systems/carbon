@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Networking.Player.Combat;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Death.S2C;
-using Carbon.Desktop.Networking.Player.Combat;
 
 namespace Carbon.ScreenshotTool.Previews;
 

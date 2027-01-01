@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.VectorArt.Items;
+using Carbon.App.Hud.ItemCells;
+using Carbon.App.VectorArt.Items;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;

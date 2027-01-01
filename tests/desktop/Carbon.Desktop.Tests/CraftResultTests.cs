@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.App.Hud.Crafting;
 using FluentAssertions;
 using Xunit;
 

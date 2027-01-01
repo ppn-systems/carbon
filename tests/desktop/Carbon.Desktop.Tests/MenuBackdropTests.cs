@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;

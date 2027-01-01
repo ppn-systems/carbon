@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Audio.Playback;
+using Carbon.App.Audio.Playback;
 using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests.Voices;

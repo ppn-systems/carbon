@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common.Labels;
+using Carbon.App.Hud.Windows.Stations;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud.Common.Labels;
-using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 

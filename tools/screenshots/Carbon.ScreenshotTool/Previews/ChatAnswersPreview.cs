@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Hud.Chat;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Chat;
 
 namespace Carbon.ScreenshotTool.Previews;
 

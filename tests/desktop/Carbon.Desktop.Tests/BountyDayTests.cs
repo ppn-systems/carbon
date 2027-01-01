@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Bounties;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Bounties;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

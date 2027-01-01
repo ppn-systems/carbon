@@ -10,7 +10,7 @@
 > - `engine/Carbon.Creatures/Spawning/**`, `engine/Carbon.Economy/**` (part 2 and D5: the yield and loot tables only)
 > - `contracts/**` only if a prop or structure kind needs a number there
 > - `server/Carbon.Application/World/{Caverns,Harvest,Building,Hosting,Monsters}/**` and the class that harvests props, wherever it lives
-> - `desktop/Carbon.Desktop.{Rendering,VectorArt,Audio,Hud}/**` (caverns, the new props and map icons)
+> - `app/Carbon.App.{Rendering,VectorArt,Audio,Hud}/**` (caverns, the new props and map icons)
 > - `resources/config/{spawning,treasure,props,structures,loot}.json` and a new document for the mines, `resources/art/**`, `resources/audio/**`, `resources/localization/{vi,en}.ini`
 > - `tests/**`, `tools/{screenshots,worldgen-preview,balance*}/**`, `tools/ci/test-seconds.json`
 > - `docs/world/**`, `docs/gameplay/{monsters,economy}.md`, `docs/adr/**` (the new ADR, its index, the pointer lines), `docs/screenshots/358-mines-worth-the-way-down/**`

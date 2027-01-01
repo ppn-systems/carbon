@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Maps;
 using Carbon.Maps.Biomes;

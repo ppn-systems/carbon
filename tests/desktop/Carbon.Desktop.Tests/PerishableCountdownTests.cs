@@ -2,11 +2,11 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Networking.Player.Inventory;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Player.Inventory;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

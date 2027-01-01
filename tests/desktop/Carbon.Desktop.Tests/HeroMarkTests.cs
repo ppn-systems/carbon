@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap.Markers;
+using Carbon.App.Hud.Minimap.Markers;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

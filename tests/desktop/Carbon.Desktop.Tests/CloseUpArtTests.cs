@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled;
 using FluentAssertions;
 using Xunit;
 

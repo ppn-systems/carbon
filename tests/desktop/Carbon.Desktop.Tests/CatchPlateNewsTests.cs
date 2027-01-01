@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.Rendering.Overlays;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

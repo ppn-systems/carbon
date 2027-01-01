@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Effects.Sheets;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Rendering.Effects.Sheets;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

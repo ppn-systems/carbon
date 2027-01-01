@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Composition;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Rifts;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Automation;
 

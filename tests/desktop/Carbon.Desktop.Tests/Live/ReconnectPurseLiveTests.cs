@@ -3,11 +3,11 @@
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Audio;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Identity.Characters.C2S;
-using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Nalix.SDK.Options;

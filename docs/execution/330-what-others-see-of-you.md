@@ -14,9 +14,9 @@
 > - the paths of part 1, and `server/Carbon.Application/World/Projectiles/**`, `server/Carbon.Application/World/Combat/ProjectileImpactService.cs`
 > - `contracts/Carbon.Contracts.Entities/ActorVisualEffectMask.cs`, `contracts/Carbon.Contracts.Entities/S2C/EntitySpawn.cs`, `server/Carbon.Abstractions/World/Snapshots/EntitySpawnSnapshot.cs`
 > - `engine/Carbon.Combat/Statuses/Config/StatusEffectDefinition.cs` (its table of signs)
-> - `desktop/Carbon.Desktop.Networking/Replication/**`, `desktop/Carbon.Desktop.Networking/Player/PendingCorrection.cs`, `desktop/Carbon.Desktop.Abstractions/World/RemoteEntityView.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Actors/ActorStatusPainter.cs`, `desktop/Carbon.Desktop.Rendering/World/Shots/**` (which side a shot is on)
-> - Caller edits only: `server/Carbon.Application/World/{Actions,Combat}/**` (who fires a player's shot), `desktop/Carbon.Desktop.Networking/Session/**`, `desktop/Carbon.Desktop.Rendering/World/**`, `tools/screenshots/Carbon.ScreenshotTool/**`, `tools/screenshots/scenarios.txt`
+> - `app/Carbon.App.Networking/Replication/**`, `app/Carbon.App.Networking/Player/PendingCorrection.cs`, `app/Carbon.App.Abstractions/World/RemoteEntityView.cs`
+> - `app/Carbon.App.Rendering/World/Actors/ActorStatusPainter.cs`, `app/Carbon.App.Rendering/World/Shots/**` (which side a shot is on)
+> - Caller edits only: `server/Carbon.Application/World/{Actions,Combat}/**` (who fires a player's shot), `app/Carbon.App.Networking/Session/**`, `app/Carbon.App.Rendering/World/**`, `tools/screenshots/Carbon.ScreenshotTool/**`, `tools/screenshots/scenarios.txt`
 > - `tests/{contracts/Carbon.Contracts.Tests,engine/Carbon.Combat.Tests,desktop/Carbon.Desktop.Tests}/**`
 > - `docs/adr/ADR-169-*.md`, `docs/adr/ADR-067*.md` (one dated line), `docs/performance.md`, `docs/art/combat-animation.md`, `docs/screenshots/330-what-others-see-of-you/**`
 

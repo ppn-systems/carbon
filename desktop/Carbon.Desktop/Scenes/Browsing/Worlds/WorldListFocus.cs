@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Ui.Menu.Widgets;
 using Carbon.Desktop.Menu.Browsing;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Scenes.Browsing.Worlds;

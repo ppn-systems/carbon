@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
-using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;
 

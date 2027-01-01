@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Terrain;
 using FluentAssertions;
 using Xunit;
 

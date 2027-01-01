@@ -2,8 +2,8 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Abstractions.World.Economy.Trading;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
 
 namespace Carbon.Desktop.Tests;
 

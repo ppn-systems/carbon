@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu.Forms;
 
 namespace Carbon.Desktop.Menu.Joining;
 

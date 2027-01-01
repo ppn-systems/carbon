@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Rendering.World.Loot;
+using Carbon.App.Hud.ItemCells;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;

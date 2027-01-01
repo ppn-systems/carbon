@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Hud.Activities.Treasure;
+using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Adventures.Treasure;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Hud.Activities.Treasure;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;

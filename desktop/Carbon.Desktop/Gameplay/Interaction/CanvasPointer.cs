@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Ui.Fonts;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

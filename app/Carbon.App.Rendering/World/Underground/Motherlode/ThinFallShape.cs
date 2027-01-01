@@ -1,0 +1,40 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.App.Rendering.Cells;
+
+namespace Carbon.App.Rendering.World.Underground.Motherlode;
+
+/// <summary>
+/// Where the water of a thin fall runs, in cells of its landmark from the top left: three threads of uneven width that spread
+/// as they drop from the lip at the top of the opening, row 0. The baked picture and the drops that run down it follow the
+/// same lines.
+/// </summary>
+internal static class ThinFallShape
+{
+    /// <summary>The row the threads land on.</summary>
+    public const int Foot = 23;
+
+    private static readonly (int AtLip, int AtFoot, int LipWidth, int FootWidth)[] s_threads =
+        [(37, 34, 2, 4), (43, 43, 4, 7), (49, 52, 1, 3)];
+
+    /// <summary>Gets how many threads the fall has.</summary>
+    public static int Threads => s_threads.Length;
+
+    /// <summary>Gets the first column and the width of a thread in a row.</summary>
+    public static (int Left, int Width) Span(int thread, int row)
+    {
+        (int atLip, int atFoot, int lipWidth, int footWidth) = s_threads[thread];
+        float fallen = row / (float)Foot;
+        int width = (int)MathF.Round(lipWidth + ((footWidth - lipWidth) * fallen));
+        float middle = atLip + ((atFoot - atLip) * fallen);
+
+        // Once clear of the lip the water wavers, a few rows at a time.
+        if (fallen > 0.2f)
+        {
+            middle += CellHash.Range(thread, 411 + (row / 4), -1, 1) * 0.5f;
+        }
+
+        return ((int)MathF.Round(middle - (width * 0.5f)), width);
+    }
+}

@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Configuration.Settings;
 using FluentAssertions;
 using Xunit;
 

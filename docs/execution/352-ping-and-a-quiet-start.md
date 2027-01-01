@@ -6,10 +6,10 @@
 > **ADR:** none: no new dependency, layer edge, packet or store
 > **Declared paths:**
 > - `desktop/Carbon.Desktop/Carbon.Desktop.csproj`, `desktop/Carbon.Desktop/{Program,DesktopApplication}.cs`, `desktop/Carbon.Desktop/Diagnostics/**`
-> - `desktop/Carbon.Desktop.Abstractions/{Session,Connection}/**`, `desktop/Carbon.Desktop.Abstractions/Configuration/Settings/DisplaySettings.cs`, `desktop/Carbon.Desktop.Abstractions/Diagnostics/**` (new)
-> - `desktop/Carbon.Desktop.Networking/{Connection,Session}/**`
-> - `desktop/Carbon.Desktop.Hud/{Elements,Settings,Diagnostics}/**` and the lines that register an element
-> - `desktop/Carbon.Desktop.Ui/Menu/Server/**` (only to share the steps of the quality of a connection)
+> - `app/Carbon.App.Abstractions/{Session,Connection}/**`, `app/Carbon.App.Abstractions/Configuration/Settings/DisplaySettings.cs`, `app/Carbon.App.Abstractions/Diagnostics/**` (new)
+> - `app/Carbon.App.Networking/{Connection,Session}/**`
+> - `app/Carbon.App.Hud/{Elements,Settings,Diagnostics}/**` and the lines that register an element
+> - `app/Carbon.App.Ui/Menu/Server/**` (only to share the steps of the quality of a connection)
 > - Caller edits only: `desktop/Carbon.Desktop/Scenes/**`, `desktop/Carbon.Desktop/Menu/**`
 > - `resources/localization/{en,vi}.ini`, `.github/workflows/release.yml` (the check of D1 only), `script/run-client.ps1`
 > - `tests/desktop/**`, `tests/architecture/Carbon.Architecture.Tests/**` (names in lists), `tools/screenshots/**`

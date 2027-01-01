@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

@@ -2,13 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Discovery;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Ui.Menu;
+using Carbon.App.Ui.Skin;
 using Carbon.Contracts.Common.Discovery;
-using Carbon.Desktop.Abstractions.Discovery;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Menu.Browsing.Servers;
-using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

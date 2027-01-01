@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Progression.Actors;
 
 namespace Carbon.ScreenshotTool.Drivers;

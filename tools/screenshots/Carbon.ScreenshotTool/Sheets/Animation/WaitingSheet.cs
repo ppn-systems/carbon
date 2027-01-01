@@ -2,8 +2,8 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Animation;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;

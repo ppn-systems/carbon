@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Windowing.Input;
@@ -57,10 +57,10 @@ public sealed partial class WorldGameplaySceneInputTests
         using SpriteBatch sprites = new(_gpu!);
         // Drawing reads more of the session than an update does.
         _session.Simulation.Returns(new WorldSimulation(tickRate: 30, _world.TileSize));
-        _session.Races.Returns(new Abstractions.Configuration.Synced.SyncedRaceCatalog());
-        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Races.Returns(new App.Abstractions.Configuration.Synced.SyncedRaceCatalog());
+        _session.Items.Returns(new App.Abstractions.Catalogs.SyncedItemCatalog());
         _session.Lightning.Returns(QuietFeatures.Instance);
-        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
+        _session.Foods.Returns(new App.Abstractions.Catalogs.SyncedFoodCatalog());
         this.Press(Key.Escape);
 
         // The hero's ground has arrived: a frame draws what is loaded and loads nothing itself.

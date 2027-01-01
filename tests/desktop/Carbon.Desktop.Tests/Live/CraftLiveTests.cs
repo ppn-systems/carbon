@@ -2,13 +2,13 @@
 
 using System.Linq;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Crafting.C2S;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using FluentAssertions;

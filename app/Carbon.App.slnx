@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Carbon.App.Abstractions/Carbon.App.Abstractions.csproj" />
+  <Project Path="Carbon.App.Audio/Carbon.App.Audio.csproj" />
+  <Project Path="Carbon.App.Hud/Carbon.App.Hud.csproj" />
+  <Project Path="Carbon.App.Networking/Carbon.App.Networking.csproj" />
+  <Project Path="Carbon.App.Rendering/Carbon.App.Rendering.csproj" />
+  <Project Path="Carbon.App.Ui/Carbon.App.Ui.csproj" />
+  <Project Path="Carbon.App.VectorArt/Carbon.App.VectorArt.csproj" />
+</Solution>

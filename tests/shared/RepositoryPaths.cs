@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Carbon.Testing;
 
@@ -24,6 +26,20 @@ internal static class RepositoryPaths
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         return Path.Combine(ConfigDirectory, fileName);
+    }
+
+    /// <summary>
+    /// The C# files of the client, <c>app/</c> and <c>desktop/</c>, without build output. A layer with none fails, so a
+    /// scan cannot pass on nothing.
+    /// </summary>
+    public static IReadOnlyList<string> ClientFiles() => [.. FilesOf("app"), .. FilesOf("desktop")];
+
+    private static string[] FilesOf(string layer)
+    {
+        string build = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
+        string[] files = [.. Directory.EnumerateFiles(Path.Combine(Root, layer), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains(build, StringComparison.Ordinal))];
+        return files.Length > 0 ? files : throw new InvalidOperationException($"the scan found no source file under '{layer}'");
     }
 
     private static string LocateRoot()

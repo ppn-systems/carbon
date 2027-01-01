@@ -18,7 +18,7 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed class AttachmentReuseGuardTests
 {
-    private static readonly string[] s_sourceFolders = ["engine", "server", "desktop", "wasm", "graphics"];
+    private static readonly string[] s_sourceFolders = ["engine", "server", "app", "desktop", "wasm", "graphics"];
 
     [Fact]
     public void ReusableAttachments_AreFound() =>

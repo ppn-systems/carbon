@@ -2,10 +2,10 @@
 
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Actors.Motion;
-using Carbon.Desktop.Rendering.World.Actors.Poses;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Rendering.World.Actors.Motion;
+using Carbon.App.Rendering.World.Actors.Poses;
+using Carbon.App.VectorArt.Animation;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;

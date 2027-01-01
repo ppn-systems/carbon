@@ -2,13 +2,13 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.Rendering.PostProcessing;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
 using FluentAssertions;

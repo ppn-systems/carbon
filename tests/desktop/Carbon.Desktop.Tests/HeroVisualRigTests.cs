@@ -3,8 +3,8 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Progression.Races;
 using FluentAssertions;
 using Xunit;

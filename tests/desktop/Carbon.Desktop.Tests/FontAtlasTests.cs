@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Hud.Social;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Hud.Social;
 using FluentAssertions;
 using Xunit;
 

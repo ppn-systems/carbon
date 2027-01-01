@@ -2,18 +2,18 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Character.Attributes;
+using Carbon.App.Hud.Character.Skills;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Ui.Controls.Layout;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Hud.Character.Attributes;
-using Carbon.Desktop.Hud.Character.Skills;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls.Layout;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Characters;

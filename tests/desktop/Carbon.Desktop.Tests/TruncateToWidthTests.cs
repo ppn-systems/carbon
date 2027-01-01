@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
 using FluentAssertions;

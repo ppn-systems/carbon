@@ -2,8 +2,8 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Networking.Session;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Networking.Session;
 
 namespace Carbon.ScreenshotTool.Drivers;
 
@@ -29,7 +29,7 @@ internal sealed class ArrivalCaptureDriver(CaptureSetup setup) : CaptureDriver
     {
         // The server runs in real time and a captured frame takes longer than the 1/15 s it stands for, so the
         // picture's clock is held to the frames: each arrival moves by one of them a frame.
-        (_session as MultiplayerSession)?.Feature<Carbon.Desktop.Networking.Replication.RemoteFrameSession>().HoldArrivals(1f / 15f);
+        (_session as MultiplayerSession)?.Feature<Carbon.App.Networking.Replication.RemoteFrameSession>().HoldArrivals(1f / 15f);
 
         // A climber is beside nothing until the floor is open.
         if (_summons.Length == 0 || _sent || frame < SummonFrame ||

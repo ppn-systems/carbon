@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
+using Carbon.App.Hud.Minimap.WorldMap.Marks;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

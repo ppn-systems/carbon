@@ -3,12 +3,12 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Status.Targeting;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching.Common;

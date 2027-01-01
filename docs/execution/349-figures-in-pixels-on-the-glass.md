@@ -5,10 +5,10 @@
 > **Depends on:** 317 (merged)
 > **ADR:** ADR-188, "Figures and icons of the interface are drawn on the art-pixel grid" (you write it, first commit; it extends ADR-051)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Ui/**`, `desktop/Carbon.Desktop.VectorArt/**` (only the calls a figure or icon goes through), `graphics/**` (only what the layer needs)
-> - `desktop/Carbon.Desktop.Hud/{PlayerFrame,Inventory,Character,Pets,Quests,Codex,Targeting,ItemCells,StatusEffects,Minimap,Chat}/**`, `desktop/Carbon.Desktop.Hud/HudFramePainter.cs`, `desktop/Carbon.Desktop.Hud/HudResourceSet.cs`; in other windows only the call that draws a figure or an icon
+> - `app/Carbon.App.Ui/**`, `app/Carbon.App.VectorArt/**` (only the calls a figure or icon goes through), `graphics/**` (only what the layer needs)
+> - `app/Carbon.App.Hud/{PlayerFrame,Inventory,Character,Pets,Quests,Codex,Targeting,ItemCells,StatusEffects,Minimap,Chat}/**`, `app/Carbon.App.Hud/HudFramePainter.cs`, `app/Carbon.App.Hud/HudResourceSet.cs`; in other windows only the call that draws a figure or an icon
 > - `desktop/Carbon.Desktop/Menu/Backdrop/**`
-> - `desktop/Carbon.Desktop.Abstractions/Localization/NumberText.cs`
+> - `app/Carbon.App.Abstractions/Localization/NumberText.cs`
 > - `resources/localization/{en,vi}.ini`, `tests/desktop/**`, `tests/graphics/**`, `tools/screenshots/**`
 > - `docs/adr/ADR-188-*.md`, `docs/adr/README.md`, `docs/art/{look,hud-ui,menu-ui}.md`, `docs/screenshots/349-figures-in-pixels/**`
 

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Elements.Trackers;
-using Carbon.Desktop.Hud.Windows.Menus;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Trackers;
+using Carbon.App.Hud.Windows.Menus;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;

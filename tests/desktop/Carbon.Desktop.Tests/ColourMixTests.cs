@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.Common.Mines;
-using Carbon.Desktop.Ui.Menu;
+using Carbon.App.Rendering.Common.Mines;
+using Carbon.App.Ui.Menu;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

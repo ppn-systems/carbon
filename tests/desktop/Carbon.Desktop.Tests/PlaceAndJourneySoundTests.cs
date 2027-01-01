@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Audio;
+using Carbon.App.Audio.Environment;
+using Carbon.App.Audio.Playback;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Audio;
-using Carbon.Desktop.Audio.Environment;
-using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

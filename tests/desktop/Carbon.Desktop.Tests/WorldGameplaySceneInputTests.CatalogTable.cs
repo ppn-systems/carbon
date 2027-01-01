@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Inventory.Catalog;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Inventory.Catalog;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Containers;
 using FluentAssertions;
@@ -56,8 +56,8 @@ public sealed partial class WorldGameplaySceneInputTests
     // press: 0 left, 1 shift and left, 2 right.
     internal string CatalogPress(CreativeCatalogCategory tab, CatalogTarget target, Carrying carrying, int press)
     {
-        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
-        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
+        _session.Items.Returns(new App.Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Foods.Returns(new App.Abstractions.Catalogs.SyncedFoodCatalog());
         _session.LocalCharacterTraits.Returns(CharacterTraits.CreativeMode);
         _session.IsLocalPlayerCreative.Returns(true);
         _fake.Inventory[0] = new ItemSlot(160U, 5);

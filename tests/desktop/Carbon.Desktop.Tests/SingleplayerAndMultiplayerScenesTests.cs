@@ -6,27 +6,27 @@ using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Settings;
+using Carbon.App.Ui.Menu;
 using Carbon.Configuration.Ini;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -456,7 +456,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     public void GameplayHotkeyRouter_InSingleplayer_IgnoresSocialToggle()
     {
         HudUiState state = new() { IsOwnWorld = true };
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(), state, _flow.Stage.Ui);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Carbon.App.VectorArt.VectorArtLibrary.LoadOrDefault(), state, _flow.Stage.Ui);
         GameplayHotkeyRouter router = new(_session, _session.Pets, _session, hud, state);
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };
@@ -575,7 +575,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public async Task LocalWorld_DisposeAsync_IsIdempotentAndClearsIsRunning()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
+        using Carbon.App.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
         await host.DisposeAsync().ConfigureAwait(true);
         await host.DisposeAsync().ConfigureAwait(true);
 
@@ -587,7 +587,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void LocalWorld_SyncDispose_IsIdempotent()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
+        using Carbon.App.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
         host.Dispose();
         host.Dispose();
 

@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Economy.Repair;
+using Carbon.App.Rendering.Effects;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Economy.Repair;
-using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

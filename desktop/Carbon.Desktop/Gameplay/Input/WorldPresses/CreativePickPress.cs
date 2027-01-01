@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;

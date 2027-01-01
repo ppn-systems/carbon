@@ -6,15 +6,15 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.Effects;
+using Carbon.App.Rendering.Effects.Skills;
+using Carbon.App.Rendering.World.Shots;
+using Carbon.App.Rendering.World.Shots.Shapes;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Effects.Skills;
-using Carbon.Desktop.Rendering.World.Shots;
-using Carbon.Desktop.Rendering.World.Shots.Shapes;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Testing;
@@ -423,17 +423,17 @@ public sealed class ShotTests
 
         public ISkyView Sky => null!;
 
-        public Abstractions.World.Activities.IFishingSession Fishing => null!;
+        public App.Abstractions.World.Activities.IFishingSession Fishing => null!;
 
-        public Abstractions.World.Exploration.IFarmingSession Farming => null!;
+        public App.Abstractions.World.Exploration.IFarmingSession Farming => null!;
 
-        public Abstractions.World.Activities.ITreasureSession Treasure => null!;
+        public App.Abstractions.World.Activities.ITreasureSession Treasure => null!;
 
-        public Abstractions.World.Combat.IDefenceSession Defence => null!;
+        public App.Abstractions.World.Combat.IDefenceSession Defence => null!;
 
-        public Abstractions.World.Exploration.ILightningSession Lightning => null!;
+        public App.Abstractions.World.Exploration.ILightningSession Lightning => null!;
 
-        public Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => null!;
+        public App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => null!;
 
         public IReadOnlyList<RemoteEntityView> RemoteEntities => this.Count == 0 ? [] : shots;
 

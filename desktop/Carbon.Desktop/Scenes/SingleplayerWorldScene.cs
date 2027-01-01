@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Menu.Browsing.Worlds;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Worlds;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.Desktop.Scenes;

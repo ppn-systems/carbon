@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Feedback;
+using Carbon.App.Rendering.Overlays;
+using Carbon.App.Ui.Fonts;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

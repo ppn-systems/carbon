@@ -3,15 +3,15 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Social.Invitations;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.PlayerTrade;

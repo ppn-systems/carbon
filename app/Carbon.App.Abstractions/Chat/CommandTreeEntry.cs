@@ -1,0 +1,26 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Social.Commands;
+
+namespace Carbon.App.Abstractions.Chat;
+
+/// <summary>A command of the server as <c>CommandTreeChangedEvent</c> (<c>0x7820</c>, ADR-065) listed it.</summary>
+/// <param name="Name">Canonical lowercase command verb (without leading slash).</param>
+/// <param name="Aliases">Optional command aliases.</param>
+/// <param name="Shape">What the command takes; <see langword="null"/> when nothing can be completed (ADR-132).</param>
+/// <param name="Note">The description of a command that has no shape, such as a mod's.</param>
+public sealed record CommandTreeEntry(string Name, string[] Aliases, CommandShape? Shape, string Note = "")
+{
+    /// <summary>Parses a wire entry of <see cref="CommandTreeWireCodec"/>.</summary>
+    public static bool TryParse(string? wireEntry, out CommandTreeEntry entry)
+    {
+        if (!CommandTreeWireCodec.TryDecode(wireEntry, out string name, out string[] aliases, out CommandShape? shape, out string note))
+        {
+            entry = default!;
+            return false;
+        }
+
+        entry = new CommandTreeEntry(name, aliases, shape, note);
+        return true;
+    }
+}

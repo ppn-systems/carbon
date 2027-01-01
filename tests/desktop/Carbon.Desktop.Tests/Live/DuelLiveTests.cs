@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.C2S;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Gameplay.Duels;
 using FluentAssertions;
 using Xunit;

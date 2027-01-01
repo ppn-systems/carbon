@@ -4,7 +4,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Networking.Connection;
+using Carbon.App.Networking.Connection;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Testing;
 using FluentAssertions;

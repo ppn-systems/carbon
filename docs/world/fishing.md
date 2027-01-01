@@ -56,7 +56,7 @@ Decided by [ADR-153](../adr/ADR-153-others-see-a-cast.md). Whoever has an angler
 - The mark over the float, the catch's name plate, every sound and every notice are the angler's alone.
 - An angler outside the view is drawn while the float of their line is in it. A name over the head moves up so as not to cover a held fish.
 
-A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only the icon shows (the coiled line and float). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing/`; `tools/screenshots/filmstrip.sh` draws fishing.png and fishing_ends.png.
+A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only the icon shows (the coiled line and float). The code is in `app/Carbon.App.Rendering/World/Fishing/`; `tools/screenshots/filmstrip.sh` draws fishing.png and fishing_ends.png.
 
 ## Server authority
 

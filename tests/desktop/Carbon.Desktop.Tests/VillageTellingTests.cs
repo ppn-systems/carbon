@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Quests.Presentation;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Chat.Messages;
+using Carbon.App.Hud.Common.Labels;
+using Carbon.App.Hud.Elements.Trackers;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.Markers;
+using Carbon.App.Hud.Minimap.Pins;
+using Carbon.App.Hud.Minimap.Travel;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Quests.Presentation;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Chat.Messages;
-using Carbon.Desktop.Hud.Common.Labels;
-using Carbon.Desktop.Hud.Elements.Trackers;
-using Carbon.Desktop.Hud.Minimap.Exploration;
-using Carbon.Desktop.Hud.Minimap.Markers;
-using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using FluentAssertions;

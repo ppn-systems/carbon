@@ -11,7 +11,7 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// Server authority guards for <c>desktop/</c>: the client must not own gameplay balance data.
+/// Server authority guards for <c>app/</c> and <c>desktop/</c>: the client must not own gameplay balance data.
 /// Gameplay numbers (damage, speeds, cooldowns, prices, recipes, XP curves, ...) must come from the server.
 /// These are heuristics (ADR-014): they block NEW violations; the existing ones are listed below.
 /// </summary>
@@ -56,13 +56,13 @@ public sealed partial class ServerAuthorityTests
     {
         // Debt: the client reads engine balance tables directly (finding SA-1 in the audit report).
         // Remove entries as config sync replaces each usage.
-        "desktop/Carbon.Desktop.Networking/World/HeroBlowNotices.cs|ToolUsagePolicy",
+        "app/Carbon.App.Networking/World/HeroBlowNotices.cs|ToolUsagePolicy",
         // MOVED, not new (ADR-217): the zone tier left WorldProgression for a class of its own. Same file, same call.
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|ZoneProgression",
-        "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/Inventory/Bags/HeroFigure.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/Common/Frames/PlayerModalTabs.cs|SkillCatalog",
+        "app/Carbon.App.Networking/Session/MultiplayerSession.cs|ZoneProgression",
+        "app/Carbon.App.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
+        "app/Carbon.App.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/Inventory/Bags/HeroFigure.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/Common/Frames/PlayerModalTabs.cs|SkillCatalog",
 
         // MOVED, not new: the worn items with a shape of their own, read before by ModularCharacterOverlays.
 
@@ -70,30 +70,30 @@ public sealed partial class ServerAuthorityTests
         // MOVED, not new (ADR-020): the +N stat multiplier and effective max durability that the old tooltip builder and
         // hotbar read are now read by the item card and the item cell. Same calls. Audit SA-1: sync the enhancement curve
         // from the server and drop these entries.
-        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCard.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemCellState.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemWear.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/ItemCells/Cards/ItemCard.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/ItemCells/ItemCellState.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Hud/ItemCells/ItemWear.cs|ItemEnhancementPolicy",
 
         // MOVED, not new (ADR-111 D6): these were read by parts of MultiplayerSession and now by the class that owns the
         // feature. Same calls.
-        "desktop/Carbon.Desktop.Networking/Economy/Crafting/AnvilChecks.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Networking/Player/Combat/SkillCastRules.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Networking/Replication/EnvironmentSession.cs|WorldProgression",
+        "app/Carbon.App.Networking/Economy/Crafting/AnvilChecks.cs|ItemEnhancementPolicy",
+        "app/Carbon.App.Networking/Player/Combat/SkillCastRules.cs|SkillCatalog",
+        "app/Carbon.App.Networking/Replication/EnvironmentSession.cs|WorldProgression",
 
         // MOVED, not new (ADR-217): the calls that read the item tables left ItemEnhancementPolicy for a class of their
         // own. Same files, same calls.
-        "desktop/Carbon.Desktop.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/Crafting/Forge/ForgeEligibility.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemWear.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Networking/Economy/Crafting/AnvilChecks.cs|ItemEnhancementRules",
+        "app/Carbon.App.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementRules",
+        "app/Carbon.App.Hud/Crafting/Forge/ForgeEligibility.cs|ItemEnhancementRules",
+        "app/Carbon.App.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementRules",
+        "app/Carbon.App.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementRules",
+        "app/Carbon.App.Hud/ItemCells/ItemWear.cs|ItemEnhancementRules",
+        "app/Carbon.App.Networking/Economy/Crafting/AnvilChecks.cs|ItemEnhancementRules",
     };
 
     /// <summary>
-    /// Existing gameplay-looking numeric constants in desktop/. Entry format: <c>repo/relative/path.cs|Identifier</c>.
+    /// Existing gameplay-looking numeric constants in app/ and desktop/. Entry format: <c>repo/relative/path.cs|Identifier</c>.
     /// Do NOT add new entries for gameplay values; purely visual values (animation timing, UI layout) may be renamed
     /// to avoid gameplay terms or added here with a comment.
     /// </summary>
@@ -145,10 +145,8 @@ public sealed partial class ServerAuthorityTests
     }
 
     private static IEnumerable<(string Path, string Text)> DesktopSources() =>
-        RepositoryLayout.Projects
-            .Where(p => p.Layer == "desktop")
-            .SelectMany(RepositoryLayout.SourceFiles)
-            .Select(f => (RepositoryLayout.Relative(f), StripComments(File.ReadAllText(f))));
+        RepositoryLayout.ClientSources()
+            .Select(f => (f.Path, StripComments(f.Text)));
 
     private static IEnumerable<string> FindBalanceTypeUsages()
     {

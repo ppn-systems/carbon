@@ -2,14 +2,14 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Networking.Economy;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Economy.Storage;
-using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

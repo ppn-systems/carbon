@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Elements;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;

@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Effects.Skills;
-using Carbon.Desktop.Rendering.World.Shots;
-using Carbon.Desktop.Rendering.World.Shots.Shapes;
+using Carbon.App.Rendering.Effects.Skills;
+using Carbon.App.Rendering.World.Shots;
+using Carbon.App.Rendering.World.Shots.Shapes;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.ScreenshotTool.Sheets;

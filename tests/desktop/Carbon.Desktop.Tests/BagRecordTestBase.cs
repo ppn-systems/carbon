@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows.PlayerTabs;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Windows.PlayerTabs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

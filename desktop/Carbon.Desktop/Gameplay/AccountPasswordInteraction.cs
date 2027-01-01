@@ -2,12 +2,12 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Settings.Pages;
+using Carbon.App.Hud.Windows.Menus;
 using Carbon.Contracts.Identity.Passwords;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Settings.Pages;
-using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 

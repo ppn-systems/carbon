@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Audio.Playback;
-using Carbon.Desktop.Hud.Windows.Stations;
+using Carbon.App.Audio.Playback;
+using Carbon.App.Hud.Windows.Stations;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 

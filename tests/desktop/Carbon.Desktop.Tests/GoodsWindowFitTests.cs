@@ -2,16 +2,16 @@
 
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Activities.Festivals;
-using Carbon.Desktop.Hud.Economy.Auction;
-using Carbon.Desktop.Hud.Economy.LuckyWheel;
-using Carbon.Desktop.Hud.Economy.PlayerTrade;
-using Carbon.Desktop.Hud.Economy.Smelting;
-using Carbon.Desktop.Hud.Economy.Storage;
-using Carbon.Desktop.Hud.Economy.Trade;
-using Carbon.Desktop.Hud.Social.Mail;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Activities.Festivals;
+using Carbon.App.Hud.Economy.Auction;
+using Carbon.App.Hud.Economy.LuckyWheel;
+using Carbon.App.Hud.Economy.PlayerTrade;
+using Carbon.App.Hud.Economy.Smelting;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Hud.Economy.Trade;
+using Carbon.App.Hud.Social.Mail;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;

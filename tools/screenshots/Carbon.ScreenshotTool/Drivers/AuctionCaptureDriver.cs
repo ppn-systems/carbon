@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Economy.Auction;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Economy.Auction;
 using Carbon.Items.Containers;
 using Carbon.Progression.Actors;
 

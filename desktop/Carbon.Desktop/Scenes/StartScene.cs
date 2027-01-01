@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu;
+using Carbon.App.Ui.Skin;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Scenes.Menus;
 using Carbon.Desktop.Scenes.Title;
-using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

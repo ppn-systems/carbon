@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Hud.Economy.Smelting;
+using Carbon.App.Hud.Windows.Stations;
 using Carbon.Contracts.Items.Smelting;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Economy.Smelting;
-using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

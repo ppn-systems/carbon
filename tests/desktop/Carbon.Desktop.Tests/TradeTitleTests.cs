@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Economy.Trade;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Economy.Trade;
 using FluentAssertions;
 using Xunit;
 

@@ -4,12 +4,12 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
-using Carbon.Desktop.Rendering.World.Actors.Badges;
-using Carbon.Desktop.Rendering.World.Actors.Poses;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Poses;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Animation.Poses.Arrivals;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -175,8 +175,8 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
     }
 
     private static ColorRgba ImpactColour(CompiledVectorRig rig, bool glint) => glint
-        ? Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts.ImpactMaterialColors.Glint(rig.ImpactMaterial)
-        : Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts.ImpactMaterialColors.Body(rig.ImpactMaterial);
+        ? Carbon.App.Rendering.Feedback.NumbersAndImpacts.ImpactMaterialColors.Glint(rig.ImpactMaterial)
+        : Carbon.App.Rendering.Feedback.NumbersAndImpacts.ImpactMaterialColors.Body(rig.ImpactMaterial);
 
     private static void Squares(GeometryBatch geom, ReadOnlySpan<ArrivalCell> cells, Vector2 foot, ArrivalLayer layer)
     {

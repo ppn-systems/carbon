@@ -3,16 +3,16 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Economy.Auction;
-using Carbon.Desktop.Hud.Economy.Auction.Browsing;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows.Stations;
+using Carbon.App.Abstractions.Auction;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Economy.Auction;
+using Carbon.App.Hud.Economy.Auction.Browsing;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Windows.Stations;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
@@ -61,7 +61,7 @@ public sealed class AuctionRequestRecordTests : IDisposable
         this.Choose(layout, AuctionFilter.Tier, 1).Should().Be("TrySearch(0,Resource,0,EndingSoon)");
         this.Choose(layout, AuctionFilter.Sort, 1).Should().Be("TrySearch(0,Resource,0,PriceAscending)");
         this.Wheel(1).Should().Be("TrySearch(1,Resource,0,PriceAscending)");
-        this.Click(Carbon.Desktop.Ui.Controls.UiPager.NextRect(layout.Pager)).Should().Be("TrySearch(1,Resource,0,PriceAscending)");
+        this.Click(Carbon.App.Ui.Controls.UiPager.NextRect(layout.Pager)).Should().Be("TrySearch(1,Resource,0,PriceAscending)");
     }
 
     [Fact]

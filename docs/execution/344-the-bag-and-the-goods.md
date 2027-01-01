@@ -10,7 +10,7 @@
 > - `server/Carbon.Application/World/Persistence/{HeldCharacterSettlement,HeldCharacterSettlement.Mail,HeldCommitQueue}.cs` and new files beside them
 > - `server/Carbon.Abstractions/World/{IPreparedStepWorld,IPreparedTicket}.cs` and one new file beside them, `server/Carbon.Abstractions/{Auction/AuctionTicket,Mail/MailTicket,Social/GuildVaultTicket}.cs`, `server/Carbon.Abstractions/Carbon.Abstractions.csproj` (the reference to `Carbon.Economy`, D3)
 > - `docs/adr/ADR-182-*.md`, `docs/adr/{ADR-085,ADR-086,ADR-110}-*.md` (one dated line each)
-> - Caller edits only: `server/Carbon.Application/{Auction,Mail,Social/Vault}/**`, `server/Carbon.Application/World/{War/WarReadiness,Storage/ChestAccess,Players/PlayerRegistration}.cs`, `desktop/Carbon.Desktop.Hud/Storage/GuildVaultChest.cs`
+> - Caller edits only: `server/Carbon.Application/{Auction,Mail,Social/Vault}/**`, `server/Carbon.Application/World/{War/WarReadiness,Storage/ChestAccess,Players/PlayerRegistration}.cs`, `app/Carbon.App.Hud/Storage/GuildVaultChest.cs`
 >
 > **Declared paths, pull request 2 (what a player does with the bag):**
 > - `server/Carbon.Application/World/{Inventory,Enchanting,Sockets}/**`, `server/Carbon.Application/World/Commerce/PlayerWalletService.cs`, `server/Carbon.Application/World/Gear/HandSlot.cs`

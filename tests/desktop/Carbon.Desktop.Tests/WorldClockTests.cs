@@ -2,9 +2,9 @@
 
 using System;
 using System.IO;
+using Carbon.App.Hud.Status.Clock;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Desktop.Hud.Status.Clock;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
 using FluentAssertions;

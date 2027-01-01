@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Networking.Core.Transport;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Progression.Races;
 using Nalix.SDK.Options;
 

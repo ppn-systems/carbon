@@ -2,14 +2,14 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Bosses;
+using Carbon.App.Hud.Minimap;
+using Carbon.App.Hud.Minimap.Markers;
+using Carbon.App.Hud.Minimap.Pins;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Bosses;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Minimap.Markers;
-using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;

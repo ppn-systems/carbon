@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Networking.Core.Transport;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Social.Chat;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Networking.Core.Transport;
-using Carbon.Desktop.Networking.Social;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

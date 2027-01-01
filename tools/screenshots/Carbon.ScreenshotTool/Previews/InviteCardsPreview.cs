@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Networking.Economy;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Networking.Economy;
 
 namespace Carbon.ScreenshotTool.Previews;
 

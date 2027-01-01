@@ -5,15 +5,15 @@
 > **Depends on:** 317; 339 part 1 for the server caller of D4 only
 > **ADR:** none (ADR-111 D6 and D8 keep their rules)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Networking/Player/{ActionSession,MovementSession,LocomotionSession,LocalAvatar,LocalActionState,GrowthSession,OwnActs,InventoryBag}.cs`, new files beside them
-> - `desktop/Carbon.Desktop.Networking/World/ZoneWorldSession.cs`, new files beside it
-> - `desktop/Carbon.Desktop.Networking/Session/{MultiplayerSession*,SessionFeedback,ChangedChunks,IWorldInboxSink}.cs`, new files beside them
-> - `desktop/Carbon.Desktop.Abstractions/World/**` (the interfaces of the session, new ones beside them), `desktop/Carbon.Desktop.Abstractions/Configuration/IServerModAssetSource.cs`
-> - `desktop/Carbon.Desktop.Hud/Windows/{HudWindow,HudServerWindow,HudWindowRegistry,PlayerTradeWindow}.cs`
+> - `app/Carbon.App.Networking/Player/{ActionSession,MovementSession,LocomotionSession,LocalAvatar,LocalActionState,GrowthSession,OwnActs,InventoryBag}.cs`, new files beside them
+> - `app/Carbon.App.Networking/World/ZoneWorldSession.cs`, new files beside it
+> - `app/Carbon.App.Networking/Session/{MultiplayerSession*,SessionFeedback,ChangedChunks,IWorldInboxSink}.cs`, new files beside them
+> - `app/Carbon.App.Abstractions/World/**` (the interfaces of the session, new ones beside them), `app/Carbon.App.Abstractions/Configuration/IServerModAssetSource.cs`
+> - `app/Carbon.App.Hud/Windows/{HudWindow,HudServerWindow,HudWindowRegistry,PlayerTradeWindow}.cs`
 > - `engine/Carbon.Simulation/ECS/Systems/**` (one new file), `engine/Carbon.Maps/Generators/WorldGeneratorFactory.cs`
 > - `tests/desktop/Carbon.Desktop.Tests/**`, `tests/engine/**`, `tests/architecture/Carbon.Architecture.Tests/{MultiplayerSessionPartsTests,ServerAuthorityTests}.cs`
 > - Documents that name a moved thing: `ARCHITECTURE.md`, `docs/world/villages-and-traders.md`, `tools/audit/README.md`; and `resources/localization/{en,vi}.ini` (the three words of `ConnectionLabel`)
-> - Caller edits only: `server/Carbon.Application/World/Players/PlayerMovementStep.cs`, `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `desktop/Carbon.Desktop/Scenes/InWorld/**`, `desktop/Carbon.Desktop.Networking/World/{WorldArrival,WorldJourney}.cs`, and the readers of a moved member in `desktop/Carbon.Desktop/**`, `desktop/Carbon.Desktop.Hud/**`, `desktop/Carbon.Desktop.Rendering/**` (`CombatFeedbackTracker` too), `tools/{load-bots,screenshots}/**`
+> - Caller edits only: `server/Carbon.Application/World/Players/PlayerMovementStep.cs`, `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `desktop/Carbon.Desktop/Scenes/InWorld/**`, `app/Carbon.App.Networking/World/{WorldArrival,WorldJourney}.cs`, and the readers of a moved member in `desktop/Carbon.Desktop/**`, `app/Carbon.App.Hud/**`, `app/Carbon.App.Rendering/**` (`CombatFeedbackTracker` too), `tools/{load-bots,screenshots}/**`
 
 ## Context
 

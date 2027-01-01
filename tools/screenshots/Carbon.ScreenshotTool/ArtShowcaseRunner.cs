@@ -2,8 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.VectorArt;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Textures;

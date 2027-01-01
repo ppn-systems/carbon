@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Networking.Replication;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.ScreenshotTool.Previews;
 

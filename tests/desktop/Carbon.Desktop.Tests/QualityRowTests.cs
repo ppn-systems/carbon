@@ -3,8 +3,8 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Hud.Settings;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

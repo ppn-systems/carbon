@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Rift;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Rift;
 using FluentAssertions;
 using Xunit;
 

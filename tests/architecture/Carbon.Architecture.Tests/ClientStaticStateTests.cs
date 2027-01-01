@@ -9,34 +9,34 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// Extends the static-mutable-state rule of <see cref="CodeHygieneTests"/> to the client (desktop/, graphics/), as the
+/// Extends the static-mutable-state rule of <see cref="CodeHygieneTests"/> to the client (app/, desktop/, graphics/), as the
 /// first audit suggested once TS-11 was known (audit round 2, TS-11 / COUP-*).
 /// </summary>
 public sealed class ClientStaticStateTests
 {
-    /// <summary>Existing static mutable fields in desktop/ and graphics/. Entry format: <c>Namespace.Type.field</c>. Do NOT add entries.</summary>
+    /// <summary>Existing static mutable fields in app/, desktop/ and graphics/. Entry format: <c>Namespace.Type.field</c>. Do NOT add entries.</summary>
     private static readonly HashSet<string> s_allowlist = new(StringComparer.Ordinal)
     {
         // Ambient "current" global written on locale change and read by widgets directly.
         // Audit round 2 COUP-2: expose through an injected ILocalizer instead.
-        "Carbon.Desktop.Abstractions.Localization.GameText.s_current",
+        "Carbon.App.Abstractions.Localization.GameText.s_current",
 
         // [ThreadStatic] per-thread StringBuilder scratch (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
-        "Carbon.Desktop.Abstractions.Localization.TextTemplate.s_builder",
+        "Carbon.App.Abstractions.Localization.TextTemplate.s_builder",
     };
 
     [Fact]
     public void DesktopAndGraphics_ShouldNotHoldStaticMutableState()
     {
         Violations.ShouldBeEmpty(
-            CodeHygieneTests.FindStaticMutableFields("desktop", "graphics").Where(key => !s_allowlist.Contains(key)),
+            CodeHygieneTests.FindStaticMutableFields("app", "desktop", "graphics").Where(key => !s_allowlist.Contains(key)),
             "static mutable state is shared by every renderer and scene instance; own it on an instance (audit TS-11)");
     }
 
     [Fact]
     public void DesktopAndGraphics_ShouldNotHoldStaticTextCaches()
     {
-        IEnumerable<Type> client = RepositoryLayout.AssembliesIn("desktop", "graphics")
+        IEnumerable<Type> client = RepositoryLayout.AssembliesIn("app", "desktop", "graphics")
             .SelectMany(static entry => RepositoryLayout.GetTypesSafe(entry.Assembly));
 
         Violations.ShouldBeEmpty(
@@ -53,7 +53,7 @@ public sealed class ClientStaticStateTests
     [Fact]
     public void Allowlist_ShouldNotContainStaleEntries()
     {
-        HashSet<string> found = [.. CodeHygieneTests.FindStaticMutableFields("desktop", "graphics")];
+        HashSet<string> found = [.. CodeHygieneTests.FindStaticMutableFields("app", "desktop", "graphics")];
         Violations.ShouldBeEmpty(s_allowlist.Where(e => !found.Contains(e)), "fixed entries must be removed from the allowlist");
     }
 

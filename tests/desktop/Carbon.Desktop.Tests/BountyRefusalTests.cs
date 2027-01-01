@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Hud.Activities.Bounties.Rendering;
+using Carbon.App.Hud.Chat.Messages;
+using Carbon.App.Networking.Activities;
+using Carbon.App.Networking.Core;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Activities.Bounties.Rendering;
-using Carbon.Desktop.Hud.Chat.Messages;
-using Carbon.Desktop.Networking.Activities;
-using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

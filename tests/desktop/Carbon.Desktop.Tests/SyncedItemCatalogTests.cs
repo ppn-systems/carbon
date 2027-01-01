@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Carbon.App.Abstractions.Catalogs;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -111,7 +111,7 @@ public sealed class SyncedItemCatalogTests
     {
         string root = RepositoryPaths.Root;
         string[] forbidden = ["new ItemArchetype(", "new CraftingRecipe(", "new RecipeIngredient(", "new ItemCatalogEntry", "new RecipeDefinition"];
-        IEnumerable<string> sources = Directory.EnumerateFiles(Path.Combine(root, "desktop"), "*.cs", SearchOption.AllDirectories)
+        IEnumerable<string> sources = RepositoryPaths.ClientFiles()
             .Concat(Directory.EnumerateFiles(Path.Combine(root, "graphics"), "*.cs", SearchOption.AllDirectories))
             .Append(Path.Combine(root, "engine", "Carbon.Items", "Catalog", "StarterGameCatalog.cs"))
             .Where(static f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));

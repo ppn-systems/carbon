@@ -2,9 +2,9 @@
 
 using System;
 using System.Threading;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Hud.Minimap.Exploration;
-using Carbon.Desktop.VectorArt;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.VectorArt;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Menu.Browsing;

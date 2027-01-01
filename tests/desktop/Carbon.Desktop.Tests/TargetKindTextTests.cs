@@ -5,11 +5,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Status.Targeting;
+using Carbon.App.Ui.Fonts;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Status.Targeting;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Actors;
 using Carbon.Testing;
@@ -69,7 +69,7 @@ public sealed class TargetKindTextTests
     }
 
     private static string Fit(BitmapFont font, string text, Span<char> scratch) =>
-        Ui.Skin.UiText.TruncateToWidth(font, text, MonsterTargetWidget.KindWidth, scratch, out _, MonsterTargetWidget.KindScale).ToString();
+        App.Ui.Skin.UiText.TruncateToWidth(font, text, MonsterTargetWidget.KindWidth, scratch, out _, MonsterTargetWidget.KindScale).ToString();
 
     /// <summary>Every art entry and catalog NPC with the key its kind is expected under.</summary>
     private static List<(EntityKind Kind, ushort ArchetypeId, string ArtId, string Key)> Targets()

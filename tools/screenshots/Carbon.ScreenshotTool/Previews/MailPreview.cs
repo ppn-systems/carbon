@@ -3,11 +3,11 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Hud.Social.Mail;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
-using Carbon.Desktop.Hud.Social.Mail;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Items.Catalog;
 
 namespace Carbon.ScreenshotTool.Previews;

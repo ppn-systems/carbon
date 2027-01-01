@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.World.Economy;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;

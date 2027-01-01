@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character.Skills;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Character.Skills;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.Ui.Skin;
 using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 using FluentAssertions;

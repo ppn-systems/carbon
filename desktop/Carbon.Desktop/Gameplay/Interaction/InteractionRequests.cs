@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.App.Abstractions.Mail;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Economy.Trading;
+using Carbon.App.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

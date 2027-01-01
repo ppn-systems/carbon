@@ -2,8 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
 
 namespace Carbon.Desktop.Menu.Launching;
 

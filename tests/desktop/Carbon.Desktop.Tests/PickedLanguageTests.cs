@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

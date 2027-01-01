@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Ui.Menu.Forms;
+using Carbon.App.Ui.Menu.Widgets;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Menu.Forms;
-using Carbon.Desktop.Ui.Menu.Widgets;
 
 namespace Carbon.Desktop.Scenes.Profile;
 

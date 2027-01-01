@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Activities.Bounties;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.App.Hud.Activities.Bounties;
+using Carbon.App.Hud.Common;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Inventory;
 using FluentAssertions;
 using Xunit;
 

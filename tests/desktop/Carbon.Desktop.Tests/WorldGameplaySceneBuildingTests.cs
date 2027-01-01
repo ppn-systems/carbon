@@ -4,11 +4,11 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence.Identity;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Host.Tests;
 using Carbon.Items.Containers;
@@ -89,7 +89,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.StructureDefinitions.Returns(catalog);
         _session.Items.Returns(new SyncedItemCatalog());
         this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
-        this.Hud.BuildPalette.DrawMode = Abstractions.World.Construction.BuildDrawMode.Line;
+        this.Hud.BuildPalette.DrawMode = App.Abstractions.World.Construction.BuildDrawMode.Line;
         this.Press((Key)KeyBindings.Default(GameAction.Rotate).Key);
 
         this.Drag(new Vector2(520f, 300f), new Vector2(760f, 300f));
@@ -176,17 +176,17 @@ public sealed partial class WorldGameplaySceneInputTests
         _world.Buildings.PlaceStructure(x, y, in tile);
         this.Hud.BuildPalette.SelectCategory(StructureCategory.Furniture);
         this.Hud.BuildPalette.Toggle();
-        this.Hud.BuildPalette.SelectOrderTool(Abstractions.World.Construction.BuildToolMode.Demolish);
+        this.Hud.BuildPalette.SelectOrderTool(App.Abstractions.World.Construction.BuildToolMode.Demolish);
 
         this.Click(MouseButton.Middle, new Vector2(640f, 360f));
 
-        Abstractions.World.Construction.BuildPaletteState palette = this.Hud.BuildPalette;
+        App.Abstractions.World.Construction.BuildPaletteState palette = this.Hud.BuildPalette;
         palette.IsOpen.Should().BeTrue();
         palette.SelectedStructure.Should().Be(StructureKind.StoneWall);
-        palette.ToolMode.Should().Be(Abstractions.World.Construction.BuildToolMode.Place);
+        palette.ToolMode.Should().Be(App.Abstractions.World.Construction.BuildToolMode.Place);
         palette.IsOrdersTabSelected.Should().BeFalse();
         palette.ActiveCategory.Should().Be(StructureCategory.Wall);
-        palette.DrawMode.Should().Be(Abstractions.World.Construction.BuildDragPlanner.DefaultDrawModeFor(StructureCategory.Wall));
+        palette.DrawMode.Should().Be(App.Abstractions.World.Construction.BuildDragPlanner.DefaultDrawModeFor(StructureCategory.Wall));
     }
 
     private void Drag(Vector2 from, Vector2 to)

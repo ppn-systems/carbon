@@ -2,11 +2,11 @@
 
 using System.Linq;
 using System.Text;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Settings.Mods;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Menu.ModPacks;
 using NSubstitute;
 

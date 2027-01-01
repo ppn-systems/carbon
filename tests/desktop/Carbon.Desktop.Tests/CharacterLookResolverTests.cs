@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Ui.Menu.Forms.Character;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Menu.Forms.Character;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Races;
 using FluentAssertions;

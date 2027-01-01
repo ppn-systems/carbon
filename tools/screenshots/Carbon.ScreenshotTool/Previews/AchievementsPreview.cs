@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Codex;
+using Carbon.App.Hud.Codex;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.ScreenshotTool.Previews;

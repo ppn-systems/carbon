@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Social;
+using Carbon.App.Hud.Social.Tabs;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Social.Guilds;
 using FluentAssertions;

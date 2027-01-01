@@ -2,14 +2,14 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Tower;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Networking.Activities;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Tower;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

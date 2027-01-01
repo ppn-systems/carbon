@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Character.Skills;
+using Carbon.App.Hud.Character.Skills;
 using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 

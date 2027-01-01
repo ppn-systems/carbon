@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Input;

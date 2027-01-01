@@ -1,0 +1,128 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Common.Toasts;
+using Carbon.App.Hud.Economy.Storage;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
+
+namespace Carbon.App.Hud.Windows.Storage;
+
+/// <summary>The guild vault window (ADR-085).</summary>
+public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
+{
+    private readonly HudSurface _surface;
+    private readonly ItemCardPopup _card;
+    private readonly GuildVaultModalWidget _widget;
+
+    private readonly ToastFeedWidget _toasts;
+    private readonly GuildVaultGestures _gestures;
+
+    private readonly ISocialSession _social;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldTerrainView _terrain;
+
+    internal GuildVaultWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
+        ISocialSession social, IWorldInventoryView inventory, IWorldTerrainView terrain)
+    {
+        _card = surface.Cards.Card();
+        _widget = new GuildVaultModalWidget(inventory);
+        _surface = surface;
+        _social = social;
+        _inventory = inventory;
+        _terrain = terrain;
+        _toasts = toasts;
+        _gestures = new GuildVaultGestures(this, time);
+    }
+
+    /// <summary>Gets the window's own state.</summary>
+    public GuildVaultViewState View { get; } = new();
+
+    internal override bool IsCarryingStack => this.View.DragBagSlot >= 0 || this.View.DragVaultSlot >= 0;
+
+    internal override int FocusPage => (this.View.ShowLog ? 1 : 0) | (this.View.ConfirmDonate >= 0 ? 2 : 0);
+
+    internal override bool KeepsUnsentContent => true;
+
+    internal override void Follow(float dt)
+    {
+        GuildVaultResult refusal = _social.Vault.TryTakeRefusal();
+        if (refusal != GuildVaultResult.Ok)
+        {
+            _toasts.Push(GuildVaultText.Refusal(refusal), NoticeTone.Warning);
+        }
+    }
+
+    internal override GuildVaultContents? Active() => _social.Vault.Active;
+
+    internal override void Dismiss() => _social.Vault.Close();
+
+    internal override bool IsInReach(GuildVaultContents view) =>
+        GuildVaultChest.TryGet(_terrain.WorldId, out int tileX, out int tileY) && StationWindowReach.CanStillReach(_terrain, tileX, tileY);
+
+    internal override void Followed(GuildVaultContents? active)
+    {
+        if (active is null)
+        {
+            _gestures.Reset();
+            this.View.Reset();
+        }
+    }
+
+    internal override void HandleInput(in HudWindowInput input)
+    {
+        if (this.Content is GuildVaultContents vault)
+        {
+            _gestures.Handle(_inventory, _social, vault, in input);
+        }
+    }
+
+    internal override void Render(in HudWindowFrame f)
+    {
+        HudUiState state = _surface.State;
+        if (this.Displayed is GuildVaultContents vault)
+        {
+            _widget.Render(in f, vault, this.View, state.PointerDown);
+            GuildVaultViewState view = this.View;
+            if (!view.ShowLog && view.DragBagSlot < 0 && view.DragVaultSlot < 0 && f.Mouse is { } mouse &&
+                GuildVaultModalWidget.TryGetHovered(mouse, vault, _inventory, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                _card.Render(f.CardSurface, in item, in anchor, bagSlot);
+            }
+        }
+    }
+
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => GuildVaultLayout.For(width, height).Close.Contains(mouse);
+
+    internal override bool Contains(Vector2 mouse, int width, int height) => GuildVaultLayout.For(width, height).Window.Contains(mouse);
+
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    {
+        GuildVaultLayout layout = GuildVaultLayout.For(width, height);
+        if (this.View.ConfirmDonate >= 0)
+        {
+            targets.Add(layout.Confirm);
+            targets.Add(layout.Cancel);
+        }
+        else
+        {
+            for (int i = 0; i < GuildVaultLayout.DonateButtons; i++)
+            {
+                targets.Add(layout.Donate(i));
+            }
+        }
+
+        targets.Add(layout.Tab(0));
+        targets.Add(layout.Tab(1));
+        targets.Add(layout.Close);
+    }
+}

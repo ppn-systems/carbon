@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Globalization;
-using Carbon.Desktop.Hud.Common;
+using Carbon.App.Hud.Common;
 using FluentAssertions;
 using Xunit;
 

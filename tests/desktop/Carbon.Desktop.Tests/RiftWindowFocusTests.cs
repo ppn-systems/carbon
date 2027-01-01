@@ -2,16 +2,16 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Rift;
+using Carbon.App.Hud.Common;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Rift;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;

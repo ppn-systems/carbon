@@ -7,7 +7,7 @@
 > **Declared paths:**
 > - `engine/Carbon.Maps/Building/**`, `engine/Carbon.Maps/Networking/**` and `engine/Carbon.Maps/Streaming/Stored/**` only if D2 cannot be done without
 > - `server/Carbon.Application/World/Construction/**`, `server/Carbon.Application/World/Hosting/Composition/**`
-> - `desktop/Carbon.Desktop.{Abstractions,Networking,Rendering,Hud}/**` (building only), `desktop/Carbon.Desktop/Gameplay/**` (building only)
+> - `app/Carbon.App.{Abstractions,Networking,Rendering,Hud}/**` (building only), `desktop/Carbon.Desktop/Gameplay/**` (building only)
 > - `resources/localization/{vi,en}.ini`, `resources/config/structures.json` (only if D3 needs it)
 > - `tests/**`, `tools/screenshots/**`, `tools/ci/test-seconds.json`
 > - `docs/world/building.md`, `docs/adr/ADR-192-*.md`, `docs/adr/README.md` and any index of ADRs

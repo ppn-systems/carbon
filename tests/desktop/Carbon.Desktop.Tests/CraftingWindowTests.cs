@@ -2,12 +2,12 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Hud.Crafting;
+using Carbon.App.Hud.Crafting.Recipes;
+using Carbon.App.Ui.Controls.Text;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Crafting.Recipes;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;

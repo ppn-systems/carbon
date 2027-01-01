@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Social;
+using Carbon.App.Networking.Social;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Social;
 using FluentAssertions;
 using Xunit;
 
@@ -70,5 +70,5 @@ public sealed class SocialBooksTests
 
     private static GuildTagWire Tag(string name, string tag) => new() { Name = name, Tag = tag };
 
-    private static ulong HeroAtLeast => Carbon.Desktop.Networking.Core.Entities.HeroVitals.AtLeast(0UL);
+    private static ulong HeroAtLeast => Carbon.App.Networking.Core.Entities.HeroVitals.AtLeast(0UL);
 }

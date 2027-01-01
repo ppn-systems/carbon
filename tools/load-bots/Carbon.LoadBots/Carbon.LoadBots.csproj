@@ -10,8 +10,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
-        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
+        <ProjectReference Include="..\..\..\app\Carbon.App.Abstractions\Carbon.App.Abstractions.csproj" />
+        <ProjectReference Include="..\..\..\app\Carbon.App.Networking\Carbon.App.Networking.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />

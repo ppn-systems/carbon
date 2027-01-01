@@ -27,8 +27,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
-        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Rendering\Carbon.Desktop.Rendering.csproj" />
+        <ProjectReference Include="..\..\..\app\Carbon.App.VectorArt\Carbon.App.VectorArt.csproj" />
+        <ProjectReference Include="..\..\..\app\Carbon.App.Rendering\Carbon.App.Rendering.csproj" />
         <Compile Include="..\..\..\tests\shared\HeadlessGl.cs" Link="shared\HeadlessGl.cs" />
     </ItemGroup>
 </Project>

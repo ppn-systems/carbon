@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Audio.Tracking;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Windows.Stations;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Audio.Tracking;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Windows.Stations;
 
 namespace Carbon.Desktop.Gameplay.Audio;
 

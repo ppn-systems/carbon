@@ -19,13 +19,13 @@ public sealed class InputLibraryBoundaryTests
     /// <summary>The test that compares our numbers with the library's.</summary>
     private const string Comparison = "tests/graphics/Carbon.Graphics.Windowing.Tests/SilkInputTests.cs";
 
-    private static readonly string[] s_areas = ["graphics", "desktop", "tests/graphics", "tests/desktop"];
+    private static readonly string[] s_areas = ["graphics", "app", "desktop", "tests/graphics", "tests/desktop"];
 
     [Fact]
     public void OnlyTheWindow_NamesTheInputLibrary()
     {
         List<string> violations = [.. s_areas
-            .SelectMany(RepositoryLayout.TrackedFiles)
+            .SelectMany(RepositoryLayout.ScannedFiles)
             .Where(static file => file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".csproj", StringComparison.Ordinal))
             .Where(static file => File.Exists(Path.Combine(RepositoryLayout.Root, file)))
             .Where(static file => Breaks(file, File.ReadAllText(Path.Combine(RepositoryLayout.Root, file))))];
@@ -37,6 +37,7 @@ public sealed class InputLibraryBoundaryTests
     [InlineData("desktop/Carbon.Desktop/Input/PressOwners.cs", "using Silk.NET.Input;", true)]
     [InlineData("tests/desktop/Carbon.Desktop.Tests/A.cs", "Silk.NET.Input.Key key;", true)]
     [InlineData("graphics/Carbon.Graphics.Ui/Carbon.Graphics.Ui.csproj", "<PackageReference Include=\"Silk.NET.Input\" />", true)]
+    [InlineData("app/Carbon.App.Hud/A.cs", "using Silk.NET.Input;", true)]
     [InlineData("desktop/Carbon.Desktop/A.cs", "using Silk.NET.OpenGL;", false)]
     [InlineData("graphics/Carbon.Graphics.Windowing/Input/InputState.cs", "using Silk.NET.Input;", false)]
     [InlineData("tests/graphics/Carbon.Graphics.Windowing.Tests/SilkInputTests.cs", "using Silk.NET.Input;", false)]

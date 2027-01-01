@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.IO;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Hud.Codex;
+using Carbon.App.Hud.Codex.Bestiary;
+using Carbon.App.Hud.ItemCells;
 using Carbon.Creatures.Definitions;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Codex.Bestiary;
-using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;
@@ -69,7 +69,7 @@ public sealed class CodexCreatureTests
         CodexBestiaryLayout layout = new(CodexModalLayout.Compute(960, height));
 
         layout.Stage(places).Height.Should().Be(stage);
-        RectangleF drops = layout.Drops(places, new Carbon.Desktop.Ui.Controls.Layout.ScrollRange()).Bounds;
+        RectangleF drops = layout.Drops(places, new Carbon.App.Ui.Controls.Layout.ScrollRange()).Bounds;
         drops.Height.Should().BeGreaterThanOrEqualTo(ItemCell.Medium);
     }
 }

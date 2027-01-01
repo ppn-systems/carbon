@@ -40,7 +40,7 @@ RULES = (
     (("graphics/*",), {"graphics", "desktop", "architecture", "smoke"}),
     # Desktop tests reference Carbon.Host.
     (("server/*", "library/*"), {"server", "desktop", "architecture", "smoke"}),
-    (("desktop/*", "tools/screenshots/*"), {"desktop", "architecture", "smoke"}),
+    (("app/*", "desktop/*", "tools/screenshots/*"), {"desktop", "architecture", "smoke"}),
     (("resources/art/*", "resources/vfx/*", "resources/client/*"), {"desktop", "architecture", "smoke"}),
     (("resources/ui/app_icon.ico",), {"desktop", "architecture"}),
     (("resources/ui/*",), {"desktop", "architecture", "smoke"}),
@@ -200,6 +200,7 @@ def self_test():
     check("graphics/Carbon.Graphics.Core/A.cs", ["graphics", "desktop", "architecture", "smoke"])
     check("server/Carbon.Host/A.cs", ["server", "desktop", "architecture", "smoke", "image"])
     check("library/x.dll", ["server", "desktop", "architecture", "smoke", "image"])
+    check("app/Carbon.App.Hud/A.cs", ["desktop", "architecture", "smoke"])
     check("desktop/Carbon.Desktop/A.cs", ["desktop", "architecture", "smoke"])
     check("tools/screenshots/smoke.sh", ["desktop", "architecture", "smoke"])
     check("resources/config/items.json", ["engine", "server", "desktop", "architecture", "smoke", "image"])

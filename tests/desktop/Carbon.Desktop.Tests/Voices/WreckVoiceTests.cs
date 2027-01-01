@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Audio.Voices.Combat;
+using Carbon.App.Abstractions.Events;
+using Carbon.App.Audio.Voices.Combat;
 using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;

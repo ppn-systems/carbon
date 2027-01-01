@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Items.Smelting.C2S;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Terrain.Baking;
+using Carbon.App.Rendering.World.Terrain.Marks;
+using Carbon.App.Rendering.World.Terrain.Roofs;
+using Carbon.App.Rendering.World.Weathering;
+using Carbon.App.Rendering.World.Weathering.Trails;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Baking;
-using Carbon.Desktop.Rendering.World.Terrain.Marks;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
-using Carbon.Desktop.Rendering.World.Weathering;
-using Carbon.Desktop.Rendering.World.Weathering.Trails;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;

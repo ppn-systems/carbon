@@ -9,7 +9,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `AudioEngine` | `graphics/Carbon.Graphics.Audio` | The door to the audio: buses, cues, crossfaded streams. No game types. Its parts: `ClipLibrary` (decoding and uploads), `CueVoices` (voice pool, cooldowns, 2D pan, load cap) and `BedDuck` (the level of music and ambience). |
 | `OpenAlAudioBackend` / `NullAudioBackend` | same | OpenAL Soft output, or silence when there is no device. |
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
-| `GameAudio` | `desktop/Carbon.Desktop.Audio` | One per process: settings, window focus, output device, UI hover/click. |
+| `GameAudio` | `app/Carbon.App.Audio` | One per process: settings, window focus, output device, UI hover/click. |
 | `WorldSoundDirector` | same | Keeps the order in which the voices speak in a frame, and the frame before. |
 | The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
 | `SightMemory`, `SightedRound` | same | Who is in sight, just come or gone, and one look at them shown to each voice that speaks of them. |

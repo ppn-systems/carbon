@@ -2,13 +2,13 @@
 
 using System;
 using System.IO;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Status.Sleep;
+using Carbon.App.Networking.World;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Days.S2C;
-using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Hud.Status.Sleep;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;

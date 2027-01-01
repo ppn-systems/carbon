@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Catalogs;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;

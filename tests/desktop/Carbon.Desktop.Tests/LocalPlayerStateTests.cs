@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
+using Carbon.App.Abstractions.World;
+using Carbon.App.Networking.Player;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Identity.Characters.S2C;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

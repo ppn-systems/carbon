@@ -5,14 +5,14 @@
 > **Depends on:** 169, 285, 294, 305, 316 (its first and second part divide the classes that draw the plates; 305 changes how an outlined letter is drawn; the other three edit callers and the construction sites)
 > **ADR:** none (docs/art/look.md, ADR-068, ADR-111 and ADR-134 keep their rules)
 > **Declared paths:**
-> - `desktop/Carbon.Desktop.Rendering/Overlays/**`
-> - `desktop/Carbon.Desktop.Rendering/Feedback/{CombatTextFeed,FloatingCombatText,CombatTextKind,CombatFeedbackTracker}.cs`
-> - `desktop/Carbon.Desktop.Rendering/World/Structures/{ConstructionSiteRenderer,PlacementGhostRenderer,FootprintArt}.cs` (their labels and the progress bar only)
-> - `desktop/Carbon.Desktop.Hud/HudResourceSet.cs`, `desktop/Carbon.Desktop.Hud/Elements/InteractPromptElement.cs`, `desktop/Carbon.Desktop.Hud/Targeting/{InteractionPrompt,InteractionPromptWidget}.cs`
-> - `desktop/Carbon.Desktop.Ui/Fonts/{GameFontLoader,ScaledFontCache}.cs`, new files beside them for the fonts of the numbers
-> - `desktop/Carbon.Desktop.Hud/Quests/QuestGoalGlyph.cs`, which moves to `desktop/Carbon.Desktop.Ui/Skin/` (D7; its callers in `Minimap/**` and `Elements/WayArrowsElement.cs` change a `using` at most)
+> - `app/Carbon.App.Rendering/Overlays/**`
+> - `app/Carbon.App.Rendering/Feedback/{CombatTextFeed,FloatingCombatText,CombatTextKind,CombatFeedbackTracker}.cs`
+> - `app/Carbon.App.Rendering/World/Structures/{ConstructionSiteRenderer,PlacementGhostRenderer,FootprintArt}.cs` (their labels and the progress bar only)
+> - `app/Carbon.App.Hud/HudResourceSet.cs`, `app/Carbon.App.Hud/Elements/InteractPromptElement.cs`, `app/Carbon.App.Hud/Targeting/{InteractionPrompt,InteractionPromptWidget}.cs`
+> - `app/Carbon.App.Ui/Fonts/{GameFontLoader,ScaledFontCache}.cs`, new files beside them for the fonts of the numbers
+> - `app/Carbon.App.Hud/Quests/QuestGoalGlyph.cs`, which moves to `app/Carbon.App.Ui/Skin/` (D7; its callers in `Minimap/**` and `Elements/WayArrowsElement.cs` change a `using` at most)
 > - `resources/localization/{en,vi}.ini` (`hud.nameplate.forge`, D9)
-> - Caller edits only: `desktop/Carbon.Desktop.Rendering/World/WorldSceneRenderer.cs`, `desktop/Carbon.Desktop.Hud/HudOverlayRenderer.cs`, `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `desktop/Carbon.Desktop/Gameplay/Interaction/InteractionController.cs`
+> - Caller edits only: `app/Carbon.App.Rendering/World/WorldSceneRenderer.cs`, `app/Carbon.App.Hud/HudOverlayRenderer.cs`, `desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs`, `desktop/Carbon.Desktop/Gameplay/Interaction/InteractionController.cs`
 > - `tests/desktop/Carbon.Desktop.Tests/**`
 > - `tools/screenshots/scenarios.txt`, `tools/screenshots/Carbon.ScreenshotTool/{SampleStatePreview,UiPreviews}.cs` (sample states and their names only)
 > - `docs/art/look.md`, `docs/art/combat-animation.md` (section 3.9), `docs/screenshots/317-names-over-the-heads/**`

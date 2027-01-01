@@ -2,16 +2,16 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Connection;
+using Carbon.App.Audio;
+using Carbon.App.Audio.Environment;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Connection;
-using Carbon.Desktop.Audio;
-using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;

@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player.Inventory;
-using Carbon.Desktop.Networking.World;
-using Carbon.Desktop.Networking.World.Building;
-using Carbon.Desktop.Networking.World.Chunks;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Networking.Core;
+using Carbon.App.Networking.Player.Inventory;
+using Carbon.App.Networking.World;
+using Carbon.App.Networking.World.Building;
+using Carbon.App.Networking.World.Chunks;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 

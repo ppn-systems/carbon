@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Singleplayer.Lan;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Settings.Pages;
-using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.App.Abstractions.Singleplayer.Lan;
+using Carbon.App.Hud.Settings;
+using Carbon.App.Hud.Settings.Pages;
+using Carbon.App.Ui.Controls.Layout;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Primitives.Net;
 using FluentAssertions;

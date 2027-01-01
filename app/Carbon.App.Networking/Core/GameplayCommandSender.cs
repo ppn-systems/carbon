@@ -1,0 +1,256 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Entities.Attacks.C2S;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Entities.Growth.C2S;
+using Carbon.Contracts.Entities.Movement.C2S;
+using Carbon.Contracts.Entities.Presence.C2S;
+using Carbon.Contracts.Entities.Skills.C2S;
+using Carbon.Contracts.Entities.Vitals.C2S;
+using Carbon.Contracts.Items.Crafting.C2S;
+using Carbon.Contracts.Items.Inventory.C2S;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Doors.C2S;
+using Carbon.Contracts.Maps.Harvesting.C2S;
+using Carbon.Contracts.Maps.Travel.C2S;
+using Nalix.Abstractions.Networking.Datagrams;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.App.Networking.Core;
+
+/// <summary>
+/// Builds the client's gameplay command packets (movement, attacks, inventory, building, progression) from the pool and
+/// hands them to the session's transports. Each method leases one packet and returns it once the send finished.
+/// </summary>
+/// <param name="transport">The session's transports.</param>
+internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
+{
+    private readonly IGameplayPacketTransport _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+
+    public async Task SendMoveInputAsync(uint tick, Vector2 moveDir, bool sprint, bool jump)
+    {
+        using PacketScope<MoveCharacter> lease = PacketFactory<MoveCharacter>.Acquire();
+        MoveCharacter p = lease.Value;
+        p.ClientTick = tick;
+        p.DirectionX = moveDir.X;
+        p.DirectionY = moveDir.Y;
+        p.Sprint = sprint;
+        p.Jump = jump;
+        await _transport.SendGameplayAsync(p, DeliveryMethod.UnreliableSequenced, channel: 1).ConfigureAwait(false);
+    }
+
+    public async Task SendAttackInputAsync(ulong targetNetId, Vector2 aimWorldPosition, byte abilitySlot)
+    {
+        using PacketScope<PerformAttack> lease = PacketFactory<PerformAttack>.Acquire();
+        PerformAttack p = lease.Value;
+        p.TargetNetworkId = targetNetId;
+        p.AimX = aimWorldPosition.X;
+        p.AimY = aimWorldPosition.Y;
+        p.AbilitySlot = abilitySlot;
+        await _transport.SendGameplayAsync(p, DeliveryMethod.ReliableUnordered, channel: 0).ConfigureAwait(false);
+    }
+
+    public async Task SendHotbarSlotAsync(byte slotIndex)
+    {
+        using PacketScope<SelectHotbarSlot> lease = PacketFactory<SelectHotbarSlot>.Acquire();
+        lease.Value.SlotIndex = slotIndex;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    public async Task SendMoveInventorySlotAsync(ushort fromSlot, ushort toSlot, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<MoveInventorySlot> lease = PacketFactory<MoveInventorySlot>.Acquire();
+        MoveInventorySlot p = lease.Value;
+        p.FromSlot = fromSlot;
+        p.ToSlot = toSlot;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendDropInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<DropInventoryItem> lease = PacketFactory<DropInventoryItem>.Acquire();
+        DropInventoryItem p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.Quantity = quantity;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendSplitInventorySlotAsync(ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<SplitInventorySlot> lease = PacketFactory<SplitInventorySlot>.Acquire();
+        SplitInventorySlot p = lease.Value;
+        p.FromSlot = fromSlot;
+        p.ToSlot = toSlot;
+        p.Quantity = quantity;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendSortInventoryAsync(ushort seq)
+    {
+        using PacketScope<SortInventory> lease = PacketFactory<SortInventory>.Acquire();
+        lease.Value.SequenceId = seq;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    public async Task SendDestroyInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
+    {
+        using PacketScope<DestroyInventoryItem> lease = PacketFactory<DestroyInventoryItem>.Acquire();
+        DestroyInventoryItem p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.Quantity = quantity;
+        p.ExpectedItemId = expectedItemId;
+        p.SequenceId = seq;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendSetCreativeFlightAsync(bool isFlying)
+    {
+        using PacketScope<SetCreativeFlight> lease = PacketFactory<SetCreativeFlight>.Acquire();
+        lease.Value.IsFlying = isFlying;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    public async Task SendStructureDemolishAsync(int tileX, int tileY)
+    {
+        using PacketScope<DemolishStructure> lease = PacketFactory<DemolishStructure>.Acquire();
+        DemolishStructure p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendAllocatePointAsync(PointAllocationKind kind, ushort targetId, ushort amount)
+    {
+        using PacketScope<AllocatePoint> lease = PacketFactory<AllocatePoint>.Acquire();
+        AllocatePoint p = lease.Value;
+        p.Kind = kind;
+        p.TargetId = targetId;
+        p.Amount = amount;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendCharacterRespecAsync()
+    {
+        using PacketScope<ResetAttributes> lease = PacketFactory<ResetAttributes>.Acquire();
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    public async Task SendEquipSkillAsync(byte slotIndex, ushort skillId)
+    {
+        using PacketScope<EquipSkill> lease = PacketFactory<EquipSkill>.Acquire();
+        EquipSkill p = lease.Value;
+        p.SlotIndex = slotIndex;
+        p.SkillId = skillId;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendRestRequestAsync(bool rest)
+    {
+        using PacketScope<SetResting> lease = PacketFactory<SetResting>.Acquire();
+        lease.Value.Rest = rest;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    public async Task SendPickupLootAsync(ulong lootNetworkId)
+    {
+        using PacketScope<PickUpLoot> lease = PacketFactory<PickUpLoot>.Acquire();
+        lease.Value.LootNetworkId = lootNetworkId;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
+    public async Task SendCraftItemAsync(ushort recipeId, ushort quantity)
+    {
+        using PacketScope<CraftItem> lease = PacketFactory<CraftItem>.Acquire();
+        CraftItem p = lease.Value;
+        p.RecipeId = recipeId;
+        p.Quantity = quantity;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendPropHarvestAsync(int tileX, int tileY)
+    {
+        using PacketScope<HarvestProp> lease = PacketFactory<HarvestProp>.Acquire();
+        HarvestProp p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendStructurePlaceAsync(int tileX, int tileY, StructureKind structureType, StructureRotation rotation)
+    {
+        using PacketScope<PlaceStructure> lease = PacketFactory<PlaceStructure>.Acquire();
+        PlaceStructure p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        p.StructureType = structureType;
+        p.Rotation = rotation;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendStructurePlaceBatchAsync(StructureTileWire[] tiles, StructureKind structureType, StructureRotation rotation)
+    {
+        using PacketScope<PlaceStructureBatch> lease = PacketFactory<PlaceStructureBatch>.Acquire();
+        PlaceStructureBatch p = lease.Value;
+        p.Tiles = tiles;
+        p.StructureType = structureType;
+        p.Rotation = rotation;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendUsePortalAsync(string targetWorldId, int portalTileX, int portalTileY)
+    {
+        using PacketScope<UsePortal> lease = PacketFactory<UsePortal>.Acquire();
+        UsePortal p = lease.Value;
+        p.TargetWorldId = targetWorldId;
+        p.PortalTileX = portalTileX;
+        p.PortalTileY = portalTileY;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendDoorToggleAsync(int tileX, int tileY)
+    {
+        using PacketScope<ToggleDoor> lease = PacketFactory<ToggleDoor>.Acquire();
+        ToggleDoor p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendStructureRepairAsync(int tileX, int tileY)
+    {
+        using PacketScope<RepairStructure> lease = PacketFactory<RepairStructure>.Acquire();
+        RepairStructure p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendStructureUninstallAsync(int tileX, int tileY)
+    {
+        using PacketScope<UninstallStructure> lease = PacketFactory<UninstallStructure>.Acquire();
+        UninstallStructure p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendRoofToggleAsync(int tileX, int tileY, bool noRoof)
+    {
+        using PacketScope<SetNoRoofZone> lease = PacketFactory<SetNoRoofZone>.Acquire();
+        SetNoRoofZone p = lease.Value;
+        p.TileX = tileX;
+        p.TileY = tileY;
+        p.NoRoof = noRoof;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+}

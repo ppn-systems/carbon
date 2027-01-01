@@ -2,12 +2,12 @@
 
 using System.Linq;
 using System.Threading;
+using Carbon.App.Abstractions.World;
+using Carbon.App.Networking.Player;
+using Carbon.App.Networking.Player.Combat;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Player.Combat;
 using FluentAssertions;
 using Xunit;
 

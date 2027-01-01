@@ -1,19 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Atmospherics.Biomes;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.PostProcessing;
+using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Poses;
+using Carbon.App.Rendering.World.Props;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Atmospherics.Biomes;
-using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.World.Actors.Badges;
-using Carbon.Desktop.Rendering.World.Actors.Poses;
-using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
 using FluentAssertions;

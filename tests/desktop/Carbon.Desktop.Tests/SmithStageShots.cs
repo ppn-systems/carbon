@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.App.Rendering.Effects;
+using Carbon.App.Rendering.Effects.Forge;
+using Carbon.App.Rendering.Effects.Forge.Sculpting;
+using Carbon.App.VectorArt;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Effects.Forge;
-using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

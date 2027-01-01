@@ -2,13 +2,13 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Characters.Equipment;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Painting;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.VectorArt.Characters;
+using Carbon.App.VectorArt.Characters.Equipment;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.App.VectorArt.Painting;
+using Carbon.App.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

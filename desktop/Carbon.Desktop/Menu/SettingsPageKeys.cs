@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Settings;
+using Carbon.App.Hud.Settings;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Menu;

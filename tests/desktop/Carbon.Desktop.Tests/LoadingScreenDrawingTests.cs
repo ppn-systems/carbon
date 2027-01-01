@@ -3,9 +3,9 @@
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Scenes;
 using Carbon.Testing;
 using FluentAssertions;

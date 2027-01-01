@@ -2,10 +2,10 @@
 
 using System;
 using System.IO;
+using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Servers;
+using Carbon.App.Abstractions.Identity;
 using Carbon.Configuration.Ini;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;

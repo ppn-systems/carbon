@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Rendering.World;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Rendering.World;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Testing;
 using FluentAssertions;

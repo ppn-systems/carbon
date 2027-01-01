@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.StatusEffects;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Banners;
+using Carbon.App.Rendering.Effects;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

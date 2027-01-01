@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Networking.Activities;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

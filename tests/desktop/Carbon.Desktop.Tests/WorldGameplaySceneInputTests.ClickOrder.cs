@@ -3,26 +3,26 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Economy;
+using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Activities.Rift;
+using Carbon.App.Hud.Activities.Tower;
+using Carbon.App.Hud.Activities.Treasure;
+using Carbon.App.Hud.Common.Toasts;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Social.Duels;
+using Carbon.App.Hud.Social.Invitations;
+using Carbon.App.Hud.Social.Party;
+using Carbon.App.Hud.Status.Sleep;
+using Carbon.App.Hud.Status.Targeting;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Activities.Rift;
-using Carbon.Desktop.Hud.Activities.Tower;
-using Carbon.Desktop.Hud.Activities.Treasure;
-using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Social.Duels;
-using Carbon.Desktop.Hud.Social.Invitations;
-using Carbon.Desktop.Hud.Social.Party;
-using Carbon.Desktop.Hud.Status.Sleep;
-using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
@@ -84,11 +84,11 @@ public sealed partial class WorldGameplaySceneInputTests
     // Sets up the two buttons of the pair over one point, clicks it and says what was asked.
     private string ClickOn(Pair pair, bool first)
     {
-        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
-        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
-        _session.Skills.Returns(new Abstractions.Configuration.Synced.SyncedSkillCatalog());
-        _session.Monsters.Returns(new Abstractions.Configuration.Synced.SyncedMonsterCatalog());
-        _session.Races.Returns(new Abstractions.Configuration.Synced.SyncedRaceCatalog());
+        _session.Items.Returns(new App.Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Foods.Returns(new App.Abstractions.Catalogs.SyncedFoodCatalog());
+        _session.Skills.Returns(new App.Abstractions.Configuration.Synced.SyncedSkillCatalog());
+        _session.Monsters.Returns(new App.Abstractions.Configuration.Synced.SyncedMonsterCatalog());
+        _session.Races.Returns(new App.Abstractions.Configuration.Synced.SyncedRaceCatalog());
         _scene.Settings.Display.ShowMinimap = false;
         this.Frame();
 

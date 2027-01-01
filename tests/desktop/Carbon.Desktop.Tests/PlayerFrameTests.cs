@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Status;
+using Carbon.App.Abstractions.Configuration.Synced;
+using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Status;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Fonts.Rendering;
 using FluentAssertions;

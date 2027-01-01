@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.Configuration.Ini;
-using Carbon.Desktop.Abstractions.Configuration.Input;
 using Xunit;
 
 namespace Carbon.Architecture.Tests;

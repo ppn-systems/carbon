@@ -6,15 +6,15 @@ using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Chat;
+using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Identity;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Session;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Social.Chat;
-using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.LoadBots;
 

@@ -2,15 +2,15 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Build;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Crafting;
+using Carbon.App.Hud.Inventory;
+using Carbon.App.Networking.Economy;
 using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Items.Storage.S2C;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Build;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;

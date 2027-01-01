@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.World;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building.Beds;
 using FluentAssertions;
 using Xunit;

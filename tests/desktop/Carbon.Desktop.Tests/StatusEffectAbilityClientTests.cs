@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.StatusEffects;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Banners;
+using Carbon.App.Hud.Status.StatusEffects;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Status.StatusEffects;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;

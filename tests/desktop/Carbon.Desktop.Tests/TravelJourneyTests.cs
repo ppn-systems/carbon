@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Networking.World.Lifecycle;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Networking.World.Lifecycle;
 using FluentAssertions;
 using Xunit;
 

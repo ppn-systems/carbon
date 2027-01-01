@@ -5,20 +5,20 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Networking.Core.Entities;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Effects;
+using Carbon.App.Rendering.World.Actors;
+using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Loot;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Core.Entities;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Actors.Badges;
-using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;
@@ -395,7 +395,7 @@ public sealed class ActorsAndLootTests
     [Fact]
     public void DangerZones_AreDrawnBeforeEveryBody()
     {
-        string world = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Rendering", "World");
+        string world = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "app", "Carbon.App.Rendering", "World");
         string scene = File.ReadAllText(Path.Combine(world, "..", "Composition", "WorldSceneRenderer.cs"));
 
         int ground = scene.IndexOf("_ground.DrawActors(", StringComparison.Ordinal);

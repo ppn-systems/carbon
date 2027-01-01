@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.Localization;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Crafting;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.Economy.Repair;
+using Carbon.App.Hud.Economy.Stations;
+using Carbon.App.Ui.Fonts;
+using Carbon.App.Ui.Skin;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Crafting.Forge;
-using Carbon.Desktop.Hud.Economy.Repair;
-using Carbon.Desktop.Hud.Economy.Stations;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;

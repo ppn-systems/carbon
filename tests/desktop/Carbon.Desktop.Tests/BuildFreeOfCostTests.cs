@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Build;
+using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Build;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;

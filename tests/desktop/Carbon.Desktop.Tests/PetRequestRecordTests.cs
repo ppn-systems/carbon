@@ -2,16 +2,16 @@
 
 using System;
 using System.Linq;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Hud.Activities.Pets;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Windows.Menus;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Entities.Pets;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Hud.Activities.Pets;
-using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;

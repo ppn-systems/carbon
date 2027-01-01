@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.App.Abstractions.Audio;
+using Carbon.App.Rendering.Effects;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Rendering.Effects;
 using FluentAssertions;
 using Xunit;
 

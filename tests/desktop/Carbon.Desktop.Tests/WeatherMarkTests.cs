@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Weathering;
-using Carbon.Desktop.Rendering.World.Weathering.Trails;
-using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.App.Rendering.World.Weathering;
+using Carbon.App.Rendering.World.Weathering.Trails;
+using Carbon.App.VectorArt.Compiled;
+using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
