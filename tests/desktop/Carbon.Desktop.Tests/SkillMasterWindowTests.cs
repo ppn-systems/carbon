@@ -80,8 +80,8 @@ public sealed class SkillMasterWindowTests
     [Fact]
     public void Window_CancelsATraining_OnlyAfterTheQuestionIsAnswered()
     {
-        HudUiState state = new();
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        HudState state = new();
+        using HudOverlay hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
@@ -90,7 +90,7 @@ public sealed class SkillMasterWindowTests
 
         void Press(RectangleF button)
         {
-            HudWindowInput press = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height, LeftPressed: true);
+            WindowInput press = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height, LeftPressed: true);
             hud.Input.DeliverInput(in press);
         }
 
@@ -105,11 +105,11 @@ public sealed class SkillMasterWindowTests
     [Fact]
     public void Escape_OnTheQuestion_ClosesItAndKeepsTheWindow()
     {
-        HudUiState state = new();
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        HudState state = new();
+        using HudOverlay hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
         RectangleF cancel = SkillWindowLayout.For(Width, Height, strip: false).CancelButton;
-        HudWindowInput press = new(new Vector2(cancel.X + 1f, cancel.Y + 1f), Width, Height, LeftPressed: true);
+        WindowInput press = new(new Vector2(cancel.X + 1f, cancel.Y + 1f), Width, Height, LeftPressed: true);
         hud.Input.DeliverInput(in press);
         IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(

@@ -24,7 +24,7 @@ namespace Carbon.App.Gameplay.PlayerTrade;
 /// <param name="hud">HUD that draws the cards.</param>
 /// <param name="clock">Client clock.</param>
 /// <param name="voice">Plays a moment of the trade.</param>
-internal sealed class TradeRequests(IPlayerTradeSession trade, HudOverlayRenderer hud, TimeProvider clock, Action<PlayerTradeSfxCue> voice)
+internal sealed class TradeRequests(IPlayerTradeSession trade, HudOverlay hud, TimeProvider clock, Action<PlayerTradeSfxCue> voice)
 {
     private IReadOnlyList<PlayerTradeInviteView> _invites = [];
     private PlayerTradeView? _ownRequest;

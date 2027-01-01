@@ -72,7 +72,7 @@ internal sealed class RiftOpenPage
     }
 
     /// <summary>Draws the cards, signs, stepper and button.</summary>
-    public void DrawSkin(in HudWindowFrame f, in RiftView view, in RectangleF panel, int tier, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in RiftView view, in RectangleF panel, int tier, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         NineSliceUiSkin skin = f.Skin;
@@ -112,14 +112,14 @@ internal sealed class RiftOpenPage
     }
 
     /// <summary>Draws the icons of what is won.</summary>
-    public void DrawGeometry(in HudWindowFrame f)
+    public void DrawGeometry(in WindowFrame f)
     {
         _paid.DrawGeometry(in f);
         _first.DrawGeometry(in f);
     }
 
     /// <summary>Draws the words.</summary>
-    public void DrawText(in HudWindowFrame f, in RiftView view, in RectangleF panel, int tier, bool pointerDown)
+    public void DrawText(in WindowFrame f, in RiftView view, in RectangleF panel, int tier, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -156,7 +156,7 @@ internal sealed class RiftOpenPage
     }
 
     /// <summary>Draws the card of the reward under the pointer and returns whether there is one.</summary>
-    public bool DrawItemCard(in HudWindowFrame f)
+    public bool DrawItemCard(in WindowFrame f)
     {
         bool paid = _paid.DrawCard(in f);
         if (!paid)
@@ -205,7 +205,7 @@ internal sealed class RiftOpenPage
         }
     }
 
-    private void DrawPrize(in HudWindowFrame f, in RectangleF panel, int best, int tier)
+    private void DrawPrize(in WindowFrame f, in RectangleF panel, int best, int tier)
     {
         RectangleF card = RiftWindowLayout.Prize(in panel);
         Heading(f.SpriteBatch, f.Font, GameText.Get("rift.prize.title"), in card);

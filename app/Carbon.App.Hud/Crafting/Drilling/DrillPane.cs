@@ -101,7 +101,7 @@ internal sealed class DrillPane
         _press.Begin(_asked.Slot, in plan, _attempts.Count, _asked.Serial);
     }
 
-    public void CollectFocus(HudFocusTargets targets, in ForgeContext context, in GemPlan plan)
+    public void CollectFocus(FocusTargets targets, in ForgeContext context, in GemPlan plan)
     {
         ArgumentNullException.ThrowIfNull(targets);
         for (int i = 0; i < AttemptChoice.Counts.Length; i++)

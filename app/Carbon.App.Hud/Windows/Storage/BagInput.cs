@@ -37,7 +37,7 @@ internal sealed class BagInput
     /// <summary>Gets the presses on the slots and the carried stack.</summary>
     public BagDrag Drag { get; }
 
-    public void Handle(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, IChestSession storage, in HudWindowInput input)
+    public void Handle(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, IChestSession storage, in WindowInput input)
     {
         if (!_question.Handle(inventory, bag, in input) &&
             !(combat.IsLocalPlayerCreative && _catalog.TryHandle(inventory, bag, in input)) &&

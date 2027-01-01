@@ -13,7 +13,7 @@ namespace Carbon.App.Hud.Social.Mail;
 /// <summary>A word of the mail window: from a point, or centred in a box.</summary>
 internal static class MailWords
 {
-    public static void At(in HudWindowFrame f, string text, float x, float y, ColorRgba color, float scale = UiMetrics.BodyScale)
+    public static void At(in WindowFrame f, string text, float x, float y, ColorRgba color, float scale = UiMetrics.BodyScale)
     {
         if (text.Length > 0)
         {
@@ -22,7 +22,7 @@ internal static class MailWords
         }
     }
 
-    public static void Center(in HudWindowFrame f, string text, in RectangleF box, ColorRgba color)
+    public static void Center(in WindowFrame f, string text, in RectangleF box, ColorRgba color)
     {
         TextMeasureOutcome size = f.Font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
         At(in f, text, box.X + ((box.Width - size.Width) * 0.5f), box.Y + ((box.Height - size.Height) * 0.5f), color);

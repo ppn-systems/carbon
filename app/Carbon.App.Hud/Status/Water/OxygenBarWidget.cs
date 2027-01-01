@@ -16,7 +16,7 @@ namespace Carbon.App.Hud.Status.Water;
 
 /// <summary>
 /// The oxygen bar (ADR-032 D13): shown while diving and until the breath has refilled, just above the vitals
-/// (<see cref="HudBarLayout.GetOxygenBarRect"/>). It turns red and pulses when the breath is nearly gone, and reads
+/// (<see cref="BottomBarLayout.GetOxygenBarRect"/>). It turns red and pulses when the breath is nearly gone, and reads
 /// "Out of air!" once the player is drowning. All text comes from the <c>[water]</c> section.
 /// </summary>
 internal sealed class OxygenBarWidget
@@ -42,7 +42,7 @@ internal sealed class OxygenBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = BottomBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         bool low = water.OxygenFraction < LowFraction;
         MeterColors colors = low ? MeterColors.Health : s_air;
         if (low)
@@ -70,7 +70,7 @@ internal sealed class OxygenBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = BottomBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         string text = this.Label(in water);
         UiText.DrawCenteredText(
             spriteBatch,

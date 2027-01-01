@@ -14,7 +14,7 @@ using Carbon.App.Menu;
 namespace Carbon.App.Gameplay;
 
 /// <summary>The settings of a local world changed from inside it: its game mode and whether cheats are allowed.</summary>
-internal sealed class LocalWorldSettings(IWorldCombatView combat, HudOverlayRenderer hud, LocalWorlds worlds, PlayTarget target)
+internal sealed class LocalWorldSettings(IWorldCombatView combat, HudOverlay hud, LocalWorlds worlds, PlayTarget target)
 {
     public void ToggleGameMode()
     {
@@ -52,7 +52,7 @@ internal sealed class LocalWorldSettings(IWorldCombatView combat, HudOverlayRend
             return;
         }
 
-        HudUiState state = hud.State;
+        HudState state = hud.State;
         bool allowed = !state.LocalCheatsEnabled;
         if (worlds.Host?.TrySetCheatsEnabled(allowed) != true)
         {

@@ -167,7 +167,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void PlayerTargets_KeepTheThreeLatest_FocusedFirst_AndCycle()
     {
-        HudUiState state = new();
+        HudState state = new();
         state.FocusPlayerTarget(1);
         state.FocusPlayerTarget(2);
         state.FocusPlayerTarget(3);

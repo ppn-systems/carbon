@@ -46,9 +46,9 @@ internal sealed class QuestStage
     private string _shown = string.Empty;
     private float _came = -100f;
 
-    public static void DrawSkin(in HudWindowFrame f, in RectangleF stage) => ThingStage.DrawWell(f.SpriteBatch, f.Skin, in stage);
+    public static void DrawSkin(in WindowFrame f, in RectangleF stage) => ThingStage.DrawWell(f.SpriteBatch, f.Skin, in stage);
 
-    public void DrawGeometry(in HudWindowFrame f, in QuestPage page, in RectangleF stage, in ThingStageStyle style)
+    public void DrawGeometry(in WindowFrame f, in QuestPage page, in RectangleF stage, in ThingStageStyle style)
     {
         if (!ReferenceEquals(_shown, page.Quest.Id))
         {
@@ -81,7 +81,7 @@ internal sealed class QuestStage
         }
     }
 
-    private static void DrawFigure(in HudWindowFrame f, IVectorArtLibrary art, QuestSubject subject, Vector2 center, in RectangleF stage, float scale)
+    private static void DrawFigure(in WindowFrame f, IVectorArtLibrary art, QuestSubject subject, Vector2 center, in RectangleF stage, float scale)
     {
         Vector2 ground = new(stage.Center.X, stage.Y + MathF.Round(stage.Height * Ground) + 20f);
         switch (subject.Kind)

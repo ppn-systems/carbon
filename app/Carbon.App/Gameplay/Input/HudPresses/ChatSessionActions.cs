@@ -17,7 +17,7 @@ namespace Carbon.App.Gameplay.Input.HudPresses;
 internal sealed class ChatSessionActions(
     ISocialSession social,
     IPlayerTradeSession playerTrade,
-    HudUiState hudState,
+    HudState hudState,
     DuelInteraction duels,
     GuildWarInteraction guildWars,
     PartyInteraction party) : IChatActions

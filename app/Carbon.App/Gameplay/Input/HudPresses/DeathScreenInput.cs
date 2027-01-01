@@ -17,7 +17,7 @@ internal static class DeathScreenInput
 {
     /// <summary>Handles one frame of input; returns <see langword="true"/> while the player is dead (the scene skips the rest).</summary>
     public static bool Handle(
-        IWorldCombatView combat, IWorldEconomyView economy, HudOverlayRenderer hud, bool confirmPressed, bool leftClickPressed, Vector2 mouseScreen,
+        IWorldCombatView combat, IWorldEconomyView economy, HudOverlay hud, bool confirmPressed, bool leftClickPressed, Vector2 mouseScreen,
         int viewportWidth, int viewportHeight, Action? leave = null)
     {
         ArgumentNullException.ThrowIfNull(combat);

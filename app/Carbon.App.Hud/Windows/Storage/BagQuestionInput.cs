@@ -17,7 +17,7 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
     private readonly KeyRepeat _stepRepeat = new();
 
     /// <summary>Takes this frame's input; returns <see langword="true"/> when a question was open and used the frame.</summary>
-    public bool Handle(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
+    public bool Handle(IWorldInventoryView inventory, IBagRequests bag, in WindowInput input)
     {
         InventoryDialogState dialog = question.State;
         this.RepeatStep(in input);
@@ -48,7 +48,7 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
         return true;
     }
 
-    private void Answer(IBagRequests bag, InventoryDialogButton button, in HudWindowInput input)
+    private void Answer(IBagRequests bag, InventoryDialogButton button, in WindowInput input)
     {
         InventoryDialogState dialog = question.State;
         switch (button)
@@ -83,7 +83,7 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
     }
 
     // The split's minus or plus repeats while it is held, with the times of a held key.
-    private void RepeatStep(in HudWindowInput input)
+    private void RepeatStep(in WindowInput input)
     {
         InventoryDialogButton held = input.LeftHeld && question.State.Kind == InventoryDialogKind.Split
             ? question.HitTest(input.Mouse, input.ViewportWidth, input.ViewportHeight)

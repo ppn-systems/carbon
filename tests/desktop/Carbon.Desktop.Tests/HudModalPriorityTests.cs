@@ -61,16 +61,16 @@ public sealed class HudModalPriorityTests : IDisposable
     ];
 
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public HudModalPriorityTests()
     {
         // The world map reads the terrain under it when it is given a click.
         _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
-        _hud = Renderer(_session);
+        _hud = Overlay(_session);
     }
 
-    private HudWindowRegistry Windows => _hud.State.Windows;
+    private WindowRegistry Windows => _hud.State.Windows;
 
     public void Dispose()
     {
@@ -131,9 +131,9 @@ public sealed class HudModalPriorityTests : IDisposable
     {
         Open(_hud, first);
         Open(_hud, second);
-        using HudOverlayRenderer alone = Renderer(_session);
+        using HudOverlay alone = Overlay(_session);
         Open(alone, Winner(first, second));
-        HudWindowInput pointer = Press();
+        WindowInput pointer = Press();
 
         _hud.Input.DeliverWheel(in pointer, 1).Should().Be(alone.Input.DeliverWheel(in pointer, 1));
         _hud.Input.DeliverInput(in pointer);
@@ -148,7 +148,7 @@ public sealed class HudModalPriorityTests : IDisposable
         ProbeWindow probe = this.Windows.Register(new ProbeWindow());
         Open(_hud, name);
         this.Windows.Open(probe);
-        HudWindowInput pointer = Press();
+        WindowInput pointer = Press();
 
         _hud.Input.DeliverInput(in pointer);
         _ = _hud.Input.DeliverWheel(in pointer, 1);
@@ -164,7 +164,7 @@ public sealed class HudModalPriorityTests : IDisposable
     {
         Open(_hud, first);
         Open(_hud, second);
-        HudWindow current = this.Windows.Current!;
+        InGameWindow current = this.Windows.Current!;
         List<string> others = [.. s_windows.Where(name => Window(_hud, name).IsOpen && Window(_hud, name) != current)];
 
         this.Escape();
@@ -194,7 +194,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_hud, first);
         Open(_hud, second);
         string winner = Winner(first, second);
-        using HudOverlayRenderer alone = Renderer(_session);
+        using HudOverlay alone = Overlay(_session);
         Open(alone, winner);
 
         foreach (Vector2 point in Grid())
@@ -217,7 +217,7 @@ public sealed class HudModalPriorityTests : IDisposable
         }
 
         Open(_hud, name);
-        HudWindowInput frame = new(Vector2.Zero, Width, Height);
+        WindowInput frame = new(Vector2.Zero, Width, Height);
 
         _hud.Input.DeliverInput(in frame).Should().BeTrue();
     }
@@ -240,7 +240,7 @@ public sealed class HudModalPriorityTests : IDisposable
     {
         foreach (string name in new[] { Settings, nameof(PlayerWindow) })
         {
-            using HudOverlayRenderer hud = Renderer(_session);
+            using HudOverlay hud = Overlay(_session);
             Open(hud, name);
             bool anyClose = false;
             bool anyInside = false;
@@ -337,7 +337,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private static string Winner(string first, string second) => first == Settings || IsRefused(first, second) ? first : second;
 
-    private static HudWindowInput Press() => new(new Vector2(1f, 1f), Width, Height, LeftPressed: true);
+    private static WindowInput Press() => new(new Vector2(1f, 1f), Width, Height, LeftPressed: true);
 
     private void Escape()
     {
@@ -346,14 +346,14 @@ public sealed class HudModalPriorityTests : IDisposable
         router.RouteEscape(in frame);
     }
 
-    private static HudOverlayRenderer Renderer(IWorldSession session) =>
-        new(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+    private static HudOverlay Overlay(IWorldSession session) =>
+        new(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
 
-    private static HudWindow Window(HudOverlayRenderer hud, string name) =>
+    private static InGameWindow Window(HudOverlay hud, string name) =>
         hud.State.Windows.All.Single(window => window.GetType().Name == name);
 
     // A window that mirrors the server is opened by what it shows.
-    private static void Open(HudOverlayRenderer hud, string name)
+    private static void Open(HudOverlay hud, string name)
     {
         switch (name)
         {
@@ -401,23 +401,23 @@ public sealed class HudModalPriorityTests : IDisposable
         }
     }
 
-    private sealed class ProbeWindow : HudWindow
+    private sealed class ProbeWindow : InGameWindow
     {
         public int Clicks { get; private set; }
 
         public int Wheels { get; private set; }
 
-        internal override void Render(in HudWindowFrame frame)
+        internal override void Render(in WindowFrame frame)
         {
         }
 
-        internal override bool HandlePointer(in HudWindowInput input)
+        internal override bool HandlePointer(in WindowInput input)
         {
             this.Clicks++;
             return true;
         }
 
-        internal override bool HandleWheel(in HudWindowInput input, int notches)
+        internal override bool HandleWheel(in WindowInput input, int notches)
         {
             this.Wheels++;
             return true;

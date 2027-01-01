@@ -15,9 +15,9 @@ using Carbon.Graphics.Windowing.Abstractions;
 namespace Carbon.App.Hud.Elements;
 
 /// <summary>What every part of the HUD that takes the mouse shares: the window state, the settings and the canvas mapping.</summary>
-internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourceSet resources) : IHudDisplay
+internal sealed class HudSurface(HudState state, PlayerFiles files, HudResources resources) : IHudDisplay
 {
-    public HudUiState State { get; } = state;
+    public HudState State { get; } = state;
 
     public UiSettingsStore Store { get; } = files.Settings;
 
@@ -30,13 +30,13 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
     /// <summary>Gets or sets the graphics quality the renderer draws with; the chosen one until it has drawn.</summary>
     public GraphicsQuality QualityInUse { get; set; } = files.Settings.Settings.Display.GraphicsQuality ?? GraphicsQualityPolicy.BeforeFirstFrame;
 
-    public HudResourceSet Resources { get; } = resources;
+    public HudResources Resources { get; } = resources;
 
     /// <summary>Where the top-centre cards of this frame start.</summary>
-    public HudTopStack TopStack { get; } = new();
+    public TopCardStack TopStack { get; } = new();
 
     /// <summary>Where the top-left frames of this frame stand.</summary>
-    public HudLeftColumn LeftColumn { get; } = new();
+    public LeftColumn LeftColumn { get; } = new();
 
     /// <summary>This frame's low-health warning, read by the screen's edge and the health bar.</summary>
     public LowHealthWatch LowHealth { get; } = new();

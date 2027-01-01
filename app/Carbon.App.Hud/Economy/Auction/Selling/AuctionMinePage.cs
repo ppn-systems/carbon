@@ -23,7 +23,7 @@ internal sealed class AuctionMinePage
 
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
 
-    public void Read(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
+    public void Read(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
     {
         BagPane pane = layout.Bag;
         for (int i = 0; i < _bag.Length; i++)
@@ -38,7 +38,7 @@ internal sealed class AuctionMinePage
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
+    public void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
     {
         AuctionRow[] rows = view.Labels.Mine;
         for (int i = 0; i < rows.Length && i < contents.Mine.Count; i++)
@@ -54,7 +54,7 @@ internal sealed class AuctionMinePage
         layout.Bag.Draw(f.SpriteBatch, f.Skin, _bag);
     }
 
-    public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents)
+    public void DrawIcons(in WindowFrame f, in AuctionLayout layout, AuctionContents contents)
     {
         for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
         {
@@ -65,7 +65,7 @@ internal sealed class AuctionMinePage
         layout.Bag.DrawIcons(f.Geometry, f.Art, _bag, f.AnimTime, f.Quality);
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
     {
         RectangleF caption = layout.MineCaption;
         AuctionWords.Left(in f, view.Labels.MineHeader, caption.X, in caption, UiPalette.TextMuted);

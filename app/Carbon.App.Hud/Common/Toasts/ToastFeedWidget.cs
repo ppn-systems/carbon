@@ -70,9 +70,9 @@ internal sealed class ToastFeedWidget
     /// <summary>Gets the colour of the left bar and glyph of a toast of <paramref name="tone"/>.</summary>
     internal static ColorRgba EdgeFor(NoticeTone tone) => tone switch
     {
-        NoticeTone.Success => HudCardColors.Good,
+        NoticeTone.Success => CardColors.Good,
         NoticeTone.Warning => UiPalette.BorderActive,
-        NoticeTone.Error => HudCardColors.Bad,
+        NoticeTone.Error => CardColors.Bad,
         NoticeTone.Info => UiPalette.TextMuted,
         _ => UiPalette.TextMuted,
     };

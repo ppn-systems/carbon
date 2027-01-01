@@ -20,7 +20,7 @@ internal sealed class BountyRewardRow
 
     private readonly BountyRewardText _reward = new();
 
-    public void DrawGeometry(in HudWindowFrame f, BountyContractView c, in RectangleF row)
+    public void DrawGeometry(in WindowFrame f, BountyContractView c, in RectangleF row)
     {
         Span<float> at = stackalloc float[3];
         this.Measure(in f, c, in row, at, out _);
@@ -31,7 +31,7 @@ internal sealed class BountyRewardRow
         BountyRewardIcons.Ticket(f.Geometry, new Vector2(at[2] + half, middle), dimmed: false);
     }
 
-    public void DrawText(in HudWindowFrame f, BountyContractView c, in RectangleF caption, in RectangleF row)
+    public void DrawText(in WindowFrame f, BountyContractView c, in RectangleF caption, in RectangleF row)
     {
         UiText.DrawCenteredTruncatedText(
             f.SpriteBatch, f.Font, GameText.Get("bounty.one_of_three"), in caption, caption.Width, UiPalette.TextMuted, UiPalette.TextOutline,
@@ -48,14 +48,14 @@ internal sealed class BountyRewardRow
         Write(in f, or, at[2] - WordGap - wordWidth, y, UiPalette.TextMuted);
     }
 
-    private static void Write(in HudWindowFrame f, string text, float x, float y, ColorRgba color) =>
+    private static void Write(in WindowFrame f, string text, float x, float y, ColorRgba color) =>
         f.SpriteBatch.DrawOutlinedString(f.Font, text, new Vector2(MathF.Floor(x), y), color, UiPalette.TextOutline, UiMetrics.BodyScale);
 
-    private static float Width(in HudWindowFrame f, string text) =>
+    private static float Width(in WindowFrame f, string text) =>
         f.Font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
 
     // Where each icon starts, the three with their words between centred on the line.
-    private void Measure(in HudWindowFrame f, BountyContractView c, in RectangleF row, Span<float> at, out float wordWidth)
+    private void Measure(in WindowFrame f, BountyContractView c, in RectangleF row, Span<float> at, out float wordWidth)
     {
         float icon = BountyRewardIcons.Side + IconGap;
         float gold = icon + Width(in f, _reward.Gold(in c));

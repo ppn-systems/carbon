@@ -40,15 +40,15 @@ public sealed class BagInputTests : IAsyncDisposable
     private static readonly Vector2 s_outside = new(8f, 360f);
 
     private readonly RecordingWorldSession _session = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly uint _commonStackable;
     private readonly uint _rareStackable;
 
     public BagInputTests()
     {
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         ItemCatalogEntry[] all = _session.Items.Rules.ItemCatalog.All.ToArray();
         _commonStackable = all.First(static i => i.Rarity == ItemRarity.Common && i.MaxStack > 1).Id;
@@ -627,7 +627,7 @@ public sealed class BagInputTests : IAsyncDisposable
         bool alt = false,
         float dt = 0f)
     {
-        HudWindowInput frame = new(mouse, Width, Height, leftPressed, leftDown, rightPressed, shift, Confirm: confirm, Ctrl: ctrl, Alt: alt, Dt: dt);
+        WindowInput frame = new(mouse, Width, Height, leftPressed, leftDown, rightPressed, shift, Confirm: confirm, Ctrl: ctrl, Alt: alt, Dt: dt);
         _hud.Input.DeliverInput(in frame);
     }
 

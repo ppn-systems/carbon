@@ -54,10 +54,10 @@ internal sealed class RespecQuestion
         return true;
     }
 
-    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight) =>
+    public void CollectFocus(FocusTargets targets, int viewportWidth, int viewportHeight) =>
         _dialog.CollectFocus(targets, viewportWidth, viewportHeight);
 
-    public void Draw(in HudWindowFrame f, bool pointerDown)
+    public void Draw(in WindowFrame f, bool pointerDown)
     {
         if (_dialog.IsOpen && !AttributeRespec.HasAllocatedSteps(_combat))
         {

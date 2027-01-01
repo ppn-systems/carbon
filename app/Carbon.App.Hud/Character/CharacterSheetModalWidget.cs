@@ -71,7 +71,7 @@ internal sealed class CharacterSheetModalWidget
     }
 
     /// <summary>Lists everything of the sheet that the keyboard reaches.</summary>
-    public static void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
+    public static void CollectFocus(FocusTargets targets, int viewportWidth, int viewportHeight)
     {
         CharacterSheetLayout layout = CharacterSheetLayout.For(viewportWidth, viewportHeight);
         for (int row = 0; row < CharacterStatsPreview.Attributes.Length; row++)
@@ -87,7 +87,7 @@ internal sealed class CharacterSheetModalWidget
     /// <summary>Gets the level line of the sheet, formatted again only when it changes.</summary>
     internal string LevelText(int level) => _hero.LevelText(level);
 
-    public void Render(in HudWindowFrame f, bool pointerDown)
+    public void Render(in WindowFrame f, bool pointerDown)
     {
         CharacterSheetLayout layout = CharacterSheetLayout.For(f.ViewportWidth, f.ViewportHeight);
         PlayerModalLayout window = layout.Window;
@@ -155,7 +155,7 @@ internal sealed class CharacterSheetModalWidget
         return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale);
     }
 
-    private void DrawRespecLabel(in HudWindowFrame f, RectangleF button, UiButtonState state)
+    private void DrawRespecLabel(in WindowFrame f, RectangleF button, UiButtonState state)
     {
         string label = _respecLabel.Get(
             (_combat.IsLocalPlayerCreative, AttributeRespec.CountBackpackElixirs(_inventory), GameText.Current.Version),

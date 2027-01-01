@@ -1,0 +1,166 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
+using Carbon.App.VectorArt;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Containers;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// Characterization of the HUD's input guards, pinned before the hit-tests moved off the overlay: each hit-test answers
+/// only while the HUD is visible, the HUD-level ones go quiet while a modal is open, and the modal ones answer only while
+/// their window (and tab) is open.
+/// </summary>
+public sealed class InputRoutingTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly HudState _state = new();
+    private readonly RecordingWorldSession _session = new();
+    private readonly HudOverlay _hud;
+
+    public InputRoutingTests()
+    {
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud.Settings.Display.ShowMinimap = true;
+    }
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Fact]
+    public void TryHitTestHotbar_HiddenHud_HitsNothing()
+    {
+        List<Vector2> hits = Hits(p => _hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out _));
+        hits.Should().NotBeEmpty("the hotbar is on screen");
+
+        _state.IsVisible = false;
+        hits.FindAll(p => _hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TryHitTestHotbar_SlotsAreDistinctAndOrderedLeftToRight()
+    {
+        List<byte> slots = new();
+        foreach (Vector2 p in Grid())
+        {
+            if (_hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
+            {
+                slots.Add(slot);
+            }
+        }
+
+        slots.Should().HaveCount(9).And.BeInAscendingOrder("the grid walks each row left to right");
+    }
+
+    [Fact]
+    public void TryHitTestMinimap_ModalOpenOrHidden_HitsNothing()
+    {
+        List<Vector2> hits = Hits(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width));
+        hits.Should().NotBeEmpty("the minimap is on screen");
+
+        _hud.State.Windows.Open(_hud.ForgeWindow);
+        hits.FindAll(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
+        _hud.State.Windows.Close(_hud.ForgeWindow);
+        _state.IsVisible = false;
+        hits.FindAll(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(PlayerModalTab.Inventory, true, true)]
+    [InlineData(PlayerModalTab.Character, true, false)]
+    [InlineData(PlayerModalTab.Inventory, false, false)]
+    public void BagPress_PicksUpOnlyOnTheBagPageOfAShownHud(PlayerModalTab page, bool shown, bool picks)
+    {
+        RecordingWorldSession session = _session;
+        session[0] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
+        _hud.State.Windows.Open(_hud.PlayerWindow);
+        _hud.PlayerWindow.ActiveTab = page;
+        _state.IsVisible = shown;
+        WindowInput press = new(_hud.InventoryTab.SlotCenter(0, Width, Height), Width, Height, LeftPressed: true, LeftHeld: true);
+
+        _hud.Input.DeliverInput(in press);
+
+        _hud.InventoryTab.CarriedSlot.Should().Be(picks ? 0 : -1);
+    }
+
+    [Fact]
+    public void ForgeClick_OutsideTheOpenForge_ClosesIt()
+    {
+        _hud.State.Windows.Open(_hud.ForgeWindow);
+        WindowInput press = new(new Vector2(2f, 2f), Width, Height, LeftPressed: true);
+
+        _hud.Input.DeliverInput(in press);
+
+        _hud.ForgeWindow.IsOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ModalHitTests_HiddenHud_HitNothing()
+    {
+        _hud.State.Windows.Open(_hud.ForgeWindow);
+        List<Vector2> close = Hits(p => _hud.ForgeWindow.HitCloseButton(p, Width, Height));
+        List<Vector2> inside = Hits(p => _hud.Input.IsPointInActiveModal(p, Width, Height));
+        close.Should().NotBeEmpty();
+        inside.Should().NotBeEmpty();
+
+        _state.IsVisible = false;
+        WindowInput press = new(close[0], Width, Height, LeftPressed: true);
+        _hud.Input.DeliverInput(in press).Should().BeFalse("a hidden HUD gives the press to no window");
+        _hud.ForgeWindow.IsOpen.Should().BeTrue();
+        inside.FindAll(p => _hud.Input.IsPointInActiveModal(p, Width, Height)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void BagPress_AtDoubleWindowSize_MapsWindowPixelsOntoTheCanvas()
+    {
+        RecordingWorldSession session = _session;
+        session[7] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
+        _hud.State.Windows.Open(_hud.PlayerWindow);
+        Vector2 centre = _hud.InventoryTab.SlotCenter(7, Width, Height);
+        WindowInput press = new(centre * 2f, Width * 2, Height * 2, LeftPressed: true, LeftHeld: true);
+
+        _hud.Input.DeliverInput(in press);
+
+        _hud.InventoryTab.CarriedSlot.Should().Be(7);
+    }
+
+    private static List<Vector2> Hits(Func<Vector2, bool> hitTest)
+    {
+        List<Vector2> hits = new();
+        foreach (Vector2 p in Grid())
+        {
+            if (hitTest(p))
+            {
+                hits.Add(p);
+            }
+        }
+
+        return hits;
+    }
+
+    private static IEnumerable<Vector2> Grid()
+    {
+        for (float y = 3f; y < Height; y += 6f)
+        {
+            for (float x = 3f; x < Width; x += 6f)
+            {
+                yield return new Vector2(x, y);
+            }
+        }
+    }
+}

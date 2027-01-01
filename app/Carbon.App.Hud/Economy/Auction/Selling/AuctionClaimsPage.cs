@@ -23,7 +23,7 @@ internal sealed class AuctionClaimsPage
 
     internal AuctionClaimsPage(IWorldInventoryView inventory) => _inventory = inventory;
 
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         view.ClaimRows.Resize((contents.Claims.Count + 1) / 2, AuctionLayout.ClaimsInView / 2);
         int first = view.ClaimRows.First * 2;
@@ -47,7 +47,7 @@ internal sealed class AuctionClaimsPage
         view.ClaimBar.Draw(f.SpriteBatch, f.Skin, layout.ClaimTrack, view.ClaimRows, f.Mouse, pointerDown);
     }
 
-    public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
+    public void DrawIcons(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view)
     {
         int first = view.ClaimRows.First * 2;
         for (int place = 0; place < Shown(contents, first); place++)
@@ -58,7 +58,7 @@ internal sealed class AuctionClaimsPage
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         AuctionRow[] rows = view.Labels.Claims;
         if (rows.Length == 0)

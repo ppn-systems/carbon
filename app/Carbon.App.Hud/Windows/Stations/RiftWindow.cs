@@ -17,7 +17,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The rift window: the keeper's page, the offer and the result (ADR-106, ADR-189).</summary>
-public sealed class RiftWindow : HudWindow
+public sealed class RiftWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly RiftModalWidget _widget;
@@ -62,7 +62,7 @@ public sealed class RiftWindow : HudWindow
     private void ReadWhoGoes() =>
         _widget.ReadWhoGoes(_surface.State.Party, _profile.ActiveCharacterName, _terrain.WorldId);
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(138);
         this.ReadWhoGoes();
@@ -77,7 +77,7 @@ public sealed class RiftWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RiftWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         RiftView view = _rift.View;
@@ -134,7 +134,7 @@ public sealed class RiftWindow : HudWindow
         _ = rift.TryView(npcNetworkId);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         RiftView view = _rift.View;
         RectangleF panel = RiftWindowLayout.Panel(width, height);

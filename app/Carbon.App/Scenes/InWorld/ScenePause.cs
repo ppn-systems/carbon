@@ -20,7 +20,7 @@ internal sealed class ScenePause(
     DesktopOptions options,
     PlayTarget target,
     Action<bool> holdWorld,
-    HudOverlayRenderer hud,
+    HudOverlay hud,
     SceneSound? sound)
 {
     private readonly PauseWish _wish = new(paused => worlds.Host?.TrySetPaused(paused) == true);

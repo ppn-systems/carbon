@@ -66,7 +66,7 @@ internal sealed class ForgeGearList
     public bool HandleScrollBar(Vector2 mouse, float ox, float oy, bool pressed) =>
         (pressed || _scrollBar.IsDragging) && _scrollBar.HandlePointer(GetScrollTrackRect(ox, oy), _range, mouse, pressed, down: true);
 
-    public void CollectFocus(HudFocusTargets targets, float ox, float oy)
+    public void CollectFocus(FocusTargets targets, float ox, float oy)
     {
         ArgumentNullException.ThrowIfNull(targets);
         for (int i = 0; i < this.Shown; i++)

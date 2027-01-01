@@ -56,7 +56,7 @@ internal sealed class RepairModalWidget
 
     /// <summary>The geometry pass: the item art, inside a begun batch.</summary>
     internal void DrawGeometry(
-        in HudWindowFrame frame, RepairWindowState state, in RepairPlan full, ReadOnlySpan<RepairRequirement> requirements, bool reduceFlashes = false)
+        in WindowFrame frame, RepairWindowState state, in RepairPlan full, ReadOnlySpan<RepairRequirement> requirements, bool reduceFlashes = false)
     {
         (float ox, float oy) = RepairLayout.Origin(frame.ViewportWidth, frame.ViewportHeight);
         UiWindowFrame.DrawCloseGlyph(frame.Geometry, RepairLayout.Window(ox, oy));
@@ -67,7 +67,7 @@ internal sealed class RepairModalWidget
 
     /// <summary>Draws the window in three passes (frames, art, text) and the card of the item under the pointer.</summary>
     public void Render(
-        in HudWindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown, StationOffer offer = default, bool reduceFlashes = false)
+        in WindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown, StationOffer offer = default, bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(economy);
@@ -168,7 +168,7 @@ internal sealed class RepairModalWidget
     }
 
     private void DrawCard(
-        in HudWindowFrame frame, RepairWindowState state, in RepairPlan plan, ReadOnlySpan<RepairRequirement> requirements, float ox, float oy)
+        in WindowFrame frame, RepairWindowState state, in RepairPlan plan, ReadOnlySpan<RepairRequirement> requirements, float ox, float oy)
     {
         if (frame.Mouse is { } mouse)
         {

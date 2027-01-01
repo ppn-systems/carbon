@@ -13,7 +13,7 @@ internal sealed class HudButtonPresses(
     IWorldTerrainView terrain,
     IWorldCombatView combat,
     IWorldEconomyView economy,
-    HudOverlayRenderer hud,
+    HudOverlay hud,
     TreasureInteraction treasure,
     SocialButtonPresses social)
 {

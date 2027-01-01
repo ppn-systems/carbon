@@ -44,7 +44,7 @@ internal sealed class QuestModalWidget
     private readonly QuestFooter _footer;
 
     /// <summary>Draws the book: the list, and the page that <paramref name="page"/> describes, or none before the server told.</summary>
-    public void Render(in HudWindowFrame f, QuestLog log, ulong npcNetworkId, bool pointerDown, in QuestPage? page)
+    public void Render(in WindowFrame f, QuestLog log, ulong npcNetworkId, bool pointerDown, in QuestPage? page)
     {
         RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         QuestView view = _quests.View;

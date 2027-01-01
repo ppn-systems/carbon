@@ -17,7 +17,7 @@ namespace Carbon.App.Gameplay;
 /// <summary>The presses and keys of the pause menu in the world, and what they ask of the game.</summary>
 internal sealed class PauseMenu(
     IWorldEconomyView economy,
-    HudOverlayRenderer hud,
+    HudOverlay hud,
     PlayEntrance entrance,
     LocalWorlds worlds,
     LocalWorldSettings world,

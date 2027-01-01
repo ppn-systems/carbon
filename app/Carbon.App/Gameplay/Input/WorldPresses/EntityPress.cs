@@ -25,7 +25,7 @@ internal sealed class EntityPress(
     IWorldEconomyView economy,
     IQuestSession quests,
     IHeroRequests hero,
-    HudOverlayRenderer hud,
+    HudOverlay hud,
     IWindowOpener windows) : IPressHandler
 {
     /// <summary>UI: a click on an NPC within this many world pixels of it talks to it.</summary>

@@ -24,11 +24,11 @@ namespace Carbon.App.Gameplay.GuildWars;
 /// <param name="guildWars">The guild wars.</param>
 /// <param name="hud">HUD that draws the war panel.</param>
 /// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_WAR</c>).</param>
-internal sealed class GuildWarInteraction(IWorldTerrainView terrain, IGuildWarSession guildWars, HudOverlayRenderer hud, AutomationOptions options)
+internal sealed class GuildWarInteraction(IWorldTerrainView terrain, IGuildWarSession guildWars, HudOverlay hud, AutomationOptions options)
 {
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly IGuildWarSession _guildWars = guildWars ?? throw new ArgumentNullException(nameof(guildWars));
-    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly HudOverlay _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private DateTimeOffset _lastNoticeSeen;
     private int _phaseFrame;

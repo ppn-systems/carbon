@@ -33,7 +33,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time, IMailSess
     }
 
     /// <summary>Handles the pointer and the wheel over the open window, once a frame.</summary>
-    public void Handle(MailContents contents, in HudWindowInput input)
+    public void Handle(MailContents contents, in WindowInput input)
     {
         if (this.View.Tab == MailTab.Inbox && input.Wheel != 0)
         {

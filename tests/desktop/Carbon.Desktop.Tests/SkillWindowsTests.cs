@@ -56,7 +56,7 @@ public sealed class SkillWindowsTests
             _world.LocalPlayerDiamonds.Returns(1_000_000L);
         }
 
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         new SkillMasterModalWidget(_world, _world).CollectFocus(targets, _world, _world, Width, Height);
 
         SkillWindowLayout layout = SkillWindowLayout.For(Width, Height, strip: false);
@@ -72,7 +72,7 @@ public sealed class SkillWindowsTests
     public void TheSkillWindowsKeyboard_ReachesTheStripOnlyForASkillThatCanGoThere(int rank, bool strip)
     {
         this.Learned(SkillCatalog.WhirlwindId, (byte)rank);
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
 
         new ClassSkillsModalWidget(_world, _world).CollectFocus(targets, _world, Width, Height);
 
@@ -206,13 +206,13 @@ public sealed class SkillWindowsTests
         RectangleF passive = layout.SkillCell(passive: true, 0);
         bool StripReached()
         {
-            HudFocusTargets targets = new();
+            FocusTargets targets = new();
             stage.Hud.SkillsTab.CollectFocus(targets, Width, Height);
             return Enumerable.Range(0, targets.Count).Any(i => targets[i].Equals(layout.BarSlot(0)));
         }
 
         stage.Picture(stage.Hud.SkillsTab, Width, Height, null);
-        HudWindowInput press = new(new Vector2(passive.X + 1f, passive.Y + 1f), Width, Height, LeftPressed: true, LeftHeld: true);
+        WindowInput press = new(new Vector2(passive.X + 1f, passive.Y + 1f), Width, Height, LeftPressed: true, LeftHeld: true);
         _ = stage.Hud.SkillsTab.HandlePointer(in press);
         stage.Picture(stage.Hud.SkillsTab, Width, Height, null); // ten seconds after the last frame
 

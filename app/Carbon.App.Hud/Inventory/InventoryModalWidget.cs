@@ -240,7 +240,7 @@ internal sealed class InventoryModalWidget
     }
 
     /// <summary>Draws the card of what is hovered on top of the window, unless a stack is carried or a dialog is open.</summary>
-    internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
+    internal void DrawCard(in WindowFrame frame, int hoveredSlot)
     {
         InventoryPage page = this.PageAt(frame.ViewportWidth, frame.ViewportHeight);
         bool carrying = _tab.CarriedSlot >= 0 || (page.Creative && _tab.Creative.CarriedItemId != 0);

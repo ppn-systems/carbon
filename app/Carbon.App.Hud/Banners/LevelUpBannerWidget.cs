@@ -62,7 +62,7 @@ internal sealed class LevelUpBannerWidget
     private RealmBannerMotion Motion => new(_age, ShowSeconds - _age, _held, this.ReduceMotion);
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.TopMargin;
+    public float Top { get; set; } = TopCardStack.TopMargin;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>

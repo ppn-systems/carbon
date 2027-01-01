@@ -7,7 +7,7 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 namespace Carbon.App.Gameplay.Input.HudPresses;
 
 /// <summary>A click on a status icon opens its details; one outside open details closes them.</summary>
-internal sealed class StatusStripPress(IWorldCombatView combat, HudOverlayRenderer hud) : IPressHandler
+internal sealed class StatusStripPress(IWorldCombatView combat, HudOverlay hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press) =>
         press.HudShown && hud.Elements.StatusStrip.TryHandleStatusStripClick(combat, press.Input.MouseScreenPosition, press.Width);

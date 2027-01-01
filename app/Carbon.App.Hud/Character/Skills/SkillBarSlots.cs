@@ -11,9 +11,9 @@ namespace Carbon.App.Hud.Character.Skills;
 /// <summary>Which slots of the skill bar show: the equipped skills the character has learned (ADR-048).</summary>
 internal sealed class SkillBarSlots
 {
-    private readonly ushort[] _equipped = new ushort[HudBarLayout.SkillBarSlotCount];
-    private readonly int[] _slots = new int[HudBarLayout.SkillBarSlotCount];
-    private readonly ushort[] _skills = new ushort[HudBarLayout.SkillBarSlotCount];
+    private readonly ushort[] _equipped = new ushort[BottomBarLayout.SkillBarSlotCount];
+    private readonly int[] _slots = new int[BottomBarLayout.SkillBarSlotCount];
+    private readonly ushort[] _skills = new ushort[BottomBarLayout.SkillBarSlotCount];
 
     public int Count { get; private set; }
 
@@ -46,7 +46,7 @@ internal sealed class SkillBarSlots
     {
         combat.Growth.CopyEquippedSkillSlots(buffer);
         int count = 0;
-        for (int i = 0; i < buffer.Length && i < HudBarLayout.SkillBarSlotCount; i++)
+        for (int i = 0; i < buffer.Length && i < BottomBarLayout.SkillBarSlotCount; i++)
         {
             if (IsShown(combat, buffer[i]))
             {

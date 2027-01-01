@@ -52,9 +52,9 @@ public sealed class InventoryCardFocusTests : IDisposable
     private readonly GameFontSet _fonts;
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public InventoryCardFocusTests()
     {
@@ -69,7 +69,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inner.Items.Returns(_items);
         _world.Inner.Skills.Returns(new SyncedSkillCatalog());
         _world.Inventory[BagSlot] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         _hud.State.Windows.Open(_hud.PlayerWindow);
     }
@@ -156,7 +156,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _hud.InventoryTab.Creative.ScrollRow = sword / CreativeCatalogState.GridColumns;
         RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, sword - (_hud.InventoryTab.Creative.ScrollRow * CreativeCatalogState.GridColumns));
         Vector2 pointer = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
-        HudWindowFrame frame = new(
+        WindowFrame frame = new(
             null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
 
         card.Draw(in frame, in layout);
@@ -168,7 +168,7 @@ public sealed class InventoryCardFocusTests : IDisposable
     private RectangleF Draw(Vector2? pointer)
     {
         InventoryModalWidget widget = new(_state, _hud.InventoryTab, _world, new ItemCardFactory(_world, _world));
-        HudWindowFrame frame = new(
+        WindowFrame frame = new(
             null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
         _geometry.Begin(Matrix4x4.Identity);
         int hovered = widget.DrawGeometry(_geometry, _world, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High);

@@ -31,7 +31,7 @@ internal sealed class AuctionModalWidget(IHudDisplay surface, IWorldInventoryVie
     private readonly AuctionClaimsPage _claims = new(inventory);
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
-    public void Render(in HudWindowFrame f, AuctionContents contents, AuctionViewState view, bool pointerDown)
+    public void Render(in WindowFrame f, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
@@ -130,7 +130,7 @@ internal sealed class AuctionModalWidget(IHudDisplay surface, IWorldInventoryVie
     }
 
     // The purse stands in the header, left of the close button.
-    private System.Numerics.Vector2 PurseAt(in HudWindowFrame f, in AuctionLayout layout)
+    private System.Numerics.Vector2 PurseAt(in WindowFrame f, in AuctionLayout layout)
     {
         RectangleF close = layout.Close;
         float width = MoneyText.Measure(f.Skin, f.Font, economy.LocalPlayerGold);

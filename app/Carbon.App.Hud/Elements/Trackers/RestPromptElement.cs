@@ -9,11 +9,11 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The hint at a bed (ADR-206 D1), kept clear of the interact prompt.</summary>
-internal sealed class RestPromptElement(HudSurface surface, InteractPromptElement interact, IWorldCombatView combat) : HudElementView
+internal sealed class RestPromptElement(HudSurface surface, InteractPromptElement interact, IWorldCombatView combat) : ElementView
 {
     private readonly RestPromptWidget _widget = new();
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryLayout(in f, out RectangleF box))
         {
@@ -21,7 +21,7 @@ internal sealed class RestPromptElement(HudSurface surface, InteractPromptElemen
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (this.TryLayout(in f, out RectangleF box))
         {
@@ -29,7 +29,7 @@ internal sealed class RestPromptElement(HudSurface surface, InteractPromptElemen
         }
     }
 
-    private bool TryLayout(in HudFrame f, out RectangleF box)
+    private bool TryLayout(in ElementFrame f, out RectangleF box)
     {
         if (surface.State.Windows.HasOpen || surface.State.RestPrompt is not RestPrompt prompt)
         {

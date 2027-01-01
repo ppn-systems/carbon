@@ -141,6 +141,6 @@ public sealed class ComposedGameTests : IDisposable
 
         public IMenuSceneCapture? CreateMenuCapture(string sceneName) => null;
 
-        public IWorldSceneCapture? CreateWorldCapture(HudOverlayRenderer hud) => null;
+        public IWorldSceneCapture? CreateWorldCapture(HudOverlay hud) => null;
     }
 }

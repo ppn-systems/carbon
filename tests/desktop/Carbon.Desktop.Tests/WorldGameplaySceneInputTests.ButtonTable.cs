@@ -140,7 +140,7 @@ public sealed partial class WorldGameplaySceneInputTests
             this.Act(By.Left, s_ground, pingHeld: false);
 
             // What the press opened is shut again: the rows are about the button still held.
-            _scene.HudRenderer!.State.Windows.CloseAll();
+            _scene.HudOverlay!.State.Windows.CloseAll();
         }
 
         Vector2 at = this.ArrangeOver(over);
@@ -221,9 +221,9 @@ public sealed partial class WorldGameplaySceneInputTests
     private Dictionary<string, string> ReadWholeHud()
     {
         Dictionary<string, string> hud = this.ReadHud();
-        hud["codex"] = _scene.HudRenderer!.CodexWindow.IsOpen.ToString();
-        hud["inventory"] = _scene.HudRenderer!.PlayerWindow.IsOpen.ToString();
-        hud["carried"] = _scene.HudRenderer!.InventoryTab.CarriedSlot.ToString(CultureInfo.InvariantCulture);
+        hud["codex"] = _scene.HudOverlay!.CodexWindow.IsOpen.ToString();
+        hud["inventory"] = _scene.HudOverlay!.PlayerWindow.IsOpen.ToString();
+        hud["carried"] = _scene.HudOverlay!.InventoryTab.CarriedSlot.ToString(CultureInfo.InvariantCulture);
         hud["chat"] = this.Hud.Chat.View.Tab.ToString();
         hud["digs"] = _fake.Digs.ToString(CultureInfo.InvariantCulture);
         return hud;
@@ -286,7 +286,7 @@ public sealed partial class WorldGameplaySceneInputTests
     // Readies what the pointer is to be over and returns a point on it.
     private Vector2 ArrangeOver(Over over)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         switch (over)
         {
             case Over.Ground:
@@ -365,12 +365,12 @@ public sealed partial class WorldGameplaySceneInputTests
             case Over.BesideWindow:
                 _fake.Inventory[0] = new ItemSlot(160U, 1);
                 this.Press(Key.E);
-                _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+                _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
                 Carbon.App.Hud.Common.Frames.PlayerModalLayout layout = Carbon.App.Hud.Common.Frames.PlayerModalTabs.ComputeCompactLayout(1280, 720);
                 return over == Over.BesideWindow ? s_beside : Centre(Carbon.App.Hud.Inventory.InventoryModalLayout.GetSlotRect(in layout, 0));
             case Over.WorldMap:
                 this.Press(Key.M);
-                _scene.HudRenderer!.WorldMapWindow.IsOpen.Should().BeTrue();
+                _scene.HudOverlay!.WorldMapWindow.IsOpen.Should().BeTrue();
                 return new Vector2(700f, 380f);
             case Over.Npc:
                 return this.Arrange(PressOn.KitOnAuction);
@@ -379,5 +379,5 @@ public sealed partial class WorldGameplaySceneInputTests
         }
     }
 
-    private void LayOut() => _scene.HudRenderer!.Stepper.Update(_fake, 1280, 720, 1f);
+    private void LayOut() => _scene.HudOverlay!.Stepper.Update(_fake, 1280, 720, 1f);
 }

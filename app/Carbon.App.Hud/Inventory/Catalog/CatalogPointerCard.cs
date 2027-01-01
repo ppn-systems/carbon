@@ -35,7 +35,7 @@ internal sealed class CatalogPointerCard
 
     public void Hide() => _card.Hide();
 
-    public void Draw(in HudWindowFrame frame, in PlayerModalLayout layout)
+    public void Draw(in WindowFrame frame, in PlayerModalLayout layout)
     {
         if (frame.Mouse is not { } mouse)
         {
@@ -62,7 +62,7 @@ internal sealed class CatalogPointerCard
         }
     }
 
-    private void DrawTip(in HudWindowFrame frame, string title, string? hint, ColorRgba bar, in RectangleF anchor)
+    private void DrawTip(in WindowFrame frame, string title, string? hint, ColorRgba bar, in RectangleF anchor)
     {
         _card.Hide();
         _tipLines.Clear();

@@ -27,7 +27,7 @@ internal sealed class WorldPicture
     private readonly IWorldReadModel _readModel;
     private readonly AutomationOptions _options;
     private readonly WorldSceneRenderer _world;
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly CameraRig2D _rig;
     private readonly InteractionController _interaction;
     private readonly ArenaGroundFeed _arenaGround;
@@ -40,7 +40,7 @@ internal sealed class WorldPicture
         IWorldReadModel readModel,
         AutomationOptions options,
         WorldSceneRenderer world,
-        HudOverlayRenderer hud,
+        HudOverlay hud,
         CameraRig2D rig,
         InteractionController interaction,
         ArenaGroundFeed arenaGround)
@@ -69,7 +69,7 @@ internal sealed class WorldPicture
     /// <param name="mouseWorld">The mouse, in the world.</param>
     public void Draw(SceneContext context, SpriteBatch spriteBatch, float dt, Vector2 mouseScreen, Vector2 mouseWorld)
     {
-        HudUiState state = _hud.State;
+        HudState state = _hud.State;
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
         this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, mouseWorld);
         _hud.Surface.QualityInUse = _world.Quality;
@@ -83,7 +83,7 @@ internal sealed class WorldPicture
         _hud.Stepper.Update(_readModel, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
         _lostSession.Check();
 
-        HudBackdrop backdrop = new(
+        WorldBackdrop backdrop = new(
             _world.FeedbackTracker,
             playerScreen,
             _world.TimeOfDayHour,
