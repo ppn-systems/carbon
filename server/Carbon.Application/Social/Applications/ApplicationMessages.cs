@@ -22,7 +22,7 @@ internal sealed class ApplicationMessages(
     GuildRegistry registry,
     GuildApplicationBook applications,
     ShownCharacters shown,
-    ISocialOutboundSink sink)
+    ISocialSink sink)
 {
     public void CollectOnlineOfficersLocked(Guild guild, List<ulong> output)
     {

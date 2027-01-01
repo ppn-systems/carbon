@@ -161,14 +161,14 @@ public sealed class SingleplayerHostAuthTests
     [Fact]
     public void Launch_SingleplayerArgsAndEnv_DisableWebSocketsAndHotReload()
     {
-        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
+        ServerLaunch launch = LaunchReader.Read(new RuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
             _ => null,
         }, ["--singleplayer", "--parent-pid", "4242"]);
 
-        launch.Singleplayer.Should().NotBeNull();
-        launch.Singleplayer!.Secret.Should().Be(EphemeralSecret);
+        launch.LocalWorld.Should().NotBeNull();
+        launch.LocalWorld!.Secret.Should().Be(EphemeralSecret);
         launch.ParentPid.Should().Be(4242);
         launch.Listeners.WebSocketEnabled.Should().BeFalse();
         launch.Listeners.WebSocketPort.Should().Be(0);
@@ -180,26 +180,26 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("0", "survival", false, GameMode.Survival)]
     public void Launch_SingleplayerFlagAlone_KeepsTheVariablesThatDependOnIt(string cheats, string mode, bool allowed, GameMode expected)
     {
-        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
+        ServerLaunch launch = LaunchReader.Read(new RuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_ALLOW_CHEATS" => cheats,
             "CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE" => mode,
             _ => null,
         }, ["--singleplayer"]);
 
-        launch.Singleplayer!.AllowCheats.Should().Be(allowed);
-        launch.Singleplayer.GameMode.Should().Be(expected);
+        launch.LocalWorld!.AllowCheats.Should().Be(allowed);
+        launch.LocalWorld.GameMode.Should().Be(expected);
     }
 
     [Fact]
     public void Launch_AFlag_WinsOverTheVariable()
     {
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => name == "CARBON_SINGLEPLAYER_ALLOW_CHEATS" ? "0" : null,
             ["--singleplayer", "--allow-cheats"]);
 
-        launch.Singleplayer!.AllowCheats.Should().BeTrue();
+        launch.LocalWorld!.AllowCheats.Should().BeTrue();
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public sealed class SingleplayerHostAuthTests
     public void Launch_Singleplayer_KeepsItsFieldsAndNeverPrintsTheSecrets()
     {
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => name switch
             {
                 "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
@@ -311,7 +311,7 @@ public sealed class SingleplayerHostAuthTests
             },
             ["--singleplayer", "--parent-pid=4321"]);
 
-        launch.Singleplayer!.Secret.Should().Be(EphemeralSecret);
+        launch.LocalWorld!.Secret.Should().Be(EphemeralSecret);
         launch.ParentPid.Should().Be(4321);
         launch.Listeners.WebSocketEnabled.Should().BeFalse();
         launch.Listeners.WebSocketPort.Should().Be(0);

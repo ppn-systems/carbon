@@ -10,7 +10,7 @@ using Carbon.Contracts.Social.Parties;
 namespace Carbon.Application.Parties.Membership;
 
 /// <summary>What the members of a party are told: its status packets and system notices. Called under the party gate.</summary>
-internal sealed class PartyMessages(IPartyOutboundSink sink, ISystemNoticeService notices)
+internal sealed class PartyMessages(IPartySink sink, ISystemNoticeService notices)
 {
     /// <summary>Tells a player they are in no party.</summary>
     public void ClearStatus(ulong connectionId) => sink.SendPartyChangedEvent(connectionId, new PartyStatusView([], 0, 0));

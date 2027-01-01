@@ -41,7 +41,7 @@ public sealed class DawnCombatGuardTests
         try
         {
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with

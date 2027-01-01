@@ -335,7 +335,7 @@ public sealed class FairFightWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 

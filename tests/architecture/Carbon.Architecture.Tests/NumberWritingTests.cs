@@ -57,7 +57,7 @@ public sealed partial class NumberWritingTests
         ["app/Carbon.App.Hud/Social/Mail/MailLabels.cs"] = "reads a typed amount",
         ["app/Carbon.App.Hud/Minimap/Exploration/ExploredMapFileName.cs"] = "a file name",
         ["app/Carbon.App.Hud/Economy/Storage/GuildVaultText.cs"] = "a time of day of a log line",
-        ["app/Carbon.App.Networking/Singleplayer/LocalHostLaunchOptions.cs"] = "arguments and environment of the server process",
+        ["desktop/Carbon.Desktop/LocalWorlds/LocalServerLaunch.cs"] = "arguments and environment of the server process",
         ["app/Carbon.App.Rendering/Capture/PictureFolder.cs"] = "a file name",
         ["app/Carbon.App.Rendering/PostProcessing/CompositeShader.cs"] = "writes a shader constant",
         ["app/Carbon.App.Rendering/World/Terrain/ChunkTerrainRenderer.cs"] = "a log line",

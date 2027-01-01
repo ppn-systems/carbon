@@ -30,7 +30,7 @@ public sealed record ServerLaunch
     public required AccountSettings Accounts { get; init; }
 
     /// <summary>Gets the local singleplayer world this server is (ADR-064); <see langword="null"/> on a public server.</summary>
-    public SingleplayerSettings? Singleplayer { get; init; }
+    public LocalWorldLaunch? LocalWorld { get; init; }
 
     /// <summary>Gets the developer's world overrides; empty in Release builds.</summary>
     public WorldDebugOverrides Debug { get; init; } = new();

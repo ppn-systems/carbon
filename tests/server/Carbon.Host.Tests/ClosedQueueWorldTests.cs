@@ -99,7 +99,7 @@ public sealed class ClosedQueueWorldTests
 
     private static WorldFeatures Closed()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with { Time = new ManualClock(ManualClock.DefaultStart) });
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with { Time = new ManualClock(ManualClock.DefaultStart) });
         world.FailPendingCommands();
         return WorldProbe.Parts(world);
     }

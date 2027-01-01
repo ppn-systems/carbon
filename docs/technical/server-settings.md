@@ -90,7 +90,7 @@ Developer variables, read by Debug builds only ([screenshot tool](../../tools/sc
 
 ## The owner's account
 
-List the owners in `[HostRuntime] OwnerAccounts` (`CARBON_OWNER_ACCOUNTS`), separated by commas. At start the server
+List the owners in `[Runtime] OwnerAccounts` (`CARBON_OWNER_ACCOUNTS`), separated by commas. At start the server
 creates each listed account that does not exist yet, with a random password, and writes it to `owner-<name>.txt` beside
 `server.ini`, readable for the server's own user only. The log names the file, never the password.
 
@@ -113,7 +113,7 @@ therefore limited per connection, and the connection limits leave room for 64 pl
 
 | Setting | Default | Meaning |
 | :--- | ---: | :--- |
-| `[HostRuntime] MaxRegistrationsPerAddress` (`CARBON_MAX_REGISTRATIONS_PER_ADDRESS`) | 5 | Accounts one address may register in 10 minutes. 0 sets no limit; a negative number stops the start. |
+| `[Runtime] MaxRegistrationsPerAddress` (`CARBON_MAX_REGISTRATIONS_PER_ADDRESS`) | 5 | Accounts one address may register in 10 minutes. 0 sets no limit; a negative number stops the start. |
 | `[TokenBucket] Partition` | `Connection` | Request budgets are per connection, not per address. |
 | `[TokenBucket] CapacityTokens`, `RefillTokensPerSecond` | 150, 150 | Requests one player may send at once, and how fast that budget comes back. |
 | `[TokenBucket] EndpointAggregateMultiplier` | 64 | One address together may send this many times one connection's limit. |

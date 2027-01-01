@@ -31,7 +31,7 @@ public sealed class AdminRepairWorldTests
         economy.ItemRules.Items.TryGet(sword, out ItemArchetype? def).Should().BeTrue();
         float max = ItemEnhancementRules.GetEffectiveMaxDurability(economy.ItemRules, def!, 10);
         max.Should().BeGreaterThan(def!.MaxDurability);
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldSeed = 0UL,
             Economy = economy,

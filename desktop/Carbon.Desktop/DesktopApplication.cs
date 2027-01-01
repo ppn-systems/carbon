@@ -8,10 +8,10 @@ using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Diagnostics;
-using Carbon.App.Networking.Singleplayer;
+using Carbon.Desktop.LocalWorlds;
 using Carbon.Configuration.Modding;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.App.Menu;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Silk.Window;
 using StbImageSharp;
@@ -40,10 +40,10 @@ internal static class DesktopApplication
         diagnostics ??= RunDiagnostics.None();
         ArgumentNullException.ThrowIfNull(options);
         GameStart start = new(options, sessionOpened);
-        LocalWorld? localWorld = null;
+        ProcessLocalWorld? localWorld = null;
         try
         {
-            localWorld = new LocalWorld(options.Paths);
+            localWorld = new ProcessLocalWorld(options.Paths);
             using ComposedGame game = new(options, start.ModAssets, start.Files, start.OpenSession, diagnostics, capture);
             RunWindowLoop(game, localWorld, options, profile);
             return 0;
@@ -59,7 +59,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(ComposedGame game, LocalWorld localWorld, DesktopOptions options, GraphicsProfile profile)
+    private static void RunWindowLoop(ComposedGame game, ProcessLocalWorld localWorld, DesktopOptions options, GraphicsProfile profile)
     {
         WindowSettings settings = new()
         {

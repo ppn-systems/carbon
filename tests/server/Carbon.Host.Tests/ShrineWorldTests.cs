@@ -232,7 +232,7 @@ public sealed class ShrineWorldTests
     {
         public Fixture()
         {
-            this.Sink = new RecordingOutboundSink();
+            this.Sink = new RecordingSink();
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldId = "skyhaven",
@@ -259,7 +259,7 @@ public sealed class ShrineWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 

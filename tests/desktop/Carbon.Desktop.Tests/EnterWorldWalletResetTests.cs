@@ -53,7 +53,7 @@ public sealed class EnterWorldWalletResetTests
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         using TestAccounts authService = new(db.Accounts, db.Characters, new Pbkdf2PasswordHasher(), rememberTokens: db.RememberTokens);
         SessionTransportRegistry transports = new();
-        HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+        RuntimeOptions file = new() { WorldSeed = 1337UL };
         ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
         string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Runtime.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with

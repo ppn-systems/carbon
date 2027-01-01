@@ -27,65 +27,65 @@ public sealed record WorldSinks
     public required IPlayerStateSink Players { get; init; }
 
     /// <summary>Gets the sink of: fishing casts.</summary>
-    public required IFishingOutboundSink Fishing { get; init; }
+    public required IFishingSink Fishing { get; init; }
 
     /// <summary>Gets the sink of: the quest chain.</summary>
-    public required IQuestOutboundSink Quests { get; init; }
+    public required IQuestSink Quests { get; init; }
 
     /// <summary>Gets the sink of: treasure hunts.</summary>
-    public required ITreasureOutboundSink Treasure { get; init; }
+    public required ITreasureSink Treasure { get; init; }
 
     /// <summary>Gets the sink of: base defence.</summary>
-    public required IDefenceOutboundSink Defences { get; init; }
+    public required IDefenceSink Defences { get; init; }
 
     /// <summary>Gets the sink of: rifts.</summary>
-    public required IRiftOutboundSink Rifts { get; init; }
+    public required IRiftSink Rifts { get; init; }
 
     /// <summary>Gets the sink of: the tower.</summary>
-    public required ITowerOutboundSink Towers { get; init; }
+    public required ITowerSink Towers { get; init; }
 
     /// <summary>Gets the sink of: seasons.</summary>
-    public required ISeasonOutboundSink Seasons { get; init; }
+    public required ISeasonSink Seasons { get; init; }
 
     /// <summary>Gets the sink of: shrines.</summary>
-    public required IShrineOutboundSink Shrines { get; init; }
+    public required IShrineSink Shrines { get; init; }
 
     /// <summary>Gets the sink of: lightning warnings.</summary>
-    public required ILightningOutboundSink Lightning { get; init; }
+    public required ILightningSink Lightning { get; init; }
 
     /// <summary>Gets the sink of: wallets, traders and forge news.</summary>
-    public required ICommerceOutboundSink Commerce { get; init; }
+    public required ICommerceSink Commerce { get; init; }
 
     /// <summary>Gets the sink of: furnace windows.</summary>
-    public required IFurnaceOutboundSink Furnaces { get; init; }
+    public required IFurnaceSink Furnaces { get; init; }
 
     /// <summary>Gets the sink of: chest windows and storage.</summary>
-    public required IChestOutboundSink Chests { get; init; }
+    public required IChestSink Chests { get; init; }
 
     /// <summary>Gets the sink of: trades between players.</summary>
-    public required IPlayerTradeOutboundSink Trades { get; init; }
+    public required IPlayerTradeSink Trades { get; init; }
 
     /// <summary>Gets the sink of: duels.</summary>
-    public required IDuelOutboundSink Duels { get; init; }
+    public required IDuelSink Duels { get; init; }
 
     /// <summary>Gets the sink of: pets.</summary>
-    public required IPetOutboundSink Pets { get; init; }
+    public required IPetSink Pets { get; init; }
 
     /// <summary>Gets the sink of: guild wars.</summary>
-    public required IGuildWarOutboundSink GuildWars { get; init; }
+    public required IGuildWarSink GuildWars { get; init; }
 
     /// <summary>Gets the sink of: the world boss.</summary>
-    public required IWorldBossOutboundSink WorldBoss { get; init; }
+    public required IWorldBossSink WorldBoss { get; init; }
 
     /// <summary>Gets the sink of: chat and notices.</summary>
-    public required IChatOutboundSink Chat { get; init; }
+    public required IChatSink Chat { get; init; }
 
     /// <summary>Gets the sink of: command trees and feedback.</summary>
-    public required ICommandOutboundSink Commands { get; init; }
+    public required ICommandSink Commands { get; init; }
 
     /// <summary>Gets the sink of: the sky and zone transfers.</summary>
     public required IWorldEnvironmentSink Environment { get; init; }
 
     /// <summary>Gets the sink of: the codex.</summary>
-    public required ICodexOutboundSink Codex { get; init; }
+    public required ICodexSink Codex { get; init; }
 }

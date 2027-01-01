@@ -44,7 +44,7 @@ public sealed class ModRuleRightsTests
                 },
             ],
         });
-        using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1, sink: new RecordingOutboundSink());
+        using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1, sink: new RecordingSink());
         AuthoritativeWorld world = harness.World;
         ulong connection = harness.Connections[0];
         ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
@@ -59,7 +59,7 @@ public sealed class ModRuleRightsTests
             Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.Sinks.Commands,
+            CommandSink = world.Sinks.Commands,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

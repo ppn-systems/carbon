@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence.World;
 using Carbon.Application.Data.Stores.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
-using Carbon.Runtime.Composition.Runtime;
 using Carbon.Runtime.Lifecycle;
 
 namespace Carbon.Runtime.Composition.Steps;
@@ -45,7 +44,7 @@ internal static class WorldSettingsStep
         return compared.Differing.Count == 0
             ? compared
             : throw new RefusedStartException(
-                HostExitCode.TerrainMismatch,
+                ServerExitCode.TerrainMismatch,
                 $"This database holds {string.Join("; ", compared.Differing)}. Nothing in it was changed. " +
                 "Start the server with the database's values, or give it a new database.");
     }

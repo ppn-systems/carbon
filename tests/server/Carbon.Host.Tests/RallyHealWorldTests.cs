@@ -30,7 +30,7 @@ public sealed class RallyHealWorldTests
     [Fact]
     public void Rally_HealsAStillAlly_TheWatcherIsSentItsHealth()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             Creatures = TestCreatures.WithoutWanderers(),
@@ -67,7 +67,7 @@ public sealed class RallyHealWorldTests
     [Fact]
     public void Rally_AnAllyThatNeverHadAnEffect_IsHastened()
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             Creatures = TestCreatures.WithoutWanderers(),
             Entropy = TestGameplayEntropy.Create(4UL),

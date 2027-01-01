@@ -109,7 +109,7 @@ public sealed class MinerCacheRefillTests
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
             GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", Read("treasure.json"))));
-            this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            this.World = TestWorld.Create(new RecordingSink(), d => d with
             {
                 Economy = economy,
                 Creatures = TestCreatures.WithoutWanderers(),

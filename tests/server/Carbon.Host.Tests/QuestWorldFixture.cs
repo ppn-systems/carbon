@@ -54,7 +54,7 @@ internal sealed class QuestWorldFixture
         CharacterQuest quest = default)
     {
         this.Economy = economy ?? GameEconomy.LoadFromDirectory(s_configDir);
-        this.Sink = new RecordingOutboundSink();
+        this.Sink = new RecordingSink();
         this.World = TestWorld.Create(sink ?? this.Sink, d => d with
         {
             TileSize = TileSize,
@@ -87,7 +87,7 @@ internal sealed class QuestWorldFixture
 
     public AuthoritativeWorld World { get; }
 
-    public RecordingOutboundSink Sink { get; }
+    public RecordingSink Sink { get; }
 
     public int X { get; }
 

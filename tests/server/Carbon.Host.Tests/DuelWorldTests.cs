@@ -635,7 +635,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             });
         }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public CarbonDatabase Factory { get; }
 

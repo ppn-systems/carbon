@@ -16,10 +16,10 @@ public sealed class ChatModerator : IChatModerationService
 {
     private readonly ChatRoster _roster;
     private readonly ChatModerationBook _moderation;
-    private readonly IChatOutboundSink _sink;
+    private readonly IChatSink _sink;
     private readonly TimeProvider _time;
 
-    internal ChatModerator(ChatRoster roster, ChatModerationBook moderation, IChatOutboundSink sink, TimeProvider time)
+    internal ChatModerator(ChatRoster roster, ChatModerationBook moderation, IChatSink sink, TimeProvider time)
     {
         _roster = roster;
         _moderation = moderation;

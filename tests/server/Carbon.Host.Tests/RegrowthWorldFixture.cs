@@ -44,7 +44,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
     private readonly CharacterRecord _hero;
     private readonly Dictionary<uint, int> _baseline = [];
 
-    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, CarbonDatabase stores, PropRegrowthRules rules, CharacterRecord hero, AuthoritativeWorld world, RecordingOutboundSink sink)
+    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, CarbonDatabase stores, PropRegrowthRules rules, CharacterRecord hero, AuthoritativeWorld world, RecordingSink sink)
     {
         _database = database;
         _ownsDatabase = ownsDatabase;
@@ -57,7 +57,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public AuthoritativeWorld World { get; }
 
-    public RecordingOutboundSink Sink { get; }
+    public RecordingSink Sink { get; }
 
     /// <summary>Creates the world and enters a hero 40 px east of the prop (or on its tile) with <paramref name="tool"/> held.</summary>
     public static async Task<RegrowthWorldFixture> CreateAsync(
@@ -78,7 +78,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         Guid accountId = Guid.NewGuid();
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "grower", "GROWER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
 
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = CreateWorld(stores, database, rules, sink);
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
@@ -193,7 +193,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
     /// <summary>Starts the server again on the same store and lets the hero back in.</summary>
     public async Task<AuthoritativeWorld> RestartAsync()
     {
-        AuthoritativeWorld world = CreateWorld(_stores, _database, _rules, new RecordingOutboundSink());
+        AuthoritativeWorld world = CreateWorld(_stores, _database, _rules, new RecordingSink());
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
         world.TryEnterWorld(Conn, _hero).Status.Should().Be(OpStatus.Ok);
         return world;
@@ -277,7 +277,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         }
     }
 
-    private static AuthoritativeWorld CreateWorld(CarbonDatabase stores, TestDatabase database, PropRegrowthRules rules, RecordingOutboundSink sink) =>
+    private static AuthoritativeWorld CreateWorld(CarbonDatabase stores, TestDatabase database, PropRegrowthRules rules, RecordingSink sink) =>
         TestWorld.Create(sink, d => d with
         {
             WorldSeed = Seed,

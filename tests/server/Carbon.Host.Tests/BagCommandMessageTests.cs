@@ -22,7 +22,7 @@ public sealed class BagCommandMessageTests
     [Fact]
     public void Split_IntoALowerSlot_TellsTheSourceFirst()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with { WorldSeed = 0UL });
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(5, new ItemSlot(StarterGameCatalog.WoodLog, 10));

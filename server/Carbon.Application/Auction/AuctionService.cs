@@ -22,7 +22,7 @@ public sealed partial class AuctionService : IAuctionService
 {
     private readonly AuctionStore _store;
     private readonly IPreparedStepWorld<AuctionTicket> _world;
-    private readonly IAuctionOutboundSink _sink;
+    private readonly IAuctionSink _sink;
     private readonly Func<AuctionConfig> _config;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -31,7 +31,7 @@ public sealed partial class AuctionService : IAuctionService
     public AuctionService(
         AuctionStore store,
         IPreparedStepWorld<AuctionTicket> world,
-        IAuctionOutboundSink sink,
+        IAuctionSink sink,
         Func<AuctionConfig> config,
         ILogger logger,
         TimeProvider? time = null)

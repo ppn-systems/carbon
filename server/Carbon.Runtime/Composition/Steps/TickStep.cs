@@ -3,8 +3,9 @@
 using System;
 using System.Threading;
 using Carbon.Abstractions.World;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch.Settings;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Carbon.Runtime.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
@@ -16,9 +17,9 @@ internal static class TickStep
     /// <summary>Creates the runner; a failed tick stops the host (audit TS-5).</summary>
     public static WorldTickRunner Create(
         Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop,
-        HostWorlds worlds,
-        HostCommunity community,
-        HostMonitoring monitoring,
+        ServerWorlds worlds,
+        ServerCommunity community,
+        ServerMonitoring monitoring,
         WorldPause? pause,
         CancellationTokenSource stop,
         ILoggerFactory loggers) =>

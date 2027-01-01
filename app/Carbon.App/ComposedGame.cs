@@ -20,6 +20,7 @@ using Carbon.App.Input;
 using Carbon.App.Menu;
 using Carbon.App.Menu.ModPacks;
 using Carbon.App.Scenes;
+using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -56,13 +57,22 @@ internal sealed class ComposedGame(
     /// <summary>Gets the screen that shows (tests).</summary>
     internal IScene? CurrentScene => _sceneDirector?.CurrentScene;
 
+    /// <summary>Gets the menu flow that load made (tests).</summary>
+    internal MenuFlow? Flow => _menuFlow;
+
+    /// <summary>Gets the sprite batch that load made (tests).</summary>
+    internal SpriteBatch? Sprites => _spriteBatch;
+
+    /// <summary>Gets what opens an audio output instead of the machine's own (tests).</summary>
+    internal Func<string, IAudioBackend>? AudioOutput { get; init; }
+
     /// <summary>Composes the game on <paramref name="window"/>, which has loaded.</summary>
     /// <param name="window">The window the game is drawn in and read from.</param>
-    /// <param name="localWorld">The local world of this machine.</param>
+    /// <param name="localWorld">The local world of this machine; <see langword="null"/> on one that offers none.</param>
     /// <param name="soundsFolder">Where the game's sounds are.</param>
     /// <param name="modsFolder">Where mod packs are kept when no folder of them is set or found.</param>
     /// <param name="showFolder">Shows a folder to the player; <see langword="false"/> when it was not shown.</param>
-    public void Load(IGameWindow window, ILocalWorld localWorld, string soundsFolder, string modsFolder, Func<string, bool> showFolder)
+    public void Load(IGameWindow window, ILocalWorld? localWorld, string soundsFolder, string modsFolder, Func<string, bool> showFolder)
     {
         ArgumentNullException.ThrowIfNull(window);
         _window = window;
@@ -74,7 +84,9 @@ internal sealed class ComposedGame(
         Camera2D camera = new(window.Width, window.Height);
         _spriteBatch = new SpriteBatch(window.Device);
         _sceneDirector = new SceneDirector(window, camera);
-        _audio = GameAudio.Create(soundsFolder, files.Settings.Settings.Audio, modAudioDirectories: modAssets.Audio);
+        _audio = this.AudioOutput is null
+            ? GameAudio.Create(soundsFolder, files.Settings.Settings.Audio, modAudioDirectories: modAssets.Audio)
+            : GameAudio.Create(soundsFolder, files.Settings.Settings.Audio, this.AudioOutput, Console.WriteLine, modAssets.Audio);
         _menuFlow = this.ComposeMenuFlow(openSession(), camera, localWorld, _audio);
         _menuFlow.Stage.Window = window;
         _menuFlow.Stage.GraphicsChip = window.Device.Capabilities?.Renderer;
@@ -149,7 +161,7 @@ internal sealed class ComposedGame(
     }
 
     // The parts of the menu flow, each given only what it calls.
-    private MenuFlow ComposeMenuFlow(IWorldSession session, Camera2D camera, ILocalWorld localWorld, GameAudio audio)
+    private MenuFlow ComposeMenuFlow(IWorldSession session, Camera2D camera, ILocalWorld? localWorld, GameAudio audio)
     {
         UiSettings settings = files.Settings.Settings;
         IRememberedAccountStore accounts = new FileRememberedAccountStore(options.Paths.AccountFile);

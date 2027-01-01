@@ -188,7 +188,7 @@ public sealed class HomeBedTests
         public Home(CarbonDatabase? stores)
         {
             this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(
-                template, template.WorldId == "overworld" ? _sink : new RecordingOutboundSink()) with
+                template, template.WorldId == "overworld" ? _sink : new RecordingSink()) with
             {
                 ChunkDeltaStore = stores?.ChunkDeltas ?? TestWorld.EphemeralDatabase.ChunkDeltas,
                 CharacterStore = stores?.Characters ?? TestWorld.EphemeralDatabase.Characters,
@@ -199,7 +199,7 @@ public sealed class HomeBedTests
             this.SpawnY = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.Y / Tile);
         }
 
-        private readonly RecordingOutboundSink _sink = new();
+        private readonly RecordingSink _sink = new();
 
         public WorldDirectory Directory { get; }
 

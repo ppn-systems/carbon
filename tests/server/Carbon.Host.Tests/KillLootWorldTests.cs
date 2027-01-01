@@ -39,7 +39,7 @@ public sealed class KillLootWorldTests
             using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             AccountStore accounts = factory.Accounts;
             CharacterStore characters = factory.Characters;
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {

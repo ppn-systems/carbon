@@ -15,19 +15,19 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
     private readonly Func<IReadOnlyList<ISlashCommand>> _getCommands;
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IOnlinePlayerRoster _roster;
-    private readonly ICommandOutboundSink _outboundSink;
+    private readonly ICommandSink _commandSink;
 
     /// <summary>Initializes a new instance of the <see cref="CommandTreeSynchronizer"/> class.</summary>
     public CommandTreeSynchronizer(
         Func<IReadOnlyList<ISlashCommand>> getCommands,
         IConnectionRoleTracker roleTracker,
         IOnlinePlayerRoster roster,
-        ICommandOutboundSink outboundSink)
+        ICommandSink commandSink)
     {
         _getCommands = getCommands ?? throw new ArgumentNullException(nameof(getCommands));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
-        _outboundSink = outboundSink ?? throw new ArgumentNullException(nameof(outboundSink));
+        _commandSink = commandSink ?? throw new ArgumentNullException(nameof(commandSink));
     }
 
     /// <summary>Builds the permission-filtered <c>CommandTreeChangedEvent</c> wire entries visible to <paramref name="caller"/>.</summary>
@@ -56,7 +56,7 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
             return;
         }
 
-        _outboundSink.SendCommandTree(connectionId, this.BuildCommandTree(caller));
+        _commandSink.SendCommandTree(connectionId, this.BuildCommandTree(caller));
     }
 
     /// <summary>Pushes refreshed <see cref="Contracts.Social.Commands.S2C.CommandTreeChangedEvent"/> entries to every active connection.</summary>
@@ -69,7 +69,7 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
             OnlinePlayerEntry entry = players[i];
             if (_roleTracker.TryGetCaller(entry.ConnectionId, entry.Name, out CommandCaller? caller) && caller is not null)
             {
-                _outboundSink.SendCommandTree(entry.ConnectionId, this.BuildCommandTree(caller));
+                _commandSink.SendCommandTree(entry.ConnectionId, this.BuildCommandTree(caller));
             }
         }
     }

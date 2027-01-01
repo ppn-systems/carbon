@@ -4,7 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Application.World;
-using Carbon.Runtime.Composition.Runtime;
+using Carbon.Runtime.Composition.Modding;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Lifecycle;
 using Microsoft.Extensions.Logging;
 
@@ -14,10 +15,10 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class WorldBootStep
 {
     /// <summary>Loads the worlds and tells the mods that they have started.</summary>
-    public static async Task LoadAsync(HostSettings settings, HostWorlds worlds, HostCommunity community, ILogger logger)
+    public static async Task LoadAsync(ServerSettings settings, ServerWorlds worlds, ServerCommunity community, ILogger logger)
     {
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
-        if (settings.Launch.Singleplayer is not null)
+        if (settings.Launch.LocalWorld is not null)
         {
             await worlds.OwnerEnd.ReconcileAsync().ConfigureAwait(false);
         }
@@ -32,7 +33,7 @@ internal static class WorldBootStep
             }
         }
 
-        HostModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
+        ModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
     }
 
     /// <summary>Puts the developer's overrides on the worlds; a world, biome or place nobody has is a refused start.</summary>

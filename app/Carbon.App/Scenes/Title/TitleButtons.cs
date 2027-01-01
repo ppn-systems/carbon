@@ -17,7 +17,7 @@ using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.App.Scenes.Title;
 
-/// <summary>The six buttons of the title screen: where they are, which has the focus and which one was taken.</summary>
+/// <summary>The buttons of the title screen: where they are, which has the focus and which one was taken.</summary>
 internal sealed class TitleButtons
 {
     private const float IconRadius = 11.5f;
@@ -35,18 +35,25 @@ internal sealed class TitleButtons
 
     private readonly MenuButtonRing<StartMenuAction> _ring;
     private readonly TitleHeroChip _chip;
+    private readonly bool _offersSingleplayer;
 
-    public TitleButtons(IUiSoundSink? sounds, TitleHeroChip chip)
+    public TitleButtons(IUiSoundSink? sounds, TitleHeroChip chip, bool offersSingleplayer)
     {
         _chip = chip;
+        _offersSingleplayer = offersSingleplayer;
         StartMenuAction[] actions = Enum.GetValues<StartMenuAction>();
+        if (!offersSingleplayer)
+        {
+            actions = Array.FindAll(actions, action => action != StartMenuAction.Singleplayer);
+        }
+
         MenuStop<StartMenuAction>[] stops = new MenuStop<StartMenuAction>[actions.Length];
         for (int i = 0; i < actions.Length; i++)
         {
-            stops[i] = new MenuStop<StartMenuAction>(actions[i], _buttons[i]);
+            stops[i] = new MenuStop<StartMenuAction>(actions[i], _buttons[(int)actions[i]]);
         }
 
-        _ring = new MenuButtonRing<StartMenuAction>(sounds, stops);
+        _ring = new MenuButtonRing<StartMenuAction>(sounds, stops) { Current = actions[0] };
         this.Relabel();
     }
 
@@ -84,8 +91,12 @@ internal sealed class TitleButtons
         float top = MathF.Max(TitlePainter.Top(height) + 148f, MathF.Floor(height * 0.44f));
 
         float y = top;
-        this.Place(StartMenuAction.Singleplayer, new RectangleF(x, y, buttonWidth, primaryHeight), arrival.Singleplayer);
-        y += primaryHeight + gap;
+        if (_offersSingleplayer)
+        {
+            this.Place(StartMenuAction.Singleplayer, new RectangleF(x, y, buttonWidth, primaryHeight), arrival.Singleplayer);
+            y += primaryHeight + gap;
+        }
+
         this.Place(StartMenuAction.Multiplayer, new RectangleF(x, y, buttonWidth, primaryHeight), arrival.Multiplayer);
         y += primaryHeight + utilityRowGap;
 

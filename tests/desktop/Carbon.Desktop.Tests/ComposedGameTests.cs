@@ -15,6 +15,11 @@ using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.App.Menu;
 using Carbon.App.Scenes;
+using Carbon.App.Ui.Menu;
+using Carbon.Graphics.Audio.Backend;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.App.Abstractions.Discovery;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Base;
@@ -40,6 +45,54 @@ public sealed class ComposedGameTests : IDisposable
     {
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
+        RunDiagnostics diagnostics = RunDiagnostics.None();
+        IAudioBackend audio = Substitute.For<IAudioBackend>();
+        using ComposedGame game = this.Game(diagnostics, audio);
+
+        game.Load(Window(device), Substitute.For<ILocalWorld>(), Path.Combine(_folder, "audio"), Path.Combine(_folder, "mods"), static _ => true);
+        game.Update(0.016);
+        game.Render(0.016);
+
+        game.CurrentScene.Should().BeOfType<StartScene>();
+        diagnostics.HasDrawn.Should().BeTrue();
+        device.DrawCallCount.Should().BePositive("the title is drawn with the handed window's device");
+
+        SpriteBatch sprites = game.Sprites!;
+        KnownServers servers = game.Flow!.Servers;
+        servers.Nearby!.Dispose();
+        ILanWorldWatch nearby = Substitute.For<ILanWorldWatch>();
+        servers.Nearby = nearby;
+        audio.DidNotReceive().Dispose();
+
+        game.Dispose();
+
+        game.CurrentScene.Should().BeNull();
+        nearby.Received(1).Dispose();
+        audio.Received(1).Dispose();
+        Action draw = () => sprites.Begin();
+        draw.Should().Throw<ObjectDisposedException>("the sprite batch is released with the game");
+    }
+
+    [Fact]
+    public void Load_WithoutALocalWorld_DrawsATitleThatOffersNoSingleplayer()
+    {
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        RunDiagnostics diagnostics = RunDiagnostics.None();
+        using ComposedGame game = this.Game(diagnostics, Substitute.For<IAudioBackend>());
+
+        game.Load(Window(device), localWorld: null, Path.Combine(_folder, "audio"), Path.Combine(_folder, "mods"), static _ => true);
+        game.Update(0.016);
+        game.Render(0.016);
+
+        StartScene title = game.CurrentScene.Should().BeOfType<StartScene>().Subject;
+        diagnostics.HasDrawn.Should().BeTrue();
+        title.Focus.Should().Be(StartMenuAction.Multiplayer);
+        title.ButtonBounds(StartMenuAction.Singleplayer).Should().Be(default(RectangleF));
+    }
+
+    private static IGameWindow Window(GraphicsDevice device)
+    {
         IInputState input = Substitute.For<IInputState>();
         input.Keyboard.Returns(new KeyboardSnapshot(new bool[512], new bool[512]));
         input.Mouse.Returns(new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]));
@@ -48,6 +101,11 @@ public sealed class ComposedGameTests : IDisposable
         window.Height.Returns(720);
         window.Input.Returns(input);
         window.Device.Returns(device);
+        return window;
+    }
+
+    private ComposedGame Game(RunDiagnostics diagnostics, IAudioBackend audio)
+    {
         DesktopOptions options = new()
         {
             Paths = new PathOptions
@@ -61,21 +119,11 @@ public sealed class ComposedGameTests : IDisposable
                 PicturesFolder = Path.Combine(_folder, "screenshots"),
             },
         };
-        RunDiagnostics diagnostics = RunDiagnostics.None();
-        using ComposedGame game = new(
-            options, ModAssetRoots.Empty, PlayerFiles.InMemory(), static () => QuietWorld.For<IWorldSession>(), diagnostics, new TitleAtOnce());
-
-        game.Load(window, Substitute.For<ILocalWorld>(), Path.Combine(_folder, "audio"), Path.Combine(_folder, "mods"), static _ => true);
-        game.Update(0.016);
-        game.Render(0.016);
-
-        game.CurrentScene.Should().BeOfType<StartScene>();
-        diagnostics.HasDrawn.Should().BeTrue();
-        device.DrawCallCount.Should().BePositive("the title is drawn with the handed window's device");
-
-        game.Dispose();
-
-        game.CurrentScene.Should().BeNull();
+        return new ComposedGame(
+            options, ModAssetRoots.Empty, PlayerFiles.InMemory(), static () => QuietWorld.For<IWorldSession>(), diagnostics, new TitleAtOnce())
+        {
+            AudioOutput = _ => audio,
+        };
     }
 
     // A capture that takes no picture: it only leaves out the splash before the title.

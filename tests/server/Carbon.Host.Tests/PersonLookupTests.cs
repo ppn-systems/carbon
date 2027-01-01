@@ -316,7 +316,7 @@ public sealed class PersonLookupTests
         public Fixture(bool town = false)
         {
             string config = Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            this.World = TestWorld.Create(new RecordingSink(), d => d with
             {
                 Economy = Economy,
                 WorldId = town ? "skyhaven" : d.WorldId,

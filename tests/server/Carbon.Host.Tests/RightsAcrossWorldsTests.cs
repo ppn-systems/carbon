@@ -64,7 +64,7 @@ public sealed class RightsAcrossWorldsTests
     }
 
     private static WorldDirectory CreateDirectory() =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
+        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingSink()) with
         {
             ChunkDeltaStore = TestWorld.EphemeralDatabase.ChunkDeltas,
             CharacterStore = TestWorld.EphemeralDatabase.Characters,

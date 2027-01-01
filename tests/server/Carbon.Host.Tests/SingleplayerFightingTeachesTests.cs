@@ -128,7 +128,7 @@ public sealed class SingleplayerFightingTeachesTests
 
         public ManualClock Clock { get; }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

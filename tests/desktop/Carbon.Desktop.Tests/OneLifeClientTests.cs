@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.App.Networking.Player.Combat;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Entities.Death.S2C;
@@ -16,6 +15,7 @@ using Carbon.App.Input;
 using Carbon.Economy.Rules;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
@@ -69,7 +69,7 @@ public sealed class OneLifeClientTests : IDisposable
     {
         LocalWorldEntry world = new FileLocalWorldStore(_root).Create("Once", 1UL, rules: s_oneLife);
 
-        (System.Diagnostics.ProcessStartInfo startInfo, _, _, _) = LocalHostLaunchOptions.CreateStartInfo("host", ".", world);
+        (System.Diagnostics.ProcessStartInfo startInfo, _, _, _) = LocalServerLaunch.CreateStartInfo("host", ".", world);
 
         startInfo.Environment["CARBON_SINGLEPLAYER_END_FILE"].Should().Be(Path.Combine(world.WorldDirectory, LocalWorldEnd.FileName));
         startInfo.Environment.ContainsKey("CARBON_SINGLEPLAYER_ALLOW_CHEATS").Should().BeFalse();

@@ -18,11 +18,11 @@ namespace Carbon.Host.Tests;
 internal sealed class PaymentPicture
 {
     private readonly PlayerState _player;
-    private readonly RecordingOutboundSink _sink;
+    private readonly RecordingSink _sink;
     private readonly long _gold;
     private readonly long _diamonds;
 
-    private PaymentPicture(PlayerState player, RecordingOutboundSink sink)
+    private PaymentPicture(PlayerState player, RecordingSink sink)
     {
         _player = player;
         _sink = sink;
@@ -31,7 +31,7 @@ internal sealed class PaymentPicture
     }
 
     /// <summary>Starts watching just before the payment.</summary>
-    public static PaymentPicture Take(PlayerState player, RecordingOutboundSink sink)
+    public static PaymentPicture Take(PlayerState player, RecordingSink sink)
     {
         sink.SlotChanges.Clear();
         sink.WalletSyncs.Clear();

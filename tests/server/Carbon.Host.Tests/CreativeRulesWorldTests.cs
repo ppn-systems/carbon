@@ -310,7 +310,7 @@ public sealed class CreativeRulesWorldTests
             });
         }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

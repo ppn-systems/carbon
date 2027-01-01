@@ -48,7 +48,7 @@ internal sealed class TowerWorldFixture : IDisposable
     public TowerWorldFixture(TowerStore? store = null)
     {
         this.Store = store ?? TestWorld.EphemeralDatabase.Tower;
-        this.Sink = new RecordingOutboundSink();
+        this.Sink = new RecordingSink();
         this.Directory = this.CreateDirectory();
         this.Directory.TryGetWorld("tower", out AuthoritativeWorld? tower).Should().BeTrue();
         this.Directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town).Should().BeTrue();
@@ -62,7 +62,7 @@ internal sealed class TowerWorldFixture : IDisposable
 
     public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
-    public RecordingOutboundSink Sink { get; }
+    public RecordingSink Sink { get; }
 
     public WorldDirectory Directory { get; private set; }
 

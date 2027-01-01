@@ -41,7 +41,7 @@ public sealed class ArmourSetWorldTests
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "wearer", "WEARER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
-            AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,

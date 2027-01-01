@@ -59,7 +59,7 @@ public sealed class SocialParts : IDisposable
     /// <param name="characters">Saved characters, which tell when an offline applicant was last seen.</param>
     public SocialParts(
         SocialRules rules,
-        ISocialOutboundSink sink,
+        ISocialSink sink,
         ISystemNoticeService notices,
         ChatProfanityMask mask,
         SocialStores? stores,

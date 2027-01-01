@@ -504,7 +504,7 @@ public sealed class WeatherWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; } = new();
+        public RecordingSink Sink { get; } = new();
 
         public int HeroTileX { get; }
 

@@ -106,7 +106,7 @@ public sealed class LaunchWordsTests
 
     private static string Read(Func<string, string?> env, string setting, params string[] args)
     {
-        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env, args);
+        ServerLaunch launch = LaunchReader.Read(new RuntimeOptions(), env, args);
         object? value = setting switch
         {
             "DatabaseDirectory" => launch.Database.Directory,
@@ -123,10 +123,10 @@ public sealed class LaunchWordsTests
             "GameplaySecret" => launch.Entropy.Secret.HasValue,
             "BootSalt" => launch.Entropy.BootSalt,
             "Epoch" => launch.Entropy.EpochSeconds,
-            "Singleplayer" => launch.Singleplayer is not null,
-            "SingleplayerSecret" => launch.Singleplayer?.Secret,
-            "Cheats" => launch.Singleplayer?.AllowCheats,
-            "GameMode" => launch.Singleplayer?.GameMode,
+            "Singleplayer" => launch.LocalWorld is not null,
+            "SingleplayerSecret" => launch.LocalWorld?.Secret,
+            "Cheats" => launch.LocalWorld?.AllowCheats,
+            "GameMode" => launch.LocalWorld?.GameMode,
             "ParentPid" => launch.ParentPid,
             "MaxRegistrations" => launch.Accounts.MaxRegistrationsPerAddress,
             "Owners" => launch.Accounts.Owners,

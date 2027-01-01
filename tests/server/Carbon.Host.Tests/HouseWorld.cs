@@ -27,7 +27,7 @@ internal sealed class HouseWorld
 
     private ulong _nextConnection = 7400UL;
 
-    private HouseWorld(AuthoritativeWorld world, RecordingOutboundSink sink, int left, int top)
+    private HouseWorld(AuthoritativeWorld world, RecordingSink sink, int left, int top)
     {
         this.World = world;
         this.Sink = sink;
@@ -37,7 +37,7 @@ internal sealed class HouseWorld
 
     public AuthoritativeWorld World { get; }
 
-    public RecordingOutboundSink Sink { get; }
+    public RecordingSink Sink { get; }
 
     /// <summary>Gets the first column of the clear patch.</summary>
     public int Left { get; }
@@ -47,7 +47,7 @@ internal sealed class HouseWorld
 
     public static async Task<HouseWorld> CreateAsync()
     {
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink);
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
         (int left, int top) = FindClearPatch(world);

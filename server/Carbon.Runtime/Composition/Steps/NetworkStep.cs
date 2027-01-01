@@ -9,6 +9,7 @@ using Carbon.Runtime.Composition.Accounts;
 using Carbon.Runtime.Composition.Commands;
 using Carbon.Runtime.Composition.Community;
 using Carbon.Runtime.Composition.Network;
+using Carbon.Runtime.Composition.Parts;
 using Carbon.Runtime.Launch;
 using Carbon.Runtime.Lifecycle;
 using Carbon.Runtime.Networking;
@@ -24,18 +25,18 @@ namespace Carbon.Runtime.Composition.Steps;
 internal static class NetworkStep
 {
     /// <summary>Creates the app. The caller closes what comes back.</summary>
-    public static HostNetwork Build(
-        HostSettings settings,
-        HostWorlds worlds,
-        HostCommunity community,
-        HostAccounts accounts,
-        HostCommands commands,
+    public static ServerNetwork Build(
+        ServerSettings settings,
+        ServerWorlds worlds,
+        ServerCommunity community,
+        ServerAccounts accounts,
+        ServerCommands commands,
         ServerHandover handover,
         ILogger logger)
     {
         ServerLaunch launch = settings.Launch;
         (ServerFolders folders, CancellationToken stop, Func<ServerPorts, Task>? onReady) = handover;
-        NetworkApplication app = Startup.Build(
+        NetworkApplication app = NetworkComposition.Build(
             new NetworkEndpoint(launch.Listeners, stop, [], ObservabilityFor(launch, folders)),
             new SignInParts(accounts.Services, accounts.Passwords, worlds.Wire.Transports, worlds.Roles, worlds.Door, worlds.Seats),
             worlds.Directory,
@@ -57,21 +58,21 @@ internal static class NetworkStep
         List<ListenerPort> ports =
         [
             new(SocketType.Stream, tcpPort, "CARBON_TCP_PORT ([NetworkSocket] Port)"),
-            new(SocketType.Dgram, launch.Listeners.UdpPort, "CARBON_UDP_PORT ([HostRuntime] UdpPort)"),
+            new(SocketType.Dgram, launch.Listeners.UdpPort, "CARBON_UDP_PORT ([Runtime] UdpPort)"),
         ];
         if (webSocketPort != 0)
         {
             ports.Add(new(SocketType.Stream, webSocketPort, "CARBON_WS_PORT ([NetworkWebSocket] Port)"));
         }
 
-        return new HostNetwork
+        return new ServerNetwork
         {
             App = app,
             Ports = ports,
-            Ready = new HostReadyNotice(launch, tcpPort, webSocketPort, launch.Listeners.WebSocketPath ?? webSocket.Path, logger, onReady),
+            Ready = new ReadyNotice(launch, tcpPort, webSocketPort, launch.Listeners.WebSocketPath ?? webSocket.Path, logger, onReady),
         };
     }
 
     internal static ObservabilityPaths? ObservabilityFor(ServerLaunch launch, ServerFolders folders) =>
-        launch.Singleplayer is null ? folders.Observability : null;
+        launch.LocalWorld is null ? folders.Observability : null;
 }

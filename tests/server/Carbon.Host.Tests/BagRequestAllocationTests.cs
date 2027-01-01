@@ -30,7 +30,7 @@ public sealed class BagRequestAllocationTests(ITestOutputHelper output)
         bag.SetSlot(9, new ItemSlot(log, 40));
         bag.SetSlot(10, new ItemSlot(economy.ItemRules.ItemCatalog.ResolveId("stone_chunk"), 5));
         ManualClock clock = new(ManualClock.DefaultStart);
-        RecordingOutboundSink sink = new();
+        RecordingSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with { Economy = economy, Time = clock });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Connection, new CharacterRecord(

@@ -3,12 +3,12 @@
 using System;
 using System.Diagnostics;
 using Carbon.App.Abstractions.Singleplayer;
-using Carbon.App.Networking.Singleplayer;
 using Carbon.Economy.Rules;
 using Carbon.Host.Launch;
 using Carbon.Runtime.Launch;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.LocalWorlds;
 
 namespace Carbon.Desktop.Tests;
 
@@ -29,13 +29,13 @@ public sealed class LocalWorldRulesVariablesTests
         };
         LocalWorldEntry world = new("w", "W", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w.db") { Rules = rules };
 
-        (ProcessStartInfo startInfo, _, _, _) = LocalHostLaunchOptions.CreateStartInfo("host", ".", world);
+        (ProcessStartInfo startInfo, _, _, _) = LocalServerLaunch.CreateStartInfo("host", ".", world);
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => startInfo.Environment.TryGetValue(name, out string? value) ? value : null,
             ["--singleplayer"]);
 
-        launch.Singleplayer!.Rules.Should().Be(rules);
+        launch.LocalWorld!.Rules.Should().Be(rules);
     }
 
     [Fact]
@@ -43,13 +43,13 @@ public sealed class LocalWorldRulesVariablesTests
     {
         LocalWorldEntry world = new("w", "Minh's Valley", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w.db");
 
-        (ProcessStartInfo startInfo, _, _, _) = LocalHostLaunchOptions.CreateStartInfo("host", ".", world);
+        (ProcessStartInfo startInfo, _, _, _) = LocalServerLaunch.CreateStartInfo("host", ".", world);
         ServerLaunch launch = LaunchReader.Read(
-            new HostRuntimeOptions(),
+            new RuntimeOptions(),
             name => startInfo.Environment.TryGetValue(name, out string? value) ? value : null,
             ["--singleplayer"]);
 
-        launch.Singleplayer!.WorldName.Should().Be("Minh's Valley");
-        launch.Singleplayer.CallTo.Should().BeNull();
+        launch.LocalWorld!.WorldName.Should().Be("Minh's Valley");
+        launch.LocalWorld.CallTo.Should().BeNull();
     }
 }

@@ -159,7 +159,7 @@ public sealed class CharacterPointAllocationWorldTests
 
         public Fixture(ulong power = 100UL, ulong potential = 0UL, CharacterProgressionState? progression = null, (uint ItemId, int Qty)? extraItem = null)
         {
-            this.Sink = new RecordingOutboundSink();
+            this.Sink = new RecordingSink();
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 Entropy = TestGameplayEntropy.Create(1337UL),
@@ -191,7 +191,7 @@ public sealed class CharacterPointAllocationWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public CharacterProgressionState SavedProgression()
         {

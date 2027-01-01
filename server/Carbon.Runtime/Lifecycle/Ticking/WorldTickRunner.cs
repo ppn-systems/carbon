@@ -7,7 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Primitives.Time;
 using Carbon.Runtime.Launch.Settings;
 using Carbon.Runtime.Lifecycle.Shutdown;
-using Carbon.Runtime.Lifecycle.Singleplayer;
+using Carbon.Runtime.Lifecycle.LocalWorld;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Runtime.Lifecycle.Ticking;
@@ -19,7 +19,7 @@ internal sealed class WorldTickRunner
 {
     private readonly IWorldSimulationLoop _world;
     private readonly ILogger _logger;
-    private readonly Action _stopHost;
+    private readonly Action _stopServer;
     private readonly TimeSpan _tickInterval;
     private readonly int _flushEveryTicks;
     private readonly Func<Task>? _flushSocial;
@@ -32,7 +32,7 @@ internal sealed class WorldTickRunner
     /// </summary>
     /// <param name="world">The world to tick.</param>
     /// <param name="logger">Logger.</param>
-    /// <param name="stopHost">
+    /// <param name="stopServer">
     /// Stops the host (its network app) when a tick throws, so no player is accepted into a world that no longer ticks.
     /// </param>
     /// <param name="flushSocial">Writes the queued friend and guild saves beside each periodic flush.</param>
@@ -40,17 +40,17 @@ internal sealed class WorldTickRunner
     public WorldTickRunner(
         IWorldSimulationLoop world,
         ILogger logger,
-        Action stopHost,
+        Action stopServer,
         Func<Task>? flushSocial = null,
         Func<Task>? closeSocial = null)
-        : this(world, logger, stopHost, flushEveryTicks: null, flushSocial, closeSocial)
+        : this(world, logger, stopServer, flushEveryTicks: null, flushSocial, closeSocial)
     {
     }
 
     internal WorldTickRunner(
         IWorldSimulationLoop world,
         ILogger logger,
-        Action stopHost,
+        Action stopServer,
         int? flushEveryTicks,
         Func<Task>? flushSocial = null,
         Func<Task>? closeSocial = null,
@@ -60,7 +60,7 @@ internal sealed class WorldTickRunner
         _closeSocial = closeSocial;
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _stopHost = stopHost ?? throw new ArgumentNullException(nameof(stopHost));
+        _stopServer = stopServer ?? throw new ArgumentNullException(nameof(stopServer));
         _tickInterval = TimeSpan.FromSeconds(1.0 / world.TickRate);
         _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : (int)SimulationTicks.Whole(10UL, world.TickRate);
         _lastSave = lastSave ?? new ShutdownSave(world, logger);
@@ -133,7 +133,7 @@ internal sealed class WorldTickRunner
                     _world.CurrentTick);
             }
 
-            _stopHost();
+            _stopServer();
         }
         finally
         {

@@ -9,7 +9,7 @@ using Carbon.Contracts.Social.Guilds;
 namespace Carbon.Application.Social.Directory;
 
 /// <summary>A player asks for a page of the guild directory; what they asked for is kept to send it again.</summary>
-internal sealed class GuildDirectoryRequesting(SocialState state, GuildDirectoryQueries directory, ISocialOutboundSink sink)
+internal sealed class GuildDirectoryRequesting(SocialState state, GuildDirectoryQueries directory, ISocialSink sink)
 {
     public ValueTask RequestAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page)
     {

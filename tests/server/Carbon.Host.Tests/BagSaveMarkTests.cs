@@ -80,7 +80,7 @@ public sealed class BagSaveMarkTests
     [InlineData(true)]
     public async Task AdminGift_MarksTheBag_OnlyWhenItGoesIn(bool fullBag)
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingSink(), d => d with
         {
             WorldSeed = 0UL,
             Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),

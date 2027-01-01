@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
@@ -24,19 +25,11 @@ public sealed class AppNamesNoMachineTests
     /// <summary>The library of the game itself, whose files never stand on the list.</summary>
     private const string Game = "app/Carbon.App/";
 
-    private const string Networking = "app/Carbon.App.Networking/Singleplayer/";
-
-    private const string LocalProcess = "the local world as a process of the PC (ADR-221 D8)";
-
     /// <summary>What still breaks the rule, by file, with the reason. The list only shrinks.</summary>
     private static readonly Dictionary<string, string> s_stillBreaks = new(StringComparer.Ordinal)
     {
         ["app/Carbon.App.Abstractions/Configuration/Profiles/PlayerDataFolder.cs"] = "asks the system where the player's files are kept",
         ["app/Carbon.App.Abstractions/Configuration/ResourcePathLocator.cs"] = "looks for the resources from the executable's folder",
-        [Networking + "HostLandSettings.cs"] = "reads the local host's config from beside the executable",
-        [Networking + "LocalHostLaunchOptions.cs"] = LocalProcess,
-        [Networking + "LocalHostLocator.cs"] = LocalProcess,
-        [Networking + "LocalWorld.cs"] = LocalProcess,
     };
 
     private static readonly string[] s_libraries = ["Silk.NET.Windowing", "Silk.NET.Input", "Silk.NET.GLFW"];
@@ -44,7 +37,7 @@ public sealed class AppNamesNoMachineTests
     // Types that are the window, a process or a question to the machine, whatever is done with them.
     private static readonly HashSet<string> s_types = new(StringComparer.Ordinal)
     {
-        "GameWindow", "ProcessStartInfo", "OperatingSystem", "RuntimeInformation", "NativeLibrary", "SpecialFolder",
+        "GameWindow", "Process", "ProcessStartInfo", "OperatingSystem", "RuntimeInformation", "NativeLibrary", "SpecialFolder",
         "DllImport", "LibraryImport",
     };
 
@@ -52,7 +45,7 @@ public sealed class AppNamesNoMachineTests
     {
         "Process.Start", "AppContext.BaseDirectory", "CurrentDomain.BaseDirectory", "Environment.ProcessPath",
         "Environment.CurrentDirectory", "Environment.OSVersion", "Environment.GetFolderPath", "Directory.GetCurrentDirectory",
-        "Path.GetTempPath", "Assembly.Location",
+        "Path.GetTempPath", "Assembly.Location", "Diagnostics.Process",
     };
 
     [Fact]
@@ -89,6 +82,11 @@ public sealed class AppNamesNoMachineTests
     [InlineData("class A { void B() => System.Diagnostics.Process.Start(\"a\"); }", true)]
     [InlineData("class A { object B() => new Process(); }", true)]
     [InlineData("class A { object B() => new ProcessStartInfo(); }", true)]
+    [InlineData("class A { System.Diagnostics.Process? B; }", true)]
+    [InlineData("class A { List<Process> B = []; }", true)]
+    [InlineData("class A { object B() => System.Diagnostics.Process.GetCurrentProcess(); }", true)]
+    [InlineData("using P = System.Diagnostics.Process;", true)]
+    [InlineData("using E = System.Environment; class A { string? B => E.ProcessPath; }", true)]
     [InlineData("class A { bool B() => OperatingSystem.IsWindows(); }", true)]
     [InlineData("class A { object B() => RuntimeInformation.OSDescription; }", true)]
     [InlineData("class A { [LibraryImport(\"a\")] static partial void B(); }", true)]
@@ -103,6 +101,7 @@ public sealed class AppNamesNoMachineTests
     [InlineData("class A { IGameWindow? B; }", false)]
     [InlineData("// Process.Start and AppContext.BaseDirectory\nclass A { }", false)]
     [InlineData("class A { void B(Timer timer) => timer.Start(); }", false)]
+    [InlineData("class A { void Process() { } void B() { Process(); this.Process(); } }", false)]
     public void Rule_FindsANameOfTheMachine(string source, bool found) => Names(source).Any().Should().Be(found);
 
     private static bool IsLibrary(string name) => s_libraries.Any(library => name.StartsWith(library, StringComparison.OrdinalIgnoreCase));
@@ -115,16 +114,25 @@ public sealed class AppNamesNoMachineTests
 
     private static IEnumerable<string> Names(string source)
     {
-        foreach (Microsoft.CodeAnalysis.SyntaxNode node in CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes())
+        SyntaxNode root = CSharpSyntaxTree.ParseText(source).GetRoot();
+
+        // "using P = System.Diagnostics.Process;": what is written as P is read as Process.
+        Dictionary<string, string> aliases = root.DescendantNodes().OfType<UsingDirectiveSyntax>()
+            .Where(used => used.Alias is not null && used.Name is not null)
+            .ToDictionary(used => used.Alias!.Name.Identifier.ValueText, used => used.Name!.ToString().Split('.', ':')[^1], StringComparer.Ordinal);
+        string Meant(string written) => aliases.GetValueOrDefault(written, written);
+
+        foreach (SyntaxNode node in root.DescendantNodes())
         {
             string? name = node switch
             {
                 UsingDirectiveSyntax { Name: { } used } when IsLibrary(used.ToString()) => used.ToString(),
                 QualifiedNameSyntax qualified when IsLibrary(qualified.ToString()) && qualified.Parent is not (QualifiedNameSyntax or UsingDirectiveSyntax) => qualified.ToString(),
-                MemberAccessExpressionSyntax access => Member(access),
-                ObjectCreationExpressionSyntax { Type: var type } when type.ToString().EndsWith("Process", StringComparison.Ordinal) => "new Process",
+                MemberAccessExpressionSyntax access => Member(access, Meant),
+                ObjectCreationExpressionSyntax { Type: var type } when Meant(type.ToString()).EndsWith("Process", StringComparison.Ordinal) => "new Process",
                 AttributeSyntax attribute when s_types.Contains(attribute.Name.ToString()) => attribute.Name.ToString(),
-                IdentifierNameSyntax identifier when s_types.Contains(identifier.Identifier.ValueText) => identifier.Identifier.ValueText,
+                IdentifierNameSyntax identifier when s_types.Contains(Meant(identifier.Identifier.ValueText)) && !NamesAMember(identifier) =>
+                    Meant(identifier.Identifier.ValueText),
                 _ => null,
             };
 
@@ -135,13 +143,19 @@ public sealed class AppNamesNoMachineTests
         }
     }
 
+    // A method may be called Process: "Process()" and "job.Process" hold none. A property of that name read alone is still taken for one.
+    private static bool NamesAMember(IdentifierNameSyntax identifier) =>
+        (identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier)
+        || identifier.Parent is MemberBindingExpressionSyntax
+        || (identifier.Parent is InvocationExpressionSyntax call && call.Expression == identifier);
+
     // "System.AppContext.BaseDirectory" and "typeof(A).Assembly.Location" are read by their last two names.
-    private static string? Member(MemberAccessExpressionSyntax access)
+    private static string? Member(MemberAccessExpressionSyntax access, Func<string, string> meant)
     {
         string owner = access.Expression switch
         {
             MemberAccessExpressionSyntax inner => inner.Name.Identifier.ValueText,
-            SimpleNameSyntax simple => simple.Identifier.ValueText,
+            SimpleNameSyntax simple => meant(simple.Identifier.ValueText),
             AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
             _ => string.Empty,
         };

@@ -13,12 +13,12 @@ public sealed class ChatPresence : IPlayerPresenceObserver
     private readonly ChatRoster _roster;
     private readonly ChatModerationBook _moderation;
     private readonly BlockedListPublisher _publisher;
-    private readonly IChatOutboundSink _sink;
+    private readonly IChatSink _sink;
     private readonly ushort _worldFee;
     private readonly ChatEvidenceLog? _evidence;
 
     internal ChatPresence(
-        ChatRoster roster, ChatModerationBook moderation, BlockedListPublisher publisher, IChatOutboundSink sink, int worldFee, ChatEvidenceLog? evidence)
+        ChatRoster roster, ChatModerationBook moderation, BlockedListPublisher publisher, IChatSink sink, int worldFee, ChatEvidenceLog? evidence)
     {
         _roster = roster;
         _moderation = moderation;

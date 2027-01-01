@@ -73,7 +73,7 @@ public sealed class ItemBreakWorldTests
     {
         private readonly CarbonDatabase _db;
 
-        private Fixture(CarbonDatabase db, AuthoritativeWorld world, RecordingOutboundSink sink, CharacterStore characters, Guid heroId, int propTileX, int propTileY)
+        private Fixture(CarbonDatabase db, AuthoritativeWorld world, RecordingSink sink, CharacterStore characters, Guid heroId, int propTileX, int propTileY)
         {
             this.Characters = characters;
             _db = db;
@@ -86,7 +86,7 @@ public sealed class ItemBreakWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public RecordingOutboundSink Sink { get; }
+        public RecordingSink Sink { get; }
 
         public CharacterStore Characters { get; }
 
@@ -105,7 +105,7 @@ public sealed class ItemBreakWorldTests
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "breaker", "BREAKER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
 
-            RecordingOutboundSink sink = new();
+            RecordingSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,

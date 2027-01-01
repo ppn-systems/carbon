@@ -23,7 +23,7 @@ namespace Carbon.Application.World.Rift;
 /// with an offer under the lock of the offers; <see cref="End"/> and <see cref="Progress"/> need no lock.
 /// </summary>
 internal sealed class RiftTelling(
-    IRiftOutboundSink outbound,
+    IRiftSink outbound,
     Late<ISystemNoticeService> notices,
     RiftLedger ledger,
     TimeProvider time,
