@@ -1,3 +1,5 @@
 # Methods of server/ over seven parameters when the rule came. This list only shrinks.
+# A [LoggerMessage] method: one parameter per placeholder, so grouping them changes the named values of the log line.
 Carbon.Application.Auction.AuctionService.LogDone(9)
+# Accounts and permissions, which prompt 433 leaves alone.
 Carbon.Application.Commands.Resolution.AccountTargetResolver.ResolveAsync(8)
