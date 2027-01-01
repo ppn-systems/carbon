@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Graphics.OpenGL.Abstractions;
+
 namespace Carbon.Graphics.Windowing.Configuration;
 
 /// <summary>
@@ -52,6 +54,11 @@ public sealed class WindowSettings
     /// Gets or sets the frames per second cap used while VSync is off (0 for unlimited).
     /// </summary>
     public int FrameCap { get; set; }
+
+    /// <summary>
+    /// Gets or sets the OpenGL profile of the window's context (ADR-221 D6).
+    /// </summary>
+    public GraphicsProfile Profile { get; set; } = GraphicsProfile.Core33;
 
     /// <summary>
     /// Gets or sets the multi-sample anti-aliasing (MSAA) sample count (0 for none).

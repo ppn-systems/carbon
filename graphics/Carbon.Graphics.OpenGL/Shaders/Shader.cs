@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 
@@ -15,6 +17,7 @@ public sealed class Shader : IDisposable
 {
     private readonly GL _gl;
     private readonly GlStateCache _stateCache;
+    private readonly string _header;
     private readonly ShaderUniformCache _uniformCache;
     private readonly UniformMemory _memory = new();
     private bool _disposed;
@@ -25,14 +28,15 @@ public sealed class Shader : IDisposable
     /// <summary>
     /// Initializes a new instance of the <see cref="Shader"/> class, compiling and linking vertex and fragment sources.
     /// </summary>
-    /// <param name="gl">The OpenGL API instance.</param>
-    /// <param name="stateCache">The state cache manager.</param>
-    /// <param name="vertexSource">The GLSL source code for the vertex shader.</param>
-    /// <param name="fragmentSource">The GLSL source code for the fragment shader.</param>
-    public Shader(GL gl, GlStateCache stateCache, string vertexSource, string fragmentSource)
+    /// <param name="device">The graphics device, whose profile gives each source its header.</param>
+    /// <param name="vertexSource">The GLSL source code for the vertex shader, without a version.</param>
+    /// <param name="fragmentSource">The GLSL source code for the fragment shader, without a version.</param>
+    public Shader(IGraphicsDevice device, string vertexSource, string fragmentSource)
     {
-        _gl = gl ?? throw new ArgumentNullException(nameof(gl));
-        _stateCache = stateCache ?? throw new ArgumentNullException(nameof(stateCache));
+        ArgumentNullException.ThrowIfNull(device);
+        _gl = device.Gl;
+        _stateCache = device.StateCache;
+        _header = GraphicsProfileRules.ShaderHeader(device.Profile);
         ArgumentException.ThrowIfNullOrWhiteSpace(vertexSource, nameof(vertexSource));
         ArgumentException.ThrowIfNullOrWhiteSpace(fragmentSource, nameof(fragmentSource));
 
@@ -185,7 +189,7 @@ public sealed class Shader : IDisposable
             throw new InvalidOperationException($"Failed to allocate OpenGL shader of type {type}.");
         }
 
-        _gl.ShaderSource(shader, source);
+        _gl.ShaderSource(shader, string.Concat(_header, source));
         _gl.CompileShader(shader);
 
         _gl.GetShader(shader, ShaderParameterName.CompileStatus, out int status);

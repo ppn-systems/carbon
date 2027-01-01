@@ -29,6 +29,7 @@ public sealed class GameWindow : IGameWindow
     private readonly IWindow _silkWindow;
     private readonly WindowPlacement _placement;
     private readonly WindowIcon _icon;
+    private readonly GraphicsProfile _profile;
     private GraphicsDevice? _device;
     private InputState? _inputState;
     private bool _faultedInRunLoop;
@@ -154,7 +155,8 @@ public sealed class GameWindow : IGameWindow
 #else
         const ContextFlags contextFlags = ContextFlags.Default;
 #endif
-        options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, contextFlags, new APIVersion(3, 3));
+        _profile = config.Profile;
+        options.API = ContextOf(_profile, contextFlags);
         options.Samples = config.Samples;
 
         double frameRate = DisplayModeRules.FrameRateLimit(config.IsVSyncEnabled, config.FrameCap);
@@ -223,6 +225,14 @@ public sealed class GameWindow : IGameWindow
         }
     }
 
+    // ES knows no core or compatibility profile; the windowing library ignores the word for it.
+    private static GraphicsAPI ContextOf(GraphicsProfile profile, ContextFlags flags)
+    {
+        (int major, int minor) = GraphicsProfileRules.ContextVersion(profile);
+        ContextAPI api = profile == GraphicsProfile.Es30 ? ContextAPI.OpenGLES : ContextAPI.OpenGL;
+        return new GraphicsAPI(api, ContextProfile.Core, flags, new APIVersion(major, minor));
+    }
+
     private List<Rectangle<int>> MonitorBounds()
     {
         List<Rectangle<int>> bounds = [];
@@ -253,9 +263,12 @@ public sealed class GameWindow : IGameWindow
         _placement.Show();
 
         GL gl = GL.GetApi(_silkWindow);
-        _device = new GraphicsDevice(gl);
+        _device = new GraphicsDevice(gl, _profile);
 #if DEBUG
-        _ = GlDebugOutput.TryEnable(gl);
+        if (GraphicsProfileRules.HasDebugOutput(_profile))
+        {
+            _ = GlDebugOutput.TryEnable(gl);
+        }
 #endif
 
         IInputContext silkInput = _silkWindow.CreateInput();

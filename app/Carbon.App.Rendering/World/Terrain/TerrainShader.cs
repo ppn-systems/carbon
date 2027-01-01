@@ -8,8 +8,7 @@ using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.World.Terrain.Marks;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Graphics.OpenGL.States;
-using Silk.NET.OpenGL;
+using Carbon.Graphics.OpenGL.Abstractions;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 
 namespace Carbon.App.Rendering.World.Terrain;
@@ -113,7 +112,6 @@ internal static class TerrainShader
     private static readonly string s_stride = GroundVertex.BandStride.ToString("0.0", CultureInfo.InvariantCulture);
 
     private static readonly string s_vertex = $$"""
-        #version 330 core
         layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
         layout(location = 2) in float aMark;
@@ -158,7 +156,6 @@ internal static class TerrainShader
         """;
 
     private static readonly string s_fragment = $$"""
-        #version 330 core
         in vec4 vColor;
         in vec2 vWorld;
         flat in int vGround;
@@ -209,10 +206,10 @@ internal static class TerrainShader
                 return false;
             }
 
-            int length = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
-            int start = int(Grain(key, 7u) * float({{s_shineStretch}} - length + 1));
-            int lit = int(floor((clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(length)) + 0.5));
-            int at = shifted - (stretch * {{s_shineStretch}}) - start - ((length - lit) / 2);
+            int run = {{ShineShortest}} + int(Grain(key, 6u) * {{ShineLengths}}.0);
+            int start = int(Grain(key, 7u) * float({{s_shineStretch}} - run + 1));
+            int lit = int(floor((clamp((wet - {{s_shineFrom}}) / (1.0 - {{s_shineFrom}}), 0.0, 1.0) * float(run)) + 0.5));
+            int at = shifted - (stretch * {{s_shineStretch}}) - start - ((run - lit) / 2);
             return lit >= {{ShineShortest}} && at >= 0 && at < lit;
         }
 
@@ -375,5 +372,5 @@ internal static class TerrainShader
         string.Create(CultureInfo.InvariantCulture, $"(vec3({color.R}.0, {color.G}.0, {color.B}.0) / 255.0)");
 
     /// <summary>Compiles the shader.</summary>
-    public static GlShader Create(GL gl, GlStateCache stateCache) => new(gl, stateCache, s_vertex, s_fragment);
+    public static GlShader Create(IGraphicsDevice device) => new(device, s_vertex, s_fragment);
 }

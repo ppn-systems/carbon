@@ -25,17 +25,22 @@ public sealed class GraphicsDevice : IGraphicsDevice
     public GraphicsCapabilities Capabilities { get; }
 
     /// <inheritdoc/>
+    public GraphicsProfile Profile { get; }
+
+    /// <inheritdoc/>
     public bool IsActive => !_disposed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GraphicsDevice"/> class wrapping a Silk.NET OpenGL instance.
     /// </summary>
     /// <param name="gl">The OpenGL API instance.</param>
-    public GraphicsDevice(GL gl)
+    /// <param name="profile">The profile of the context <paramref name="gl"/> belongs to.</param>
+    public GraphicsDevice(GL gl, GraphicsProfile profile = GraphicsProfile.Core33)
     {
         this.Gl = gl ?? throw new ArgumentNullException(nameof(gl));
         this.StateCache = new GlStateCache(gl);
         this.Capabilities = new GraphicsCapabilities(gl);
+        this.Profile = profile;
     }
 
     /// <inheritdoc/>
