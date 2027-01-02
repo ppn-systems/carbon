@@ -33,7 +33,9 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         HeightLevel: 2);
 
     private readonly CaveEntranceResolver _caves;
-    private readonly ProceduralWorldGenerator? _ownedSurface;
+
+    // The surface this world prepares the rivers of; none when its caves are shared with a world that does so itself.
+    private readonly ProceduralWorldGenerator? _surface;
     private readonly Lazy<(int X, int Y)> _spawnTile;
     private readonly ConcurrentDictionary<long, CavernPocketPlan> _pockets = new();
     private readonly ConcurrentQueue<long> _pocketOrder = new();
@@ -59,14 +61,30 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
         else
         {
             ProceduralWorldGenerator surface = new(settings, structures: structures);
-            _ownedSurface = surface;
+            _surface = surface;
             this.Structures = surface.Structures;
             _caves = surface.Caves;
         }
 
-        _spawnTile = new Lazy<(int X, int Y)>(() =>
-            _caves.TryFindNearest(0, 0, maxCellRadius: 9, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
+        _spawnTile = this.LazySpawnTile();
     }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CavernWorldGenerator"/> class under a surface its owner keeps, with that
+    /// surface's settings and entrances, so that no second surface is built.
+    /// </summary>
+    public CavernWorldGenerator(ProceduralWorldGenerator surface)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        this.Settings = surface.Settings;
+        this.Structures = surface.Structures;
+        _surface = surface;
+        _caves = surface.Caves;
+        _spawnTile = this.LazySpawnTile();
+    }
+
+    private Lazy<(int X, int Y)> LazySpawnTile() => new(() =>
+        _caves.TryFindNearest(0, 0, maxCellRadius: 9, out CaveEntranceSite s) ? s.UndergroundSpawnTile : (0, 0));
 
     /// <inheritdoc/>
     public ulong Seed => this.Settings.Seed;
@@ -124,11 +142,11 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
 
     /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>
-        _ownedSurface?.PrewarmHydrology(worldTileX, worldTileY, radiusTiles, stream);
+        _surface?.PrewarmHydrology(worldTileX, worldTileY, radiusTiles, stream);
 
     /// <inheritdoc/>
     public void ReleaseStream(ulong stream) =>
-        _ownedSurface?.ReleaseStream(stream);
+        _surface?.ReleaseStream(stream);
 
     /// <inheritdoc/>
     public MapTile SampleTile(int worldX, int worldY) => this.SampleTile(worldX, worldY, null);

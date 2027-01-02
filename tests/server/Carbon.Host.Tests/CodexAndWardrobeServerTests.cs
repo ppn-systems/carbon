@@ -115,7 +115,7 @@ public sealed class CodexAndWardrobeServerTests
             WorldSeed = 0UL,
             WorldId = "skyhaven",
             WorldKind = WorldKind.TownHub,
-            GeneratorKind = "town_hub",
+            GeneratorKind = "procedural",
             ChunkDeltaStore = chunkDeltas,
             CharacterStore = characters,
             WorldRows = TestWorld.EphemeralDatabase.WorldRows,

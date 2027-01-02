@@ -55,7 +55,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
         List<ArenaReturn> arenaReturns = [];
         _sessions = new WorldSessions(_set.All, _set.ById, _set.DefaultWorldId, this.Shared, _set.Doors, arenaReturns);
         _partyPulse = new Parties.PartyPulse(this.Shared.PartyHeartbeat, _sessions.TryReadPartyVitals);
-        _transfers = new WorldTransfers(_sessions, _set.ById, _set.Portals, this.Shared.CharacterWrites, _set.Logger);
+        _transfers = new WorldTransfers(_sessions, _set.ById, _set.Passages, this.Shared.CharacterWrites, _set.Logger);
         _arenas = new WorldArenas(_set, _sessions, _transfers, arenaReturns);
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
