@@ -21,15 +21,15 @@ A mine is a closed pocket of 160 by 160 tiles and the deepest place there is. Th
 ### The underworld
 
 - **D5 — One land.** World `underworld`, kind `Dungeon`, generator `underworld`, with the seed, tile size and frequency of the surface, so that a tile lies under the same tile. It has no edge. Ways several tiles wide join every ascent to its neighbours over the whole world by construction: level, dry, free of rock and of lava. Nobody may build on the landings of a shaft or an ascent. What lies off these ways is shaped by noise, and may hold closed pockets.
-- **D6 — Four regions**, spread independently of the land above: **Glowcap Forest** (`GlowcapForest`), **Sunless Shore** (`SunlessShore`, round lakes one can swim and fish in), **Crystal Forest** (`CrystalForest`) and **Sea of Fire** (`SeaOfFire`). They are `BiomeKind` 16 to 19. They count as lands discovered.
+- **D6 — Four regions**, spread independently of the land above: **Glowcap Forest** (`GlowcapForest`), **Sunless Shore** (`SunlessShore`, where the largest lakes lie), **Crystal Forest** (`CrystalForest`) and **Sea of Fire** (`SeaOfFire`). They are `BiomeKind` 16 to 19. They count as lands discovered. It is a land of stone: rock and ore stand everywhere, and plants are few but in the Glowcap Forest. Lakes of water lie in every region but the Sea of Fire, whose lakes are lava; small pools of lava may lie in the other three.
 - **D7 — The rules of a mine hold**: always dark, no weather, no riding and no flying, death as in a mine, resting and building as in a mine.
-- **D8 — Fire burns.** Lava in the Sea of Fire can be walked into and takes a share of full health every second while one stands in it, and sets one on fire. It is bright and is never on a way of D5. Until it can burn it is solid.
+- **D8 — Fire burns.** Lava can be walked into and takes a share of full health every second while one stands in it, and sets one on fire. It is bright and is never on a way of D5. Until it can burn it is solid.
 
 ### What lives and lies there
 
 - **D9 — Strength.** A monster is ten levels above the surface at the same tile (`spawning.json:underworld.levelOffset`), in the choice of species as in its numbers. There is no blood moon. Before one goes down, the shaft says that what lives below is far stronger.
 - **D10 — Eight species, two for each region, and one boss**, the keeper of the last temple of the Root Fire. Archetypes 146 to 154. Its lairs are rare and far from every ascent.
-- **D11 — What one brings home.** Each region has one material of its own, the Crystal Forest many rough gems, and the boss a signature thing. They go into food, potions, light and accessories. How much one finds follows the strength of the place. No new tier of weapons or armour and no new tier of tools is added.
+- **D11 — What one brings home.** Veins of the ores known today stand in every region, as many as in a mine. Each region has one material of its own beside them, the Crystal Forest many rough gems, and the boss a signature thing. They go into food, potions, light and accessories. How much one finds follows the strength of the place. No new tier of weapons or armour and no new tier of tools is added.
 - **D12 — Ruins.** Homes of those left behind on the Night of the Cut Ropes, camps of miners, and temples of the Root Fire, with chests that fill again. Their strength follows the tile. No table reaches a client.
 
 ### Cost
