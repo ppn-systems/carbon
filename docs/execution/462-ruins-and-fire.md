@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `engine/Carbon.Maps/Landmarks/Places`
-> **Depends on:** 461 merged.
+> **Depends on:** 459 merged. Runs beside 460 and 461; what needs the boss and the monsters of 461 (the lairs in the temples, their footing in lava, the balance) comes last, once 461 is merged.
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Maps/**`
 > - `engine/Carbon.Maps/**`, `engine/Carbon.Economy/**`, `engine/Carbon.Creatures/**`, `engine/Carbon.Physics/**`, `engine/Carbon.AI/**`, `engine/Carbon.Progression/Achievements/**`

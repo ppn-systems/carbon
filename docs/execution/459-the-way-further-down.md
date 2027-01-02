@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `engine/Carbon.Maps/Underworld`
-> **Depends on:** 458 merged.
+> **Depends on:** tasks 1 to 3, as plain functions with tests, start beside 458; the rest follows once 458 is merged and `master` is merged here. The art of task 4 and the ground of task 5 come from 464.
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Maps/**`
 > - `engine/Carbon.Maps/**`, `engine/Carbon.Creatures/Spawning/**`
@@ -33,8 +33,8 @@ The first part of the underworld that can be played: go down a shaft in one mine
 1. The shaft by D1, chosen by a hash stream of its own, so that nothing else in a mine moves. The chosen way to it is cleared of whatever blocks a walker. One resolver tells the shaft of a cell to the mine and to the underworld; it keeps a small record a cell, not the plan.
 2. The underworld by D5 and D6. Each cell has a hub: its ascent, or a hashed point where there is no mine. Each border of two cells has one gate, hashed from the border. Curved ways join the hub to the four gates inside the cell. Noise shapes the rest: rock, terraces, lakes, lava (solid for now). Ground is a function of seed, tile and the small record of the cell. Round each ascent lie five tiles of level, dry, empty floor.
 3. `RegionAt(tile)` names the region also where the tile is water, for whoever asks later.
-4. `DeepShaft` (88) and `DeepAscent` (89): art, prompt, glow, and a light from above at the ascent. Going down and up fades as at the mine's ladder. The ground around both landings is closed to building as at the mine's ladder (`ArrivalGround`), in the mine beside the ladder's own, and no monster comes near either. The prompt of the shaft says in words that what lives below is far stronger than what lives here. Someone who logs in beside either is where they left.
-5. Each region has its floor, rock, name in both languages, mood and place in the codex's list of biomes, made plainly from what there is: enough to tell them apart. 460 gives them their look.
+4. `DeepShaft` (88) and `DeepAscent` (89): the art of 464, prompt, glow, and a light from above at the ascent. Going down and up fades as at the mine's ladder. The ground around both landings is closed to building as at the mine's ladder (`ArrivalGround`), in the mine beside the ladder's own, and no monster comes near either. The prompt of the shaft says in words that what lives below is far stronger than what lives here. Someone who logs in beside either is where they left.
+5. Each region has its floor, rock, name in both languages, mood and place in the codex's list of biomes, with the ground art of 464 and, for the rest, made plainly from what there is: enough to tell them apart. 460 gives them their look.
 6. Shaft and ascent are marked on map and radar once seen, and the arrow at the rim points to the nearest ascent. The explored maps of mine and underworld are two.
 7. Background workers prepare the underworld ahead of walkers. Measure a cold cell and a warm chunk and give both in the PR.
 8. Tests over many seeds and cells: every mine has one shaft; one can walk to it from the ladder on the real grid; its tile is that of the ascent; neighbours are joined at the same gate, and one walks from ascent to ascent over several cells; a chunk is the same in whatever order it is made; 0 bytes for a warm chunk; through a real server, down in one mine and up in another with the right place to return to, death below, and a login below; changes to the same tile in three worlds stay apart; a wall or a trap beside the shaft or the ascent is refused.

@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `app/Carbon.App.Rendering`
-> **Depends on:** 459 merged.
+> **Depends on:** 459 and 464 merged. Runs beside 461 and 462: they own monsters, items, ruins and lava, this one the look of the land.
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Maps/**`, `engine/Carbon.Maps/**`
 > - `app/Carbon.App.Abstractions/**`, `app/Carbon.App.Rendering/**`, `app/Carbon.App.Audio/**`, `app/Carbon.App.Hud/**`, `app/Carbon.App.VectorArt/**`
@@ -24,7 +24,7 @@ The underworld of 459 can be walked and looks plain. This prompt makes it a plac
 
 ## Tasks
 
-1. Each region: floor in at least three tones with its own marks, rock, colour of the air, particles, and four to six props of different heights, among them one that towers over the hero: giant caps, drowned roots and reeds of light, crystal spires, pillars of basalt. Where two regions meet they mix over some tiles.
+1. Each region: floor in at least three tones with its own marks, rock, colour of the air, particles, and the props that 464 drew, placed and lit so that near, middle and far can be told apart. Where two regions meet they mix over some tiles.
 2. Light: what glows lights the ground and the hero beside it. The number of lights is set by measurement, nearest first, without popping.
 3. Depth: a far wall or ceiling of rock in the dark, shafts of pale light at the ascents, drips and drifting spores. Quiet on Low and with ReduceMotion.
 4. Shaft and ascent get their final look and moment of climbing.
