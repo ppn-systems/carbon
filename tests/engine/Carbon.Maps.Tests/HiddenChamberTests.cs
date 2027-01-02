@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Caverns.Kinds;
@@ -10,6 +11,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using System.Numerics;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -176,6 +178,34 @@ public sealed class HiddenChamberTests
         counts.Should().BeEquivalentTo([2, 3, 4]);
         (withRock / (double)chambers).Should().BeInRange(0.4, 0.6);
         caches.Should().BePositive().And.BeLessThan(chambers / 2);
+    }
+
+    [Fact]
+    public void AFallenWall_StaysDown_AfterItsChunkIsUnloaded_AndAfterARestart()
+    {
+        CavernWorldGenerator generator = new(1337UL, 0.0008f, TileSize);
+        Pocket pocket = s_pockets.Value.First(p => p.Seed == 1337UL && p.Plan.HiddenChamber is not null);
+        HiddenChamberSite chamber = pocket.Plan.HiddenChamber!;
+        (int x, int y) = chamber.Wall[0];
+        (int chunkX, int chunkY) = (Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
+        ChunkWorld2D world = new(generator, tileSize: TileSize);
+        _ = world.Chunks.GetOrCreate(chunkX, chunkY);
+        HiddenChambers.IsClosed(world, chamber).Should().BeTrue();
+        world.PropEdits.Strikes.TryDamagePropAt(x, y, 100_000f, toolHarvestTier: 3, respawnAtTick: 0UL, out _).Should().BeTrue();
+
+        world.UpdateAroundPosition(new Vector2((chunkX + 40) * Chunk2D.Size * TileSize, 0f), chunkRadius: 1, evictionRadius: 1);
+
+        world.Chunks.TryGet(chunkX, chunkY, out _).Should().BeFalse("the wall's chunk is away");
+        HiddenChambers.IsClosed(world, chamber).Should().BeFalse("an opened chamber does not turn back into rock");
+        world.TryGetDelta(chunkX, chunkY, out ChunkDelta? delta).Should().BeTrue();
+
+        ChunkWorld2D restarted = new(generator, tileSize: TileSize);
+        restarted.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(100UL), 0UL, StructureCatalog.LoadEmbedded())).Should().BeTrue();
+
+        HiddenChambers.IsClosed(restarted, chamber).Should().BeFalse("before its chunk is there");
+        restarted.Props.TryGetPropAt(x, y, out MapProp wall).Should().BeTrue();
+        wall.Destructibility.IsDestroyed.Should().BeTrue("it is down when the chunk is made again");
+        HiddenChambers.IsClosed(restarted, chamber).Should().BeFalse();
     }
 
     [Fact]

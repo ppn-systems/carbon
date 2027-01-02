@@ -14,6 +14,7 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
@@ -265,6 +266,19 @@ public sealed class PropHarvestServiceTests
         h.Outbound.Pending.SlotChanges.Should().BeEmpty();
         h.DirtyChunks.Should().BeEmpty();
         h.Outbound.Pending.PropChanges.Should().ContainSingle().Which.Durability.Should().Be(wall.Destructibility.MaxDurability);
+    }
+
+    [Fact]
+    public void ACrackedWall_IsClearedByACreativeStrike_AsEverythingIs()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp wall) = h.LayCrackedWall(4, 4);
+        h.Player.SourceCharacter = h.Player.SourceCharacter with { Flags = h.Player.SourceCharacter.Flags | CharacterTraits.CreativeMode };
+
+        PropStrikeOutcome strike = h.Strikes.Strike(h.Player, tx, ty, in wall, ItemSlot.Empty, out _);
+
+        strike.Damaged.Should().BeTrue();
+        strike.Prop.Destructibility.IsDestroyed.Should().BeTrue();
     }
 
     private sealed class Harness

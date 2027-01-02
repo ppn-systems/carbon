@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -81,13 +82,13 @@ public sealed class HiddenChamberPictureTests
         chamber.Floor.Select(t => (Chunk2D.ToChunkCoord(t.TileX), Chunk2D.ToChunkCoord(t.TileY))).Distinct();
 
     // The first chamber of the seed, with its chunks and those around them streamed in.
-    private static ChunkWorld2D World(out HiddenChamberSite chamber)
+    internal static ChunkWorld2D World(out HiddenChamberSite chamber, Func<HiddenChamberSite, bool>? wanted = null)
     {
         ChunkWorld2D world = new(new CavernWorldGenerator(Seed, 0.0008f, TileSize), tileSize: TileSize);
         ICavernPocketSites sites = (ICavernPocketSites)world.Generator;
         chamber = Enumerable.Range(0, SearchCells * SearchCells)
             .Select(i => sites.HiddenChamberOf(i % SearchCells, i / SearchCells))
-            .First(site => site is not null)!;
+            .First(site => site is not null && (wanted is null || wanted(site)))!;
         foreach ((int x, int y) in ChunksOf(chamber))
         {
             for (int dy = -1; dy <= 1; dy++)
@@ -102,7 +103,7 @@ public sealed class HiddenChamberPictureTests
         return world;
     }
 
-    private static void BreakWall(ChunkWorld2D world, HiddenChamberSite chamber)
+    internal static void BreakWall(ChunkWorld2D world, HiddenChamberSite chamber)
     {
         (int x, int y) = chamber.Wall[0];
         world.PropEdits.Strikes.TryDamagePropAt(x, y, 100_000f, toolHarvestTier: 3, respawnAtTick: 0UL, out _).Should().BeTrue();

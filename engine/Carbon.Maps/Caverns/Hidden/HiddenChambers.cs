@@ -14,7 +14,8 @@ namespace Carbon.Maps.Caverns.Hidden;
 public static class HiddenChambers
 {
     /// <summary>
-    /// Gets whether the chamber's wall still stands. A wall whose chunk has not come says nothing, and counts as standing.
+    /// Gets whether the chamber's wall still stands. A wall whose chunk is not there is read from what was recorded of it: a
+    /// broken tile of it is down, and otherwise it counts as standing.
     /// </summary>
     public static bool IsClosed(ChunkWorld2D world, HiddenChamberSite site)
     {
@@ -22,9 +23,10 @@ public static class HiddenChambers
         ArgumentNullException.ThrowIfNull(site);
         foreach ((int x, int y) in site.Wall)
         {
-            if (world.Chunks.TryGet(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _) &&
-                (!world.Props.TryPeekPropAt(x, y, out MapProp prop) || prop.Type != MapPropKind.CrackedWall ||
-                    prop.Destructibility.IsDestroyed))
+            bool down = world.Chunks.TryGet(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _)
+                ? !world.Props.TryPeekPropAt(x, y, out MapProp prop) || prop.Type != MapPropKind.CrackedWall || prop.Destructibility.IsDestroyed
+                : IsRecordedBroken(world, x, y);
+            if (down)
             {
                 return false;
             }
@@ -32,6 +34,12 @@ public static class HiddenChambers
 
         return true;
     }
+
+    private static bool IsRecordedBroken(ChunkWorld2D world, int x, int y) =>
+        world.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) &&
+        delta!.Props.PropStates.TryGetValue(
+            ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y)), out PropDestructibility state) &&
+        state.IsDestroyed;
 
     /// <summary>
     /// Gets whether a tile lies behind a wall that still stands, so that no map, radar or picture of the world shows what is
