@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
@@ -14,7 +14,6 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Underworld;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -33,7 +32,7 @@ public sealed class RootFireKeeperWorldTests(ITestOutputHelper output)
     private const ulong Connection = 473UL;
 
     [Fact]
-    public void AHeroNearALair_MeetsTheKeeper_AndTheFightKeepsTheTickBudget()
+    public async Task AHeroNearALair_MeetsTheKeeper_AndTheFightKeepsTheTickBudget()
     {
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         WorldDirectory directory = TestWorld.CreateDirectoryOfOne(new TestSinks().ToWorldSinks(), d => d with
@@ -46,15 +45,15 @@ public sealed class RootFireKeeperWorldTests(ITestOutputHelper output)
             Entropy = TestGameplayEntropy.Create(473UL),
         });
         AuthoritativeWorld world = directory.DefaultWorld;
-        world.InitializeFromStoreAsync().GetAwaiter().GetResult();
+        await world.InitializeFromStoreAsync();
         (int tileX, int tileY) = FindLair((UnderworldWorldGenerator)world.Features.ChunkWorld.Generator);
 
         Vector2 lair = new((tileX + 0.5f) * Tile, (tileY + 0.5f) * Tile);
         DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
         Guid account = Guid.NewGuid();
         CharacterRecord hero = new(Guid.NewGuid(), account, "Delver", 1, default, lair.X + (2f * Tile), lair.Y, 100f, 100f, 0, [], createdAt);
-        _ = db.Accounts.TryCreateAsync(new AccountRecord(account, "delver", "DELVER", new PasswordVerifier(string.Empty), createdAt, false)).GetAwaiter().GetResult();
-        _ = db.Characters.TryCreateAsync(hero).GetAwaiter().GetResult();
+        _ = await db.Accounts.TryCreateAsync(new AccountRecord(account, "delver", "DELVER", new PasswordVerifier(string.Empty), createdAt, false));
+        _ = await db.Characters.TryCreateAsync(hero);
         directory.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);
 
         WorldSimulation simulation = world.Simulation;
@@ -64,7 +63,7 @@ public sealed class RootFireKeeperWorldTests(ITestOutputHelper output)
         {
             world.StepFixedTick();
             keeper = Keeper(world);
-            Thread.Sleep(2);
+            await Task.Delay(2);
         }
 
         keeper.Should().NotBe(Entity.Null, "the keeper rises at its lair once the workers have found it");

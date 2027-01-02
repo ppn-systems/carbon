@@ -83,7 +83,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
             {
                 (string name, int attack, RigOverlay overlay) = rows[(page * RowsPerPage) + row];
                 stage.Blows(row, keeper.Attacks[attack], overlay);
-                Label(surface, name, row, s_moments.Select(static m => m.Label).ToArray());
+                Label(surface, name, row, [.. s_moments.Select(static m => m.Label)]);
             }
 
             surface.Save($"keeper_attacks_{page + 1}.bmp");
@@ -91,7 +91,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
 
         surface.Clear(SheetColours.Black);
         stage.Death(0);
-        Label(surface, "FALL", 0, s_deathAges.Select(static a => string.Create(CultureInfo.InvariantCulture, $"{a:0.00} S")).ToArray());
+        Label(surface, "FALL", 0, [.. s_deathAges.Select(static a => string.Create(CultureInfo.InvariantCulture, $"{a:0.00} S"))]);
         surface.Save("keeper_death.bmp");
     }
 
@@ -141,7 +141,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
                 Vector2 heroFoot = this.Lair + new Vector2(52f, 6f);
                 Vector2 target = said.Kind == AttackKind.Spell ? heroFoot : foot + new Vector2(reach * 0.5f, 0f);
                 AttackPhaseView view = new(
-                    said.Kind, phase, progress, target, Vector2.UnitX, reach, said.HalfAngleRadians, said.Shape, (byte)blow.VisualVfxId,
+                    said.Kind, phase, progress, target, Vector2.UnitX, reach, said.HalfAngleRadians, said.Shape, blow.VisualVfxId,
                     PhaseSeconds: 0.6f, StrikeSeconds: phase is AttackPhase.Windup ? null : struck);
                 GeometryBatch batch = this.Begin(row, col, s_moments.Length);
 
