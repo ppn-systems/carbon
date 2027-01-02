@@ -13,6 +13,7 @@ using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Monsters;
@@ -604,6 +605,18 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets where one arrives in this world by the shaft or the ascent of a mine.</summary>
     internal bool TryGetDeepLanding(in Carbon.Maps.Caverns.CaveEntranceSite site, out System.Numerics.Vector2 position) =>
         _parts.CavePortals.TryGetDeepLanding(in site, out position);
+
+    /// <summary>Counts that whoever is on this connection came down a shaft into this world; takes the world lock.</summary>
+    internal void CountDescent(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (_parts.Players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                _parts.AchievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.WentBelow);
+            }
+        }
+    }
 
     /// <summary>The underworld: the land under the mines.</summary>
     internal bool IsDeep => _parts.Traits.IsDeep;

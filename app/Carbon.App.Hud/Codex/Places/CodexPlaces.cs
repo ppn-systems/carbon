@@ -38,18 +38,18 @@ internal static class CodexPlaces
         Mine("bog_mine", MineKind.Bog, BiomeKind.MistySwamp, MapPropKind.GlowCaps, MapPropKind.CoalDeposit),
         Mine("ember_mine", MineKind.Ember, BiomeKind.VolcanicAshland, MapPropKind.EmberVent, MapPropKind.EmberiteVein),
         Seen("motherlode", MapLandmarkKind.Motherlode, new(BiomeKind.Cavern, CodexStamp.Of(MapPropKind.Motherlode, 0f, 0f))),
+        Seen("deep_shaft", MapLandmarkKind.DeepShaft, new(
+            BiomeKind.Cavern, CodexStamp.Of(StructureKind.DeepShaft, 1f, 0.4f), CodexStamp.Of(MapPropKind.StalagmiteSpire, 0.2f, 1.4f),
+            CodexStamp.Of(MapPropKind.Boulder, 2.9f, 1.9f))),
+        new("underworld", new(
+            BiomeKind.GlowcapForest, CodexStamp.Of(MapPropKind.GiantGlowcap, 0.8f, 1.8f), CodexStamp.Of(MapPropKind.CrystalSpire, 2.2f, 1.6f),
+            CodexStamp.Of(MapPropKind.CinderChimney, 3.4f, 1.9f), CodexStamp.Of(MapPropKind.LightReeds, 0.1f, 2.4f))),
+        Seen("deep_ascent", MapLandmarkKind.DeepAscent, new(
+            BiomeKind.CrystalForest, CodexStamp.Of(StructureKind.DeepAscent, 1f, 0.4f), CodexStamp.Of(MapPropKind.CrystalFan, 0.4f, 1.9f),
+            CodexStamp.Of(MapPropKind.StalagmiteSpire, 2.9f, 1.8f))),
         Outpost("gnoll_camp", OutpostKind.GnollCamp, BiomeKind.LushPlains, StructureKind.GnollTent, StructureKind.SharpStake),
         Outpost("broken_watchtower", OutpostKind.BrokenWatchtower, BiomeKind.FrozenTundra, StructureKind.RuinedWall, StructureKind.Rubble),
         Outpost("ashen_altar", OutpostKind.AshenAltar, BiomeKind.MistySwamp, StructureKind.RunedStone, StructureKind.AltarSlab),
-        Seen("inn", MapLandmarkKind.Inn, new(
-            BiomeKind.RedMesa, CodexStamp.Of(StructureKind.WoodWall, 0f, 0f), CodexStamp.Of(StructureKind.WoodDoor, 1f, 0f),
-            CodexStamp.Of(StructureKind.WoodWall, 2f, 0f), CodexStamp.Of(StructureKind.InnSign, 3f, 0.4f))),
-        Seen("lighthouse", MapLandmarkKind.Lighthouse, new(
-            BiomeKind.BeachSand, CodexStamp.Of(StructureKind.Lighthouse, 0f, 0f), CodexStamp.Of(StructureKind.MooringPost, 3.2f, 1.2f))),
-        Seen("hot_spring", MapLandmarkKind.HotSpring, new(
-            BiomeKind.FrozenTundra, CodexStamp.Of(StructureKind.HotSpring, 0f, 0f), CodexStamp.Of(StructureKind.SpringLantern, 3.2f, 0.4f))),
-        Seen("shipwreck", MapLandmarkKind.Shipwreck, new(BiomeKind.DeepOcean, CodexStamp.Of(StructureKind.Shipwreck, 0f, 0f))),
-        Seen("sunken_temple", MapLandmarkKind.SunkenTemple, new(BiomeKind.DeepOcean, CodexStamp.Of(StructureKind.SunkenTemple, 0f, 0f))),
         new("left_home", new(
             BiomeKind.GlowcapForest, CodexStamp.Of(StructureKind.RuinedWall, 0f, 0f), CodexStamp.Of(StructureKind.OldChest, 1.4f, 0.8f),
             CodexStamp.Of(StructureKind.RuinedWall, 2.8f, 0f))),
@@ -59,6 +59,15 @@ internal static class CodexPlaces
         new("root_temple", new(
             BiomeKind.SeaOfFire, CodexStamp.Of(StructureKind.StandingTorch, 0f, 0.4f), CodexStamp.Of(StructureKind.AltarSlab, 1.4f, 0.8f),
             CodexStamp.Of(StructureKind.StandingTorch, 2.8f, 0.4f))),
+        Seen("inn", MapLandmarkKind.Inn, new(
+            BiomeKind.RedMesa, CodexStamp.Of(StructureKind.WoodWall, 0f, 0f), CodexStamp.Of(StructureKind.WoodDoor, 1f, 0f),
+            CodexStamp.Of(StructureKind.WoodWall, 2f, 0f), CodexStamp.Of(StructureKind.InnSign, 3f, 0.4f))),
+        Seen("lighthouse", MapLandmarkKind.Lighthouse, new(
+            BiomeKind.BeachSand, CodexStamp.Of(StructureKind.Lighthouse, 0f, 0f), CodexStamp.Of(StructureKind.MooringPost, 3.2f, 1.2f))),
+        Seen("hot_spring", MapLandmarkKind.HotSpring, new(
+            BiomeKind.FrozenTundra, CodexStamp.Of(StructureKind.HotSpring, 0f, 0f), CodexStamp.Of(StructureKind.SpringLantern, 3.2f, 0.4f))),
+        Seen("shipwreck", MapLandmarkKind.Shipwreck, new(BiomeKind.DeepOcean, CodexStamp.Of(StructureKind.Shipwreck, 0f, 0f))),
+        Seen("sunken_temple", MapLandmarkKind.SunkenTemple, new(BiomeKind.DeepOcean, CodexStamp.Of(StructureKind.SunkenTemple, 0f, 0f))),
         new("challenge_tower", new(
             BiomeKind.SkyAbyss, CodexStamp.Of(StructureKind.StoneWall, 0f, 0f), CodexStamp.Of(StructureKind.StoneWall, 2f, 0f),
             CodexStamp.Person(TowerKeeper, 1.5f, 1.8f)))
