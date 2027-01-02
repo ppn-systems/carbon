@@ -28,6 +28,9 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
     private const float FightTiles = 8f;
     private const float FireTiles = 5;
 
+    // A creature that lies hidden is heard from within this.
+    private const float HeardTiles = 16f;
+
     // Faster than this, in tiles a second, the hero walks.
     private const float WalkingTiles = 1.5f;
 
@@ -90,6 +93,7 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
         _health = combat.LocalPlayerHealth;
         _fight = hurt ? FightSeconds : Math.Max(0f, _fight - seconds);
         Look(terrain.RemoteEntities, hero, tile, out bool company, out bool monster);
+        Vector2? hidden = Hidden(terrain.RemoteEntities, hero, HeardTiles * tile);
         _sinceAscent -= seconds;
         if (_sinceAscent <= 0f)
         {
@@ -108,7 +112,7 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
         _ground.Take(world, terrain.RemoteEntities, aim);
         SignSurroundings near = new(deep.RegionAt(tileX, tileY), hero, _facing, tile, radius, walking, fighting);
         _signs.Advance(in near, _dread.Level, _ground, seconds);
-        this.View = new DreadView(true, _dread.Level, _signs.Current, _signs.Silent);
+        this.View = new DreadView(true, _dread.Level, _signs.Current, _signs.Silent, hidden);
     }
 
     // Above ground, dead or gone: no dread, and the calm begins anew.
@@ -139,6 +143,27 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
                 monster |= distance <= FightTiles * FightTiles * tile * tile;
             }
         }
+    }
+
+    // Where the nearest creature that really lies hidden is (docs/art/dread.md rule 8): one that lies in wait, or the one
+    // that follows before it is struck (ADR-231 D8).
+    private static Vector2? Hidden(IReadOnlyList<RemoteEntityView> others, Vector2 hero, float reach)
+    {
+        Vector2? nearest = null;
+        float best = reach * reach;
+        for (int i = 0; i < others.Count; i++)
+        {
+            RemoteEntityView other = others[i];
+            float distance = Vector2.DistanceSquared(other.Position, hero);
+            if (other.Kind == EntityKind.Monster && (other.VisualEffects & ActorVisualEffectMask.Hidden) != 0 &&
+                other.CurrentHealth > 0f && distance <= best)
+            {
+                best = distance;
+                nearest = other.Position;
+            }
+        }
+
+        return nearest;
     }
 
     // How far the nearest ascent of the cells about the hero is, as the rim of the minimap points to it.

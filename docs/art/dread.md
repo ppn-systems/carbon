@@ -13,9 +13,7 @@ The rules are code: `Dread` (how strong, 0..1) and `DreadSigns` (which sign, whe
 5. **No blood, no body, no sudden loudness.** No sign is as loud as a blow (`ONE_SHOT_TARGETS` in `tools/audio/master_audio.py`).
 6. **The settings win.** With `ReduceFlashes` no light sinks or goes out; with `ReduceMotion` nothing passes or stirs. The sign is then only heard, so give it a sound.
 7. **Several takes.** A sound has at least two files, so that none is recognised.
-8. **A real danger sounds different.** A creature that lies hidden has its own quiet sound (`dread_hidden`), repeated from where it is; a false sign is heard once.
-
-The client does not yet know that a creature lies hidden (`DreadView.Creature` stays empty), so `dread_hidden` is not heard in play.
+8. **A real danger sounds different.** A creature that lies hidden has its own quiet sound (`dread_hidden`), repeated from where it is; a false sign is heard once. The client takes every monster near the hero that the server says is hidden: one lying in wait, and the one that follows until it is struck.
 
 ## What each region does
 

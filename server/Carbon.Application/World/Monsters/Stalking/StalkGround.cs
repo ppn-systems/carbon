@@ -6,7 +6,6 @@ using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Underworld;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Application.World.Monsters.Stalking;

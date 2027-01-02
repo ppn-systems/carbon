@@ -173,6 +173,24 @@ public sealed class DreadDrawingTests
     }
 
     [Fact]
+    public void A_creature_that_lies_hidden_near_the_hero_is_heard_from_where_it_is()
+    {
+        StillWorld below = new(HeroX, HeroY, new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
+        below.Entities.Clear();
+        DreadWatch watch = new(below, below, below, 3u);
+        Vector2 at = below.LocalPlayerInterpolatedPosition + new Vector2(6f * Tile, 0f);
+        RemoteEntityView stalker = new(5UL, EntityKind.Monster, "gloam_stalker", at, Vector2.Zero, 8f, 30f, 30f);
+
+        below.Entities.Add(stalker);
+        watch.Advance(Vector2.Zero, 0.1f);
+        watch.View.Creature.Should().BeNull("one that is seen makes no hidden sound");
+
+        below.Entities[0] = stalker with { VisualEffects = ActorVisualEffectMask.Hidden };
+        watch.Advance(Vector2.Zero, 0.1f);
+        watch.View.Creature.Should().Be(at);
+    }
+
+    [Fact]
     public void The_watch_over_a_hero_under_the_ground_allocates_nothing_and_stays_quiet_above_it()
     {
         StillWorld surface = new();

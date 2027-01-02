@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.AI.Steering;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -37,7 +36,7 @@ internal sealed class StalkLighting(ChunkWorld2D world, float tileSize, int lava
                 }
 
                 MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                if (BiomeLand.IsLava(in tile))
+                if (tile.IsLava)
                 {
                     return true;
                 }
