@@ -109,7 +109,7 @@ public sealed class QuestChapterUiTests
         _ = window.HandlePointer(in press);
 
         world.Quests.DidNotReceiveWithAnyArgs().TryAccept();
-        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default, default);
         world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
         world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
         window.IsAskingToSkip(world.Quests).Should().BeTrue();
@@ -128,7 +128,7 @@ public sealed class QuestChapterUiTests
     }
 
     // What a letter tells about making a thing: its words and the hint set apart from them.
-    private static string Body(string quest) => GameText.Get("quest." + quest + ".text") + " " + GameText.Get("quest." + quest + ".hint");
+    private static string Body(string quest) => QuestLetter.Words("quest." + quest + ".text") + " " + QuestLetter.Words("quest." + quest + ".hint");
 
     private static string Name(string item) => GameText.Get("item." + item + ".name");
 
