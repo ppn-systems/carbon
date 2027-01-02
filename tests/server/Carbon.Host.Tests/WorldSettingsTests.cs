@@ -80,7 +80,7 @@ public sealed class WorldSettingsTests
 
         IReadOnlyList<WorldSettingsRecord> rows = await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true);
         rows.Select(row => (row.WorldId, row.Seed)).Should().BeEquivalentTo(
-            [("overworld", 1001UL), ("skyhaven", 50501UL), ("caverns", 1001UL)]);
+            [("overworld", 1001UL), ("skyhaven", 50501UL), ("caverns", 1001UL), ("underworld", 1001UL)]);
     }
 
     [Fact]

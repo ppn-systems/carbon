@@ -89,6 +89,8 @@ internal sealed class InteractionController(
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
+            InteractionKind.DescendShaft => this.RequestPortalTransfer(WorldPortalTargets.Underworld, target.TileX, target.TileY),
+            InteractionKind.ClimbAscent => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.Shrine => travel.TryPray(target.TileX, target.TileY),
             InteractionKind.FarmPlant => _terrain.Farming.TryPlant(target.TileX, target.TileY),
             InteractionKind.FarmWater or InteractionKind.FarmFill => _terrain.Farming.TryWater(target.TileX, target.TileY),

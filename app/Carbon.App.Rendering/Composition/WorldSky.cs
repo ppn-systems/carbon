@@ -132,7 +132,8 @@ internal sealed class WorldSky
             this.Storm.ShownFlash(in feel),
             this.Scene.NightVisionActive,
             this.Arrival.Spot.Place is UndergroundPlace.RiftRoom or UndergroundPlace.TowerArena,
-            this.Arrival.Spot.Mine)));
+            this.Arrival.Spot.Mine,
+            this.Arrival.Spot.Place == UndergroundPlace.Deep ? this.Arrival.Spot.Region : null)));
         this.Scene.Underground = _kind == WorldKind.Dungeon;
         this.Scene.Arrival = _kind == WorldKind.Dungeon ? ArrivalCurve.Brightness(this.Arrival.Age, feel.ReduceFlashes) : 1f;
         this.Scene.Ease(dt, this.Storm.Flash);

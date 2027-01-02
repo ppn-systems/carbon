@@ -171,6 +171,9 @@ public sealed record SpawningConfig
     /// <summary>Gets optional dungeon-specific spawner overrides (ADR-076).</summary>
     public DungeonSpawningConfig? Dungeon { get; init; }
 
+    /// <summary>Gets what holds in the land under the mines (ADR-227); without it nothing lives there.</summary>
+    public UnderworldSpawningConfig? Underworld { get; init; }
+
     /// <summary>Returns a shallow copy of this configuration with <see cref="SafeZoneRadius"/> overridden.</summary>
     /// <param name="safeZoneRadius">Non-negative safe zone radius around the world origin.</param>
     /// <returns>A new <see cref="SpawningConfig"/> instance with the requested safe zone radius.</returns>
@@ -204,4 +207,11 @@ public sealed record SpawningConfig
             LandBossLairs = [],
         };
     }
+
+    /// <summary>
+    /// Returns a shallow copy for the land under the mines: as in a mine, and with nothing at all while
+    /// <see cref="UnderworldSpawningConfig.Monsters"/> is off.
+    /// </summary>
+    public SpawningConfig ForUnderworld() =>
+        this.Underworld is { Monsters: true } ? this.ForDungeon() : this.ForDungeon().ForArena();
 }

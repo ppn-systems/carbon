@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Lifecycle;
-using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Maps.Worlds;
 using Microsoft.Extensions.Logging;
@@ -76,7 +75,7 @@ internal sealed class WorldSet
         AuthoritativeWorld?[] worlds = new AuthoritativeWorld?[catalog.All.Count];
         for (int i = 0; i < catalog.All.Count; i++)
         {
-            if (WorldTraits.GrowsCaverns(catalog.All[i].GeneratorKind))
+            if (WorldGeneratorKinds.IsUnderground(catalog.All[i].GeneratorKind))
             {
                 continue;
             }

@@ -39,6 +39,9 @@
     "packSpawnChance": 0.20,
     "maxPackExtra": 1
   },
+  "underworld": {
+    "monsters": false
+  },
   "level": {
     "bands": [
       {

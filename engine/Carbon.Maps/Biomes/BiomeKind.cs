@@ -53,5 +53,17 @@ public enum BiomeKind : byte
     SkyAbyss = 14,
 
     /// <summary>Subterranean stone caverns and underground ore-rich chambers (ADR-076).</summary>
-    Cavern = 15
+    Cavern = 15,
+
+    /// <summary>The Glowcap Forest of the underworld: blue-green moss under giant glowing caps (ADR-227 D6).</summary>
+    GlowcapForest = 16,
+
+    /// <summary>The Sunless Shore of the underworld: pale silt round its largest lakes (ADR-227 D6).</summary>
+    SunlessShore = 17,
+
+    /// <summary>The Crystal Forest of the underworld: violet stone with glittering veins (ADR-227 D6).</summary>
+    CrystalForest = 18,
+
+    /// <summary>The Sea of Fire of the underworld: black crust between lakes of lava (ADR-227 D6).</summary>
+    SeaOfFire = 19
 }

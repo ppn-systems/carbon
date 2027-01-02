@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Underworld;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Construction.Damage;
 using Carbon.Application.World.Construction.Doors;
@@ -67,6 +68,8 @@ internal sealed class BuildingParts
         ArrivalGround arrivalGround = new(
             built.Dependencies.WorldKind == WorldKind.Overworld ? TileSpace.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
             built.Ground.Generator.Caves,
+            built.Ground.Generator as IDeepShaftSites,
+            !built.Ground.Traits.IsDeep,
             this.Engine.Catalog,
             built.Dependencies.ClosedArrivalGround);
 

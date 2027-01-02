@@ -156,7 +156,7 @@ public sealed class GenerationPipelineTests
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             BiomePropTable table = BiomePropTables.Get(biome);
-            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or BiomeKind.Cavern)
+            if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss || BiomeLand.IsUnderground(biome))
             {
                 Assert.Same(BiomePropTable.Empty, table);
                 continue;

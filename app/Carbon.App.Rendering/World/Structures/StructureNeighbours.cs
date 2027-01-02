@@ -19,7 +19,8 @@ internal static class StructureNeighbours
         structure.Category is StructureCategory.Pillar or StructureCategory.Station or StructureCategory.Furniture &&
         structure.Type is not (StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.HotSpring or StructureKind.Painting or
             StructureKind.Banner or StructureKind.Chandelier or StructureKind.FarmPlot or StructureKind.SpikeTrap or
-            StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.WallTorch);
+            StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.DeepShaft or StructureKind.DeepAscent or
+            StructureKind.WallTorch);
 
     /// <summary>Gets the sides of a tile whose neighbour <paramref name="joins"/> says yes to.</summary>
     public static Neighbours Around(ChunkWorld2D world, int tx, int ty, Func<ChunkWorld2D, int, int, bool> joins) =>
