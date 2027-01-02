@@ -368,7 +368,6 @@ public sealed class WorldSceneRenderer : IDisposable
         _shadows.Draw(in frame, _geometryBatch);
         _aim.Draw(in frame, _geometryBatch, in preview, aim.Palette, world, world);
         _groundEffects.Draw(in frame, _geometryBatch, _lights, in views, in own);
-        ChargeStage.DrawAim(in frame, _geometryBatch, aim.Charge);
         _charges.DrawGround(in frame, _geometryBatch, _lights);
         _figures.HandLightsTo(_lights);
         _ground.DrawWakes(in frame, _geometryBatch);
@@ -394,6 +393,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Hazards.Lightning, views.Season);
         _charges.DrawOver(in frame, _geometryBatch);
+        ChargeStage.DrawAim(in frame, _geometryBatch, aim.Charge); // over the light, as a mine is too dark to read it under
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);
     }
 

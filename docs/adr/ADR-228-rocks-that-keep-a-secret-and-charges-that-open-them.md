@@ -3,6 +3,7 @@
 - **Date**: 2027-01-02
 - **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-194](ADR-194-mines-worth-the-way-down.md) (what stands in a mine)
+- **Amended by**: [ADR-229](ADR-229-charges-are-set-down.md) (a charge is set down, not thrown)
 - **Scope**: `contracts/`, `engine/`, `server/`, `app/`, `resources/`, `tools/`
 
 ## Context

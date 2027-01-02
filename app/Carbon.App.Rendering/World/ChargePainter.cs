@@ -49,8 +49,9 @@ internal static class ChargePainter
         RectangleF tile = new(aim.TileX * tileSize, aim.TileY * tileSize, tileSize, tileSize);
         AttackTelegraphRenderer.DrawReach(batch, at, aim.ReachTiles * tileSize, border, plain);
         batch.FillRectangle(FootprintArt.Inset(tile, 2f), fill);
+        batch.DrawRectangle(tile, s_ink.WithAlpha(150), 1f); // parts the border from pale ground
         batch.DrawRectangle(FootprintArt.Inset(tile, 1f), border, 1.6f);
-        ChargeArt.Draw(batch, ChargeArt.Kind(aim.ReachTiles), at, glow: 0f, alpha: 0.6f);
+        ChargeArt.Draw(batch, ChargeArt.Kind(aim.ReachTiles), at, glow: 0f, alpha: 0.75f);
         if (aim.IsRefused)
         {
             batch.DrawLine(new Vector2(tile.X + 5f, tile.Y + 5f), new Vector2(tile.X + tileSize - 5f, tile.Y + tileSize - 5f), border, 1.6f);

@@ -63,23 +63,23 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
         using TickAllocationHarness harness = TickAllocationHarness.Create(players, inventoryBlob: InventoryBinaryCodec.Serialize(bag));
         PlayerState[] heroes = [.. harness.Connections.Select(connection =>
             WorldProbe.Players(harness.World).TryGetByConnection(connection, out PlayerState? hero) ? hero : null!)];
-        int thrown = 0;
+        int setDown = 0;
         int most = 0;
         void Step()
         {
-            int before = thrown;
+            int before = setDown;
             foreach (PlayerState hero in heroes)
             {
                 // A stack never runs out, so every fuse that is done is followed by another charge.
-                thrown += 20 - hero.Inventory.GetSlot(0).Quantity;
+                setDown += 20 - hero.Inventory.GetSlot(0).Quantity;
                 hero.Inventory.SetSlot(0, in stack);
-                // The charge lies at its owner's feet, who must live through all of them.
+                // The charge lies at the feet of the hero who set it, who must live through all of them.
                 harness.World.Simulation.Entities.SetHealth(hero.Entity, new HealthComponent(1000f, 1000f));
                 Vector2 feet = harness.World.Simulation.Entities.GetTransform(hero.Entity).Position;
                 harness.World.EnqueueAttackInput(hero.Session.ConnectionId, 0UL, feet, 0);
             }
 
-            most = Math.Max(most, thrown - before);
+            most = Math.Max(most, setDown - before);
             harness.Step();
         }
 
@@ -88,11 +88,11 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
             Step();
         }
 
-        int warm = thrown;
+        int warm = setDown;
         AllocationResult window = AllocationProbe.Measure(MeasuredTicks, warmupIterations: 0, _ => Step());
-        output.WriteLine($"charges: {thrown - warm} set down, {most} at once, {window.BytesPerIteration:F1} B/tick ({window})");
+        output.WriteLine($"charges: {setDown - warm} set down, {most} at once, {window.BytesPerIteration:F1} B/tick ({window})");
 
-        (thrown - warm).Should().BeGreaterThan(5 * players, "charges went off through the whole run");
+        (setDown - warm).Should().BeGreaterThan(5 * players, "charges went off through the whole run");
         most.Should().Be(players);
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(MaxBytesPerTick, $"charges are part of the hot path ({window})");
     }
