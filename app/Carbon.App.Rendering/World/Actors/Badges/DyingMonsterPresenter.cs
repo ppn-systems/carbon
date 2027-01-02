@@ -182,6 +182,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
         MonsterDeathFrame frame = this.FrameOf(index);
         ActorFooting footing = fallen.Footing;
         float height = ActorClipResolver.DrawnHeight(rig, in monster);
+        FallenPose pose = PoseOf(in fallen, rig);
         if (frame.Opacity > 0f)
         {
             WadingRenderer.Wade wade = footing.Wade;
@@ -207,19 +208,69 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
 
             Vector2 foot = footing.Foot + new Vector2(0f, inWater ? wade.Sink : 0f) - new Vector2(0f, footing.Jump);
             int bodyMark = WadingRenderer.BeginBody(batch, inWater);
-            DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, fallen.Pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
+            DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
             if (inWater)
             {
                 WadingRenderer.DrawFront(batch, bodyMark, art, terrain.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, DirectionExtensions.FromVector(ActorClipResolver.Facing(in monster), Direction8.South), animTime, seed, water);
             }
         }
 
-        if (!_feel.ReduceMotion)
+        if (!_feel.ReduceMotion && fallen.Style != MonsterDeathStyle.Shadow)
         {
             _cells.Draw(batch, in fallen.Timeline, fallen.Seconds, footing.Foot + (fallen.Blow * MonsterDeathPose.PushUnits) - new Vector2(0f, footing.Jump),
                 footing.Radius, height, footing.Wade.IsWading, rig.ImpactMaterial, monster.NetworkId);
         }
     }
+
+    // The clip a shadow comes down in.
+    private const string FoldClip = "death";
+
+    // A shadow folds as it comes down; every other body keeps the pose it was caught in.
+    private static FallenPose PoseOf(in Fallen fallen, CompiledVectorRig rig) =>
+        fallen.Style == MonsterDeathStyle.Shadow && rig.TryGetAnimation(FoldClip, out _)
+            ? new FallenPose(FoldClip, Math.Clamp(fallen.Seconds / fallen.Timeline.LandSeconds, 0f, 1f), true)
+            : fallen.Pose;
+
+    /// <summary>
+    /// Draws what the dark does not hide of the collected bodies that go as shadows (ADR-231): the body, as it was seen,
+    /// sinking out of sight, and its eyes, which go out last. Drawn after the lighting.
+    /// </summary>
+    public void DrawOverDark(GeometryBatch batch, int count, in Matrix4x4 viewProjection)
+    {
+        bool begun = false;
+        for (int i = 0; i < count; i++)
+        {
+            if (_slotOf[i] < 0 || _fallen[_slotOf[i]].Rig is not CompiledVectorRig rig || _fallen[_slotOf[i]].Style != MonsterDeathStyle.Shadow)
+            {
+                continue;
+            }
+
+            if (!begun)
+            {
+                batch.Begin(viewProjection);
+                begun = true;
+            }
+
+            ref readonly Fallen fallen = ref _fallen[_slotOf[i]];
+            RemoteEntityView monster = _scratch[i].Entity;
+            MonsterDeathFrame frame = this.FrameOf(i);
+            FallenPose pose = PoseOf(in fallen, rig);
+            Vector2 foot = fallen.Footing.Foot - new Vector2(0f, fallen.Footing.Jump);
+            Vector2 facing = ActorClipResolver.Facing(in monster);
+            DrawBody(batch, rig, art, foot, facing, fallen.Blow, ActorClipResolver.DrawnHeight(rig, in monster), pose, in frame, RigOverlay.Struck | RigOverlay.Still);
+            if (fallen.Seconds < fallen.Timeline.EndSeconds - EyesGoOutSeconds)
+            {
+                VectorRigRenderer.DrawEyes(batch, rig, foot, DirectionExtensions.FromVector(facing, Direction8.South), pose.Clip, pose.Time, pose.IsNormalized);
+            }
+        }
+
+        if (begun)
+        {
+            batch.End();
+        }
+    }
+
+    private const float EyesGoOutSeconds = 0.08f;
 
     /// <summary>Draws one body in <paramref name="frame"/> of its death, posed as it was caught.</summary>
     internal static void DrawBody(
@@ -318,7 +369,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
     private void Land(IWorldTerrainView terrain, ImpactPresenter impact, in Fallen fallen)
     {
         // A dissolving body never meets the ground, and with reduced motion nothing falls.
-        if (_feel.ReduceMotion || fallen.Style == MonsterDeathStyle.Dissolve)
+        if (_feel.ReduceMotion || fallen.Style is MonsterDeathStyle.Dissolve or MonsterDeathStyle.Shadow)
         {
             return;
         }

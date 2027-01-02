@@ -388,6 +388,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawOver(sprites, in frame);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         NightEyes.Draw(in frame, _geometryBatch, _art.Library, world.RemoteEntities); // what the dark does not hide
+        _art.Actors.Dying.DrawOverDark(_geometryBatch, _figures.Dying, frame.ViewProj);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);

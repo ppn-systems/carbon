@@ -197,6 +197,13 @@ internal sealed class RemoteFigurePresenter(
                     ? MonsterSpawnPose.Sample(remote.SpawnAgeSeconds)
                     : (posed.Opacity, 1f);
 
+                // A shade that nobody has struck is lost in the dark.
+                if (rig.Markers.ShineInDark && (vfx & ActorVisualEffectMask.Hidden) != 0)
+                {
+                    spawnOpacity *= NightEyes.BodyOpacity(
+                        Vector2.Distance(remote.Position, views.Terrain.LocalPlayerInterpolatedPosition), remote.Attack.IsActive);
+                }
+
                 // Gear cannot fade with the figure, so a figure that is not opaque shows none.
                 if (spawnOpacity < 1f)
                 {
@@ -352,15 +359,17 @@ internal sealed class RemoteFigurePresenter(
         bool wading,
         in FigureMoment moment)
     {
+        // One that stands without breathing waits for nothing either (ADR-231).
+        bool still = moment.Rig.Markers.StillWhenIdle;
         // Bosses give way less, and a strike that is under way keeps its timing (ADR-179 D8).
         float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
         (bool own, float share) = impact.BlowOn(remote.NetworkId);
         return motion.Pose(moment with
         {
             Gait = motion.GaitOf(combat.Monsters.Current, in remote, moment.Rig),
-            MayWait = remote.Kind != EntityKind.Npc && !remote.Attack.IsActive,
+            MayWait = remote.Kind != EntityKind.Npc && !remote.Attack.IsActive && !still,
             Hero = remote.Kind == EntityKind.Player,
-            Breathes = remote.Kind != EntityKind.Npc,
+            Breathes = remote.Kind != EntityKind.Npc && !still,
             HoldsStill = remote.Kind is EntityKind.Monster or EntityKind.Npc,
             Down = RemoteActorPresenter.IsDead(in remote),
             Blow = CapeBlow.Radians(terrain.ChunkWorld, footPos, motion.Wind, wading),

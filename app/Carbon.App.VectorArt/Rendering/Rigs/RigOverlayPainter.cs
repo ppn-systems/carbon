@@ -65,9 +65,18 @@ internal static class RigOverlayPainter
         ref readonly BonePose head = ref bones[(int)VectorBoneId.Head];
         // A dead look has put its eyes out.
         bool eyesOut = PhaseOf(overlays) == RigPhase.Fallen && rig.FallenArt is not null;
+        // Slit eyes of a calm figure are painted once, over the dark, by DrawEyes.
+        eyesOut |= rig.Markers.SlitEyes && PhaseOf(overlays) == RigPhase.Calm;
         if (!eyesOut && (overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
         {
-            DrawNightEyes(batch, rig, in head, origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
+            if (rig.Markers.SlitEyes)
+            {
+                DrawSlitEyes(batch, rig, in head, origin, sx, sy, view, 1f, alpha, GlowOf(rig, overlays));
+            }
+            else
+            {
+                DrawNightEyes(batch, rig, in head, origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
+            }
         }
 
         bool low = batch.MinLineThickness <= 0f;
@@ -92,8 +101,47 @@ internal static class RigOverlayPainter
 
     /// <summary>Paints the eyes alone, over whatever lies on the figure.</summary>
     internal static void DrawEyes(
-        GeometryBatch batch, CompiledVectorRig rig, ReadOnlySpan<BonePose> bones, Vector2 origin, float sx, float sy, RigView view, float time, byte alpha) =>
-        DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], origin, sx, sy, view, time, alpha, rig.Markers.EyeGlow);
+        GeometryBatch batch, CompiledVectorRig rig, ReadOnlySpan<BonePose> bones, Vector2 origin, float sx, float sy, RigView view, float time, byte alpha, bool wanders)
+    {
+        ref readonly BonePose head = ref bones[(int)VectorBoneId.Head];
+        if (rig.Markers.SlitEyes)
+        {
+            SlitBlink blink = wanders ? SlitBlink.At(time) : SlitBlink.Open;
+            DrawSlitEyes(batch, rig, in head, origin + (blink.Shift * new Vector2(sx, sy)), sx, sy, view, blink.Share, alpha, rig.Markers.EyeGlow);
+            return;
+        }
+
+        DrawNightEyes(batch, rig, in head, origin, sx, sy, view, time, alpha, rig.Markers.EyeGlow);
+    }
+
+    // Two narrow slits of one pale colour: no ring, no pupil, no glow.
+    private static void DrawSlitEyes(
+        GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, RigView view, float open, byte alpha, ColorRgba glow)
+    {
+        ReadOnlySpan<Vector2> eyes = rig.Markers.EyesFor(view == RigView.Side, view == RigView.Back);
+        if (eyes.IsEmpty || open <= 0.05f)
+        {
+            return;
+        }
+
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head, view), in head, origin, sx, sy);
+        float unit = MathF.Abs(sy);
+        float half = MathF.Max(1.6f, 1.15f * unit);
+        float rise = MathF.Max(0.55f, 0.36f * unit) * open;
+        ColorRgba colour = Fade(new ColorRgba(glow.R, glow.G, glow.B, 245), alpha);
+        Span<Vector2> slit = stackalloc Vector2[6];
+        for (int i = 0; i < eyes.Length; i++)
+        {
+            Vector2 p = at.Place(eyes[i]);
+            slit[0] = p + new Vector2(-half, 0f);
+            slit[1] = p + new Vector2(-half * 0.6f, -rise);
+            slit[2] = p + new Vector2(half * 0.6f, -rise);
+            slit[3] = p + new Vector2(half, 0f);
+            slit[4] = p + new Vector2(half * 0.6f, rise);
+            slit[5] = p + new Vector2(-half * 0.6f, rise);
+            batch.FillConvexPolygon(slit, colour);
+        }
+    }
 
     /// <summary>
     /// Paints the flames of a rage between the ground shadow and the figure: square tongues standing on the ground line in

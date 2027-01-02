@@ -10,5 +10,7 @@ internal sealed class CvgRigMarkersDto
     public List<CvgPointDto> EyesSide { get; set; } = [];
     public CvgPointDto? Crown { get; set; }
     public bool ShineInDark { get; set; }
+    public bool SlitEyes { get; set; }
+    public bool StillWhenIdle { get; set; }
     public string EyeGlowColor { get; set; } = string.Empty;
 }

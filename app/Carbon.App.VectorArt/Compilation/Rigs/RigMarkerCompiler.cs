@@ -27,6 +27,8 @@ internal static class RigMarkerCompiler
             string.IsNullOrWhiteSpace(markers.EyeGlowColor) ? accent : CvgGeometryParser.ParseColor(markers.EyeGlowColor, dto.Palette))
         {
             ShineInDark = markers.ShineInDark,
+            SlitEyes = markers.SlitEyes,
+            StillWhenIdle = markers.StillWhenIdle,
         };
     }
 

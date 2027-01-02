@@ -17,4 +17,7 @@ public enum MonsterDeathStyle : byte
 
     /// <summary>Topples over onto its side, keeping its height (golems, giants, bosses).</summary>
     Topple = 3,
+
+    /// <summary>Folds, lies flat and thin, and sinks into the ground as a shadow would; its eyes go out last (ADR-231).</summary>
+    Shadow = 4,
 }

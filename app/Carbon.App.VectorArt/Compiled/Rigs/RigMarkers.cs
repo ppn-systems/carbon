@@ -22,6 +22,15 @@ public sealed record RigMarkers(Vector2[] Eyes, Vector2[] EyesSide, Vector2 Crow
     /// </summary>
     public bool ShineInDark { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the eyes are narrow slits of one pale colour, without a pupil or a glow (ADR-231).
+    /// Where they are painted alone in the dark, they close slowly now and then and open a little elsewhere.
+    /// </summary>
+    public bool SlitEyes { get; init; }
+
+    /// <summary>Gets a value indicating whether it stands without breathing: only its <c>idle</c> clip moves it.</summary>
+    public bool StillWhenIdle { get; init; }
+
     /// <summary>Gets markers with no eye anchors.</summary>
     public static RigMarkers Empty { get; } = new([], [], Vector2.Zero, new ColorRgba(248, 113, 113, 255));
 

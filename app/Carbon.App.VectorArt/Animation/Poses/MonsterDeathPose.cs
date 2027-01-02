@@ -57,6 +57,14 @@ public static class MonsterDeathPose
             fall = 0f;
         }
 
+        if (style == MonsterDeathStyle.Shadow)
+        {
+            // Flat and thin by the time it lands, then gone into the dark while it lies.
+            float flat = Progress(t, timeline.StaggerEndSeconds, timeline.LandSeconds);
+            return new MonsterDeathFrame(
+                flash, new Vector2(1f + (0.35f * flat), 1f - (0.75f * flat)), 0f, 0f, 0f, 0, Steps(t, timeline.LandSeconds, timeline.EndSeconds), light);
+        }
+
         float lift = 0f;
         if (style is MonsterDeathStyle.Collapse or MonsterDeathStyle.Topple && t >= timeline.LandSeconds && t < timeline.BounceEndSeconds)
         {

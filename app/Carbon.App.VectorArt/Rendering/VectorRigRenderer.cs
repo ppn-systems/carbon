@@ -264,7 +264,9 @@ public static class VectorRigRenderer
             PixelDesignUnits = (batch.MinLineThickness > 0f ? batch.MinLineThickness : ArtPixel) / scale,
         };
         PoseComposer.Compose(rig, in moment, bones);
-        RigOverlayPainter.DrawEyes(batch, rig, bones, footPosition, mirrorX ? -scale : scale, scale, view, overlayTime, OpacityToAlpha(opacity));
+        // Only a figure going about blinks elsewhere: the eyes of a blow stay on its head.
+        bool wanders = !isNormalized && clipName is "idle" or "walk";
+        RigOverlayPainter.DrawEyes(batch, rig, bones, footPosition, mirrorX ? -scale : scale, scale, view, overlayTime, OpacityToAlpha(opacity), wanders);
     }
 
     /// <summary>

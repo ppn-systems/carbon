@@ -35,8 +35,9 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
 {
     private const ushort Archetype = 155;
     private const float TileSize = 32f;
-    private const float Zoom = 3f;
-    private const float PoseZoom = 2.4f;
+    private const float Zoom = 2.4f;
+    private const float RegionZoom = 2f;
+    private const float PoseZoom = 1.35f;
     private const float LanternRadius = 150f;
     private const float SunkShare = 0.45f;
     private const int PoseColumns = 8;
@@ -71,7 +72,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
         surface.Clear(new Vector4(0f, 0f, 0f, 1f));
         int panelWidth = surface.Width / 2;
         int panelHeight = surface.Height / s_regions.Length;
-        Vector2 size = new Vector2(panelWidth - 4, panelHeight - 4) / Zoom;
+        Vector2 size = new Vector2(panelWidth - 4, panelHeight - 4) / RegionZoom;
         for (int row = 0; row < s_regions.Length; row++)
         {
             Vector2 corner = UnderworldBeastsSheet.OpenGround(generator, below, s_regions[row].Region, size);
@@ -82,13 +83,15 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
                 RectangleF view = new(corner.X, corner.Y, size.X, size.Y);
                 UndergroundSheet.Render(terrain, below, in view);
                 Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(view.X, view.X + view.Width, view.Y + view.Height, view.Y, -1f, 1f);
-                Vector2 heroFoot = corner + new Vector2(size.X * 0.18f, size.Y * 0.8f);
-                Vector2 foot = corner + new Vector2(size.X * (struck ? 0.5f : 0.82f), size.Y * 0.8f);
+                Vector2 heroFoot = corner + new Vector2(size.X * 0.14f, size.Y * 0.85f);
+                Vector2 foot = heroFoot + new Vector2(struck ? 90f : LanternRadius + 40f, 0f);
 
                 surface.Geometry.MinLineThickness = HeroFigures.ArtPixel;
                 surface.Geometry.Begin(projection);
                 hero.Draw(hero.Look(0, 1, 1), heroFoot, Direction8.East, default);
-                VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.West, "idle", 0.4f, isNormalized: false, overlays: RigOverlay.HostileEyes);
+                VectorRigRenderer.DrawEntityRig(
+                    surface.Geometry, rig, foot, Direction8.West, "idle", 0.4f, isNormalized: false, overlays: RigOverlay.HostileEyes,
+                    opacity: NightEyes.BodyOpacity(foot.X - heroFoot.X, striking: false));
                 surface.Geometry.End();
 
                 Light(surface, glows, projection, in view, s_regions[row].Region, heroFoot - new Vector2(0f, 20f), LanternRadius);
@@ -128,7 +131,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
     {
         (string Label, float Reach, float Radius, string Clip, float Time, bool Normalized)[] moments =
         [
-            ("1. FOLLOWING: JUST BEYOND THE LIGHT", 146f, LanternRadius, "walk", 0.3f, false),
+            ("1. FOLLOWING: JUST BEYOND THE LIGHT", 188f, LanternRadius, "walk", 0.3f, false),
             ("2. THE LIGHT SINKS", 112f, LanternRadius * SunkShare, "walk", 0.9f, false),
             ("3. THE SIGN: IT RISES AND HOLDS", 100f, LanternRadius * SunkShare, "attack_leap", 0.5f, true),
             ("4. THE LEAP", 34f, LanternRadius * SunkShare, "attack_leap", 0.68f, true),
@@ -151,13 +154,15 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
             RectangleF view = new(corner.X, corner.Y, size.X, size.Y);
             UndergroundSheet.Render(terrain, below, in view);
             Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(view.X, view.X + view.Width, view.Y + view.Height, view.Y, -1f, 1f);
-            Vector2 heroFoot = corner + new Vector2(size.X * 0.22f, size.Y * 0.72f);
+            Vector2 heroFoot = corner + new Vector2(size.X * 0.14f, size.Y * 0.8f);
             Vector2 foot = heroFoot + new Vector2(reach, 0f);
 
             surface.Geometry.MinLineThickness = HeroFigures.ArtPixel;
             surface.Geometry.Begin(projection);
             hero.Draw(hero.Look(0, 1, 1), heroFoot, Direction8.East, default);
-            VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.West, clip, time, normalized, overlays: RigOverlay.HostileEyes);
+            VectorRigRenderer.DrawEntityRig(
+                surface.Geometry, rig, foot, Direction8.West, clip, time, normalized, overlays: RigOverlay.HostileEyes,
+                opacity: NightEyes.BodyOpacity(reach, clip == "attack_leap"));
             surface.Geometry.End();
 
             Light(surface, glows, projection, in view, BiomeKind.CrystalForest, heroFoot - new Vector2(0f, 20f), radius);
@@ -213,8 +218,8 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
         float rowHeight = surface.Height / (float)rows.Length;
         float cell = (surface.Width - 90f) / PoseColumns;
         MonsterDeathTimeline timeline = MonsterDeathTimeline.For(MonsterRank.Normal, false);
-        float[] deathAges = [0f, 0.08f, 0.11f, 0.14f, 0.17f, 0.2f, 0.23f, 0.7f];
-        float[] leapShares = [0f, 0.14f, 0.34f, 0.5f, 0.6f, 0.68f, 0.8f, 0.95f];
+        float[] deathAges = [0f, 0.07f, 0.11f, 0.16f, 0.22f, 0.4f, 0.65f, 0.82f];
+        float[] leapShares = [0f, 0.08f, 0.22f, 0.36f, 0.5f, 0.66f, 0.76f, 0.95f];
 
         surface.Geometry.MinLineThickness = HeroFigures.ArtPixel;
         surface.Geometry.Begin(Matrix4x4.CreateScale(PoseZoom, PoseZoom, 1f) * surface.Screen);
@@ -229,11 +234,14 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
                 if (label == "death")
                 {
                     MonsterDeathFrame frame = MonsterDeathPose.Sample(deathAges[col], rig.DeathStyle, in timeline, reduceMotion: false);
+                    float folded = System.Math.Clamp(deathAges[col] / timeline.LandSeconds, 0f, 1f);
                     if (frame.Opacity > 0f)
                     {
                         DyingMonsterPresenter.DrawBody(surface.Geometry, rig, surface.Art, foot, -Vector2.UnitX, Vector2.UnitX,
-                            rig.WorldHeight, new FallenPose("idle", 0.3f, false), in frame, RigOverlay.Fallen);
+                            rig.WorldHeight, new FallenPose("death", folded, true), in frame, RigOverlay.Struck);
                     }
+
+                    VectorRigRenderer.DrawEyes(surface.Geometry, rig, foot, Direction8.West, "death", folded, isNormalized: true);
 
                     continue;
                 }
@@ -251,6 +259,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
                 }
 
                 VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, facing, clip, time, normalized, overlays: RigOverlay.HostileEyes);
+                VectorRigRenderer.DrawEyes(surface.Geometry, rig, foot, facing, clip, time, normalized);
             }
         }
 

@@ -6,7 +6,7 @@
   "worldHeight": 46.0,
   "impactMaterial": "flesh",
   "arrival": "leap",
-  "deathStyle": "dissolve",
+  "deathStyle": "shadow",
   "windupTremble": 0.35,
   "headTopOffset": 31.0,
   "accentColor": "#C7D2D8",
@@ -18,8 +18,9 @@
     "claw": "#3A3645",
     "clawFar": "#262330",
     "maw": "#000000",
+    "tooth": "#6C6878",
     "outline": "#020204",
-    "eye": "#E4EEF0"
+    "eye": "#DCE6E0"
   },
   "phasePalettes": {
     "struck": {
@@ -29,7 +30,8 @@
       "rib": "#6E6883",
       "claw": "#C3BED4",
       "clawFar": "#86819A",
-      "maw": "#0B0910",
+      "maw": "#000000",
+      "tooth": "#D6D2DC",
       "outline": "#0E0C14"
     }
   },
@@ -39,7 +41,7 @@
     "body": {"x": 0, "y": -14},
     "tail": {"x": -8, "y": -17},
     "head": {"x": 0, "y": -23},
-    "headgear": {"x": 0, "y": -26},
+    "headgear": {"x": 0, "y": -18.7},
     "legLeft": {"x": -3, "y": -14},
     "legRight": {"x": 3, "y": -14},
     "armBack": {"x": -4.8, "y": -22.5},
@@ -52,45 +54,69 @@
     "body": {"x": 0, "y": -14},
     "tail": {"x": -8, "y": -17},
     "head": {"x": 9, "y": -23},
-    "headgear": {"x": 0, "y": -26},
+    "headgear": {"x": 17, "y": -18.2},
     "legLeft": {"x": -5.5, "y": -17},
     "legRight": {"x": -8.5, "y": -17},
-    "armBack": {"x": 9.5, "y": -23},
-    "armFront": {"x": 6, "y": -23},
+    "armBack": {"x": 7, "y": -23},
+    "armFront": {"x": 3, "y": -23},
     "aura": {"x": 0, "y": -22}
   },
   "markers": {
-    "eyes": [{"x": -1.6, "y": -22.2}, {"x": 1.6, "y": -22.2}],
-    "eyesSide": [{"x": 14.4, "y": -21.6}, {"x": 18, "y": -20}],
+    "eyes": [{"x": -1.5, "y": -23}, {"x": 1.6, "y": -22}],
+    "eyesSide": [{"x": 14, "y": -22.2}, {"x": 18.4, "y": -20.4}],
     "crown": {"x": 0, "y": -34},
     "eyeGlowColor": "#DCEBF0",
-    "shineInDark": true
+    "shineInDark": true,
+    "slitEyes": true,
+    "stillWhenIdle": true
   },
   "animations": {
     "idle": {
-      "duration": 3.4,
+      "duration": 4.6,
       "loop": true,
       "tracks": [
-        {"t": 0, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}},
         {
-          "t": 0.45,
-          "bones": {"body": {"dy": 0.35}, "tail": {"dy": 0.35}, "head": {"dy": 0.4}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+          "t": 0,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
         },
         {
-          "t": 0.62,
+          "t": 0.66,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        },
+        {
+          "t": 0.68,
           "bones": {
-            "body": {"dy": 0.35},
-            "tail": {"dy": 0.35},
-            "head": {"dy": 0.4, "rotDeg": 9},
+            "body": {},
+            "tail": {},
+            "head": {"dx": 1.4, "dy": -0.9, "rotDeg": 11},
+            "headgear": {"dx": 1.4, "dy": -0.9, "scaleY": 0.06},
             "legLeft": {},
             "legRight": {},
             "armBack": {},
             "armFront": {}
-          },
-          "ease": "hold"
+          }
         },
-        {"t": 0.86, "bones": {"body": {}, "tail": {}, "head": {"rotDeg": 9}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}},
-        {"t": 1, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}}
+        {
+          "t": 0.76,
+          "bones": {
+            "body": {},
+            "tail": {},
+            "head": {"dx": 1.4, "dy": -0.9, "rotDeg": 11},
+            "headgear": {"dx": 1.4, "dy": -0.9, "scaleY": 0.06},
+            "legLeft": {},
+            "legRight": {},
+            "armBack": {},
+            "armFront": {}
+          }
+        },
+        {
+          "t": 0.78,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        },
+        {
+          "t": 1,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        }
       ]
     },
     "walk": {
@@ -104,6 +130,7 @@
             "body": {"dy": 0.6},
             "tail": {"dy": 0.6},
             "head": {"dy": 0.6},
+            "headgear": {"dy": 0.6, "scaleY": 0.06},
             "legLeft": {"rotDeg": 17},
             "legRight": {"rotDeg": -17},
             "armBack": {"rotDeg": -17},
@@ -112,7 +139,16 @@
         },
         {
           "t": 0.25,
-          "bones": {"body": {}, "tail": {}, "head": {"dy": 0.36}, "legLeft": {}, "legRight": {"dy": -2.2}, "armBack": {"dy": -2.2}, "armFront": {}}
+          "bones": {
+            "body": {},
+            "tail": {},
+            "head": {"dy": 0.36},
+            "headgear": {"dy": 0.36, "scaleY": 0.06},
+            "legLeft": {},
+            "legRight": {"dy": -2.2},
+            "armBack": {"dy": -2.2},
+            "armFront": {}
+          }
         },
         {
           "t": 0.5,
@@ -120,6 +156,7 @@
             "body": {"dy": 0.6},
             "tail": {"dy": 0.6},
             "head": {"dy": 0.6},
+            "headgear": {"dy": 0.6, "scaleY": 0.06},
             "legLeft": {"rotDeg": -17},
             "legRight": {"rotDeg": 17},
             "armBack": {"rotDeg": 17},
@@ -128,7 +165,16 @@
         },
         {
           "t": 0.75,
-          "bones": {"body": {}, "tail": {}, "head": {"dy": 0.36}, "legLeft": {"dy": -2.2}, "legRight": {}, "armBack": {}, "armFront": {"dy": -2.2}}
+          "bones": {
+            "body": {},
+            "tail": {},
+            "head": {"dy": 0.36},
+            "headgear": {"dy": 0.36, "scaleY": 0.06},
+            "legLeft": {"dy": -2.2},
+            "legRight": {},
+            "armBack": {},
+            "armFront": {"dy": -2.2}
+          }
         },
         {
           "t": 1,
@@ -136,6 +182,7 @@
             "body": {"dy": 0.6},
             "tail": {"dy": 0.6},
             "head": {"dy": 0.6},
+            "headgear": {"dy": 0.6, "scaleY": 0.06},
             "legLeft": {"rotDeg": 17},
             "legRight": {"rotDeg": -17},
             "armBack": {"rotDeg": -17},
@@ -155,6 +202,7 @@
             "body": {"dy": 1.6},
             "tail": {"dy": 1.6},
             "head": {"dy": 1.6},
+            "headgear": {"dy": 1.6, "scaleY": 0.06},
             "legLeft": {"rotDeg": 32},
             "legRight": {"rotDeg": -32},
             "armBack": {"rotDeg": -32},
@@ -167,6 +215,7 @@
             "body": {"dy": -0.8},
             "tail": {"dy": -0.8},
             "head": {"dy": 0.64},
+            "headgear": {"dy": 0.64, "scaleY": 0.06},
             "legLeft": {},
             "legRight": {"dy": -3.0},
             "armBack": {"dy": -3.0},
@@ -179,6 +228,7 @@
             "body": {"dy": 1.6},
             "tail": {"dy": 1.6},
             "head": {"dy": 1.6},
+            "headgear": {"dy": 1.6, "scaleY": 0.06},
             "legLeft": {"rotDeg": -32},
             "legRight": {"rotDeg": 32},
             "armBack": {"rotDeg": 32},
@@ -191,6 +241,7 @@
             "body": {"dy": -0.8},
             "tail": {"dy": -0.8},
             "head": {"dy": 0.64},
+            "headgear": {"dy": 0.64, "scaleY": 0.06},
             "legLeft": {"dy": -3.0},
             "legRight": {},
             "armBack": {},
@@ -203,6 +254,7 @@
             "body": {"dy": 1.6},
             "tail": {"dy": 1.6},
             "head": {"dy": 1.6},
+            "headgear": {"dy": 1.6, "scaleY": 0.06},
             "legLeft": {"rotDeg": 32},
             "legRight": {"rotDeg": -32},
             "armBack": {"rotDeg": -32},
@@ -216,13 +268,17 @@
       "loop": false,
       "phaseMarks": {"windupEnd": 0.62, "travelEnd": 0.74, "activeEnd": 0.82},
       "tracks": [
-        {"t": 0, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}},
         {
-          "t": 0.14,
+          "t": 0,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        },
+        {
+          "t": 0.08,
           "bones": {
             "body": {"dy": 2.4},
             "tail": {"dy": 2.6, "rotDeg": 5},
             "head": {"dy": 3.4},
+            "headgear": {"dy": 3.4, "scaleY": 0.06},
             "legLeft": {"scaleY": 0.9},
             "legRight": {"scaleY": 0.9},
             "armBack": {"dy": 1.0},
@@ -230,48 +286,65 @@
           }
         },
         {
-          "t": 0.34,
+          "t": 0.22,
           "bones": {
-            "body": {"scaleY": 1.88},
-            "tail": {"rotDeg": -28.8, "scaleX": 1.4},
-            "head": {"dy": -12.0},
-            "legLeft": {},
-            "legRight": {},
-            "armBack": {"dy": -8.8, "rotDeg": 20.8},
-            "armFront": {"dy": -8.8, "rotDeg": -32.0}
+            "body": {"dy": -3.6, "scaleY": 1.63},
+            "tail": {"dx": 3.6, "dy": -3.15, "rotDeg": -33.75, "scaleX": 1.54},
+            "head": {"dy": -16.2},
+            "headgear": {"dy": -16.2, "scaleY": 0.06},
+            "legLeft": {"dy": -3.15, "scaleY": 1.23},
+            "legRight": {"dy": -3.15, "scaleY": 1.23},
+            "armBack": {"dy": -10.35, "rotDeg": 4.05, "scaleY": 1.23},
+            "armFront": {"dy": -10.35, "rotDeg": 5.4, "scaleY": 1.23}
           }
         },
         {
-          "t": 0.46,
+          "t": 0.36,
           "bones": {
-            "body": {"scaleY": 2.1},
-            "tail": {"rotDeg": -36.0, "scaleX": 1.5},
-            "head": {"dy": -15.0},
-            "legLeft": {},
-            "legRight": {},
-            "armBack": {"dy": -11.0, "rotDeg": 26.0},
-            "armFront": {"dy": -11.0, "rotDeg": -40.0}
+            "body": {"dy": -8.0, "scaleY": 2.4},
+            "tail": {"dx": 8.0, "dy": -7.0, "rotDeg": -75.0, "scaleX": 2.2},
+            "head": {"dy": -36.0},
+            "headgear": {"dy": -36.0, "scaleY": 0.06},
+            "legLeft": {"dy": -7.0, "scaleY": 1.5},
+            "legRight": {"dy": -7.0, "scaleY": 1.5},
+            "armBack": {"dy": -23.0, "rotDeg": 9.0, "scaleY": 1.5},
+            "armFront": {"dy": -23.0, "rotDeg": 12.0, "scaleY": 1.5}
           }
         },
         {
-          "t": 0.56,
+          "t": 0.43,
           "bones": {
-            "body": {"scaleY": 2.1},
-            "tail": {"rotDeg": -36.0, "scaleX": 1.5},
-            "head": {"dy": -15.0},
-            "legLeft": {},
-            "legRight": {},
-            "armBack": {"dy": -11.0, "rotDeg": 34.0},
-            "armFront": {"dy": -11.0, "rotDeg": -54.0}
+            "body": {"dy": -8.0, "scaleY": 2.4},
+            "tail": {"dx": 8.0, "dy": -7.0, "rotDeg": -75.0, "scaleX": 2.2},
+            "head": {"dy": -36.0, "rotDeg": 24},
+            "headgear": {"dy": -36.0, "scaleY": 0.06},
+            "legLeft": {"dy": -7.0, "scaleY": 1.5},
+            "legRight": {"dy": -7.0, "scaleY": 1.5},
+            "armBack": {"dy": -23.0, "rotDeg": 9.0, "scaleY": 1.5},
+            "armFront": {"dy": -23.0, "rotDeg": 12.0, "scaleY": 1.5}
+          }
+        },
+        {
+          "t": 0.57,
+          "bones": {
+            "body": {"dy": -8.0, "scaleY": 2.4},
+            "tail": {"dx": 8.0, "dy": -7.0, "rotDeg": -75.0, "scaleX": 2.2},
+            "head": {"dy": -36.0, "rotDeg": 24},
+            "headgear": {"dy": -36.0, "scaleY": 0.06},
+            "legLeft": {"dy": -7.0, "scaleY": 1.5},
+            "legRight": {"dy": -7.0, "scaleY": 1.5},
+            "armBack": {"dy": -23.0, "rotDeg": 9.0, "scaleY": 1.5},
+            "armFront": {"dy": -23.0, "rotDeg": 12.0, "scaleY": 1.5}
           },
           "ease": "in"
         },
         {
-          "t": 0.68,
+          "t": 0.66,
           "bones": {
             "body": {"dy": -8, "scaleY": 1.2},
             "tail": {"dx": 2, "dy": -7, "rotDeg": -8, "scaleX": 1.35},
             "head": {"dx": 2, "dy": -9},
+            "headgear": {"dx": 2, "dy": -9, "scaleY": 1.0},
             "legLeft": {"dy": -6, "rotDeg": 34},
             "legRight": {"dy": -6, "rotDeg": 42},
             "armBack": {"dx": 2, "dy": -8, "rotDeg": -58},
@@ -285,6 +358,7 @@
             "body": {"dy": 3.5, "scaleY": 0.9},
             "tail": {"dx": 2, "dy": 3, "rotDeg": 9},
             "head": {"dx": 2, "dy": 5},
+            "headgear": {"dx": 2, "dy": 5, "scaleY": 0.7},
             "legLeft": {"dx": 1, "rotDeg": 12},
             "legRight": {"dx": 1, "rotDeg": 16},
             "armBack": {"dx": 2, "dy": 1, "rotDeg": -24},
@@ -292,7 +366,46 @@
           },
           "ease": "out"
         },
-        {"t": 1, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}}
+        {
+          "t": 1,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        }
+      ]
+    },
+    "death": {
+      "duration": 0.6,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        },
+        {
+          "t": 0.45,
+          "bones": {
+            "body": {"dy": 6, "scaleY": 0.7},
+            "tail": {"dy": 6, "rotDeg": 8},
+            "head": {"dy": 8, "rotDeg": 14},
+            "headgear": {"dy": 8, "scaleY": 0.06},
+            "legLeft": {"dy": 3, "rotDeg": 28, "scaleY": 0.65},
+            "legRight": {"dy": 3, "rotDeg": -30, "scaleY": 0.65},
+            "armBack": {"dy": 4, "rotDeg": 34, "scaleY": 0.7},
+            "armFront": {"dy": 5, "rotDeg": -40, "scaleY": 0.7}
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "body": {"dy": 10, "scaleY": 0.4},
+            "tail": {"dy": 11, "rotDeg": 12, "scaleY": 0.5},
+            "head": {"dy": 17, "rotDeg": 6},
+            "headgear": {"dy": 17, "scaleY": 0.06},
+            "legLeft": {"dy": 11, "rotDeg": 66, "scaleY": 0.4},
+            "legRight": {"dy": 11, "rotDeg": -68, "scaleY": 0.4},
+            "armBack": {"dy": 16, "rotDeg": 78, "scaleY": 0.55},
+            "armFront": {"dy": 17, "rotDeg": -80, "scaleY": 0.55}
+          }
+        }
       ]
     },
     "attack": {
@@ -300,13 +413,17 @@
       "loop": false,
       "phaseMarks": {"windupEnd": 0.5, "travelEnd": 0.62, "activeEnd": 0.74},
       "tracks": [
-        {"t": 0, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}},
+        {
+          "t": 0,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        },
         {
           "t": 0.34,
           "bones": {
             "body": {"dy": 1.4},
             "tail": {"dy": 1.4, "rotDeg": 6},
             "head": {"dx": -2, "dy": 2},
+            "headgear": {"dx": -2, "dy": 2, "scaleY": 0.06},
             "legLeft": {},
             "legRight": {},
             "armBack": {"dy": 0.6},
@@ -319,6 +436,7 @@
             "body": {"dy": 1.4},
             "tail": {"dy": 1.4, "rotDeg": 6},
             "head": {"dx": -2, "dy": 2},
+            "headgear": {"dx": -2, "dy": 2, "scaleY": 0.06},
             "legLeft": {},
             "legRight": {},
             "armBack": {"dy": 0.6},
@@ -332,6 +450,7 @@
             "body": {"dx": 2, "dy": 1},
             "tail": {"dx": 1, "dy": 1, "rotDeg": -6},
             "head": {"dx": 4, "dy": 1},
+            "headgear": {"dx": 4, "dy": 1, "scaleY": 0.06},
             "legLeft": {},
             "legRight": {},
             "armBack": {"dy": 0.4, "rotDeg": 8},
@@ -339,7 +458,10 @@
           },
           "ease": "out"
         },
-        {"t": 1, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}}
+        {
+          "t": 1,
+          "bones": {"body": {}, "tail": {}, "head": {}, "headgear": {"scaleY": 0.06}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}
+        }
       ]
     }
   },
@@ -390,7 +512,7 @@
       "kind": "polygon",
       "bone": "armBack",
       "facing": "side",
-      "points": [[8.79, -23.6], [4.42, -13.29], [5.58, -12.71], [11.21, -22.4]],
+      "points": [[5.71, -23.39], [3.38, -13.19], [4.62, -12.81], [8.29, -22.61]],
       "color": "$far",
       "outlineColor": "$outline",
       "outlineThickness": 0.6,
@@ -400,13 +522,13 @@
       "kind": "polygon",
       "bone": "armBack",
       "facing": "side",
-      "points": [[4.36, -12.36], [14.68, -2.68], [15.32, -3.32], [5.64, -13.64]],
+      "points": [[3.39, -12.33], [14.7, -2.67], [15.3, -3.33], [4.61, -13.67]],
       "color": "$far",
       "outlineColor": "$outline",
       "outlineThickness": 0.6,
       "shade": 0
     },
-    {"kind": "ellipse", "bone": "armBack", "facing": "side", "x": 5, "y": -13, "rx": 1.2, "ry": 1.2, "color": "$far", "shade": 0},
+    {"kind": "ellipse", "bone": "armBack", "facing": "side", "x": 4, "y": -13, "rx": 1.2, "ry": 1.2, "color": "$far", "shade": 0},
     {
       "kind": "ellipse",
       "bone": "armBack",
@@ -519,7 +641,7 @@
       "kind": "polygon",
       "bone": "head",
       "facing": "side",
-      "points": [[5.79, -22.18], [12.53, -19.12], [13.47, -20.88], [7.21, -24.82]],
+      "points": [[3.29, -22.03], [11.28, -20.62], [11.72, -22.58], [3.91, -24.77]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.6,
@@ -529,32 +651,13 @@
       "kind": "polygon",
       "bone": "head",
       "facing": "side",
-      "points": [[11, -22.4], [13.6, -24.4], [17, -23.4], [21, -19], [20, -17.4], [13, -18.6]],
+      "points": [[9.6, -21], [10.8, -23.8], [13.4, -24.8], [16.8, -23.6], [20.6, -20.8], [22.6, -18.8], [21.4, -17.6], [15.6, -18], [11, -19.2]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.8
     },
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "side",
-      "points": [[13.5, -18.4], [19.4, -15.6], [15, -16.2], [12.4, -17.8]],
-      "color": "$hide",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.5
-    },
-    {"kind": "polygon", "bone": "head", "facing": "side", "points": [[14, -18.2], [19, -17.3], [17.4, -16.2]], "color": "$maw"},
-    {"kind": "line", "bone": "head", "facing": "side", "x": 11.6, "y": -22.8, "x2": 13.8, "y2": -24, "thickness": 0.6, "color": "$rim"},
-    {"kind": "line", "bone": "head", "facing": "side", "x": 13.8, "y": -24, "x2": 16.8, "y2": -23.2, "thickness": 0.6, "color": "$rim"},
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "side",
-      "points": [[12, -23], [5.6, -28.4], [13.6, -24.2]],
-      "color": "$hide",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.4
-    },
+    {"kind": "line", "bone": "head", "facing": "side", "x": 10.8, "y": -23.9, "x2": 13.4, "y2": -24.9, "thickness": 0.5, "color": "$rim"},
+    {"kind": "line", "bone": "head", "facing": "side", "x": 13.4, "y": -24.9, "x2": 16.8, "y2": -23.7, "thickness": 0.5, "color": "$rim"},
     {
       "kind": "polygon",
       "bone": "legRight",
@@ -600,7 +703,7 @@
       "kind": "polygon",
       "bone": "armFront",
       "facing": "side",
-      "points": [[4.79, -23.6], [0.42, -13.29], [1.58, -12.71], [7.21, -22.4]],
+      "points": [[1.71, -23.39], [-0.62, -13.19], [0.62, -12.81], [4.29, -22.61]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.6,
@@ -610,13 +713,13 @@
       "kind": "polygon",
       "bone": "armFront",
       "facing": "side",
-      "points": [[0.36, -12.36], [10.68, -2.68], [11.32, -3.32], [1.64, -13.64]],
+      "points": [[-0.61, -12.33], [10.7, -2.67], [11.3, -3.33], [0.61, -13.67]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.6,
       "shade": 0
     },
-    {"kind": "ellipse", "bone": "armFront", "facing": "side", "x": 1, "y": -13, "rx": 1.2, "ry": 1.2, "color": "$hide", "shade": 0},
+    {"kind": "ellipse", "bone": "armFront", "facing": "side", "x": 0, "y": -13, "rx": 1.2, "ry": 1.2, "color": "$hide", "shade": 0},
     {
       "kind": "ellipse",
       "bone": "armFront",
@@ -656,6 +759,19 @@
       "outlineColor": "$outline",
       "outlineThickness": 0.4
     },
+    {
+      "kind": "polygon",
+      "bone": "headgear",
+      "facing": "side",
+      "points": [[13, -18.4], [21.6, -17.9], [21, -12], [18, -7], [14.6, -10]],
+      "color": "$maw"
+    },
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[15.12, -18.3], [15.68, -18.3], [15.4, -16.0]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[17.72, -18.1], [18.28, -18.1], [18, -15.8]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[19.92, -17.9], [20.48, -17.9], [20.2, -15.6]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[15.72, -9], [16.28, -9], [16, -11.0]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[17.72, -7.6], [18.28, -7.6], [18, -9.6]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[19.72, -10.4], [20.28, -10.4], [20, -12.4]], "color": "$tooth"},
     {
       "kind": "polygon",
       "bone": "legLeft",
@@ -866,63 +982,38 @@
       "kind": "polygon",
       "bone": "head",
       "facing": "south",
-      "points": [[-3.6, -24], [-2, -26.6], [2, -26.6], [3.6, -24], [2.4, -18.6], [0, -16.4], [-2.4, -18.6]],
+      "points": [[-2.5, -24], [-1.9, -26.8], [0, -27.8], [1.9, -26.8], [2.5, -24], [1.9, -19], [0.9, -15.8], [-0.9, -15.8], [-1.9, -19]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.8
     },
-    {"kind": "line", "bone": "head", "facing": "south", "x": -3.6, "y": -24, "x2": -2, "y2": -26.6, "thickness": 0.6, "color": "$rim"},
-    {"kind": "line", "bone": "head", "facing": "south", "x": -2, "y": -26.6, "x2": 2, "y2": -26.6, "thickness": 0.6, "color": "$rim"},
-    {"kind": "line", "bone": "head", "facing": "south", "x": 2, "y": -26.6, "x2": 3.6, "y2": -24, "thickness": 0.6, "color": "$rim"},
+    {"kind": "line", "bone": "head", "facing": "south", "x": -2.5, "y": -24, "x2": -1.9, "y2": -26.8, "thickness": 0.5, "color": "$rim"},
+    {"kind": "line", "bone": "head", "facing": "south", "x": -1.9, "y": -26.8, "x2": 0, "y2": -27.8, "thickness": 0.5, "color": "$rim"},
+    {"kind": "line", "bone": "head", "facing": "south", "x": 0, "y": -27.8, "x2": 1.9, "y2": -26.8, "thickness": 0.5, "color": "$rim"},
     {
       "kind": "polygon",
-      "bone": "head",
+      "bone": "headgear",
       "facing": "south",
-      "points": [[-2.6, -25.6], [-5.6, -29], [-1.2, -26.4]],
-      "color": "$hide",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.5
+      "points": [[-1.8, -18.8], [1.8, -18.8], [2.9, -13], [1.5, -6.5], [-1.5, -6.5], [-2.9, -13]],
+      "color": "$maw"
     },
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "south",
-      "points": [[1.2, -26.4], [5.6, -29], [2.6, -25.6]],
-      "color": "$hide",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.5
-    },
-    {"kind": "polygon", "bone": "head", "facing": "south", "points": [[-1.4, -19.4], [1.4, -19.4], [0, -17.4]], "color": "$maw"},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[-1.38, -18.7], [-0.82, -18.7], [-1.1, -16.4]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[-0.18, -18.7], [0.38, -18.7], [0.1, -16.4]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[0.92, -18.7], [1.48, -18.7], [1.2, -16.4]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[-1.18, -7], [-0.62, -7], [-0.9, -9.0]], "color": "$tooth"},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[0.52, -7], [1.08, -7], [0.8, -9.0]], "color": "$tooth"},
     {
       "kind": "polygon",
       "bone": "head",
       "facing": "north",
-      "points": [[-3.6, -24], [-2, -26.6], [2, -26.6], [3.6, -24], [2.4, -18.6], [0, -16.4], [-2.4, -18.6]],
+      "points": [[-2.5, -24], [-1.9, -26.8], [0, -27.8], [1.9, -26.8], [2.5, -24], [1.9, -19], [0.9, -15.8], [-0.9, -15.8], [-1.9, -19]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.8
     },
-    {"kind": "line", "bone": "head", "facing": "north", "x": -3.6, "y": -24, "x2": -2, "y2": -26.6, "thickness": 0.6, "color": "$rim"},
-    {"kind": "line", "bone": "head", "facing": "north", "x": -2, "y": -26.6, "x2": 2, "y2": -26.6, "thickness": 0.6, "color": "$rim"},
-    {"kind": "line", "bone": "head", "facing": "north", "x": 2, "y": -26.6, "x2": 3.6, "y2": -24, "thickness": 0.6, "color": "$rim"},
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "north",
-      "points": [[-2.6, -25.6], [-5.6, -29], [-1.2, -26.4]],
-      "color": "$hide",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.5
-    },
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "north",
-      "points": [[1.2, -26.4], [5.6, -29], [2.6, -25.6]],
-      "color": "$hide",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.5
-    },
+    {"kind": "line", "bone": "head", "facing": "north", "x": -2.5, "y": -24, "x2": -1.9, "y2": -26.8, "thickness": 0.5, "color": "$rim"},
+    {"kind": "line", "bone": "head", "facing": "north", "x": -1.9, "y": -26.8, "x2": 0, "y2": -27.8, "thickness": 0.5, "color": "$rim"},
+    {"kind": "line", "bone": "head", "facing": "north", "x": 0, "y": -27.8, "x2": 1.9, "y2": -26.8, "thickness": 0.5, "color": "$rim"},
     {
       "kind": "polygon",
       "bone": "armBack",
