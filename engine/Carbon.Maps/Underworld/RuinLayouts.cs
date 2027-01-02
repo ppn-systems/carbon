@@ -30,7 +30,7 @@ internal static class RuinLayouts
             "..........W",
             "W..H...x.RW",
             "WW..WWWWWWW")
-        { Focus = (-2, -3), Opening = (-3, 3) },
+        { Opening = (-3, 3) },
         // The round house, fallen to the south-west.
         new(
             "  WGggW  ",
@@ -42,7 +42,7 @@ internal static class RuinLayouts
             "uu.H...R.",
             " u.....W ",
             "  WW.WW  ")
-        { Focus = (0, -4), Opening = (0, 4), Fallen = RuinSide.West },
+        { Opening = (0, 4), Fallen = RuinSide.West },
         // Two wings, a tower in one and the hearth in the other.
         new(
             "WWWW       ",
@@ -54,7 +54,7 @@ internal static class RuinLayouts
             "W....x...uu",
             "WR....uu..u",
             "WWWW.uu....")
-        { Focus = (2, -2), Opening = (2, 4) },
+        { Opening = (2, 4) },
     ];
 
     private static readonly RuinLayout[] s_camps =
@@ -66,7 +66,7 @@ internal static class RuinLayouts
             ".C..c..M.",
             "C......R.",
             " ....... ")
-        { Focus = (0, 0), Opening = (0, 2) },
+        { Opening = (0, 2) },
         // Pitched against the corner of a broken wall.
         new(
             "WWW      ",
@@ -76,7 +76,7 @@ internal static class RuinLayouts
             ".x.....CM",
             "  R......",
             "  u....  ")
-        { Focus = (1, 0), Opening = (1, 3) },
+        { Opening = (1, 3) },
         // Strung out along a way.
         new(
             "Lll        ",
@@ -84,7 +84,7 @@ internal static class RuinLayouts
             " M...c...  ",
             "    ....x. ",
             "      C.C.R")
-        { Focus = (0, 0), Opening = (2, 2) },
+        { Opening = (2, 2) },
     ];
 
     private static readonly RuinLayout[] s_temples =
@@ -102,7 +102,7 @@ internal static class RuinLayouts
             "WS....RSW",
             " ....... ",
             "  u...u  ")
-        { Focus = (0, -3), Opening = (0, 5) },
+        { Opening = (0, 5) },
         // A round apse before an open court.
         new(
             "   WWWWW   ",
@@ -116,7 +116,7 @@ internal static class RuinLayouts
             "..........u",
             "..S...R.Suu",
             " ....uu.u. ")
-        { Focus = (0, -2), Opening = (0, 5) },
+        { Opening = (0, 5) },
         // A cell for the bowl before rows of columns.
         new(
             "WWWWWWWWWWW",
@@ -130,7 +130,7 @@ internal static class RuinLayouts
             ".S..S..uu..",
             ".........R.",
             " ......... ")
-        { Focus = (-2, -3), Opening = (-2, 5) },
+        { Opening = (-2, 5) },
     ];
 
     private static readonly RuinLayout[] s_greatTemples =
@@ -138,14 +138,14 @@ internal static class RuinLayouts
         // A square with a colonnade.
         new(
             "WWWWWWWWWWWWWWWWWWWWWWW",
-            "W....u........H.....u.W",
-            "W.....................W",
+            "W.............H.......W",
+            "W.................u...W",
             "W..K..S..S...S..S..K..W",
             "W......H..............W",
             "W....................HW",
             "W..S...............S..W",
-            "W.....................W",
-            "WH....................W",
+            "W...................uuW",
+            "WH..................u.W",
             "W..S...............S..W",
             "W.....................W",
             "W.....................W",
@@ -154,11 +154,11 @@ internal static class RuinLayouts
             "W....................RW",
             "WR....................W",
             "W..S...............S..W",
-            "W.....................W",
+            "W...................u.W",
             "W.......R......R......W",
             "W..K..S..S...S..S..K..W",
-            "Wu.....u..............W",
-            "W.................u...W",
+            "W.....................W",
+            "W.....................W",
             "WWWWWWWWWWWWWWWWWWWWWWW"),
         // An octagon.
         new(
@@ -166,24 +166,24 @@ internal static class RuinLayouts
             "    WW..R.......RWW    ",
             "   WW.............WW   ",
             "  WW.....S...S.....WW  ",
-            " WW..............u..WW ",
+            " WW.................WW ",
             "WW..K.............K..WW",
             "W..SR..............S..W",
-            "W...................u.W",
+            "W.................u...W",
             "W....................RW",
             "W..S...............S..W",
+            "W...................u.W",
             "W.....................W",
-            "W.....................W",
-            "W.u...................W",
-            "W..S...............S..W",
+            "W...................u.W",
+            "W..S...............Su.W",
             "WH................H...W",
-            "W.....................W",
+            "W.................u...W",
             "W..S...............S..W",
             "WW..K.............K..WW",
             " WW.................WW ",
             "  WW....HS...SH....WW  ",
-            "   WW.........u...WW   ",
-            "    WW.u.........WW    ",
+            "   WW.............WW   ",
+            "    WW...........WW    ",
             "     WWWWWWWWWWWWW     "),
     ];
 

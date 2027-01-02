@@ -114,6 +114,30 @@ public sealed class UnderworldRuinPlanTests
         }
     }
 
+    // Each building fell once, to one side, and its blocks lie there.
+    [Fact]
+    public void WalledLayouts_LieWhereTheyFell()
+    {
+        foreach (PlaceKind kind in s_kinds.Where(k => k != PlaceKind.MinersCamp))
+        {
+            for (byte variant = 0; variant < RuinLayouts.CountOf(kind); variant++)
+            {
+                RuinLayout layout = RuinLayouts.Of(kind, variant);
+                (int east, int south) = layout.Fallen switch
+                {
+                    RuinSide.East => (1, 0),
+                    RuinSide.West => (-1, 0),
+                    RuinSide.South => (0, 1),
+                    RuinSide.North => (0, -1),
+                    _ => throw new ArgumentOutOfRangeException(nameof(variant)),
+                };
+                int[] along = [.. layout.Pieces(false).ToArray().Where(p => p.Kind == StructureKind.Rubble)
+                    .Select(p => (east * p.X) + (south * p.Y))];
+                along.Count(a => a > 0).Should().BeGreaterThan(2 * along.Count(a => a < 0), "{0} {1} fell to the {2}", kind, variant, layout.Fallen);
+            }
+        }
+    }
+
     [Fact]
     public void GreatLayouts_LeaveTheCourtAndItsAxesToTheKeeper()
     {
