@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common.Frames;
 
 namespace Carbon.App.Hud.Common.Toasts;
@@ -20,6 +19,9 @@ internal sealed class TopCardStack
 
     /// <summary>How far down the screen the stack reaches at most, as a share of its height.</summary>
     internal const float LowestShare = 0.32f;
+
+    /// <summary>How far down the screen the name of a land of the underworld stands, as a share of its height.</summary>
+    internal const float DeepTopShare = 0.22f;
 
     private readonly TopBannerQueue _banners = new();
     private float _cursor;
@@ -102,7 +104,7 @@ internal sealed class TopCardStack
             TopBanner banner = order[i];
             TopCard card = banners[(int)banner];
             // The name of a land of the underworld stands lower than a banner: in the upper third.
-            float own = banner == TopBanner.Deep ? MathF.Floor(viewportHeight * DeepArrivalWidget.TopShare) : TopMargin;
+            float own = banner == TopBanner.Deep ? MathF.Floor(viewportHeight * DeepTopShare) : TopMargin;
             float top = MathF.Max(own, _cursor);
             if (top + card.Height > lowest && !_banners.IgnoresRoom(banner))
             {

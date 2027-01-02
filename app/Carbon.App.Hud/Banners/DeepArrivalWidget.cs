@@ -37,9 +37,6 @@ internal sealed class DeepArrivalWidget
 
     internal const float Height = 58f;
 
-    /// <summary>How far down the screen the name stands, as a share of its height.</summary>
-    internal const float TopShare = 0.22f;
-
     // The smear behind the words: rows of cells, ragged at both ends.
     private const float SmearCell = 8f;
     private const int SmearRows = 10;

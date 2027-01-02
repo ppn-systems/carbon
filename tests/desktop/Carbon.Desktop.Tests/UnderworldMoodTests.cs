@@ -25,6 +25,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The one mood of the underworld: when it is there, and that it never takes away from what the interface says.</summary>
+[Collection("GameText")]
 public sealed class UnderworldMoodTests
 {
     private const float Step = 1f / 60f;
