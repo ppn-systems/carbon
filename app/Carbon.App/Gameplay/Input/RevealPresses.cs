@@ -8,7 +8,7 @@ using Carbon.App.Input;
 namespace Carbon.App.Gameplay.Input;
 
 /// <summary>
-/// The mouse, Tab and Enter while the reveal is up (ADR-230 D6): a press is the reveal's alone, and stays its own until the button is let
+/// The mouse, Tab, Enter and the jump key while the reveal is up (ADR-230 D6): a press is the reveal's alone, and stays its own until the button is let
 /// go, so that the press that closes it does nothing in the world. Tab and Enter are its buttons' before any window under
 /// it. The keys that move are left as they are.
 /// </summary>
@@ -16,7 +16,7 @@ internal sealed class RevealPresses
 {
     private bool _holds;
 
-    /// <summary>Gives Tab and Enter to the reveal and returns what is left of the frame's input.</summary>
+    /// <summary>Gives Tab, Enter and the jump key to the reveal and returns what is left of the frame's input.</summary>
     public static DesktopInputFrame ApplyKeys(in DesktopInputFrame input, HudOverlay hud, HudState state)
     {
         if (!hud.Reveal.TakesPresses || state.IsCapturingText)
@@ -28,6 +28,13 @@ internal sealed class RevealPresses
         {
             hud.Reveal.MoveFocus(input.ShiftHeld);
             return input with { ChatTabPressed = false, CycleTargetPressed = false };
+        }
+
+        // The jump key skips while things are still coming; afterwards it is the game's again.
+        if (input.JumpPressed && hud.Reveal.IsRolling)
+        {
+            hud.Reveal.Skip();
+            return input with { JumpPressed = false };
         }
 
         if (input.ConfirmPressed)

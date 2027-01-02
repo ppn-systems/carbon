@@ -20,15 +20,18 @@ using Carbon.Items.Definitions;
 namespace Carbon.App.Hud.Reveal;
 
 /// <summary>
-/// Draws the shown reveal as a window of the game: the shared frame, a stage where the picture bursts and each thing stands
-/// as it stops, a row of item cells that roll, and the buttons. It changes nothing of the show and allocates nothing once
+/// Draws the shown reveal as a window of the game: the shared frame, a stage where the picture bursts and where one thing
+/// at a time rolls and stands, a row of item cells that fill as the things fly down into them, and the buttons. A cell
+/// shows nothing of its thing before it has stood on the stage. It changes nothing of the show and allocates nothing once
 /// the names are read.
 /// </summary>
 internal sealed class RevealPainter(ItemCardPopup card)
 {
     private const float SourceSide = 160f;
     private const float ThingSide = 128f;
-    private const float RollTravel = 16f;
+    private const float ReelSpacing = 170f;
+    private const float ReelShown = 1.6f;
+    private const float FlyArc = 44f;
     private const float PopSeconds = 0.22f;
     private const float OpenSeconds = 0.18f;
     private const float VeilSeconds = 0.14f;
@@ -75,11 +78,11 @@ internal sealed class RevealPainter(ItemCardPopup card)
         WindowFrame panel = f with { ScreenProj = projection };
 
         bool again = !show.IsRolling && content.Repeat is { CanRepeat: true };
-        int standing = Standing(in timeline, time);
+        int standing = timeline.OnStage(time) is var at && at >= 0 && time >= timeline.StopAt(at) ? at : -1;
         int hovered = Hovered(in panel, in layout, show);
 
         this.DrawSkin(in panel, in layout, show, content, again, hovered);
-        this.DrawGeometry(in panel, in layout, show, content, standing);
+        this.DrawGeometry(in panel, in layout, show, content);
         if (focus >= 0 && !show.IsLeaving)
         {
             DrawFocusRing(in panel, focus == 1 ? layout.Again : layout.Main(again));
@@ -116,21 +119,6 @@ internal sealed class RevealPainter(ItemCardPopup card)
         f.Geometry.End();
     }
 
-    // The thing whose reel stopped last, or -1.
-    private static int Standing(in RevealTimeline timeline, float time)
-    {
-        int last = -1;
-        for (int reel = 0; reel < timeline.Count; reel++)
-        {
-            if (timeline.Still ? timeline.Light(reel, time) > 0f : time >= timeline.StopAt(reel))
-            {
-                last = reel;
-            }
-        }
-
-        return last;
-    }
-
     private static int Hovered(in WindowFrame f, in RevealLayout layout, RevealShow show)
     {
         if (f.Mouse is not { } point)
@@ -140,7 +128,7 @@ internal sealed class RevealPainter(ItemCardPopup card)
 
         for (int reel = 0; reel < show.Timeline.Count; reel++)
         {
-            if (show.Elapsed >= show.Timeline.StopAt(reel) && layout.Cell(reel).Contains(point))
+            if (show.Elapsed >= show.Timeline.LandAt(reel) && layout.Cell(reel).Contains(point))
             {
                 return reel;
             }
@@ -149,13 +137,14 @@ internal sealed class RevealPainter(ItemCardPopup card)
         return -1;
     }
 
-    private static ItemCellState State(RevealContent content, int reel, bool standing)
+    // A thing's cell once it is in it.
+    private static ItemCellState State(RevealContent content, int reel)
     {
-        byte rarity = standing ? content.RarityAt(reel) : (byte)0;
+        byte rarity = content.RarityAt(reel);
         return new ItemCellState
         {
             ItemId = content.Prizes[reel].ItemId,
-            Amount = standing ? content.Prizes[reel].Count : 1,
+            Amount = content.Prizes[reel].Count,
             Rarity = rarity == (byte)ItemRarity.Common ? default : ItemRarityColors.GetBorder((ItemRarity)rarity),
         };
     }
@@ -186,13 +175,8 @@ internal sealed class RevealPainter(ItemCardPopup card)
         ThingStage.DrawWell(f.SpriteBatch, f.Skin, layout.Stage);
         for (int reel = 0; reel < show.Timeline.Count; reel++)
         {
-            bool standing = show.Elapsed >= show.Timeline.StopAt(reel);
             RectangleF cell = layout.Cell(reel);
-
-            // Before the burst there is nothing in the row yet.
-            ItemCellState state = !show.Timeline.Still && show.Elapsed < RevealTimeline.BurstAt
-                ? new ItemCellState { Empty = true }
-                : State(content, reel, standing);
+            ItemCellState state = show.Elapsed >= show.Timeline.LandAt(reel) ? State(content, reel) : new ItemCellState { Empty = true };
             ItemCell.Draw(f.SpriteBatch, f.Skin, in cell, state with { Hover = reel == hovered });
         }
 
@@ -207,30 +191,47 @@ internal sealed class RevealPainter(ItemCardPopup card)
         f.SpriteBatch.End();
     }
 
-    private void DrawGeometry(
-        in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, int standing)
+    private void DrawGeometry(in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content)
     {
         RevealTimeline timeline = show.Timeline;
         float time = show.Elapsed;
         RectangleF window = layout.Window;
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in window);
+        float dim = timeline.Dim(time);
+        if (dim > 0f)
+        {
+            RectangleF stage = layout.Stage;
+            f.Geometry.FillRectangle(in stage, UiPalette.TextOutline.WithAlphaFactor(0.55f * dim));
+        }
+
+        int on = timeline.OnStage(time);
+        if (on >= 0)
+        {
+            if (time < timeline.StopAt(on))
+            {
+                DrawStageReel(in f, in layout, show, content, on);
+            }
+            else
+            {
+                DrawThing(in f, in layout, content, in timeline, on, time);
+            }
+        }
+
         if (!timeline.Still)
         {
             this.DrawSource(in f, in layout, content, in timeline, time);
         }
 
-        if (standing >= 0)
+        for (int reel = 0; reel < timeline.Count; reel++)
         {
-            DrawThing(in f, in layout, content, in timeline, standing, time);
+            DrawCell(in f, layout.Cell(reel), content, in timeline, reel, time);
         }
 
-        if (timeline.Still || time >= RevealTimeline.BurstAt)
+        // The one before is on its way down while the next already rolls.
+        if (!timeline.Still && on > 0 && time < timeline.LandAt(on - 1))
         {
-            for (int reel = 0; reel < timeline.Count; reel++)
-            {
-                DrawReel(in f, layout.Cell(reel), show, content, reel);
-            }
+            DrawFlight(in f, in layout, content, in timeline, on - 1, time);
         }
 
         f.Geometry.End();
@@ -290,28 +291,78 @@ internal sealed class RevealPainter(ItemCardPopup card)
         }
     }
 
-    // One cell of the row: the passing pictures come through it from above, then it holds the thing.
-    private static void DrawReel(in WindowFrame f, RectangleF cell, RevealShow show, RevealContent content, int reel)
+    // The reel on the stage: pictures come from the right and pass through the middle, large there and faint beside it.
+    private static void DrawStageReel(in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, int reel)
     {
-        RevealTimeline timeline = show.Timeline;
-        float time = show.Elapsed;
-        if (time >= timeline.StopAt(reel))
+        if (f.Art is null)
         {
-            float age = time - timeline.StopAt(reel);
-            float jump = timeline.Still ? 0f : MathF.Sin(Math.Clamp(age / PopSeconds, 0f, 1f) * MathF.PI) * 0.12f;
-            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, State(content, reel, true), f.AnimTime, f.Quality, 1f + jump);
             return;
         }
 
-        float position = timeline.ReelPosition(reel, time);
-        int place = (int)MathF.Round(position);
-        float away = place - position;
-        ItemCellState passing = new()
+        RevealTimeline timeline = show.Timeline;
+        float time = show.Elapsed;
+        RectangleF stage = layout.Stage;
+        Vector2 center = layout.ThingCenter;
+        float forewarning = reel == timeline.Count - 1 ? timeline.Forewarning(time) : 0f;
+        byte rarity = content.RarityAt(reel);
+        if (forewarning > 0f && rarity != (byte)ItemRarity.Common)
         {
-            ItemId = RevealReel.ItemAt(content, reel, Math.Max(0, place), timeline.ReelLength(reel), show.Shown),
-        };
-        RectangleF at = cell with { Y = cell.Y - MathF.Round(away * RollTravel) };
-        ItemCell.DrawIcon(f.Geometry, f.Art, in at, in passing, f.AnimTime, f.Quality, 1f - (MathF.Abs(away) * 0.4f));
+            ThingStage.DrawLight(
+                f.Geometry, in stage, center, ThingSide, ItemRarityColors.GetBorder((ItemRarity)rarity), 0f, f.Quality,
+                strength: forewarning, shadowShare: 0.5f);
+        }
+
+        // The thing before is still leaving the middle: this reel comes up as it goes.
+        float up = reel == 0 ? 1f : Math.Clamp((time - timeline.RollFrom(reel)) / RevealTimeline.FlySeconds, 0f, 1f);
+        float position = timeline.ReelPosition(reel, time);
+        int first = Math.Max(0, (int)MathF.Floor(position - ReelShown));
+        int length = timeline.ReelLength(reel);
+        for (int place = first; place <= position + ReelShown; place++)
+        {
+            float away = place - position;
+            if (MathF.Abs(away) > ReelShown
+                || !f.Art.TryGetItem(RevealReel.ItemAt(content, reel, place, length, show.Shown), out CompiledItemVectorArt? art))
+            {
+                continue;
+            }
+
+            float aside = MathF.Min(1f, MathF.Abs(away));
+            InterfaceArt.Gear(
+                f.Geometry, art, center + new Vector2(MathF.Round(away * ReelSpacing), 0f), ThingSide * (1f - (0.45f * aside)), 0,
+                default, f.AnimTime, f.Quality, (byte)(255f * (1f - (0.72f * aside)) * up * up));
+        }
+    }
+
+    private static void DrawCell(
+        in WindowFrame f, RectangleF cell, RevealContent content, in RevealTimeline timeline, int reel, float time)
+    {
+        float age = time - timeline.LandAt(reel);
+        if (age < 0f)
+        {
+            return;
+        }
+
+        float jump = timeline.Still ? 0f : MathF.Sin(Math.Clamp(age / PopSeconds, 0f, 1f) * MathF.PI) * 0.16f;
+        ItemCell.DrawIcon(f.Geometry, f.Art, in cell, State(content, reel), f.AnimTime, f.Quality, 1f + jump);
+    }
+
+    // A short arc from the middle of the stage into the cell, growing smaller.
+    private static void DrawFlight(
+        in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, int reel, float time)
+    {
+        if (f.Art is null || !f.Art.TryGetItem(content.Prizes[reel].ItemId, out CompiledItemVectorArt? art))
+        {
+            return;
+        }
+
+        float t = Math.Clamp((time - (timeline.LandAt(reel) - RevealTimeline.FlySeconds)) / RevealTimeline.FlySeconds, 0f, 1f);
+        RectangleF cell = layout.Cell(reel);
+        Vector2 to = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+        // Off the middle at once, so the reel behind it is clear, and down into the cell at the end.
+        float gone = UiMotion.EaseOutCubic(t);
+        Vector2 at = new(float.Lerp(layout.ThingCenter.X, to.X, gone), float.Lerp(layout.ThingCenter.Y, to.Y, t));
+        at.Y -= MathF.Sin(t * MathF.PI) * FlyArc;
+        InterfaceArt.Gear(f.Geometry, art, at, float.Lerp(ThingSide, ItemCell.Large * 0.7f, gone), 0, default, f.AnimTime, f.Quality);
     }
 
     private void DrawText(
@@ -338,10 +389,10 @@ internal sealed class RevealPainter(ItemCardPopup card)
 
         for (int reel = 0; reel < show.Timeline.Count; reel++)
         {
-            if (show.Elapsed >= show.Timeline.StopAt(reel))
+            if (show.Elapsed >= show.Timeline.LandAt(reel))
             {
                 RectangleF cell = layout.Cell(reel);
-                ItemCell.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in cell, State(content, reel, true));
+                ItemCell.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in cell, State(content, reel));
             }
         }
 

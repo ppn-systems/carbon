@@ -36,15 +36,15 @@ internal static class RevealSounds
 
             cues |= Passed(from, to, RevealTimeline.BurstAt) ? RevealCue.Burst : RevealCue.None;
 
-            // One reel ticks for all, the first still running: more would be noise.
-            for (int reel = 0; reel < timeline.Count; reel++)
+            // The reel on the stage ticks; before the last one a sound rises.
+            int reel = timeline.OnStage(to);
+            if (reel >= 0 && to < timeline.StopAt(reel)
+                && (int)timeline.ReelPosition(reel, to) != (int)timeline.ReelPosition(reel, from))
             {
-                if (to < timeline.StopAt(reel))
-                {
-                    cues |= (int)timeline.ReelPosition(reel, to) != (int)timeline.ReelPosition(reel, from) ? RevealCue.Tick : RevealCue.None;
-                    break;
-                }
+                cues |= RevealCue.Tick;
             }
+
+            cues |= Passed(from, to, timeline.RollFrom(timeline.Count - 1)) ? RevealCue.Rise : RevealCue.None;
         }
 
         for (int reel = 0; reel < timeline.Count; reel++)

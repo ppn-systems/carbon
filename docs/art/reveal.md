@@ -1,6 +1,8 @@
 # The reveal of a draw
 
-When a draw is made, a window in the middle pictures it: what is opened shakes, bursts into its own cells, one reel for each thing rolls and stops from the left, and each thing takes the stage with its name and count, the rarest last and with the most light. It only pictures what the server has already done, so closing it changes nothing ([ADR-230](../adr/ADR-230-a-bag-to-open.md) D6, D7). The look follows [look.md](look.md).
+When a draw is made, a window in the middle pictures it: what is opened shakes and bursts into its own cells. Then the things come one at a time on the stage, the most common first: a reel runs through pictures, slows, hangs between two and stops, the thing takes its light by rarity, name and count, and flies down into its cell while the next reel begins. A cell shows nothing of a thing before it has stood on the stage. The last, the rarest, takes longer on a darkened stage, with its colour showing just before it stops, and stays. The times are in `RevealTimeline`; with reduced motion nothing rolls or flies and the things fade in one after another.
+
+A press or the jump key takes the thing on the stage to its stop or goes on to the next; the button shows all at once; the next draw is offered only at the end. It only pictures what the server has already done, so closing it changes nothing ([ADR-230](../adr/ADR-230-a-bag-to-open.md) D6, D7). The look follows [look.md](look.md).
 
 ## Use it for another draw
 
@@ -19,21 +21,19 @@ The rest is its own: the order, the light by rarity, the sounds, the presses and
 
 ## Pictures
 
-One common thing, in Vietnamese and English:
+Real openings through the server, a common bag and one of the best, in Vietnamese and English:
 
-![A common opening, Vietnamese](../screenshots/476-a-reveal-for-every-draw/common-vi.png)
+![A common bag, Vietnamese](../screenshots/476-a-reveal-for-every-draw/common-bag-vi.png)
 
-![A common opening, English](../screenshots/476-a-reveal-for-every-draw/common-en.png)
+![A common bag, English](../screenshots/476-a-reveal-for-every-draw/common-bag-en.png)
 
-Several things up to a legendary one (a made-up draw, filmed by `CARBON_CAPTURE_REVEAL`):
+![A better bag, Vietnamese](../screenshots/476-a-reveal-for-every-draw/rarest-bag-vi.png)
 
-![A rarest opening, Vietnamese](../screenshots/476-a-reveal-for-every-draw/rarest-vi.png)
+![A better bag, English](../screenshots/476-a-reveal-for-every-draw/rarest-bag-en.png)
 
-![A rarest opening, English](../screenshots/476-a-reveal-for-every-draw/rarest-en.png)
+Five things up to a legendary one (a made-up draw, filmed by `CARBON_CAPTURE_REVEAL`):
 
-A real tower bag, opened through the server:
-
-![A real opening](../screenshots/476-a-reveal-for-every-draw/real-opening-vi.png)
+![Five things](../screenshots/476-a-reveal-for-every-draw/five-things-vi.png)
 
 At the smallest window and at a wide one:
 

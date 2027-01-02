@@ -105,8 +105,8 @@ internal sealed class RevealShow
     }
 
     /// <summary>
-    /// A press on the screen: ends the rolling at once, and closes when everything is already shown. A press on the button
-    /// for the next draw asks for it instead.
+    /// A press on the screen: takes the thing on the stage to its stop, or goes on to the next, and closes when all have
+    /// been seen. A press on the button for the next draw asks for it instead.
     /// </summary>
     /// <param name="onRepeat">Whether the pointer is on that button.</param>
     public void Press(bool onRepeat)
@@ -118,7 +118,7 @@ internal sealed class RevealShow
 
         if (this.IsRolling)
         {
-            this.Finish();
+            this.JumpTo(this.Timeline.Skip(this.Elapsed));
         }
         else if (onRepeat && this.Content.Repeat is { CanRepeat: true } repeat)
         {
@@ -131,8 +131,27 @@ internal sealed class RevealShow
         }
     }
 
-    /// <summary>The usual close key: ends the rolling, and closes when everything is shown.</summary>
-    public void Escape() => this.Press(onRepeat: false);
+    /// <summary>Shows all that is still to come at once.</summary>
+    public void ShowAll()
+    {
+        if (this.Content is not null && !this.IsLeaving)
+        {
+            this.Finish();
+        }
+    }
+
+    /// <summary>The usual close key: shows all, and closes when everything is shown.</summary>
+    public void Escape()
+    {
+        if (this.IsRolling)
+        {
+            this.ShowAll();
+        }
+        else
+        {
+            this.Press(onRepeat: false);
+        }
+    }
 
     /// <summary>Takes everything down at once, the waiting draws too: death, a lost connection, a hidden screen.</summary>
     public void Clear()
@@ -204,10 +223,15 @@ internal sealed class RevealShow
     }
 
     // Everything is shown, and the light of the last thing still comes in.
-    private void Finish()
+    private void Finish() => this.JumpTo(this.Timeline.RollingEnd);
+
+    private void JumpTo(float time)
     {
-        _jumped |= this.IsRolling;
-        this.Elapsed = MathF.Max(this.Elapsed, this.Timeline.RollingEnd);
+        if (time > this.Elapsed)
+        {
+            _jumped = true;
+            this.Elapsed = time;
+        }
     }
 
     private void Leave() => _leaving = 0f;

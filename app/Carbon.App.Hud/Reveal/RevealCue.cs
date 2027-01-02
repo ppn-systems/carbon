@@ -14,4 +14,5 @@ internal enum RevealCue : byte
     Tick = 4,
     Stop = 8,
     RareStop = 16,
+    Rise = 32,
 }

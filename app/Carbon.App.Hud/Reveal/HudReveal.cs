@@ -46,6 +46,9 @@ public sealed class HudReveal
     /// <summary>Gets whether a reveal is on screen, which then takes the mouse buttons and the close key.</summary>
     public bool IsOpen => this.Show.IsOpen;
 
+    /// <summary>Gets whether things are still coming onto the stage.</summary>
+    public bool IsRolling => this.Show.IsRolling;
+
     /// <summary>Gets whether a press or the close key is the reveal's; not while it is going.</summary>
     public bool TakesPresses => this.Show.IsOpen && !this.Show.IsLeaving;
 
@@ -66,7 +69,14 @@ public sealed class HudReveal
         if (this.Show.Content is not null)
         {
             RevealLayout layout = new(viewportWidth, viewportHeight, this.Show.Timeline.Count);
-            this.Show.Press(layout.Again.Contains(in point));
+            if (this.Show.IsRolling && layout.Main(false).Contains(in point))
+            {
+                this.Show.ShowAll();
+            }
+            else
+            {
+                this.Show.Press(layout.Again.Contains(in point));
+            }
         }
     }
 
@@ -80,7 +90,20 @@ public sealed class HudReveal
     }
 
     /// <summary>Enter presses the focused button; with none it shows all or closes, and asks for nothing.</summary>
-    public void Confirm() => this.Show.Press(onRepeat: this.Focus == 1);
+    public void Confirm()
+    {
+        if (this.Show.IsRolling)
+        {
+            this.Show.ShowAll();
+        }
+        else
+        {
+            this.Show.Press(onRepeat: this.Focus == 1);
+        }
+    }
+
+    /// <summary>The jump key: takes the thing on the stage to its stop, or goes on to the next.</summary>
+    public void Skip() => this.Show.Press(onRepeat: false);
 
     /// <summary>The close key.</summary>
     public void Escape() => this.Show.Escape();

@@ -31,6 +31,11 @@ internal static class RevealCueSounds
             audio.Play(AudioCueIds.UiHover);
         }
 
+        if ((cues & RevealCue.Rise) != 0)
+        {
+            audio.Play(AudioCueIds.ForgeCharge);
+        }
+
         // One stop a frame: the rare one is the louder news.
         if ((cues & RevealCue.RareStop) != 0)
         {

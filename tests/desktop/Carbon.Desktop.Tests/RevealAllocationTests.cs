@@ -72,7 +72,8 @@ public sealed class RevealAllocationTests : IDisposable
     [Theory]
     [InlineData(0.7f)]
     [InlineData(1.3f)]
-    [InlineData(2.6f)]
+    [InlineData(2.05f)]
+    [InlineData(3.6f)]
     [InlineData(6f)]
     public void Frame_AtOneMoment_AllocatesNothing(float at)
     {

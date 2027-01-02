@@ -26,8 +26,11 @@ internal static class RevealLightPainter
     private const float BurstSeconds = 0.6f;
     private const float FallSeconds = 1.1f;
 
-    private static readonly (float X, float Y, float Side)[] s_cluster = [(0f, 0f, 10f), (12f, -8f, 6f), (-10f, 6f, 6f), (6f, 12f, 4f)];
-    private static readonly (float X, float Y, float Side)[] s_small = [(0f, 0f, 6f), (9f, 7f, 4f)];
+    // Cells that touch, so a cluster reads as one thing, and places far apart and unevenly, so the stage between is bare.
+    private static readonly (float X, float Y, float Side)[] s_cluster =
+        [(0f, 0f, 10f), (8f, -6f, 6f), (-8f, 4f, 6f), (2f, 10f, 4f), (14f, 2f, 4f), (-6f, -10f, 4f)];
+
+    private static readonly (float Angle, float Far)[] s_places = [(3.55f, 1.02f), (5.75f, 0.9f), (0.75f, 1.06f)];
 
     /// <summary>
     /// The picture that is opened broken into cells of its own colours, <paramref name="age"/> seconds after the burst:
@@ -72,30 +75,30 @@ internal static class RevealLightPainter
             return;
         }
 
-        bool few = rarity == (byte)ItemRarity.Uncommon;
-        int clusters = few ? 2 : rarity >= (byte)ItemRarity.Legendary ? 5 : 3;
-        float out3 = 1f - ((1f - light) * (1f - light) * (1f - light));
+        int clusters = rarity == (byte)ItemRarity.Uncommon ? 1 : rarity == (byte)ItemRarity.Rare ? 2 : 3;
+        bool high = rarity >= (byte)ItemRarity.Legendary;
+        float come = 1f - ((1f - light) * (1f - light) * (1f - light));
         ColorRgba pale = Mix(tint, UiPalette.TextPrimary, 0.6f);
-        float turn = time * GlintsPerSecond;
         for (int k = 0; k < clusters; k++)
         {
-            // Uneven places, so the gaps between clusters differ.
-            float angle = 3.6f + (k * (MathF.Tau / clusters)) + (k * 5 % 3 * 0.24f) + (MathF.Sin((time * 0.9f) + (k * 2.1f)) * 0.22f);
-            float far = 0.94f + (MathF.Sin((time * 1.3f) + (k * 4.2f)) * 0.06f);
-            Vector2 middle = center + (new Vector2(MathF.Cos(angle) * 108f, MathF.Sin(angle) * 84f) * far * (0.5f + (0.5f * out3)));
+            (float angle, float far) = s_places[k];
+            angle += MathF.Sin((time * 0.9f) + (k * 2.1f)) * 0.2f;
+            far *= 1f + (MathF.Sin((time * 1.3f) + (k * 4.2f)) * 0.06f);
+            Vector2 middle = center + (new Vector2(MathF.Cos(angle) * 108f, MathF.Sin(angle) * 84f) * far * (0.5f + (0.5f * come)));
 
             // Each glints in its turn and is quiet while the others do.
-            float since = turn - k;
-            since -= MathF.Floor(since / clusters) * clusters;
+            float since = (time * GlintsPerSecond) - k;
+            since -= MathF.Floor(since / 3f) * 3f;
             float glint = since < 1f ? MathF.Sin(since * MathF.PI) : 0f;
 
-            ReadOnlySpan<(float X, float Y, float Side)> shape = few ? s_small : s_cluster;
             float flip = k % 2 == 0 ? 1f : -1f;
-            for (int i = 0; i < shape.Length; i++)
+            for (int i = 0; i < s_cluster.Length; i++)
             {
-                (float x, float y, float side) = shape[i];
-                ColorRgba tone = i == 0 ? Mix(tint, pale, glint) : tint;
-                Cell(batch, in stage, middle + new Vector2(x * flip, y), side + (i == 0 ? 4f * glint : 0f), tone.WithAlphaFactor(light * (i == 0 ? 1f : 0.7f)));
+                (float x, float y, float side) = s_cluster[i];
+                ColorRgba tone = i < 2 ? Mix(tint, pale, glint) : tint;
+                Cell(
+                    batch, in stage, middle + new Vector2(x * flip, y), side * (high ? 1.35f : 1f) * (1f + (0.4f * glint)),
+                    tone.WithAlphaFactor(light * (i < 2 ? 1f : 0.65f)));
             }
         }
     }
@@ -118,7 +121,11 @@ internal static class RevealLightPainter
             Vector2 at = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * speed * age * (1f - (0.4f * t)));
             at.Y += (190f * age * age) - (60f * age);
             float size = (i % 4 == 0 ? Grid * 2f : Grid) * MathF.Min(1f, (1f - t) * 2f);
-            Cell(batch, in stage, at, size, i % 3 == 0 ? pale : tint);
+            // Specks too small to read as cells are left out.
+            if (size >= 4f)
+            {
+                Cell(batch, in stage, at, size, i % 3 == 0 ? pale : tint);
+            }
         }
     }
 

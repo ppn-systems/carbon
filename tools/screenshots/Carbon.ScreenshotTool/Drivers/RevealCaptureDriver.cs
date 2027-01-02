@@ -2,12 +2,13 @@
 
 using System;
 using Carbon.App.Hud.Reveal;
+using Carbon.Items.Definitions;
 
 namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
 /// The reveal with a made-up draw (<c>CARBON_CAPTURE_REVEAL=common|rarest</c>), which asks nothing of the server, or a
-/// real opening (<c>open</c>) of the tower bag held in the hotbar. The shot is taken as the reveal starts, so
+/// real opening (<c>open</c>) of the first bag in the hotbar. The shot is taken as the reveal starts, so
 /// <c>CARBON_CAPTURE_FRAMES</c> films it at 15 frames a second.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
@@ -45,10 +46,10 @@ internal sealed class RevealCaptureDriver(CaptureSetup setup) : CaptureDriver
     // As the player does it: the bag in hand, and the use key.
     private void UseBag()
     {
-        ushort bag = this.Id("tower_bag_6");
         for (byte slot = 0; slot < HotbarSlots; slot++)
         {
-            if (setup.Session.GetInventorySlot(slot).ItemId == bag)
+            if (setup.Session.Items.Rules.Items.TryGet(setup.Session.GetInventorySlot(slot).ItemId, out ItemArchetype? item)
+                && item.BagPlaces > 0)
             {
                 setup.Session.Bag.SelectHotbarSlot(slot);
                 _ = setup.Session.TryTriggerPrimaryAction(setup.Session.LocalPlayerInterpolatedPosition);

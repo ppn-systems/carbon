@@ -20,9 +20,9 @@ public sealed class RevealTests
     private static readonly RevealPrize[] s_five = [new(50, 1), new(10, 24), new(40, 1), new(20, 6), new(30, 2)];
 
     [Theory]
-    [InlineData(1, 2.5f)]
-    [InlineData(5, 4.5f)]
-    [InlineData(8, 4.5f)]
+    [InlineData(1, 2.6f)]
+    [InlineData(5, 7f)]
+    [InlineData(8, 8f)]
     public void EveryReel_EndsOnItsThing_FromTheLeft_InTime(int count, float longest)
     {
         RevealContent content = Content(count);
@@ -51,28 +51,67 @@ public sealed class RevealTests
     }
 
     [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, false)]
+    [InlineData(8, false)]
+    [InlineData(5, true)]
+    public void NoCell_HoldsAThingBeforeItHasStoodOnTheStage_AndTheStageIsNeverEmpty(int count, bool still)
+    {
+        RevealTimeline timeline = new(count, still);
+        for (int reel = 0; reel < count; reel++)
+        {
+            timeline.LandAt(reel).Should().BeGreaterThan(timeline.StopAt(reel));
+            timeline.OnStage(timeline.StopAt(reel)).Should().Be(reel, "it stands on the stage when it stops");
+        }
+
+        for (float time = still ? 0f : RevealTimeline.BurstAt; time < timeline.Length; time += Frame)
+        {
+            timeline.OnStage(time).Should().BeInRange(0, count - 1);
+        }
+    }
+
+    [Fact]
+    public void APress_TakesTheThingOnTheStageToItsStop_AndTheNextOneGoesOn()
+    {
+        RevealShow show = Shown(Content(5));
+        Run(show, 0.5f);
+        RevealTimeline timeline = show.Timeline;
+
+        for (int reel = 0; reel < 5; reel++)
+        {
+            show.Press(onRepeat: false);
+            show.Elapsed.Should().Be(timeline.StopAt(reel));
+            if (reel < 4)
+            {
+                show.Press(onRepeat: false);
+                show.Elapsed.Should().Be(timeline.RollFrom(reel + 1));
+            }
+        }
+
+        show.IsRolling.Should().BeFalse();
+        show.Press(onRepeat: false);
+        Run(show, RevealShow.FadeSeconds + Frame);
+        show.IsOpen.Should().BeFalse("a press after the last closes it");
+    }
+
+    [Theory]
     [InlineData(0f)]
-    [InlineData(0.6f)]
     [InlineData(1.5f)]
-    [InlineData(2.5f)]
-    public void APress_AtAnyMoment_EndsTheSame_WithEverythingShown(float at)
+    [InlineData(4f)]
+    public void ShowAll_AtAnyMoment_EndsTheSame(float at)
     {
         RevealShow show = Shown(Content(5));
         Run(show, at);
 
-        show.Press(onRepeat: false);
+        show.ShowAll();
         show.Step(Frame, Vector2.Zero);
 
         show.IsRolling.Should().BeFalse();
-        show.IsLeaving.Should().BeFalse("the first press only ends the rolling");
+        show.IsLeaving.Should().BeFalse();
         for (int reel = 0; reel < 5; reel++)
         {
             show.Timeline.ReelPosition(reel, show.Elapsed).Should().Be(show.Timeline.ReelLength(reel));
         }
-
-        show.Press(onRepeat: false);
-        Run(show, RevealShow.FadeSeconds + Frame);
-        show.IsOpen.Should().BeFalse("the second press closes it");
     }
 
     [Fact]
@@ -94,19 +133,26 @@ public sealed class RevealTests
     }
 
     [Fact]
-    public void PassingPictures_NeverStandAfterTheStop_AndNoneAtAllStillRolls()
+    public void PassingPictures_AreNeverTheThingWon_AndNoneAtAllStillRolls()
     {
-        ushort[] passing = [91, 92, 93];
+        ushort[] passing = [91, 10, 92, 50, 93];
         RevealContent content = Content(2, passing);
         RevealContent bare = Content(2);
         RevealTimeline timeline = new(2, Still: false);
         for (int reel = 0; reel < 2; reel++)
         {
             int length = timeline.ReelLength(reel);
-            for (int place = 0; place < length; place++)
+            for (int place = 0; place <= length + 1; place++)
             {
+                if (place == length)
+                {
+                    continue;
+                }
+
+                ushort won = content.Prizes[reel].ItemId;
                 passing.Should().Contain(RevealReel.ItemAt(content, reel, place, length, shown: 7));
-                new ushort[] { 10, 50 }.Should().Contain(RevealReel.ItemAt(bare, reel, place, length, shown: 7));
+                RevealReel.ItemAt(content, reel, place, length, shown: 7).Should().NotBe(won);
+                RevealReel.ItemAt(bare, reel, place, length, shown: 7).Should().NotBe(bare.Prizes[reel].ItemId);
             }
 
             RevealReel.ItemAt(content, reel, length, length, shown: 7).Should().Be(content.Prizes[reel].ItemId);
@@ -147,7 +193,8 @@ public sealed class RevealTests
         Again again = new();
         RevealShow show = Shown(new RevealContent(7, "source", s_five, Rarity, [], again));
         show.Press(onRepeat: true);
-        again.Asked.Should().Be(0, "a press ends the rolling first");
+        again.Asked.Should().Be(0, "nothing is asked for while things are still coming");
+        show.ShowAll();
 
         show.Press(onRepeat: true);
 
@@ -174,6 +221,7 @@ public sealed class RevealTests
         _ = presses.Apply(in held, stage.Hud, 1280, 720);
         DesktopInputFrame up = default;
         _ = presses.Apply(in up, stage.Hud, 1280, 720);
+        stage.Hud.Reveal.Show.ShowAll();
         DesktopInputFrame close = presses.Apply(in press, stage.Hud, 1280, 720);
         DesktopInputFrame still = presses.Apply(in held, stage.Hud, 1280, 720);
 
@@ -220,6 +268,18 @@ public sealed class RevealTests
 
         again.Asked.Should().Be(0);
         stage.Hud.Reveal.Show.IsLeaving.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TheJumpKey_IsTheRevealsWhileThingsComeAndTheGamesAfter()
+    {
+        using WindowRecordStage stage = new();
+        stage.Hud.Reveal.Open(7, "source", s_five.AsSpan(0, 1), []);
+        DesktopInputFrame jump = default(DesktopInputFrame) with { JumpPressed = true };
+
+        RevealPresses.ApplyKeys(in jump, stage.Hud, stage.State).JumpPressed.Should().BeFalse();
+        stage.Hud.Reveal.IsRolling.Should().BeFalse();
+        RevealPresses.ApplyKeys(in jump, stage.Hud, stage.State).JumpPressed.Should().BeTrue();
     }
 
     private static byte Rarity(ushort item) => (byte)((item / 10) - 1);
