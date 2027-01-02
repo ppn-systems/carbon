@@ -260,7 +260,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
             playerNetworkId: 9UL,
             worldId: "overworld",
             worldKind: WorldKind.Overworld,
-            generatorKind: "overworld",
+            generatorKind: "procedural",
             worldSeed: Seed,
             frequency: ProceduralWorldGenerator.DefaultFrequency,
             position: tile * _server.TileSize));

@@ -32,6 +32,8 @@ internal sealed class QuestGuide
     // How many landmark sites around the player are searched for a village.
     private const int VillageSites = 8;
 
+    private static readonly uint s_underground = Underground();
+
     private IWorldGenerator? _generator;
     private QuestDefinition? _quest;
     private uint _biomes;
@@ -93,7 +95,7 @@ internal sealed class QuestGuide
         return true;
     }
 
-    // The wanted biomes of a quest. A cavern is underground: its entrance is marked instead.
+    // The wanted biomes of a quest. Land under the ground is not seen from above: the entrance is marked instead.
     internal static (uint Biomes, bool Caves) Goal(QuestDefinition quest)
     {
         uint biomes = 0U;
@@ -107,8 +109,19 @@ internal sealed class QuestGuide
             biomes |= Named(quest.Guide[i]);
         }
 
-        uint cavern = BiomeAreaSearch.Bit(BiomeKind.Cavern);
-        return (biomes & ~cavern, biomes == cavern);
+        uint surface = biomes & ~s_underground;
+        return (surface, biomes != 0U && surface == 0U);
+    }
+
+    private static uint Underground()
+    {
+        uint biomes = 0U;
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
+        {
+            biomes |= BiomeLand.IsUnderground(biome) ? BiomeAreaSearch.Bit(biome) : 0U;
+        }
+
+        return biomes;
     }
 
     private static uint Named(string name) => Enum.TryParse(name, out BiomeKind biome) ? BiomeAreaSearch.Bit(biome) : 0U;
