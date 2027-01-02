@@ -4,7 +4,9 @@ using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World.Core.Spatial;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Arenas;
 
@@ -44,15 +46,17 @@ internal sealed class ArenaReturn
             : character with { WorldId = _homeWorldId, PositionX = _homeSpawn.X, PositionY = _homeSpawn.Y };
 
     /// <summary>Takes a player who is still in the arena home.</summary>
-    public async Task ReturnAsync(ulong connectionId)
+    /// <returns><see cref="OpStatus.Ok"/> when they went, or were no longer there; else why the journey did not take them.</returns>
+    public async Task<OpStatus> ReturnAsync(ulong connectionId)
     {
         if (!string.Equals(_journeys.WorldIdOf(connectionId), _arenaWorldId, StringComparison.OrdinalIgnoreCase))
         {
-            return;
+            return OpStatus.Ok;
         }
 
-        _ = await _journeys
+        WorldTransferOutcome transfer = await _journeys
             .TravelAsync(new WorldJourney(connectionId, _homeWorldId, _purpose) { Destination = _homeSpawn })
             .ConfigureAwait(false);
+        return transfer.Status;
     }
 }
