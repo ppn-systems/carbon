@@ -26,7 +26,7 @@ internal static class MinimapBezelPainter
     private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);
 
     /// <summary>Draws the edge over the terrain and the markers.</summary>
-    public static void DrawGeometry(GeometryBatch batch, in RectangleF map)
+    public static void DrawGeometry(GeometryBatch batch, in RectangleF map, in UnderworldMood mood = default)
     {
         // A soft inner shadow sinks the map into the ring; the ring goes on before the north badge, which sits on it.
         float radius = map.Width * 0.5f;
@@ -37,7 +37,7 @@ internal static class MinimapBezelPainter
             batch.DrawCircle(centre, radius - (i + 1.5f), shade, Segments, 1f);
         }
 
-        MapRim.Ring(batch, centre, radius - 1f);
+        MapRim.Ring(batch, centre, radius - 1f, in mood);
         float outer = radius + RightColumnLayout.MapBezel;
         batch.FillRectangle(new RectangleF(centre.X + outer - TickLength, centre.Y - (TickWidth * 0.5f), TickLength, TickWidth), s_tick);
         batch.FillRectangle(new RectangleF(centre.X - outer, centre.Y - (TickWidth * 0.5f), TickLength, TickWidth), s_tick);

@@ -38,13 +38,21 @@ public static class HudPlate
 
         // Only the part that shows: under the glass a full shadow would darken the plate itself.
         skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom, bounds.Width, ShadowOffset), s_shadow.WithAlphaFactor(opacity));
-        skin.DrawFill(spriteBatch, in bounds, UiPalette.PlateGlass.WithAlphaFactor(opacity));
-        skin.DrawOutline(spriteBatch, in bounds, UiPalette.Hairline.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, in bounds, skin.Mood.Glass(UiPalette.PlateGlass).WithAlphaFactor(opacity));
+        MoodLines.Hairline(spriteBatch, skin, in bounds, UiPalette.Hairline.WithAlphaFactor(opacity));
         skin.DrawEdge(
-            spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, bounds.Height - 2f), UiSide.Top, 1f, s_topLight.WithAlphaFactor(opacity));
+            spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, bounds.Height - 2f), UiSide.Top, 1f, s_topLight.WithAlphaFactor(opacity * (1f - (0.7f * skin.Mood.Depth))));
         if (accent.A > 0)
         {
-            skin.DrawEdge(spriteBatch, in bounds, UiSide.Top, AccentHeight, accent.WithAlphaFactor(opacity));
+            // Only the ember is a coal; a line that says something else keeps its colour.
+            if (accent == UiPalette.Ember)
+            {
+                MoodLines.Ember(spriteBatch, skin, in bounds, AccentHeight, accent.WithAlphaFactor(opacity));
+            }
+            else
+            {
+                skin.DrawEdge(spriteBatch, in bounds, UiSide.Top, AccentHeight, accent.WithAlphaFactor(opacity));
+            }
         }
 
         if (edge.A > 0)

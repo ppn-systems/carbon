@@ -124,7 +124,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
 
     private static void DrawTab(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF tab, bool active, bool hovered)
     {
-        skin.DrawFill(spriteBatch, in tab, UiPalette.GlassWindow);
+        skin.DrawFill(spriteBatch, in tab, skin.Mood.Glass(UiPalette.GlassWindow));
         skin.DrawFill(spriteBatch, in tab, active ? s_tabActive : hovered ? s_tabHover : s_tabRest);
         if (active)
         {
