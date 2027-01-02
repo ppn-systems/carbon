@@ -866,10 +866,21 @@ def underworld_thin(n, sr):
     return x
 
 
-# Seamless loops of the underworld: path -> (builder, seconds, rate, channels).
+def shaft_wind(n, sr):
+    """Wind out of a deep shaft: air drawn through a narrow mouth, gusting, with a low hollow note under it."""
+    own = np.random.default_rng(3477)
+    t = np.arange(n) / sr
+    gust = 0.55 + 0.3 * np.sin(2 * np.pi * t / 4.0) + 0.15 * np.sin(2 * np.pi * t / 1.6 + 2.1)
+    air = onepole_lowpass(own.uniform(-1.0, 1.0, n), 950, sr) - onepole_lowpass(own.uniform(-1.0, 1.0, n), 220, sr)
+    hollow = np.sin(2 * np.pi * 174 * t + 2.5 * np.sin(2 * np.pi * t / 6.0)) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 8.0))
+    return air * gust + hollow * gust * 0.06
+
+
+# Seamless loops of the underworld and of the way to it: path -> (builder, seconds, rate, channels).
 DREAD_LOOPS = {
     "ambience/underworld.ogg": (underworld_bed, 24.0, AMB_SR, 1),
     "sfx/world/dread_layer.ogg": (dread_layer, 14.0, AMB_SR, 1),
+    "sfx/world/shaft_wind_loop.ogg": (shaft_wind, 8.0, AMB_SR, 1),
     "music/underworld_thin.ogg": (underworld_thin, 40.0, SR, 2),
 }
 

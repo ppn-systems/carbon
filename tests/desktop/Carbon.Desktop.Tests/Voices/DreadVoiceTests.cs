@@ -49,6 +49,26 @@ public sealed class DreadVoiceTests
     }
 
     [Fact]
+    public void The_wind_of_a_deep_shaft_is_heard_near_it_and_from_its_side()
+    {
+        ShaftWindVoice wind = new(_stage.Audio);
+
+        wind.Update(new Vector2(2000f, 0f), Vector2.Zero);
+        wind.Update(null, Vector2.Zero);
+        _stage.Sound.Count("shaft_wind").Should().Be(0, "it is too far, or there is none");
+
+        wind.Update(new Vector2(300f, 0f), Vector2.Zero);
+        wind.Update(new Vector2(300f, 0f), Vector2.Zero);
+
+        _stage.Sound.Count("shaft_wind").Should().Be(1, "it is one loop");
+        _stage.Sound.Pans[0].Should().BePositive();
+        float far = _stage.Sound.Gains[0];
+        wind.Update(null, Vector2.Zero);
+        wind.Update(new Vector2(64f, 0f), Vector2.Zero);
+        _stage.Sound.Gains[^1].Should().BeGreaterThan(far, "it grows as one comes nearer");
+    }
+
+    [Fact]
     public void The_music_wears_thin_with_dread_and_returns()
     {
         MusicVoice music = new(_stage.Audio);

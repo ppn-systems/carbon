@@ -156,6 +156,7 @@ internal static class AudioCueIds
     public const string DreadChime = "dread_chime";
     public const string DreadHidden = "dread_hidden";
     public const string DreadLayer = "dread_layer";
+    public const string MineShaftWind = "mine_shaft_wind";
     public const string MusicMenu = "music_menu";
     public const string MusicTown = "music_town";
     public const string MusicCombat = "music_combat";

@@ -95,6 +95,7 @@ What the underworld is heard to do follows the dread ([dread.md](../art/dread.md
 - A heard sign plays once from its place in the world, panned. A seen sign has a small sound of its own.
 - In the held breath after a sign music and ambience are held down; in a hush they stop (`AudioEngine.HoldBedDuck`).
 - `dread_layer` is a loop placed below the listener, nearer as the dread grows, because a looped voice has no volume of its own.
+- In a mine, the deep shaft is heard as wind (`mine_shaft_wind`, a loop at the shaft): panned to it and louder as one comes nearer (ADR-227 D1).
 - The music wears thin as the dread rises (`music_underworld_thin`), then stops; it comes back when the dread falls. Combat and boss music still take over.
 
 ## What is used up
