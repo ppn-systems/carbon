@@ -28,10 +28,10 @@ namespace Carbon.App.Rendering.World.Structures;
 /// </summary>
 internal sealed class PlacementGhostRenderer
 {
-    private static readonly ColorRgba s_validFill = new(34, 197, 94, 70);
-    private static readonly ColorRgba s_validBorder = new(74, 222, 128, 235);
-    private static readonly ColorRgba s_invalidFill = new(239, 68, 68, 90);
-    private static readonly ColorRgba s_invalidBorder = new(248, 113, 113, 235);
+    internal static readonly ColorRgba ValidFill = new(34, 197, 94, 70);
+    internal static readonly ColorRgba ValidBorder = new(74, 222, 128, 235);
+    internal static readonly ColorRgba InvalidFill = new(239, 68, 68, 90);
+    internal static readonly ColorRgba InvalidBorder = new(248, 113, 113, 235);
     private static readonly ColorRgba s_interactionCell = new(250, 204, 21, 220);
     private static readonly ColorRgba s_interactionFill = new(250, 204, 21, 55);
     private static readonly ColorRgba s_roofSupportRing = new(56, 189, 248, 200);
@@ -110,7 +110,7 @@ internal sealed class PlacementGhostRenderer
             // A floor under what stands is shown by its rim, so the piece stays in front of it.
             if (valid && FloorSitesUnderPieces.Covers(chunks, tx, ty, type))
             {
-                batch.DrawRectangle(FootprintArt.Inset(area, 1f), s_validBorder, 3f);
+                batch.DrawRectangle(FootprintArt.Inset(area, 1f), ValidBorder, 3f);
                 continue;
             }
 
@@ -124,12 +124,12 @@ internal sealed class PlacementGhostRenderer
                 FootprintArt.Draw(batch, art, type, rotation, definition?.Category ?? StructureCategory.None, tx, ty, tileSize, previewAlpha);
             }
 
-            batch.FillRectangle(FootprintArt.Inset(area, 2f), valid ? s_validFill : s_invalidFill);
-            batch.DrawRectangle(FootprintArt.Inset(area, 1f), valid ? s_validBorder : s_invalidBorder, 1.6f);
+            batch.FillRectangle(FootprintArt.Inset(area, 2f), valid ? ValidFill : InvalidFill);
+            batch.DrawRectangle(FootprintArt.Inset(area, 1f), valid ? ValidBorder : InvalidBorder, 1.6f);
             if (!valid)
             {
-                batch.DrawLine(new Vector2(area.X + 5f, area.Y + 5f), new Vector2(area.X + area.Width - 5f, area.Y + area.Height - 5f), s_invalidBorder, 1.6f);
-                batch.DrawLine(new Vector2(area.X + area.Width - 5f, area.Y + 5f), new Vector2(area.X + 5f, area.Y + area.Height - 5f), s_invalidBorder, 1.6f);
+                batch.DrawLine(new Vector2(area.X + 5f, area.Y + 5f), new Vector2(area.X + area.Width - 5f, area.Y + area.Height - 5f), InvalidBorder, 1.6f);
+                batch.DrawLine(new Vector2(area.X + area.Width - 5f, area.Y + 5f), new Vector2(area.X + 5f, area.Y + area.Height - 5f), InvalidBorder, 1.6f);
             }
         }
 

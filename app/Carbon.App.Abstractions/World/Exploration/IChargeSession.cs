@@ -9,12 +9,12 @@ namespace Carbon.App.Abstractions.World.Exploration;
 /// <summary>The lit charges as the server tells of them (ADR-228 D10). The client decides nothing about what they do.</summary>
 public interface IChargeSession
 {
-    /// <summary>Gets whether the charge the hero threw last still burns, as far as the server has told of it.</summary>
+    /// <summary>Gets whether the charge the hero set down last still burns, as far as the server has told of it.</summary>
     bool IsOwnBurning { get; }
 
-    /// <summary>Takes note that the hero asked to throw a charge, so that the server's word of it is known as their own.</summary>
-    /// <param name="from">Where the hero stands.</param>
-    void Thrown(Vector2 from);
+    /// <summary>Takes note that the hero asked to set a charge down, so that the server's word of it is known as their own.</summary>
+    /// <param name="at">The centre of the tile asked for.</param>
+    void Asked(Vector2 at);
 
     /// <summary>Copies the charges that burn or have just gone off.</summary>
     /// <param name="destination">Where they go.</param>

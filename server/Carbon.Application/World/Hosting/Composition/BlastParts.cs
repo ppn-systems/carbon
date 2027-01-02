@@ -8,13 +8,13 @@ using Carbon.Application.World.Props;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
-/// <summary>Makes the charges of one world: how they are thrown and how they go off (ADR-228).</summary>
+/// <summary>Makes the charges of one world: how they are set down and how they go off (ADR-228, ADR-229).</summary>
 internal sealed class BlastParts
 {
     public BlastParts(WorldBlueprint built, BlowToll toll, HeldItemUse held, PlayerRousing rousing)
     {
         LitCharges charges = new();
-        this.Throw = new ChargeThrow(
+        this.SetDown = new ChargeSetDown(
             built.Ground.Traits, built.Ground.Simulation, built.Ground.ChunkWorld, charges, held, built.Character.CombatAnnouncer,
             built.Ground.Clock)
         {
@@ -24,7 +24,7 @@ internal sealed class BlastParts
         ChargeBlast blast = new(
             built.Ground.Players,
             new BlastMonsters(built.Ground.Simulation, built.Character.MonsterDamage),
-            new BlastThrower(
+            new BlastSelfHarm(
                 built.Ground.Simulation, built.Defence.Duels, toll, built.Character.CombatAnnouncer, built.Conflict.Death,
                 built.Ground.Clock),
             new BlastRocks(
@@ -39,5 +39,5 @@ internal sealed class BlastParts
 
     internal BlastStep Step { get; }
 
-    internal ChargeThrow Throw { get; }
+    internal ChargeSetDown SetDown { get; }
 }

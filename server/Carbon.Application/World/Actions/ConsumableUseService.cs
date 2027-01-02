@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Actions;
 /// </summary>
 internal sealed class ConsumableUseService(
     PlayerMeals meals,
-    ThrownItemUse thrown,
+    LitItemUse lit,
     ConsumableWait wait,
     ScrollMapAndBaitUse ownRules,
     ConsumablePurpose purpose,
@@ -24,7 +24,7 @@ internal sealed class ConsumableUseService(
     MapUse maps)
 {
     private readonly PlayerMeals _meals = meals ?? throw new ArgumentNullException(nameof(meals));
-    private readonly ThrownItemUse _thrown = thrown ?? throw new ArgumentNullException(nameof(thrown));
+    private readonly LitItemUse _lit = lit ?? throw new ArgumentNullException(nameof(lit));
     private readonly ConsumableWait _wait = wait ?? throw new ArgumentNullException(nameof(wait));
     private readonly ScrollMapAndBaitUse _ownRules = ownRules ?? throw new ArgumentNullException(nameof(ownRules));
     private readonly ConsumablePurpose _purpose = purpose ?? throw new ArgumentNullException(nameof(purpose));
@@ -50,7 +50,7 @@ internal sealed class ConsumableUseService(
             return false;
         }
 
-        if (_thrown.TryUse(state, item, in activeSlot))
+        if (_lit.TryUse(state, item, in activeSlot))
         {
             return true;
         }

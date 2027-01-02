@@ -16,8 +16,8 @@ internal sealed class LitCharges
     private readonly LitCharge[] _charges = new LitCharge[Capacity];
     private int _count;
 
-    /// <summary>Gets whether another charge can be lit for <paramref name="thrower"/>.</summary>
-    public bool CanLight(Guid thrower)
+    /// <summary>Gets whether another charge can be lit for <paramref name="owner"/>.</summary>
+    public bool CanLight(Guid owner)
     {
         if (_count == Capacity)
         {
@@ -26,7 +26,7 @@ internal sealed class LitCharges
 
         for (int i = 0; i < _count; i++)
         {
-            if (_charges[i].Thrower == thrower)
+            if (_charges[i].Owner == owner)
             {
                 return false;
             }
