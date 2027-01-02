@@ -47,6 +47,19 @@ internal static class CodexPlaces
         Seen("deep_ascent", MapLandmarkKind.DeepAscent, new(
             BiomeKind.CrystalForest, CodexStamp.Of(StructureKind.DeepAscent, 1f, 0.4f), CodexStamp.Of(MapPropKind.CrystalFan, 0.4f, 1.9f),
             CodexStamp.Of(MapPropKind.StalagmiteSpire, 2.9f, 1.8f))),
+        Seen("left_home", MapLandmarkKind.LeftHome, new(
+            BiomeKind.GlowcapForest, CodexStamp.Of(StructureKind.RuinedWall, 0f, 0f), CodexStamp.Of(StructureKind.OldChest, 1.4f, 0.8f),
+            CodexStamp.Of(StructureKind.RuinedWall, 2.8f, 0f))),
+        Seen("miners_camp", MapLandmarkKind.MinersCamp, new(
+            BiomeKind.CrystalForest, CodexStamp.Of(StructureKind.Campfire, 1.4f, 0.4f), CodexStamp.Of(StructureKind.MinerCache, 0f, 0.6f),
+            CodexStamp.Of(StructureKind.SupplyCrates, 2.8f, 0.8f))),
+        new("root_temple", new(
+            BiomeKind.SeaOfFire, CodexStamp.Of(StructureKind.StandingTorch, 0f, 0.4f), CodexStamp.Of(StructureKind.AltarSlab, 1.4f, 0.8f),
+            CodexStamp.Of(StructureKind.StandingTorch, 2.8f, 0.4f)))
+        {
+            Marks = [MapLandmarkKind.RootTemple, MapLandmarkKind.GreatTemple],
+            Counted = true,
+        },
         Outpost("gnoll_camp", OutpostKind.GnollCamp, BiomeKind.LushPlains, StructureKind.GnollTent, StructureKind.SharpStake),
         Outpost("broken_watchtower", OutpostKind.BrokenWatchtower, BiomeKind.FrozenTundra, StructureKind.RuinedWall, StructureKind.Rubble),
         Outpost("ashen_altar", OutpostKind.AshenAltar, BiomeKind.MistySwamp, StructureKind.RunedStone, StructureKind.AltarSlab),

@@ -1,8 +1,8 @@
-# 462 — Ruins and fire
+# 462 — Ruins
 
 > **Type:** feat
 > **Scope:** `engine/Carbon.Maps/Landmarks/Places`
-> **Depends on:** 459 merged. Runs beside 460 and 461; what needs the boss and the monsters of 461 (the lairs in the temples, their footing in lava, the balance) comes last, once 461 is merged.
+> **Depends on:** 459 merged before the pull request opens (this branch holds it already). Runs beside the other prompts of the underworld. The temples stand round the lairs that 473 tells of; that part comes last, once 473 is merged.
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Maps/**`
 > - `engine/Carbon.Maps/**`, `engine/Carbon.Economy/**`, `engine/Carbon.Creatures/**`, `engine/Carbon.Physics/**`, `engine/Carbon.AI/**`, `engine/Carbon.Progression/Achievements/**`
@@ -16,7 +16,7 @@
 
 ## Context
 
-The underworld has land and life. This prompt gives it a past and its danger ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md) D8, D12), and ends the work.
+The underworld has land and life. This prompt gives it a past ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md) D12).
 
 ## Findings
 
@@ -32,37 +32,36 @@ The underworld has land and life. This prompt gives it a past and its danger ([A
 
 1. Three kinds of ruin by D12, each in two or three layouts, on ground joined to a way: homes (with things people left), miners' camps (a fire to rest at, a cache), temples of the Root Fire (large, guarded, the lairs of the boss stand in them). Words in both languages on a few things to read there, in keeping with [ADR-223](../adr/ADR-223-a-story-with-a-reason.md): they hint at what people lost, feared and left behind. None says that the Root Fire was taken from here to lift the city, that the Elder had the ropes cut, or who the player is; the story tells that in chapters 7, 8 and 10. The same holds for the codex.
 2. Chests by the strength of the tile, filled again by the clock once empty and nobody near.
-3. Lava by D8, in the lakes of the Sea of Fire and in the pools of the other regions: a surface that moves, glows and lights what is beside it, with a crust at its edge that warns. Six percent of full health a second and the burning effect. Monsters of the Sea of Fire do not mind it and others keep out. What falls into it is not lost: it lies at the edge. Nobody lands, logs in, revives or is thrown into it by a passage.
-4. One piece of music for the underworld and one sound of place a region, made with the tool there is.
-5. Codex: the three ruins, the boss's temple and the fire. Achievements: the first way down, all four regions, the boss; with counters of their own, the regions counted from the mask of discovered biomes.
-6. Tests: a ruin is always reached on foot; strength by tile; refilling; lava takes its share by time and not by steps, also from one who stands still, and nothing beside it; the way from ascent to ascent never touches it.
+3. Codex: the three kinds of ruin.
+4. Tests: a ruin is always reached on foot and stands on no way, lake or lava; strength by tile; refilling.
+
+## Numbers set aside
+
+Several prompts build on the underworld at once. Take numbers from your own range only: `StructureKind` 90 to 99, `MapPropKind` 80 to 89. Keep additions to shared lists (localization, enums, the codex, `WorldFeatures`, manifests) small and together, so that they merge.
 
 ## Constraints
 
-- The picture of lava and its harm come in one PR.
 - Chances and contents of chests stay on the server.
 - Stay strictly inside `Declared paths`; any required edit outside them is a blocker issue, not an ad-hoc change.
 
 ## Definition of done
 
-- [ ] The tests of task 6 pass, and fail when the change is reverted.
-- [ ] Screenshots of every layout, of lava at its edge, by itself and with a hero in it, and a filmstrip of its motion. You have gone over them at least twice.
-- [ ] `Carbon.BalanceSim` with the chests keeps the range that 461 set.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [ ] The tests of task 4 pass, and fail when the change is reverted.
+- [ ] Screenshots of every layout. You have gone over them at least twice.
+- [ ] `Carbon.BalanceSim` with the chests stays within the range for the underworld, 1.2 to 1.4 hours of the surface an hour.
+- [ ] CI is green with 0 warnings and 0 errors.
 
 ## Verification
 
-Run one `dotnet` command at a time.
+Locally only the test classes the change touches, and once before the pull request:
 
 ```bash
-dotnet test tests/Carbon.Engine.Tests.slnx -c Release
-dotnet test tests/Carbon.Contracts.Tests.slnx -c Release
-dotnet test tests/Carbon.Host.Tests.slnx -c Release
-dotnet test tests/Carbon.Desktop.Tests.slnx -c Release
 dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
-tools/ci/verify.sh --merge-master
 ```
+
+GitHub CI runs the full suites, the analyzers and Debug.
 
 ## Out of scope
 
+- Lava and music (471), the boss (473).
 - Quests that lead down; they need an ADR of their own after the story is done.
