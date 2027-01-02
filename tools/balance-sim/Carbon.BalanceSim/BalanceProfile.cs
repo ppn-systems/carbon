@@ -97,6 +97,21 @@ internal sealed record BalanceProfile
     ];
 
     /// <summary>
+    /// Gets how many of each vein that only the underworld holds, or that the surface list leaves out, are finished per
+    /// gathering hour (ADR-227 D11). The ores of the list above keep their rate below.
+    /// </summary>
+    public IReadOnlyList<VeinRate> BelowVeins { get; init; } =
+    [
+        new(MapPropKind.CoalDeposit, 1, 30d),
+        new(MapPropKind.CrystalCluster, 1, 16d),
+        new(MapPropKind.GeodeBoulder, 1, 10d),
+        new(MapPropKind.GlowcapBed, 1, 45d),
+        new(MapPropKind.PearlClam, 1, 35d),
+        new(MapPropKind.ResonantVein, 1, 10d),
+        new(MapPropKind.SlagheartVein, 1, 10d),
+    ];
+
+    /// <summary>
     /// Gets the great rocks a player breaks in an hour of mining (ADR-228): one who walks from rock to rock, well above
     /// what the few rocks among the ore of one mine give.
     /// </summary>

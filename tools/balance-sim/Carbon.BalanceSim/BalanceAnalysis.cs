@@ -95,6 +95,8 @@ internal static class BalanceAnalysis
             .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, ticketValue),
         ];
         IncomeSourceRow.Check(income, violations);
+        IReadOnlyList<BelowRow> below = BelowGatheringModel.Measure(content, profile);
+        BelowGatheringModel.Check(below, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
@@ -103,6 +105,7 @@ internal static class BalanceAnalysis
             Defence = defence,
             OutpostChests = outpostChests,
             SeaChests = seaChests,
+            Below = below,
             WorldBoss = worldBoss,
             SeasonShops = seasons,
             TicketValue = ticketValue,
