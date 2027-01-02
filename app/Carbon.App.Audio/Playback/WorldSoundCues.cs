@@ -38,9 +38,10 @@ internal static class WorldSoundCues
         {
             BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.StepSand,
             BiomeKind.FrozenTundra => AudioCueIds.StepSnow,
-            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => AudioCueIds.StepStone,
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.StepStone,
             BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => AudioCueIds.StepWater,
-            BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => AudioCueIds.StepGrass,
+            BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest or _ => AudioCueIds.StepGrass,
         };
     }
 
@@ -177,8 +178,8 @@ internal static class WorldSoundCues
         BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.AmbienceDesert,
         BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => AudioCueIds.AmbienceBeach,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
-        BiomeKind.VolcanicAshland => AudioCueIds.AmbienceVolcanic,
-        BiomeKind.Cavern => AudioCueIds.AmbienceCave,
+        BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => AudioCueIds.AmbienceVolcanic,
+        BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest => AudioCueIds.AmbienceCave,
         BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };
@@ -208,7 +209,8 @@ internal static class WorldSoundCues
         {
             BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.BeachSand => night ? AudioCueIds.MusicAridNight : AudioCueIds.MusicAridDay,
             BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => night ? AudioCueIds.MusicColdNight : AudioCueIds.MusicColdDay,
-            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => AudioCueIds.MusicVolcanic,
+            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.MusicVolcanic,
             BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => night ? AudioCueIds.MusicTemperateNight : AudioCueIds.MusicTemperateDay,
         };
     }

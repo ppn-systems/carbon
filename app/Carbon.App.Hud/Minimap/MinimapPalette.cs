@@ -40,6 +40,10 @@ internal static class MinimapPalette
             BiomeKind.SkyAbyss => new ColorRgba(27, 32, 54, 255),
             BiomeKind.Cavern => new ColorRgba(74, 82, 100, 255),
             BiomeKind.LushPlains => new ColorRgba(95, 160, 78, 255),
+            BiomeKind.GlowcapForest => new ColorRgba(31, 74, 69, 255),
+            BiomeKind.SunlessShore => new ColorRgba(90, 88, 72, 255),
+            BiomeKind.CrystalForest => new ColorRgba(61, 52, 88, 255),
+            BiomeKind.SeaOfFire => new ColorRgba(44, 24, 20, 255),
             _ => new ColorRgba(95, 160, 78, 255),
         };
     }

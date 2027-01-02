@@ -82,14 +82,15 @@ internal static class BiomeParticles
 
         return biome switch
         {
-            BiomeKind.VolcanicAshland => s_ash,
-            BiomeKind.MistySwamp or BiomeKind.TropicalJungle => s_spores,
+            BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => s_ash,
+            BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.GlowcapForest => s_spores,
             BiomeKind.BlossomWoods => s_petals,
             BiomeKind.DuneDesert => s_sand,
             BiomeKind.AncientForest => s_leaves,
             BiomeKind.LushPlains => s_pollen,
             BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.RedMesa or BiomeKind.Savanna
-                or BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => s_none,
+                or BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or _ => s_none,
         };
     }
 

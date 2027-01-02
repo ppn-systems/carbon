@@ -61,7 +61,19 @@ public readonly record struct BiomeProperties(
         new(BiomeKind.SkyAbyss, IsSolid: true, MoveSpeedMultiplier: 0.0f, ColorRgba: 0x2563EBFF),
 
         // Cavern: Subterranean slate stone floor; solid rock walls are marked per tile (ADR-076)
-        new(BiomeKind.Cavern, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x2A2E38FF)
+        new(BiomeKind.Cavern, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x2A2E38FF),
+
+        // GlowcapForest: Dark blue-green moss under the caps (ADR-227)
+        new(BiomeKind.GlowcapForest, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x1F4A45FF),
+
+        // SunlessShore: Pale silt beside black water
+        new(BiomeKind.SunlessShore, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x5A5848FF),
+
+        // CrystalForest: Violet stone
+        new(BiomeKind.CrystalForest, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x3D3458FF),
+
+        // SeaOfFire: Black crust; its lava is marked per tile
+        new(BiomeKind.SeaOfFire, IsSolid: false, MoveSpeedMultiplier: 1.0f, ColorRgba: 0x2C1814FF)
     ];
 
     /// <summary>
