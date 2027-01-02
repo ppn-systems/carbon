@@ -2,6 +2,10 @@
 
 What happens to a character right after they stand up, and when their connection closes in the middle of a fight. The decisions are in [ADR-124](../adr/ADR-124-fair-fights.md).
 
+## Lava
+
+The underworld's lava can be walked into (ADR-227 D8). It takes `LavaBurn.HealthShare` of full health every second, by time and not by steps, and sets one on fire; a ward lowers it, and whom nothing harms (`IsUnharmable`, creative and god mode) is not burned. Dying of it, or of the fire it left, is a death of its own. Creatures with `walksInLava` in `monsters.json` walk through it; all others keep out. Nothing is lost in it: a drop lies at its edge, and who logs in or revives over it stands ashore.
+
 ## Protection after standing up
 
 - A revive paid with diamonds (`economy.json:deathPenalty.inPlaceReviveDiamonds`) protects for the length of the `protected` status (`status_effects.json:effects.durationSeconds`). Standing up in a [guild war](../social/guild-war.md), at its start and after being downed, protects for `FairFightRules.WarProtectionSeconds`. A free respawn lands in the sanctuary and needs none.
