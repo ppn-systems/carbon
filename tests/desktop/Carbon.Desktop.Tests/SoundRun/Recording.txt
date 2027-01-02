@@ -146,7 +146,7 @@
   play step_grass 0.10 0.00
   ambience amb_underworld
 ## biome SunlessShore
-  play step_stone 0.10 0.00
+  play step_sand 0.10 0.00
 ## biome CrystalForest
   play step_stone 0.10 0.00
 ## biome SeaOfFire

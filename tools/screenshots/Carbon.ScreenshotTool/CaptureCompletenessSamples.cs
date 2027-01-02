@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Carbon.Maps.Biomes;
 using Carbon.Combat.Statuses.Config;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World.Economy.Trading;
@@ -27,7 +28,9 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// The fullest contents a window has to tell (prompt 240): <c>codex_boss</c> is a boss with twelve drops,
 /// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_balloon</c>, <c>codex_mine</c>, <c>codex_outpost</c>,
-/// <c>codex_unseen</c> and <c>codex_longest</c> pages of the places, <c>codex_poisoned</c>, <c>codex_blessing</c> and <c>codex_hungry</c> of the effects, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
+/// <c>codex_unseen</c>, <c>codex_longest</c>, <c>codex_shaft</c>,
+/// <c>codex_underworld</c> and <c>codex_ascent</c> pages of the places, <c>codex_glowcap</c>, <c>codex_shore</c>,
+/// <c>codex_crystal</c> and <c>codex_fire</c> pages of the lands below, <c>codex_poisoned</c>, <c>codex_blessing</c> and <c>codex_hungry</c> of the effects, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
 /// cannot pay, and <c>sealed_chest</c> what a crypt chest says while its warden lives.
 /// </summary>
 internal static class CaptureCompletenessSamples
@@ -74,6 +77,27 @@ internal static class CaptureCompletenessSamples
             case "codex_outpost":
                 OpenPlace(hud, world, "gnoll_camp");
                 return true;
+            case "codex_glowcap":
+                OpenDeepLand(hud, world, BiomeKind.GlowcapForest);
+                return true;
+            case "codex_shore":
+                OpenDeepLand(hud, world, BiomeKind.SunlessShore);
+                return true;
+            case "codex_crystal":
+                OpenDeepLand(hud, world, BiomeKind.CrystalForest);
+                return true;
+            case "codex_fire":
+                OpenDeepLand(hud, world, BiomeKind.SeaOfFire);
+                return true;
+            case "codex_shaft":
+                OpenPlace(hud, world, "deep_shaft");
+                return true;
+            case "codex_underworld":
+                OpenPlace(hud, world, "underworld");
+                return true;
+            case "codex_ascent":
+                OpenPlace(hud, world, "deep_ascent");
+                return true;
             case "codex_unseen":
                 OpenPlace(hud, world, "lighthouse");
                 return true;
@@ -106,7 +130,21 @@ internal static class CaptureCompletenessSamples
         }
     }
 
-    // The places tab on one place, with a village and a balloon already on the explored map.
+    // The biomes tab on one land of the underworld, every land discovered.
+    private static void OpenDeepLand(HudOverlay hud, IWorldReadModel world, BiomeKind land)
+    {
+        hud.Input.OpenCodexModal();
+        if (world is MultiplayerSession session)
+        {
+            using CodexChangedEvent status = new() { DiscoveredBiomeMask = (1U << BiomeLand.Count) - 1U };
+            CaptureCodexSample.CodexOf(session).OnStatus(status);
+        }
+
+        hud.CodexWindow.State.ActiveTab = CodexModalTab.Biomes;
+        hud.CodexWindow.State.SelectedBiomeIndex = (int)land;
+    }
+
+    // The places tab on one place, with a village, a balloon and both deep ways already on the explored map.
     private static void OpenPlace(HudOverlay hud, IWorldReadModel world, string id)
     {
         hud.Input.OpenCodexModal();
@@ -114,6 +152,8 @@ internal static class CaptureCompletenessSamples
         ExploredChunks explored = hud.Map.Exploration.Map.Chunks;
         _ = explored.Mark(3, 3, MapLandmarkKind.RiverVillage);
         _ = explored.Mark(40, 3, MapLandmarkKind.Balloon);
+        _ = explored.Mark(3, 40, MapLandmarkKind.DeepShaft);
+        _ = explored.Mark(40, 40, MapLandmarkKind.DeepAscent);
         hud.CodexWindow.State.ActiveTab = CodexModalTab.Places;
         hud.CodexWindow.State.SelectedPlaceIndex = Array.FindIndex(CodexPlaces.All, place => place.Id == id);
     }
