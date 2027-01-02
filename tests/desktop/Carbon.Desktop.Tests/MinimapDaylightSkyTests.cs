@@ -52,12 +52,12 @@ public sealed class MinimapDaylightSkyTests : IDisposable
     {
         StillWorld mine = new(generator: new CavernWorldGenerator(new ProceduralWorldGenerator(1337UL))) { WorldKind = WorldKind.Dungeon };
 
-        (List<uint> Tints, List<(float, float, uint)> Marks) night = this.Draw(mine, Midnight, default);
-        (List<uint> Tints, List<(float, float, uint)> Marks) day = this.Draw(mine, Noon, default);
+        (List<uint> nightTints, List<(float, float, uint)> nightMarks) = this.Draw(mine, Midnight, default);
+        (List<uint> dayTints, List<(float, float, uint)> dayMarks) = this.Draw(mine, Noon, default);
 
-        night.Tints.Should().NotBeEmpty().And.OnlyContain(tint => tint == ColorRgba.White.PackedValue);
-        night.Tints.Should().Equal(day.Tints);
-        night.Marks.Should().Equal(day.Marks);
+        nightTints.Should().NotBeEmpty().And.OnlyContain(tint => tint == ColorRgba.White.PackedValue);
+        nightTints.Should().Equal(dayTints);
+        nightMarks.Should().Equal(dayMarks);
     }
 
     [Fact]
@@ -65,13 +65,13 @@ public sealed class MinimapDaylightSkyTests : IDisposable
     {
         StillWorld land = new();
 
-        (List<uint> Tints, List<(float, float, uint)> Marks) night = this.Draw(land, Midnight, default);
-        (List<uint> Tints, List<(float, float, uint)> Marks) day = this.Draw(land, Noon, default);
+        (List<uint> nightTints, List<(float, float, uint)> nightMarks) = this.Draw(land, Midnight, default);
+        (List<uint> dayTints, List<(float, float, uint)> dayMarks) = this.Draw(land, Noon, default);
 
-        night.Tints.Should().NotBeEmpty().And.OnlyContain(tint => tint == MinimapDaylight.Tint(Midnight).PackedValue);
-        day.Tints.Should().NotBeEmpty().And.OnlyContain(tint => tint == ColorRgba.White.PackedValue);
-        night.Marks.Should().Contain(mark => mark.Item3 == MinimapDaylight.Wash(Midnight).PackedValue);
-        day.Marks.Count.Should().BeLessThan(night.Marks.Count, "no wash is laid by day");
+        nightTints.Should().NotBeEmpty().And.OnlyContain(tint => tint == MinimapDaylight.Tint(Midnight).PackedValue);
+        dayTints.Should().NotBeEmpty().And.OnlyContain(tint => tint == ColorRgba.White.PackedValue);
+        nightMarks.Should().Contain(mark => mark.Item3 == MinimapDaylight.Wash(Midnight).PackedValue);
+        dayMarks.Count.Should().BeLessThan(nightMarks.Count, "no wash is laid by day");
     }
 
     [Fact]
@@ -80,14 +80,14 @@ public sealed class MinimapDaylightSkyTests : IDisposable
         StillWorld deep = new(generator: new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL))) { WorldKind = WorldKind.Dungeon };
         UnderworldMood mood = new(1f, 0f, stillMotion: true);
 
-        (List<uint> Tints, List<(float, float, uint)> Marks) night = this.Draw(deep, Midnight, mood);
-        (List<uint> Tints, List<(float, float, uint)> Marks) day = this.Draw(deep, Noon, mood);
+        (List<uint> nightTints, List<(float, float, uint)> nightMarks) = this.Draw(deep, Midnight, mood);
+        (List<uint> dayTints, List<(float, float, uint)> dayMarks) = this.Draw(deep, Noon, mood);
 
         uint cold = new ColorRgba(176, 188, 214, 255).PackedValue;
-        night.Tints.Should().NotBeEmpty().And.OnlyContain(tint => tint == cold);
-        night.Tints.Should().Equal(day.Tints);
-        night.Marks.Should().Equal(day.Marks);
-        night.Marks.Should().NotContain(mark => mark.Item3 == MinimapDaylight.Wash(Midnight).PackedValue);
+        nightTints.Should().NotBeEmpty().And.OnlyContain(tint => tint == cold);
+        nightTints.Should().Equal(dayTints);
+        nightMarks.Should().Equal(dayMarks);
+        nightMarks.Should().NotContain(mark => mark.Item3 == MinimapDaylight.Wash(Midnight).PackedValue);
     }
 
     // The tint of every piece of land drawn, and every vertex of the shapes over it.
