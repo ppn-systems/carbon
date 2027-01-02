@@ -6,9 +6,10 @@ using Carbon.Maps.Landmarks.Places;
 namespace Carbon.Maps.Underworld;
 
 /// <summary>
-/// What the ruins of the underworld are built of (ADR-227 D12), two or three layouts each. Every one is broken open on
-/// more than one side, so it can be walked into from wherever the way passes. The great temple's middle is left empty for
-/// the keeper, and what of it would stand on a way is not built, which is where its gates are.
+/// What the ruins of the underworld are built of (ADR-227 D12), two or three layouts each, drawn in the signs
+/// <see cref="RuinLayout"/> reads. Nothing tall has a wall directly south of it, and no chest, stone, cache or fire stands
+/// in the two tiles north of it, where it would be hidden. The great temple's middle is left empty for the keeper, and its
+/// walls are one ring: what of it a way crosses is not built, which is where its gates are.
 /// </summary>
 internal static class RuinLayouts
 {
@@ -20,144 +21,172 @@ internal static class RuinLayouts
 
     private static readonly RuinLayout[] s_homes =
     [
+        // The long room, its east end fallen in.
         new(
-            "WWWW.WWWW",
-            "Ws.....sW",
-            "W.th...uW",
-            "..h.rr.uW",
-            "W.....H..",
-            "Wuu.....W",
-            "WWW..RWWW"),
+            "WWGggWWu   ",
+            "W......u.. ",
+            "W.x.....u..",
+            "W.........W",
+            "..........W",
+            "W..H...x.RW",
+            "WW..WWWWWWW")
+        { Focus = (-2, -3), Opening = (-3, 3) },
+        // The round house, fallen to the south-west.
         new(
-            "WWW.WWWWW",
-            "WH..W..sW",
-            "W...W.htW",
-            "Wu......W",
-            "....W....",
-            "Wv.RWuuuW",
-            "WW.WWW.WW"),
+            "  WGggW  ",
+            " WW...WW ",
+            "WW.....WW",
+            "W..x....W",
+            "........W",
+            "u......x.",
+            "uu.H...R.",
+            " u.....W ",
+            "  WW.WW  ")
+        { Focus = (0, -4), Opening = (0, 4), Fallen = RuinSide.West },
+        // Two wings, a tower in one and the hearth in the other.
         new(
-            ".WWWWW.",
-            "Ws...sW",
-            "W..r..W",
-            "..th...",
-            "W....uW",
-            "WH..uuW",
-            ".WW.WR."),
+            "WWWW       ",
+            "W..W       ",
+            "W..WWWGggWW",
+            "W.x.......W",
+            "W.........W",
+            "...H......u",
+            "W....x...uu",
+            "WR....uu..u",
+            "WWWW.uu....")
+        { Focus = (2, -2), Opening = (2, 4) },
     ];
 
     private static readonly RuinLayout[] s_camps =
     [
+        // A shelter, a fire and what was carried down.
         new(
-            "C.....C",
-            ".......",
-            "..h....",
-            "..hc..R",
-            ".......",
-            ".M.t...",
-            "C......"),
+            " ..Lll.. ",
+            ".........",
+            ".C..c..M.",
+            "C......R.",
+            " ....... ")
+        { Focus = (0, 0), Opening = (0, 2) },
+        // Pitched against the corner of a broken wall.
         new(
-            ".CC.p..",
-            ".......",
-            "R..c..M",
-            "...h...",
-            ".t....u",
-            ".....uu",
-            "p......"),
+            "WWW      ",
+            "W..Lll.. ",
+            "W........",
+            ".....c.C.",
+            ".x.....CM",
+            "  R......",
+            "  u....  ")
+        { Focus = (1, 0), Opening = (1, 3) },
+        // Strung out along a way.
         new(
-            "uu....p",
-            ".M.....",
-            "...h.C.",
-            "..hc..C",
-            ".......",
-            ".R..t..",
-            "p.....u"),
+            "  Lll    ",
+            " ......C.",
+            ".........",
+            "M...c....",
+            ".........",
+            "  ...x.R.",
+            " CC...   ")
+        { Focus = (0, 0), Opening = (4, 0) },
     ];
 
     private static readonly RuinLayout[] s_temples =
     [
+        // A nave with columns down both sides.
         new(
-            "WWW...WWW",
-            "WT.....TW",
-            "W.H.A.R.W",
-            "...p.p...",
-            ".........",
-            "...p.p...",
+            "WWWWWWWWW",
             "W.......W",
-            "WT.....TW",
-            "WWu...uWW"),
+            "W..Bbb..W",
+            "W.......W",
+            "WS.....Su",
+            "...H....u",
+            "WS.....uu",
+            "W......uu",
+            "WS....RSW",
+            " ....... ",
+            "  u...u  ")
+        { Focus = (0, -3), Opening = (0, 5) },
+        // A round apse before an open court.
         new(
-            ".WWWWWWW.",
-            "W..TAT..W",
-            "W.......W",
-            "Wp..R..pW",
-            "W.......W",
-            "up.....pu",
-            "...H.....",
-            "uu.....uu",
-            "WW.....WW"),
+            "   WWWWW   ",
+            " WWW...WWW ",
+            " W.......W ",
+            "WW..Bbb..WW",
+            "W.........W",
+            "S.........S",
+            "...........",
+            "S...H......",
+            "..........u",
+            "..S...R.Suu",
+            " ....uu.u. ")
+        { Focus = (0, -2), Opening = (0, 5) },
+        // A cell for the bowl before rows of columns.
         new(
-            "p...u...p",
-            ".WW.A.WW.",
-            ".W.T.T.W.",
-            "...R.....",
-            "u.......u",
-            ".....H...",
-            ".W.....W.",
-            ".WW...WW.",
-            "p.......p"),
+            "WWWWWWWWWWW",
+            "W.........W",
+            "W.Bbb...H.W",
+            "W.........W",
+            "WW.......uu",
+            " ........uu",
+            ".S..S..S.u.",
+            "...........",
+            ".S..S..uu..",
+            ".........R.",
+            " ......... ")
+        { Focus = (-2, -3), Opening = (-2, 5) },
     ];
 
     private static readonly RuinLayout[] s_greatTemples =
     [
+        // A square with a colonnade.
         new(
             "WWWWWWWWWWWWWWWWWWWWWWW",
-            "W.......u.....u.......W",
-            "W.H..R.....A.....R..H.W",
-            "W..p...p...p...p...p..W",
+            "W....u........H.....u.W",
             "W.....................W",
-            "W....T.....T.....T....W",
+            "W..K..S..S...S..S..K..W",
+            "W......H..............W",
+            "W....................HW",
+            "W..S...............S..W",
             "W.....................W",
-            "W..p...............p..W",
-            "Wu...................uW",
-            "W.u.................u.W",
+            "WH....................W",
+            "W..S...............S..W",
             "W.....................W",
-            "W..p.T...........T.p..W",
             "W.....................W",
-            "W.u.................u.W",
-            "Wu...................uW",
-            "W..p...............p..W",
             "W.....................W",
-            "W....T.....T.....T....W",
+            "W..S...............S..W",
+            "W....................RW",
+            "WR....................W",
+            "W..S...............S..W",
             "W.....................W",
-            "W..p...p...p...p...p..W",
-            "W.H..R...........R..H.W",
-            "W.......u.....u.......W",
+            "W.......R......R......W",
+            "W..K..S..S...S..S..K..W",
+            "Wu.....u..............W",
+            "W.................u...W",
             "WWWWWWWWWWWWWWWWWWWWWWW"),
+        // An octagon.
         new(
-            "....WWWWWWWWWWWWWWW....",
-            "....W....u...u....W....",
-            "....WH...p...p...HW....",
-            "...uW......T......Wu...",
-            "WWWWW.p.........p.WWWWW",
-            "W.R..T...........T..R.W",
-            "W...p.............p...W",
+            "     WWWWWWWWWWWWW     ",
+            "    WW..R.......RWW    ",
+            "   WW.............WW   ",
+            "  WW.....S...S.....WW  ",
+            " WW..............u..WW ",
+            "WW..K.............K..WW",
+            "W..SR..............S..W",
+            "W...................u.W",
+            "W....................RW",
+            "W..S...............S..W",
             "W.....................W",
             "W.....................W",
-            "Wup.................puW",
+            "W.u...................W",
+            "W..S...............S..W",
+            "WH................H...W",
             "W.....................W",
-            "W..T...............T..W",
-            "W.....................W",
-            "Wup.................puW",
-            "W.....................W",
-            "W.....................W",
-            "W...p.............p...W",
-            "W.R..T...........T..R.W",
-            "WWWWW.p.........p.WWWWW",
-            "...uW......T......Wu...",
-            "....WH...p...p...HW....",
-            "....W....u...u....W....",
-            "....WWWWWWWWWWWWWWW...."),
+            "W..S...............S..W",
+            "WW..K.............K..WW",
+            " WW.................WW ",
+            "  WW....HS...SH....WW  ",
+            "   WW.........u...WW   ",
+            "    WW.u.........WW    ",
+            "     WWWWWWWWWWWWW     "),
     ];
 
     /// <summary>Gets the layout of a site of a kind.</summary>

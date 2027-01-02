@@ -122,14 +122,6 @@ internal sealed class RuinLayout
         'M' => StructureKind.MinerCache,
         'C' => StructureKind.SupplyCrates,
         'c' => StructureKind.Campfire,
-        't' => StructureKind.WoodTable,
-        'h' => StructureKind.Chair,
-        's' => StructureKind.WoodShelf,
-        'r' => StructureKind.RugSmall,
-        'v' => StructureKind.FlowerVase,
-        'p' => StructureKind.RoofPillar,
-        'A' => StructureKind.AltarSlab,
-        'T' => StructureKind.StandingTorch,
         _ => throw new ArgumentException($"Unknown ruin sign '{sign}'.", nameof(sign)),
     };
 }

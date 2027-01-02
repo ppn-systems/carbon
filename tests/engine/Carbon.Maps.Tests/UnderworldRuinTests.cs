@@ -168,7 +168,7 @@ public sealed class UnderworldRuinTests
                 temples.Expand(in site, pieces);
                 pieces.Should().Contain(p => p.Type == StructureKind.OldChest).And.Contain(p => p.Type == StructureKind.RunedStone);
                 pieces.Count(p => p.Type == StructureKind.RuinedWall).Should().BeGreaterThan(30, "it is a large one");
-                pieces.Should().OnlyContain(p => Apart(p, site) > UnderworldGround.LandingTiles, "the middle is the keeper's");
+                pieces.Should().OnlyContain(p => Apart(p, site) > 6, "the middle is the keeper's");
                 pieces.Should().OnlyContain(p => Apart(p, site) <= 11);
                 AssertTheWalkRoundIsLevel(rig, in site);
             }
