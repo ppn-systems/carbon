@@ -46,6 +46,7 @@ namespace Carbon.App.Abstractions.World.Views;
 /// <param name="Power">Replicated player Power (SM, ADR-080).</param>
 /// <param name="ImpactDistance">How far along the facing the running ground skill lands; 0 for any other swing.</param>
 /// <param name="ArrivalSeconds">Age of the arrival a monster is playing (ADR-134); infinity when it plays none.</param>
+/// <param name="EmergeSeconds">Seconds since a monster began to show itself out of hiding (ADR-227); infinity when it did not.</param>
 /// <param name="ActItemId">The item another player's act was done with; 0 for none.</param>
 /// <param name="Posture">What a standing pet is doing.</param>
 /// <param name="Cast">What another player was last seen to do with a line (ADR-153).</param>
@@ -94,4 +95,5 @@ public readonly record struct RemoteEntityView(
     RemoteCast Cast = default,
     bool SilentAct = false,
     bool IsHostile = false,
-    RestPicture Rest = default);
+    RestPicture Rest = default,
+    float EmergeSeconds = float.PositiveInfinity);

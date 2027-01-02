@@ -1,9 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Networking.Session;
 using Carbon.App.Networking.World.Lifecycle;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Shrines;
+using Carbon.Contracts.Maps.Shrines.S2C;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
 using FluentAssertions;
@@ -66,6 +73,28 @@ public sealed class TravelJourneyTests
         _travel.Reset();
 
         _travel.Journey.Preparing.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task PartingOfAJourney_ForgetsThePreparation_AndKeepsTheWaystonesAndShrines()
+    {
+        MultiplayerSession client = new(new ServerOptions(), TestMachine.Paths());
+        await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
+        TravelSession travel = client.Feature<TravelSession>();
+        using ListWaystonesReply waystones = new() { Status = OpStatus.Ok, TileX = 4, TileY = 5, Destinations = [] };
+        using ShrineChangedEvent shrines = new() { Used = [new ShrineTileWire { TileX = 1, TileY = 2 }] };
+        using JourneyChangedEvent begun = new() { Phase = JourneyPhase.Begun, Kind = JourneyKind.Recall, Milliseconds = 5000U };
+        travel.OnListWaystonesReply(waystones);
+        travel.OnShrineChangedEvent(shrines);
+        travel.OnJourneyChangedEvent(begun);
+        WaystoneView listed = travel.Waystones;
+        ShrineView used = travel.Shrines;
+
+        client.PartingList.Part(new Departure(Partings.Journey, "cave_1"));
+
+        travel.Journey.Preparing.Should().BeFalse();
+        travel.Waystones.Should().Be(listed);
+        travel.Shrines.Should().Be(used);
     }
 
     private void Hear(JourneyPhase phase, JourneyKind kind, JourneyStop stop = JourneyStop.None, uint milliseconds = 0U)

@@ -50,7 +50,7 @@ enum Carbon.Contracts.Entities.Pets.PetPresence : Byte None=0 Following=1 Hidden
 enum Carbon.Contracts.Entities.Pets.PetResult : Byte None=0 Tamed=1 Missed=2 NoTarget=3 TooHealthy=4 StableFull=5 NotHere=6 Fed=7 NotFood=8 KnockedOut=9 Recovered=10 LevelUp=11 Released=12 Refused=13 NotYours=14
 enum Carbon.Contracts.Entities.Pets.PetTrait : Byte None=0 Fetch=1 Warn=2 Glow=3 Slow=4 Distract=5 Prospect=6
 row Carbon.Contracts.Entities.Pets.PetWire 0:Species:UInt16 1:Trait:Carbon.Contracts.Entities.Pets.PetTrait 2:Level:Byte 3:Experience:UInt32 4:ExperienceToNext:UInt32 5:Fullness:Byte 6:Health:Byte 7:KnockedOutMs:UInt32
-enum Carbon.Contracts.Entities.Presence.ActorVisualEffectMask : UInt16 flags None=0 Slimed=1 WarHaste=2 RareSlimedTrait=4 Burning=8 Poisoned=16 Bleeding=32 Frostbite=64 Stunned=128 Slowed=256 IronAegis=512 Unsaddled=1024 Arriving=2048 Weakened=4096 Blinded=8192 Preparing=16384
+enum Carbon.Contracts.Entities.Presence.ActorVisualEffectMask : UInt16 flags None=0 Slimed=1 WarHaste=2 RareSlimedTrait=4 Burning=8 Poisoned=16 Bleeding=32 Frostbite=64 Stunned=128 Slowed=256 IronAegis=512 Unsaddled=1024 Arriving=2048 Weakened=4096 Blinded=8192 Preparing=16384 Hidden=32768
 enum Carbon.Contracts.Entities.Presence.EntityKind : Byte Player=0 Npc=1 Monster=2 Projectile=3 LootDrop=4 Pet=5
 enum Carbon.Contracts.Entities.Presence.LootCurrency : Byte None=0 Gold=1 Diamond=2
 enum Carbon.Contracts.Entities.Presence.MonsterRank : Byte Normal=0 Veteran=1 Elite=2 Champion=3 Mythic=4 Boss=5

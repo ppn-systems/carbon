@@ -38,7 +38,7 @@ internal sealed class FightReadiness
 
         if (attack.IsBusy)
         {
-            if (condition.IsDead || brain.State is AiState.ReturnHome or AiState.Idle or AiState.Patrol or AiState.Flee)
+            if (condition.IsDead || brain.State is AiState.ReturnHome or AiState.Idle or AiState.Patrol or AiState.Flee or AiState.Hidden)
             {
                 _ = _attacks.Cancel(world, monster);
             }

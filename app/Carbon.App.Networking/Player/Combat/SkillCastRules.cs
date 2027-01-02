@@ -18,6 +18,7 @@ internal sealed class SkillCastRules
     private readonly ReplicatedWorld _world;
     private readonly LocalPlayerState _local;
     private readonly StatusEffectState _statusEffects;
+    private readonly FlightBody _body;
     private readonly SyncedSkillCatalog _skills;
     private readonly SessionFeedback _feedback;
 
@@ -26,12 +27,14 @@ internal sealed class SkillCastRules
         ReplicatedWorld world,
         LocalPlayerState local,
         StatusEffectState statusEffects,
+        FlightBody body,
         SyncedSkillCatalog skills,
         SessionFeedback feedback)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
+        _body = body ?? throw new ArgumentNullException(nameof(body));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     }
@@ -53,13 +56,18 @@ internal sealed class SkillCastRules
     }
 
     /// <summary>
-    /// Gets the price of casting <paramref name="skill"/> now; <c>false</c> when the hero may not. Another race's skill
-    /// and a running wait are silent. The stamina is left to the meter that pays it.
+    /// Gets the price of casting <paramref name="skill"/> now; <c>false</c> when the hero may not. Another race's skill,
+    /// a war's hold and a running wait are silent. The stamina is left to the meter that pays it.
     /// </summary>
     public bool TryPrice(SkillDefinition skill, out SkillCastPrice price)
     {
         ArgumentNullException.ThrowIfNull(skill);
         price = default;
+        if (_body.IsHeldByWar) // the server refuses it: nothing is paid and no wait begins
+        {
+            return false;
+        }
+
         bool raceAllowed;
         byte rank;
         float mana;

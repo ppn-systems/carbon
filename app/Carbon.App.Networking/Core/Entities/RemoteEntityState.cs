@@ -103,7 +103,7 @@ internal sealed class RemoteEntityState
         Power = HeroVitals.AtLeast(pkt.Power),
         LootCount = pkt.LootCount,
         VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
-        Arrival = new FigureArrival(ArrivalClock.Start((ActorVisualEffectMask)pkt.VisualEffects)),
+        Arrival = FigureArrival.FirstSeen((ActorVisualEffectMask)pkt.VisualEffects),
         LootCurrency = pkt.LootCurrency,
         IsHostile = pkt.IsHostile,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,

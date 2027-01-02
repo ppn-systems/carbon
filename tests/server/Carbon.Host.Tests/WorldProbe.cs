@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.Combat.Kills;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
@@ -58,6 +59,8 @@ internal static class WorldProbe
     /// <summary>The step that answers what attacks did besides hitting: summons and rallies.</summary>
     public static void ProcessAttackUtilities(AuthoritativeWorld world) => Parts(world).MonsterCries.ProcessAttackUtilities();
 
+    public static MonsterDeath Deaths(AuthoritativeWorld world) => Parts(world).Deaths;
+
     public static DefenceGrounds DefenceGrounds(AuthoritativeWorld world) => Parts(world).Defence;
 
     public static WorldBossFight BossFight(AuthoritativeWorld world) => Parts(world).BossFight;
@@ -67,6 +70,8 @@ internal static class WorldProbe
     public static OutboundTickBuffer Outbound(AuthoritativeWorld world) => Parts(world).Outbound;
 
     public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Parts(world).Creatures;
+
+    public static DerivedStats DerivedStatsOf(AuthoritativeWorld world) => Parts(world).DerivedStats;
 
     public static PlayerRegistry Players(AuthoritativeWorld world) => Parts(world).Players;
 

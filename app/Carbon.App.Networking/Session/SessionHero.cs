@@ -68,7 +68,7 @@ internal sealed class SessionHero
         PacketOutbox outbox = core.Outbox;
         InventoryBag bag = carried.Bag;
         this.BagRequests = new InventoryRequests(bag, data.Items, local.Growth, outbox, core.Commands, carried.ItemNumbers, feedback);
-        this.Body = new FlightBody(world, avatar, local, services.Death);
+        this.Body = new FlightBody(world, avatar, local, services.Death, services.GuildWars);
         this.Riding = new Riding(
             world, avatar, data.Items, bag, core.StatusEffects, this.Body,
             () => services.Duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
@@ -100,14 +100,14 @@ internal sealed class SessionHero
         AimedAttack attack = new(world, avatar, world.Entities.Target, core.Commands);
         this.Hand = new HandAction(
             outbox,
-            () => this.Body.IsDown || services.Fishing.IsFighting || this.Riding.IsAboardNow() || this.Riding.IsRidingNow(),
+            () => this.Body.IsDown || this.Body.IsHeldByWar || services.Fishing.IsFighting || this.Riding.IsAboardNow() || this.Riding.IsRidingNow(),
             this.Stamina,
             held,
             aim => world.ChunkWorld is { } water && services.Fishing.TryAct(aim, water),
             carried.Acts,
             attack);
         this.SkillCast = new SkillCast(
-            outbox, this.Riding, this.Stamina, new SkillCastRules(world, local, core.StatusEffects, data.Skills, feedback), carried.Acts, attack, feedback);
+            outbox, this.Riding, this.Stamina, new SkillCastRules(world, local, core.StatusEffects, this.Body, data.Skills, feedback), carried.Acts, attack, feedback);
         this.Gathering = new Gathering(
             outbox,
             this.Riding,

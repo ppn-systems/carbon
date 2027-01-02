@@ -31,7 +31,8 @@ public sealed class MonsterScaling
 
     /// <summary>
     /// Evaluates the continuous (fractional) level at <paramref name="distance"/> world units from the origin.
-    /// Non-decreasing in distance and continuous across band boundaries.
+    /// Non-decreasing in distance and continuous across band boundaries. The underworld adds
+    /// <see cref="SpawningConfig.LevelOffset"/> here, where the choice of species and the numbers both end (ADR-227 D9).
     /// </summary>
     /// <param name="distance">Distance from the world origin.</param>
     /// <param name="bandIndex">Index of the containing band (band count beyond the last band).</param>
@@ -65,7 +66,7 @@ public sealed class MonsterScaling
             }
         }
 
-        return Math.Clamp(level, 1f, _config.Level.MaxLevel);
+        return Math.Clamp(level + _config.LevelOffset, 1f, _config.Level.MaxLevel);
     }
 
     /// <summary>

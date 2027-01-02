@@ -10,10 +10,10 @@ using Carbon.Contracts.Entities.Presence;
 namespace Carbon.App.Audio;
 
 /// <summary>One look at everyone in sight, shown to each voice that speaks of them. Allocation-free.</summary>
-internal sealed class SightedRound(ActorVoices actors, ArrowVoice arrows, StatusVoice statuses, BossVoice boss)
+internal sealed class SightedRound(ActorVoices actors, ArrowVoice arrows, StatusVoice statuses, BossVoice boss, SurfacingVoice surfacing)
 {
     /// <summary>Reads who is in sight this frame.</summary>
-    public void Hear(IReadOnlyList<RemoteEntityView> remotes, Vector2 hero)
+    public void Hear(IReadOnlyList<RemoteEntityView> remotes, Vector2 hero, bool inFire)
     {
         actors.Look();
         arrows.Look();
@@ -31,6 +31,7 @@ internal sealed class SightedRound(ActorVoices actors, ArrowVoice arrows, Status
             actors.Observe(in entity);
             statuses.Observe(in entity);
             boss.Observe(in entity, hero);
+            surfacing.Observe(in entity, inFire);
         }
 
         arrows.Land();
