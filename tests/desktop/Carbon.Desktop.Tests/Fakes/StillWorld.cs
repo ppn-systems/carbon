@@ -40,7 +40,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Session.ILinkPing, Carbon.App.Abstractions.World.Ports.ISkyView,
     Carbon.App.Abstractions.World.Ports.IHeroGrowth, Carbon.App.Abstractions.World.Ports.IHeroPose,
     Carbon.App.Abstractions.World.Ports.ICombatEventFeed, Carbon.App.Abstractions.World.Ports.IChunkChanges,
-    Carbon.App.Abstractions.World.Ports.INeedsView, Carbon.App.Abstractions.World.Ports.ISkillWaitsView, Carbon.App.Abstractions.World.Activities.IFishingSession, global::Carbon.App.Abstractions.World.Activities.Runs.IRiftSession
+    Carbon.App.Abstractions.World.Ports.INeedsView, Carbon.App.Abstractions.World.Ports.ISkillWaitsView, Carbon.App.Abstractions.World.Activities.IFishingSession, global::Carbon.App.Abstractions.World.Activities.Runs.IRiftSession,
+    Carbon.App.Abstractions.World.Ports.IDeathSession
 {
     public global::Carbon.App.Abstractions.World.Ports.IHeroSleep Sleep => QuietFeatures.Instance;
 
@@ -192,7 +193,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Sess
 
     public Carbon.App.Abstractions.World.Activities.IAchievementSession Achievements => QuietFeatures.Instance;
 
-    public Carbon.App.Abstractions.World.Ports.IDeathSession Death => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Ports.IDeathSession Death => this;
     public bool IsLocalPlayerFlying { get; set; }
     public float Cooldown(ushort skillId) => 0f;
 
@@ -298,6 +299,20 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Sess
     public global::Carbon.App.Abstractions.World.Economy.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
 
     public global::Carbon.App.Abstractions.World.Activities.Runs.IRiftSession Rift => this;
+
+    DeathView? Carbon.App.Abstractions.World.Ports.IDeathSession.View => null;
+
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsDown => this.RiftState.IsSelfDown;
+
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsRespawnPending => false;
+
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.TryRequestRespawn(Carbon.Contracts.Entities.Death.RespawnMode mode) => false;
+
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsLookingOn => false;
+
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.LookOn() => false;
+
+    int Carbon.App.Abstractions.World.Ports.IDeathSession.EndedOnDay => 0;
 
     RiftView global::Carbon.App.Abstractions.World.Activities.Runs.IRiftSession.View => this.RiftState;
 

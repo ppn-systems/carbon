@@ -29,7 +29,7 @@ internal sealed class Riding
     /// <param name="items">The synced items.</param>
     /// <param name="bag">The bag, for the held item.</param>
     /// <param name="statusEffects">The effects on the player.</param>
-    /// <param name="body">Whether the hero is dead or flies.</param>
+    /// <param name="body">Whether the hero is down or flies.</param>
     /// <param name="isDuelling">Whether a duel forbids riding.</param>
     public Riding(
         ReplicatedWorld world,
@@ -55,7 +55,7 @@ internal sealed class Riding
     /// </summary>
     public float MountSpeed()
     {
-        if (_body.IsDeadOrFlying ||
+        if (_body.IsDownOrFlying ||
             _isDuelling() ||
             _world.ChunkWorld is null || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
         {
@@ -78,9 +78,9 @@ internal sealed class Riding
         }
     }
 
-    /// <summary>Gets the speed of the held boat; 0 without one, when dead or flying.</summary>
+    /// <summary>Gets the speed of the held boat; 0 without one, when down or flying.</summary>
     public float HullSpeed() =>
-        _body.IsDeadOrFlying ? 0f : BoatRules.HullSpeedOf(_items.Rules, _bag.Container, _bag.SelectedSlot);
+        _body.IsDownOrFlying ? 0f : BoatRules.HullSpeedOf(_items.Rules, _bag.Container, _bag.SelectedSlot);
 
     /// <summary>Gets whether the hero is aboard a boat, under the world lock of its own.</summary>
     public bool IsAboardNow()

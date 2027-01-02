@@ -75,6 +75,8 @@ internal sealed class QuietFeatures :
 
     DeathView? IDeathSession.View => null;
 
+    bool IDeathSession.IsDown => false;
+
     bool IDeathSession.IsRespawnPending => false;
 
     bool IDeathSession.TryRequestRespawn(RespawnMode mode) => false;
