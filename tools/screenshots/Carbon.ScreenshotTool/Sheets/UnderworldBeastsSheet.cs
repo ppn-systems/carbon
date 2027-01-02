@@ -146,7 +146,7 @@ internal sealed class UnderworldBeastsSheet : IShowcaseSheet
                     {
                         DyingMonsterPresenter.DrawBody(surface.Geometry, rig, surface.Art, foot, -Vector2.UnitX, Vector2.UnitX,
                             rig.WorldHeight, new FallenPose("idle", 0.3f, false), in frame,
-                            age < timeline.LandSeconds ? RigOverlay.HostileEyes : RigOverlay.Still);
+                            RigOverlay.Fallen | (age < timeline.LandSeconds ? RigOverlay.HostileEyes : RigOverlay.Still));
                     }
                 }
                 else if (row == 3)

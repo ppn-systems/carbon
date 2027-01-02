@@ -2616,7 +2616,7 @@
           "areaRadius": 66,
           "halfAngleDegrees": 180,
           "damageMultiplier": 1.7,
-          "visualVfxId": 41,
+          "visualVfxId": 9,
           "procEffectKey": "burning"
         },
         {
@@ -2677,7 +2677,7 @@
           "cooldownTicks": 90,
           "damageMultiplier": 1.4,
           "areaRadius": 26,
-          "visualVfxId": 31,
+          "visualVfxId": 8,
           "procEffectKey": "burning",
           "procChance": 0.5
         },

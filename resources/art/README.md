@@ -40,7 +40,8 @@ drawn through `GeometryBatch`.
   - A monster rig may set `phasePalettes` with the keys `phase2` and `rage`: each changes colours of names in `palette`
     when the boss enters that phase (`eye` changes the night glow too). Shapes with the `tag` `phase2` show from phase 2,
     `rage` shapes only in rage, `intact` shapes hide in rage; another tag makes the rig fail to load. Low quality only
-    changes colours. The rank of a monster shows on its body (ink outline, horns, loose pieces), not as a ring around it.
+    changes colours. A third key, `fallen`, is worn by the dead: swap there what burns or glows, and no eye glow is painted
+    (a dead boss keeps its rage look). The rank of a monster shows on its body (ink outline, horns, loose pieces), not as a ring around it.
   - A monster rig has one clip for each way it attacks ([ADR-158](../../docs/adr/ADR-158-a-blow-is-told-before-it-lands.md)):
     `attack` (or `meleeClip`) for a swing, `attack_slam` for a stomp, `attack_bow` or `attack_cast` for a shot,
     `attack_spell` for a spell, `attack_leap` for a pounce. No shipped monster may lack one; a mod rig that lacks one uses

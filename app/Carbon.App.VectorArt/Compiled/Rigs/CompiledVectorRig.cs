@@ -166,6 +166,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets the look of an enraged boss, or <see langword="null"/> when the rig looks the same.</summary>
     public RigPhaseArt? RageArt { get; init; }
 
+    /// <summary>Gets the look of a dead monster, or <see langword="null"/> when it dies as it lived.</summary>
+    public RigPhaseArt? FallenArt { get; init; }
+
     /// <summary>Gets the look of <paramref name="phase"/>, or <see langword="null"/> when it is the calm one.</summary>
     /// <param name="phase">Visual phase.</param>
     /// <returns>The phase's own shapes and eye colour.</returns>
@@ -173,6 +176,7 @@ public sealed class CompiledVectorRig
     {
         RigPhase.Second => this.SecondPhaseArt,
         RigPhase.Rage => this.RageArt,
+        RigPhase.Fallen => this.FallenArt,
         RigPhase.Calm or _ => null,
     };
 
