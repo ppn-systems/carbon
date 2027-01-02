@@ -3,7 +3,6 @@
 using Carbon.App.Rendering.World.Terrain.Baking;
 using Carbon.App.Rendering.World.Terrain.Underground;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
