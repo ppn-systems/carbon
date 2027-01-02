@@ -226,6 +226,48 @@ public sealed class TickTimingReport(ITestOutputHelper output)
         }
     }
 
+    // ADR-227: half the players spread over the surface and half walking into the underworld, both worlds in one tick.
+    [Fact]
+    public void StepFixedTick_SurfaceAndUnderworldTogether_ReportsTiming()
+    {
+        if (Environment.GetEnvironmentVariable("CARBON_TICK_TIMING") != "1")
+        {
+            return;
+        }
+
+        static Vector2 Spread(int i) => new Vector2(i % 10, i / 10) * SpreadSpacing;
+        using TickAllocationHarness surface = TickAllocationHarness.Create(100, offset: Spread);
+        using TickAllocationHarness below = TickAllocationHarness.Create(100, offset: Spread, underworld: true);
+        MakeImmortal(surface.World);
+        MakeImmortal(below.World);
+        for (int i = 0; i < WarmupTicks; i++)
+        {
+            surface.Step();
+            below.StepOnward();
+        }
+
+        double[] milliseconds = new double[MeasuredTicks];
+        double total = 0d;
+        for (int i = 0; i < MeasuredTicks; i++)
+        {
+            long start = Stopwatch.GetTimestamp();
+            surface.Step();
+            below.StepOnward();
+            milliseconds[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            total += milliseconds[i];
+        }
+
+        Array.Sort(milliseconds);
+        string line = string.Create(
+            CultureInfo.InvariantCulture,
+            $"TICK surface=100 underworld=100 mean={total / MeasuredTicks:F3} p50={milliseconds[MeasuredTicks / 2]:F3} p99={milliseconds[MeasuredTicks * 99 / 100]:F3} max={milliseconds[^1]:F3} ms");
+        output.WriteLine(line);
+        if (Environment.GetEnvironmentVariable("CARBON_TICK_TIMING_FILE") is { Length: > 0 } path)
+        {
+            System.IO.File.AppendAllText(path, line + Environment.NewLine);
+        }
+    }
+
     private static void GivePets(TickAllocationHarness harness)
     {
         for (int i = 0; i < harness.Connections.Count; i++)

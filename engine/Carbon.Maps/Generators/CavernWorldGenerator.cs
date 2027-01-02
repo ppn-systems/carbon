@@ -11,7 +11,6 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Generators;
 

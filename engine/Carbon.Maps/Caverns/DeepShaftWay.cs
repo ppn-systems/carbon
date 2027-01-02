@@ -3,11 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 
-namespace Carbon.Maps.Underworld;
+namespace Carbon.Maps.Caverns;
 
 /// <summary>
 /// Clears the way from the ladder to the shaft (ADR-227 D1): it takes the way with the fewest things on it that stop a

@@ -54,7 +54,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Sess
     private readonly int _heroTileX;
     private readonly int _heroTileY;
 
-    public StillWorld(int heroTileX = 12, int heroTileY = 12)
+    public StillWorld(int heroTileX = 12, int heroTileY = 12, IWorldGenerator? generator = null)
     {
         _heroTileX = heroTileX;
         _heroTileY = heroTileY;
@@ -73,7 +73,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Sess
         Require(this.Skills.Apply(config), "skills");
         Require(this.Races.Apply(config), "races");
 
-        this.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL), Tile);
+        this.ChunkWorld = new ChunkWorld2D(generator ?? new ProceduralWorldGenerator(1337UL), Tile);
         this.LocalPlayerInterpolatedPosition = new Vector2(_heroTileX * Tile, _heroTileY * Tile);
         this.ChunkWorld.UpdateAroundPosition(this.LocalPlayerInterpolatedPosition, chunkRadius: 3, evictionRadius: 5);
         this.BuildHouse();

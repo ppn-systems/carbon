@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Audio;
 using Carbon.App.Abstractions.Events;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Audio.Environment;
 using Carbon.App.Audio.Playback;
@@ -39,6 +40,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private readonly MusicVoice _music;
+    private readonly DreadVoice _dread;
+    private readonly ShaftWindVoice _shaftWind;
     private readonly BlowVoice _blows;
     private readonly FireworkVoice _fireworks;
     private readonly CraftVoice _craft;
@@ -61,6 +64,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _voices = new ActorVoices(audio);
         _boss = new BossVoice(audio);
         _music = new MusicVoice(audio);
+        _dread = new DreadVoice(audio);
+        _shaftWind = new ShaftWindVoice(audio);
         _blows = new BlowVoice(audio, _voices, _boss, _music);
         _fireworks = new FireworkVoice(audio);
         _craft = new CraftVoice(audio);
@@ -110,7 +115,10 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _sighted.Hear(remotes, frame.Stance.Position);
         }
 
-        _music.Update(frame.Stance.Biome, frame.Around, frame.Health.Dead, _boss.Engaged, dt);
+        DreadView dread = frame.Dread;
+        _dread.Update(in dread, frame.Listener, dt);
+        _shaftWind.Update(frame.Shaft, frame.Listener);
+        _music.Update(frame.Stance.Biome, frame.Around, frame.Health.Dead, _boss.Engaged, dt, dread);
         _previous = frame;
     }
 
