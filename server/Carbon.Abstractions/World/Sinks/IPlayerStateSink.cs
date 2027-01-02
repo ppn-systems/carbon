@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items.Bags;
 using System;
 using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Common;
@@ -22,6 +23,9 @@ public interface IPlayerStateSink
     /// Pushes to the owner that an item is about to break, or broke and was destroyed (ADR-035).
     /// </summary>
     void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel);
+
+    /// <summary>Sends an <c>ItemBagOpenedEvent</c> to the player who opened; the arrays are the sink's to keep (ADR-230).</summary>
+    void SendItemBagOpenedEvent(ulong connectionId, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing);
 
     /// <summary>Synchronizes the owning player's RPG vitals, flags, progression blob, and active cooldowns.</summary>
     void SendPlayerStatsChangedEvent(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default);

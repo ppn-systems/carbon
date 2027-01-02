@@ -268,6 +268,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     /// <inheritdoc/>
     public byte SelectedHotbarSlot => _parts.Carried.Bag.SelectedSlot;
 
+    /// <inheritdoc/>
+    public BagOpeningView? BagOpening => _parts.Carried.Inventory.BagOpening;
+
     /// <summary>Gets the local player's active inventory container.</summary>
     public InventoryContainer Inventory => _parts.Carried.Bag.Container;
 

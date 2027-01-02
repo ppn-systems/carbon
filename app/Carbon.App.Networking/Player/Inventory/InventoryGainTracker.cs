@@ -53,6 +53,7 @@ internal sealed class InventoryGainTracker(
     private readonly Dictionary<(uint ItemId, byte Level), int> _delta = new(64);
     private readonly List<(uint ItemId, byte Level)> _keys = new(64);
     private readonly List<(uint ItemId, byte From, byte To)> _forged = new(4);
+    private readonly List<(uint ItemId, int Count)> _revealed = new(8);
     private float _quiet;
     private float _waited;
 
@@ -64,6 +65,7 @@ internal sealed class InventoryGainTracker(
     {
         Count(_bag.Container, _baseline);
         _forged.Clear();
+        _revealed.Clear();
         this.Pending = false;
     }
 
@@ -91,6 +93,12 @@ internal sealed class InventoryGainTracker(
         }
     }
 
+    /// <summary>
+    /// Takes that <paramref name="count"/> of <paramref name="itemId"/> came out of a bag, so they are not announced: the
+    /// screen that pictures the opening tells them.
+    /// </summary>
+    public void NoteRevealedLocked(uint itemId, int count) => _revealed.Add((itemId, count));
+
     /// <summary>Advances the quiet window and announces the net change when it ends.</summary>
     public void StepLocked(float dt)
     {
@@ -113,6 +121,7 @@ internal sealed class InventoryGainTracker(
         this.AnnounceSpoiled();
         Vector2 playerPosition = _position();
         this.SettleForged();
+        this.SettleRevealed();
         for (int i = 0; i < _keys.Count; i++)
         {
             int gained = _delta[_keys[i]];
@@ -125,6 +134,21 @@ internal sealed class InventoryGainTracker(
         }
 
         (_baseline, _current) = (_current, _baseline);
+    }
+
+    // What a bag gave is told by the screen that opened, not by a notice (ADR-230 D7).
+    private void SettleRevealed()
+    {
+        for (int i = 0; i < _revealed.Count; i++)
+        {
+            (uint itemId, int count) = _revealed[i];
+            if (_delta.TryGetValue((itemId, 0), out int gained) && gained > 0)
+            {
+                _delta[(itemId, 0)] = Math.Max(0, gained - count);
+            }
+        }
+
+        _revealed.Clear();
     }
 
     private static void Count(InventoryContainer inventory, Dictionary<(uint ItemId, byte Level), int> totals)
