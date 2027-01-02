@@ -68,10 +68,15 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
     /// </summary>
     public bool TryGetArrivalRow(ulong connectionId, Entity entity, ulong networkId, out EntityDeltaEntry row)
     {
-        (ulong, Entity) key = (connectionId, entity);
-        bool owed = _arrivals.WasNotedLastTick(key) || _arrivals.IsDue(key);
-        row = owed ? this.RowOf(entity, networkId) : default;
-        return owed;
+        // Asked for every visible body of every observer, and almost always nobody is owed anything.
+        if (_arrivals.IsEmpty || !_arrivals.IsDueFromTheNextTick((connectionId, entity)))
+        {
+            row = default;
+            return false;
+        }
+
+        row = this.RowOf(entity, networkId);
+        return true;
     }
 
     /// <summary>Gets whether something is to be said of <paramref name="entity"/> in this tick.</summary>
