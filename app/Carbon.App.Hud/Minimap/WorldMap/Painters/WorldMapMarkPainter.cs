@@ -104,6 +104,8 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.Shrine:
             case MapMarkKind.CaveEntrance:
             case MapMarkKind.CaveExit:
+            case MapMarkKind.DeepShaft:
+            case MapMarkKind.DeepAscent:
             case MapMarkKind.Motherlode:
             case MapMarkKind.OutpostHeld:
             case MapMarkKind.OutpostFreed:

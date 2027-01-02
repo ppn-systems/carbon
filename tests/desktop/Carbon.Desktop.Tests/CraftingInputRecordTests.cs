@@ -165,7 +165,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
 
     private static readonly Dictionary<string, string> s_clicks = new(StringComparer.Ordinal)
     {
-        ["clicks"] = "E76254852E8244C6",
-        ["clicks small"] = "65275035A07E850E",
+        ["clicks"] = "E7FBF8BE19D2F57A",
+        ["clicks small"] = "DC66C221B8E3D4EF",
     };
 }

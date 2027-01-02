@@ -99,6 +99,10 @@ public sealed class MapSignRecordTests : IDisposable
             "Shipwreck rim: Village 196 3214364c7b3e9cd5",
             "SunkenTemple: Village 244 2a8869bf3b9cfc11",
             "SunkenTemple rim: Village 244 2a8869bf3b9cfc11",
+            "DeepShaft: Village 220 fbb0fdb6e1268e21",
+            "DeepShaft rim: Village 220 fbb0fdb6e1268e21",
+            "DeepAscent: Village 180 74a30df6256cf5b9",
+            "DeepAscent rim: Village 12 8c41799b02571c3d",
             "KeeperLair: Village 136 742beeac2660d86d",
             "KeeperLair rim: Village 136 742beeac2660d86d");
     }
@@ -148,7 +152,7 @@ public sealed class MapSignRecordTests : IDisposable
             "HotSpring 16: 152 491a0d74b7a2b531",
             "Shipwreck 17: 196 203a8a5900df9f7d",
             "SunkenTemple 18: 244 4d782cd9b9374e89",
-            "KeeperLair 19: 136 393f52a7fe1ab3e5",
+            "KeeperLair 21: 136 393f52a7fe1ab3e5",
             "Party 0: 92 701582988a298fd5",
             "Boss 0: 176 f2df957e1f33e7c5",
             "Quest 0: 21 855087eea81e573e",
@@ -158,7 +162,9 @@ public sealed class MapSignRecordTests : IDisposable
             "Rim 0: 12 12100ab745a27615",
             "Label 0: 0 cbf29ce484222325",
             "Waystone 0: 148 c4d8c3cfae856f49",
-            "HomeBed 0: 160 d153534750b25065");
+            "HomeBed 0: 160 d153534750b25065",
+            "DeepShaft 19: 220 7f1e384b684eada9",
+            "DeepAscent 20: 180 df2e95f1feeef921");
     }
 
     [Fact]
@@ -169,8 +175,8 @@ public sealed class MapSignRecordTests : IDisposable
 
         WorldMapLegend.DrawGlyphs(geometry.Batch, in layout);
 
-        Picture(geometry).Should().Be("3425 24f066a7cc16f6d0");
-        WorldMapLayout.LegendRowCount.Should().Be(25);
+        Picture(geometry).Should().Be("3825 4f57ea7d764f1dc8");
+        WorldMapLayout.LegendRowCount.Should().Be(27);
     }
 
     [Fact]
@@ -208,6 +214,8 @@ public sealed class MapSignRecordTests : IDisposable
             "HotSpring: lasting True, world_map.landmark_hotspring, minimap HotSpring Village, map HotSpring 14x9",
             "Shipwreck: lasting True, world_map.landmark_shipwreck, minimap Shipwreck Village, map Shipwreck 14x11",
             "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11",
+            "DeepShaft: lasting True, world_map.landmark_deep_shaft, minimap DeepShaft Village, map DeepShaft 14x11",
+            "DeepAscent: lasting True, world_map.landmark_deep_ascent, minimap DeepAscent Village, map DeepAscent 14x12",
             "KeeperLair: lasting True, world_map.landmark_keeper_lair, minimap KeeperLair Village, map KeeperLair 12x10");
     }
 
@@ -242,6 +250,8 @@ public sealed class MapSignRecordTests : IDisposable
         MapMarkKind.KeeperLair => [(byte)MapLandmarkKind.KeeperLair],
         MapMarkKind.CaveEntrance => [(byte)MapLandmarkKind.CaveEntrance],
         MapMarkKind.CaveExit => [(byte)MapLandmarkKind.CaveExit],
+        MapMarkKind.DeepShaft => [(byte)MapLandmarkKind.DeepShaft],
+        MapMarkKind.DeepAscent => [(byte)MapLandmarkKind.DeepAscent],
 
         // The town's balloon is gathered with no variant, a balloon seen in the country with one.
         MapMarkKind.Airship => [0, (byte)MapLandmarkKind.Balloon],

@@ -12,8 +12,11 @@ public sealed class MineOreTable
     private readonly ImmutableArray<MapPropKind> _ores;
     private readonly ImmutableArray<float> _upTo;
 
-    internal MineOreTable(int minTier, ImmutableArray<MapPropKind> ores, ImmutableArray<float> shares, MapPropKind motherlode)
+    internal MineOreTable(int minTier, ImmutableArray<MapPropKind> ores, ImmutableArray<float> shares, MapPropKind motherlode,
+        int chamberChancePercent, MapPropKind chamberOre)
     {
+        this.ChamberChancePercent = chamberChancePercent;
+        this.ChamberOre = chamberOre;
         this.MinTier = minTier;
         this.Motherlode = motherlode;
         _ores = ores;
@@ -34,6 +37,12 @@ public sealed class MineOreTable
 
     /// <summary>Gets the ore of the motherlode of a mine of this band (ADR-194 D7); none when it has none.</summary>
     public MapPropKind Motherlode { get; }
+
+    /// <summary>Gets how many of a hundred mines of this band have a chamber behind a cracked wall (ADR-228 D11).</summary>
+    public int ChamberChancePercent { get; }
+
+    /// <summary>Gets the best ore of the band, which a hidden chamber may hold.</summary>
+    public MapPropKind ChamberOre { get; }
 
     /// <summary>Gets the ores, in the order of their shares.</summary>
     public ImmutableArray<MapPropKind> Ores => _ores;

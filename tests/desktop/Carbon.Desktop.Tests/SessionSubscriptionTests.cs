@@ -141,6 +141,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["InventorySlotChangedEvent"] = "InventorySession",
         ["ItemDurabilityAlertEvent"] = "InventorySession",
         ["LightningWarningEvent"] = "LightningSession",
+        ["ChargeLitEvent"] = "ChargeSession",
         ["MailNoticeEvent"] = "MailSession",
         ["ListMailReply"] = "MailSession",
         ["MapConstructionChangedEvent"] = "ConstructionSession",

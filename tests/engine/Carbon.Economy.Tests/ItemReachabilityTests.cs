@@ -231,6 +231,16 @@ public sealed class ItemReachabilityTests
             }
         }
 
+        // A fifth floor of the tower pays its height's bag, a tenth the gem bag besides (ADR-230 D4).
+        using (JsonDocument tower = JsonDocument.Parse(ShippedConfig.Read("tower.json")))
+        {
+            foreach (JsonElement height in tower.RootElement.GetProperty("heights").EnumerateArray())
+            {
+                Add(height.GetProperty("bag").GetString()!, "tower");
+                Add(height.GetProperty("gemBag").GetString()!, "tower");
+            }
+        }
+
         // The forge cuts a rough gem into these and combines them upwards (ADR-093 D3).
         foreach (string gem in GemCodes())
         {

@@ -9,7 +9,7 @@ using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Caverns;
 
-/// <summary>Lays the miner's caches of a pocket in a chunk world, owned by the world (ADR-194 D5).</summary>
+/// <summary>Lays the miner's caches of a pocket, the hidden chamber's included, in a chunk world, owned by the world (ADR-194 D5).</summary>
 public static class CavernMinerCacheMaterializer
 {
     /// <summary>Lays the caches of a cell that do not stand yet.</summary>
@@ -37,8 +37,12 @@ public static class CavernMinerCacheMaterializer
         }
 
         int laid = 0;
-        foreach ((int x, int y) in pocketSites.MinerCachesOf(site.CellX, site.CellY))
+        ReadOnlySpan<(int TileX, int TileY)> caches = pocketSites.MinerCachesOf(site.CellX, site.CellY);
+        (int TileX, int TileY)? hidden = pocketSites.HiddenChamberOf(site.CellX, site.CellY)?.Cache;
+        for (int i = 0; i < caches.Length + (hidden is null ? 0 : 1); i++)
         {
+            // The cache of a hidden chamber comes after those of the mine (ADR-228 D11).
+            (int x, int y) = i < caches.Length ? caches[i] : hidden!.Value;
             bool isNew = CavePortalMaterializer.TryPlaceWorldStructure(world, structures, x, y, StructureKind.MinerCache);
             if (isNew)
             {

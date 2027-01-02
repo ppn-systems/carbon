@@ -4,6 +4,7 @@ using System;
 using Carbon.App.Abstractions.Catalogs;
 using Carbon.App.Abstractions.Events;
 using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.World.Construction;
 using Carbon.App.Networking.Core;
@@ -11,6 +12,7 @@ using Carbon.App.Networking.Player.Inventory;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Harvesting;
+using Carbon.Maps.Data;
 
 namespace Carbon.App.Networking.World;
 
@@ -33,6 +35,19 @@ internal sealed class HeroBlowNotices(InventoryBag bag, SyncedItemCatalog items,
     {
         if (!impact.WasTierBlocked && impact.DamageDealt <= 0.5f)
         {
+            return;
+        }
+
+        // No tool opens a cracked wall, so none is told of (ADR-228 D11).
+        if (impact.PropType == MapPropKind.CrackedWall)
+        {
+            if (impact.WasTierBlocked)
+            {
+                string blast = GameText.Get("tool.needs_blast");
+                _feedback.Combat.Add(new CombatFeedbackEvent(impact.WorldPosition, 0f, IsCritical: false, IsHeal: false, Label: blast));
+                _feedback.Notices.Add(HudNotice.Warning(blast));
+            }
+
             return;
         }
 

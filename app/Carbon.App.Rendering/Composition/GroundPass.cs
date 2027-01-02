@@ -42,7 +42,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 
     /// <summary>Whether a prop that is no tree is solid enough to stand on a shadow.</summary>
     public static bool CastsShadow(MapPropKind kind) => kind is
-        MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.Cactus or MapPropKind.Boulder or MapPropKind.BasaltPillar or
+        MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.Cactus or MapPropKind.Boulder or MapPropKind.GreatRock or MapPropKind.BasaltPillar or
         MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.SilverVein or MapPropKind.CoalDeposit or
         MapPropKind.EmberiteVein or MapPropKind.StarfallVein or MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal or
         MapPropKind.StalagmiteSpire;

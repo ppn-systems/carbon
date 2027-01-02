@@ -13,6 +13,7 @@ using Carbon.App.Rendering.World.Structures;
 using Carbon.App.Rendering.World.Underground.Motherlode;
 using Carbon.App.VectorArt.Rendering.Props;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 
 namespace Carbon.App.Rendering.World.Props;
@@ -101,6 +102,11 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
 
         int tileX = (chunk.ChunkX * Chunk2D.Size) + prop.LocalTileX;
         int tileY = (chunk.ChunkY * Chunk2D.Size) + prop.LocalTileY;
+        if (HiddenChambers.Hides(frame.Chunks, tileX, tileY))
+        {
+            return;
+        }
+
         if (prop.Destructibility.IsDestroyed)
         {
             // Not while what stood there is still standing, or a rock has yet to break.
@@ -150,7 +156,7 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
             (prop.Destructibility.HealthPercentage < 0.99f || struck || aimed))
         {
             _damaged.Add(new DamagedPropOverlayMarker(
-                prop.WorldPosition + new Vector2(0f, prop.Type == MapPropKind.Motherlode ? -76f : prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
+                prop.WorldPosition + new Vector2(0f, prop.Type == MapPropKind.Motherlode ? -76f : prop.Type == MapPropKind.GreatRock ? -58f : prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
                 prop.Destructibility.CurrentDurability,
                 prop.Destructibility.MaxDurability,
                 prop.Category == PropCategory.Mineral,

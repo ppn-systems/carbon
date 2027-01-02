@@ -14,7 +14,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [monsters.md](gameplay/monsters.md) — Land, water, and cavern creatures, world and crypt bosses, attack timelines, and level scaling.
 - [monster-ai.md](gameplay/monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [world-boss.md](gameplay/world-boss.md) — The scheduled boss and the horn of a singleplayer world: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md), [ADR-201](adr/ADR-201-a-horn-for-the-world-boss.md)).
-- [challenge-tower.md](gameplay/challenge-tower.md) — Solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
+- [challenge-tower.md](gameplay/challenge-tower.md) — Solo floors without a top, each paying once, and arenas ([ADR-095](adr/ADR-095-challenge-tower.md), [ADR-225](adr/ADR-225-a-tower-without-a-top.md)).
 - [rifts.md](gameplay/rifts.md) — Timed runs, alone or in a party, with random rules and a daily gold reward ([ADR-106](adr/ADR-106-party-rifts.md), [ADR-189](adr/ADR-189-a-rift-for-one.md)).
 - [quests.md](gameplay/quests.md) — The quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md), [ADR-121](adr/ADR-121-quest-chapters-6-to-10.md)).
 - [achievements.md](gameplay/achievements.md) — Achievements, titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).
@@ -35,6 +35,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [boats.md](world/boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [mounts.md](world/mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [mines.md](world/mines.md) — Cave entrances, the five kinds of mine, traps, crypt chests and miner's caches ([ADR-194](adr/ADR-194-mines-worth-the-way-down.md)).
+- [underworld.md](world/underworld.md) — The shafts under the mines, the four regions below and the ways back up ([ADR-227](adr/ADR-227-a-world-under-the-mines.md)).
 - [outposts.md](world/outposts.md) — Camps and ruins held by monsters: garrison, war banner and what stays freed ([ADR-205](adr/ADR-205-land-one-wins-back.md)).
 - [treasure.md](world/treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
 

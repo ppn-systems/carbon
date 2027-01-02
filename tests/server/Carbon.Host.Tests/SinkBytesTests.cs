@@ -176,6 +176,7 @@ public sealed partial class SinkBytesTests
         pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, new CombatHitSnapshot(1UL, 2UL, 12.5f, 40f, true, false, 3, 2)));
         pin("SkillCastEvent", () => combat.SendSkillCastEvent(to, 1UL, 2, 0.5f, -0.5f, 3));
         pin("PlayerActedEvent", () => combat.SendPlayerActedEvent(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
+        pin("ChargeLitEvent", () => combat.SendChargeLitEvent(to, new ChargeLitSnapshot(3f, 4f, 2.5f, 90UL)));
         pin("EntityAttackPhaseEvent", () => combat.SendEntityAttackPhaseEvent(to, new AttackPhaseSnapshot(
             9UL, (AttackKind)1, (AttackPhase)1, (AttackAreaShape)1, 1f, 2f, 3f, 4f, 5f, 0.5f, 20, 0.5f, 2)));
         pin("StatusEffectsChangedEvent", () => statuses.SendStatusEffects(Connection, [new(1, 2, 300U, 400U, 1.5f, 1, 7, 3), new(4, 1, 5U, 6U, 2f, 2, 9)]));
@@ -230,8 +231,9 @@ public sealed partial class SinkBytesTests
         pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9, (FishSize)3));
         pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false) { Answers = new QuestAnswers(1, 2, 2, 1) }));
         pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(
-            (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7,
-            [new() { Gold = 1, FirstItemId = 3, FirstItemCount = 5 }, new() { Gold = 2, FirstItemId = 4, FirstItemCount = 6 }])));
+            (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, 8, 9, true,
+            [new() { ItemId = 3, Count = 5 }],
+            [new() { FromFloor = 1, Gold = 2, ChestGold = 3, Bag = 4, GemBag = 5 }])));
         pin("RiftChangedEvent", () => sinks.Rifts.SendRiftChangedEvent(Connection, new RiftStatusSnapshot
         {
             Status = (OpStatus)1,

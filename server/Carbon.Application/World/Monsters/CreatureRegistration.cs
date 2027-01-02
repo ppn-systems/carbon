@@ -37,10 +37,12 @@ internal static class CreatureRegistration
         }
 
         SpawnGround ground = new(
-            new ChunkWorldSpawnSurface(
+            new HiddenChamberSpawnSurface(
                 chunkWorld,
-                content.Spawning.VillageSafeMarginTiles,
-                content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
+                new ChunkWorldSpawnSurface(
+                    chunkWorld,
+                    content.Spawning.VillageSafeMarginTiles,
+                    content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8)),
             chunkWorld.SpawnWorldPosition);
         CreatureHooks hooks = new(
             effects,

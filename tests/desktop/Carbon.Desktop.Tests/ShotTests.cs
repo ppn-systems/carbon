@@ -431,7 +431,7 @@ public sealed class ShotTests
 
         public App.Abstractions.World.Combat.IDefenceSession Defence => null!;
 
-        public App.Abstractions.World.Exploration.ILightningSession Lightning => null!;
+        public App.Abstractions.World.Exploration.IHazardSessions Hazards => null!;
 
         public App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => null!;
 

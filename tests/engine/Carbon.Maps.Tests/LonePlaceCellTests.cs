@@ -67,8 +67,11 @@ public sealed class LonePlaceCellTests
         ChunkWorld2D world = new(generator, 32f);
         float chunk = Chunk2D.Size * 32f;
 
-        world.UpdateAroundPosition(new Vector2(chunkX * chunk, chunkY * chunk), chunkRadius: 2, evictionRadius: 4, stream: 1UL);
+        // No stream: a named one has the chunks one beyond made ahead on the workers (ADR-214), whose cells would be
+        // counted or not by how far those had got.
+        world.UpdateAroundPosition(new Vector2(chunkX * chunk, chunkY * chunk), chunkRadius: 2, evictionRadius: 4);
 
+        world.Chunks.Ahead!.Count.Should().Be(0, "nothing resolves cells behind the count");
         Resolved(generator).Should().Be(cells);
     }
 

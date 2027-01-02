@@ -21,7 +21,7 @@ public sealed class EconomyLoadRecordingTests : IDisposable
     private static readonly string[] s_documents =
     [
         "items", "recipes", "economy", "crafting_fees", "loot", "enhancement", "repair", "traders", "enchantments", "lucky_wheel",
-        "lucky_wheel_odds", "fishing", "treasure", "village_chests", "item_sets", "tower", "gems", "world_boss", "seasons", "festival", "rift",
+        "lucky_wheel_odds", "fishing", "treasure", "village_chests", "item_sets", "tower", "gems", "world_boss", "seasons", "festival", "rift", "item_bags",
     ];
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("carbon-economy-load-");

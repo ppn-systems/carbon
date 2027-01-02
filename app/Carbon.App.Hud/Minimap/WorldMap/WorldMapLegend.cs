@@ -27,6 +27,8 @@ internal static class WorldMapLegend
         Place("world_map.legend_shrine", MapLandmarkKind.MountainShrine),
         Place("world_map.legend_cave_entrance", MapLandmarkKind.CaveEntrance),
         Place("world_map.legend_cave_exit", MapLandmarkKind.CaveExit),
+        Place("world_map.legend_deep_shaft", MapLandmarkKind.DeepShaft),
+        Place("world_map.legend_deep_ascent", MapLandmarkKind.DeepAscent),
         Figure("world_map.legend_trader", MinimapIconKind.Trader),
         Figure("world_map.legend_smith", MinimapIconKind.Blacksmith),
         Figure("world_map.legend_player", MinimapIconKind.Player),
