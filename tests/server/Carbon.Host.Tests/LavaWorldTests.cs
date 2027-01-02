@@ -174,6 +174,31 @@ public sealed class LavaWorldTests
         sink.Deaths.Should().ContainSingle().Which.Death.Cause.Should().Be(DeathCause.Lava);
     }
 
+    // A jump clears it, and the burn that was due waits: it falls on landing, so hopping saves nothing.
+    [Fact]
+    public void StepFixedTick_HoppingAcrossLava_BurnsOnLandingWhenASecondHasPassed()
+    {
+        (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
+        PlayerState hero = Enter(world);
+        WalkIntoLava(world, hero);
+        bool Airborne() => world.Simulation.Entities.TryGetComponent(hero.Entity, out JumpComponent jump) && jump.IsAirborne;
+        int hits = LavaHits(sink).Count;
+        uint sequence = 2000U;
+
+        // Hop after hop through more than a second: only a landing can burn.
+        for (int i = 0; i < TickRate * 3 && LavaHits(sink).Count == hits; i++)
+        {
+            world.EnqueueMoveInput(Conn, sequence++, Vector2.Zero, sprint: false, jump: !Airborne());
+            world.StepFixedTick();
+            if (Airborne())
+            {
+                LavaHits(sink).Should().HaveCount(hits, "nothing burns who is in the air");
+            }
+        }
+
+        LavaHits(sink).Should().HaveCount(hits + 1);
+    }
+
     [Fact]
     public void TryEnterWorld_AfterLeavingInLava_ComesBackAtItsEdge()
     {

@@ -27,11 +27,13 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
     private readonly CaveLandmark[] _landmarks = new CaveLandmark[9];
     private readonly LavaTiles _lava = new();
     private ChunkWorld2D? _world;
+    private ChunkWorld2D? _lavaWorld;
     private int _landmarkCount;
 
     /// <summary>Finds the landmarks of a chunk before its tiles are baked.</summary>
     public void Begin(Chunk2D chunk, ChunkWorld2D world)
     {
+        this.Keep(world);
         _world = world;
         _landmarkCount = 0;
         if (world.Generator is not ICavernPocketSites)
@@ -135,6 +137,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
     /// <param name="tileY">World row.</param>
     public bool PrepareLava(ChunkWorld2D world, int lx, int ly, int tileX, int tileY)
     {
+        this.Keep(world);
         RockNeighbourhood around = new(tiles, lx, ly);
         bool molten = around.Lava(0, 0);
         if ((!molten && tiles.Tile(lx, ly).IsSolid) || !LavaPainter.Reaches(in around))
@@ -144,6 +147,16 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 
         BiomeKind land = UndergroundPlaces.At(world.Generator, tileX, tileY).Region;
         return LavaPainter.Prepare(_lava, tileX, tileY, in around, land, molten);
+    }
+
+    // The painted lava is dropped with its world, as the glows of the deep are.
+    private void Keep(ChunkWorld2D world)
+    {
+        if (!ReferenceEquals(world, _lavaWorld))
+        {
+            _lavaWorld = world;
+            _lava.Clear();
+        }
     }
 
     // The pool of a thin fall lies on the floor below its wall.

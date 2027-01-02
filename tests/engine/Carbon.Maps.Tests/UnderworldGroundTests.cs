@@ -3,8 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Streaming;
 using Carbon.Maps.Underworld;
 using Carbon.Testing;
 using FluentAssertions;
@@ -86,6 +89,82 @@ public sealed class UnderworldGroundTests
         }
 
         static int At(in UnderworldCell cell) => ((cell.HubY - (First * Size)) * Span) + cell.HubX - (First * Size);
+    }
+
+    // The generator promises the floor within a way's half width and on every landing, and nothing past it: the ragged
+    // widening comes and goes, so a lake may begin at the very next tile.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(987654321UL)]
+    [InlineData(7UL)]
+    [InlineData(99UL)]
+    [InlineData(20260101UL)]
+    public void Ways_AndTheLandingsUnderTheAscents_HoldNoLavaThoughItMayLieRightBesideThem(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        List<(int X, int Y)> lava = [];
+        int walked = 0;
+        for (int cy = -2; cy <= 2; cy++)
+        {
+            for (int cx = -2; cx <= 2; cx++)
+            {
+                UnderworldCell cell = rig.Cells.GetCell(cx, cy);
+                for (int y = cy * Size; y < (cy + 1) * Size; y++)
+                {
+                    for (int x = cx * Size; x < (cx + 1) * Size; x++)
+                    {
+                        Vector2 middle = new(x + 0.5f, y + 0.5f);
+                        bool promised = rig.Ground.IsLanding(x, y) ||
+                            cell.Ways.Any(way => way.Passes(middle, UnderworldGround.WayHalfWidth));
+                        if (!promised)
+                        {
+                            continue;
+                        }
+
+                        walked++;
+                        if (rig.Ground.SampleTile(x, y).Soil == UnderworldSoil.Lava)
+                        {
+                            lava.Add((x, y));
+                        }
+                    }
+                }
+            }
+        }
+
+        walked.Should().BeGreaterThan(5000);
+        lava.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(7UL)]
+    public void LavaShore_FromAnyLavaTile_FindsAnEdgeWithinReach(ulong seed)
+    {
+        ChunkWorld2D world = new(new UnderworldWorldGenerator(seed), tileSize: 32f);
+        int sampled = 0;
+        List<(int X, int Y)> stranded = [];
+        for (int y = -600; y < 600; y += 5)
+        {
+            for (int x = -600; x < 600; x += 5)
+            {
+                if (!world.Ground.PeekTile(x, y).IsLava)
+                {
+                    continue;
+                }
+
+                sampled++;
+                Vector2 middle = TileSpace.Middle(x, y, world.TileSize);
+                if (LavaShore.IsInLava(world, LavaShore.Ashore(world, middle)))
+                {
+                    stranded.Add((x, y));
+                }
+            }
+        }
+
+        sampled.Should().BeGreaterThan(200);
+        stranded.Should().BeEmpty();
     }
 
     [Fact]

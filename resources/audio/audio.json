@@ -2996,21 +2996,6 @@
       "maxDistance": 640
     },
     {
-      "id": "amb_underworld",
-      "files": [
-        "ambience/underworld.ogg"
-      ],
-      "bus": "ambience",
-      "volume": 0.7,
-      "pitchMin": 1,
-      "pitchMax": 1,
-      "volumeJitter": 0,
-      "maxInstances": 1,
-      "cooldownMs": 0,
-      "priority": 50,
-      "stream": true
-    },
-    {
       "id": "music_underworld_thin",
       "files": [
         "music/underworld_thin.ogg"

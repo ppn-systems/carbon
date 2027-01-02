@@ -56,6 +56,21 @@ public sealed class LavaPaintAheadTests
         kept.TryGet(1L, 1u, out _).Should().BeTrue();
     }
 
+    [Fact]
+    public void LavaTiles_Cleared_KeepsNothingAndFillsAgain()
+    {
+        LavaTiles kept = new();
+        _ = kept.Keep(0L, 1u);
+
+        kept.Clear();
+
+        kept.TryGet(0L, 1u, out _).Should().BeFalse();
+        _ = kept.Keep(1L, 1u);
+        _ = kept.Keep(0L, 1u);
+        kept.TryGet(1L, 1u, out _).Should().BeTrue();
+        kept.TryGet(0L, 1u, out _).Should().BeTrue();
+    }
+
     // The first chunk east of the start of which a quarter or more is lava.
     private static Chunk2D FindLake(ChunkWorld2D world)
     {

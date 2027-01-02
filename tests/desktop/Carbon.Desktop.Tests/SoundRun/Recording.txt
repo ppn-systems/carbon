@@ -147,7 +147,7 @@
   music music_underworld
   ambience amb_glowcap
 ## biome SunlessShore
-  play step_stone 0.10 0.00
+  play step_sand 0.10 0.00
   ambience amb_sunless
 ## biome CrystalForest
   play step_stone 0.10 0.00

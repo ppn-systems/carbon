@@ -76,6 +76,10 @@
     { "item": "snow_char", "weight": 8, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 5, "toHour": 18,
       "biomes": ["AlpinePeaks"], "minRod": "silverthorn_rod", "difficulty": 54, "temperament": "darting", "minGrams": 400, "maxGrams": 5500 },
     { "item": "ash_lungfish", "weight": 8, "tiers": ["Shore", "Shallow", "Medium"], "fromHour": 16, "toHour": 8,
-      "biomes": ["VolcanicAshland"], "minRod": "emberite_rod", "difficulty": 68, "temperament": "calm", "minGrams": 1200, "maxGrams": 14000 }
+      "biomes": ["VolcanicAshland"], "minRod": "emberite_rod", "difficulty": 68, "temperament": "calm", "minGrams": 1200, "maxGrams": 14000 },
+    { "item": "blindfin", "weight": 24, "tiers": ["Shore", "Shallow", "Medium", "Deep"], "fromHour": 0, "toHour": 24,
+      "biomes": ["GlowcapForest", "SunlessShore", "CrystalForest"], "minRod": "wood_rod", "difficulty": 26, "temperament": "calm", "minGrams": 80, "maxGrams": 900 },
+    { "item": "pale_eel", "weight": 10, "tiers": ["Shallow", "Medium", "Deep"], "fromHour": 0, "toHour": 24,
+      "biomes": ["GlowcapForest", "SunlessShore", "CrystalForest"], "minRod": "silverthorn_rod", "difficulty": 60, "temperament": "diving", "minGrams": 500, "maxGrams": 7000 }
   ]
 }
