@@ -36,7 +36,9 @@ internal sealed class InventorySession(
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
-    /// <summary>Gets the last bag opened (ADR-230).</summary>
+    private uint _openingSerial;
+
+    /// <summary>Gets the last bag opened (ADR-230) since the last sign-out or entry.</summary>
     public BagOpeningView? BagOpening { get; private set; }
 
     public void OnBagOpened(ItemBagOpenedEvent pkt)
@@ -50,9 +52,15 @@ internal sealed class InventorySession(
 
             // The packet goes back to its pool: the view keeps copies.
             this.BagOpening = new BagOpeningView(
-                (this.BagOpening?.Serial ?? 0U) + 1U, pkt.BagItemId, [.. pkt.Drops], [.. pkt.Passing]);
+                ++_openingSerial, pkt.BagItemId, [.. pkt.Drops], [.. pkt.Passing]);
         }
     }
+
+    /// <summary>
+    /// Forgets the opening, so that a screen built later does not tell it again; the caller holds the bag's gate.
+    /// The serial keeps rising, so the next opening still reads as new.
+    /// </summary>
+    public void ForgetOpeningLocked() => this.BagOpening = null;
 
     public void OnSlotChanged(InventorySlotChangedEvent pkt)
     {

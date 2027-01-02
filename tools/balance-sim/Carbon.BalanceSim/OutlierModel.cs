@@ -33,7 +33,7 @@ internal static class OutlierModel
 
             DerivedCharacterStats stats = combat.Stats(hero);
             List<(string Biome, MonsterDefinition Def, double Ttk, double Ttd)> fights = [];
-            foreach (SpawnTable table in content.Creatures.Spawning.SpawnTables)
+            foreach (SpawnTable table in content.SurfaceTables)
             {
                 foreach (SpawnTableEntry entry in table.Entries)
                 {

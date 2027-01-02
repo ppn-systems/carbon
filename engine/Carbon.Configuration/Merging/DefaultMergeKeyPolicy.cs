@@ -43,7 +43,7 @@ public sealed class DefaultMergeKeyPolicy : IMergeKeyPolicy
         }
 
         if (string.Equals(propertyName, "entries", StringComparison.Ordinal) &&
-            parentPropertyName is "spawnTables" or "waterSpawnTables")
+            parentPropertyName is "spawnTables" or "waterSpawnTables" or "lake")
         {
             selector = s_spawnEntrySelector;
             return true;

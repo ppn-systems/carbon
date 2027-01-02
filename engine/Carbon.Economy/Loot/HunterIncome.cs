@@ -46,6 +46,7 @@ public sealed class HunterIncome
                 if (table.Kind == LootSourceKind.Monster &&
                     !table.IsElite &&
                     !table.IsBoss &&
+                    !table.IsUnderworld &&
                     table.MinLevel <= level &&
                     level <= table.MaxLevel &&
                     table.GetGoldMean(level) > 0)

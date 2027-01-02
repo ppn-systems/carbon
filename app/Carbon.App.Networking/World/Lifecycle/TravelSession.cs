@@ -194,6 +194,18 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         }
     }
 
+    /// <summary>
+    /// Forgets the journey being prepared: the hero was moved to another world, whether or not by that journey. The
+    /// waystones and shrines stay.
+    /// </summary>
+    public void ForgetPreparation()
+    {
+        lock (_gate)
+        {
+            _journey = _journey with { Preparing = false };
+        }
+    }
+
     private static async Task SendPrayAsync(TcpSession session, int tileX, int tileY)
     {
         try

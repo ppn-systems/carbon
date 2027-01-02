@@ -77,6 +77,36 @@ public sealed class WaterInTheWorldTests
         }
 
         tintedArea.Should().BeGreaterThan(50f, "what is under the line takes the water's colour");
+        Area(geometry.Vertices, geometry.Indices).Should().BeGreaterThanOrEqualTo(
+            Area(triangles) - 0.5f, "water is seen through: nothing under its surface is cut away, as it is in lava");
+    }
+
+    // The area of every opaque triangle, which the foam row only adds to.
+    private static float Area(ReadOnlySpan<VertexColor> vertices, ReadOnlySpan<ushort> indices)
+    {
+        float area = 0f;
+        for (int t = 0; t + 2 < indices.Length; t += 3)
+        {
+            if ((vertices[indices[t]].Color >> 24) == 255u)
+            {
+                area += Area([vertices[indices[t]].Position, vertices[indices[t + 1]].Position, vertices[indices[t + 2]].Position]);
+            }
+        }
+
+        return area;
+    }
+
+    private static float Area(ReadOnlySpan<Vector2> triangles)
+    {
+        float area = 0f;
+        for (int i = 0; i + 2 < triangles.Length; i += 3)
+        {
+            Vector2 ab = triangles[i + 1] - triangles[i];
+            Vector2 ac = triangles[i + 2] - triangles[i];
+            area += MathF.Abs((ab.X * ac.Y) - (ab.Y * ac.X)) * 0.5f;
+        }
+
+        return area;
     }
 
     [Fact]

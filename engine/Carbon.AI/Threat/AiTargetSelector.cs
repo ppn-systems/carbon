@@ -26,7 +26,7 @@ internal sealed class AiTargetSelector
         }
 
         float aggroRadius = brain.AggroRadius * (context.AggroMultiplier * context.DetectionScale);
-        return FindClosestTarget(context.World, context.Entity, context.Position, aggroRadius, brain.TargetLayerMask, in context.Terrain, context.AggroScratch);
+        return FindClosestTarget(in context, aggroRadius, brain.TargetLayerMask);
     }
 
     /// <summary>Whom the actor's threat table picks over <paramref name="current"/>.</summary>
@@ -44,20 +44,21 @@ internal sealed class AiTargetSelector
         (!entities.HasCollider(target) || !entities.GetCollider(target).IsTrigger) &&
         (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
 
-    private static Entity FindClosestTarget(
-        WorldSimulation world,
-        Entity self,
-        Vector2 origin,
-        float aggroRadius,
-        uint targetLayerMask,
-        in AiActorTerrain terrain,
-        Span<Entity> scratch)
+    // A jump over the lava is not standing in it.
+    private static bool IsWading(EntityRegistry entities, Entity candidate, Vector2 position, in AiActorTerrain terrain) =>
+        terrain.BaseGrid is { } grid && grid.IsLavaAt(position) &&
+        !(entities.TryGetComponent(candidate, out JumpComponent jump) && jump.IsAirborne);
+
+    private static Entity FindClosestTarget(in AiStepContext context, float aggroRadius, uint targetLayerMask)
     {
         if (aggroRadius <= 0f)
         {
             return Entity.Null;
         }
 
+        WorldSimulation world = context.World;
+        Vector2 origin = context.Position;
+        Span<Entity> scratch = context.AggroScratch;
         world.Overlaps.Circle(origin, aggroRadius, scratch, out int count, targetLayerMask);
         Entity best = Entity.Null;
         float bestDistSq = float.PositiveInfinity;
@@ -65,16 +66,21 @@ internal sealed class AiTargetSelector
         for (int i = 0; i < count; i++)
         {
             Entity candidate = scratch[i];
-            if (candidate == self || !IsValidLivingTarget(world.Entities, candidate))
+            if (candidate == context.Entity || !IsValidLivingTarget(world.Entities, candidate))
             {
                 continue;
             }
 
             Vector2 candidatePos = world.Entities.GetTransform(candidate).Position;
+            if (context.Tactics.LurksInLava && !IsWading(world.Entities, candidate, candidatePos, in context.Terrain))
+            {
+                continue;
+            }
+
             float dSq = Vector2.DistanceSquared(origin, candidatePos);
             // A land actor starts no fight it has no straight way to, such as across deep water; a swimmer's is its sight.
             if (dSq < bestDistSq &&
-                (terrain.IsWaterBound || WayClearance.HasStraightWay(world, terrain.Mask, origin, candidatePos)) &&
+                (context.Terrain.IsWaterBound || WayClearance.HasStraightWay(world, context.Terrain.Mask, origin, candidatePos)) &&
                 AiSight.HasLineOfSight(world, origin, candidatePos))
             {
                 bestDistSq = dSq;
