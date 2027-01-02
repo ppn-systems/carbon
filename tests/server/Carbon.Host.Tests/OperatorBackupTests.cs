@@ -41,11 +41,11 @@ public sealed class OperatorBackupTests
             clock.Advance(TimeSpan.FromSeconds(1));
             string third = await backup.WriteAsync();
 
-            Path.GetFileName(first).Should().Be("carbon-backup-20261224T100000000Z.snap");
+            Path.GetFileName(first).Should().MatchRegex(@"^carbon-backup-20261224T100000000Z-\d{20}\.snap$");
             Directory.GetFiles(folder).Should().BeEquivalentTo([mine, other, second, third], "no partial file is left and only its own go");
             string restoreDir = Path.Combine(directory.FullName, "restore");
             Directory.CreateDirectory(restoreDir);
-            File.Copy(third, Path.Combine(restoreDir, "snap_00000000000000000001.dat"));
+            File.Copy(third, Path.Combine(restoreDir, $"snap_{Path.GetFileNameWithoutExtension(third).Split('-')[^1]}.dat"));
             using CarbonDatabase copy = CarbonDatabase.OpenDirectory(restoreDir);
             (await copy.GameplaySecrets.GetOrCreateAsync(new byte[16])).Should().Equal(secret);
         }
