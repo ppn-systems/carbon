@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Codex;
 using Carbon.App.Networking.Activities;
@@ -75,6 +74,6 @@ internal static class CaptureCodexSample
         state.SelectedCompendiumItemId = sword;
     }
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codex")]
-    internal static extern ref CodexSession CodexOf(MultiplayerSession session);
+    /// <summary>Gets the session's codex, which a sample fills as the server would.</summary>
+    internal static CodexSession CodexOf(MultiplayerSession session) => (CodexSession)session.Codex;
 }
