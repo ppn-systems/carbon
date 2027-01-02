@@ -35,7 +35,7 @@ public enum PlayerAct : byte
     /// <summary>Pouring water on a plot.</summary>
     Pour = 9,
 
-    /// <summary>Reaping a crop or picking something up from the ground.</summary>
+    /// <summary>Bending to the ground: reaping a crop, picking something up or setting a charge down.</summary>
     Pluck = 10,
 
     /// <summary>Digging for a treasure.</summary>
