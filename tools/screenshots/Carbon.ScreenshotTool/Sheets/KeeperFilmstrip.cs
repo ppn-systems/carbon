@@ -155,7 +155,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
                 if (phase != AttackPhase.None)
                 {
                     AttackTelegraphRenderer.Draw(batch, foot, view, 0.2f + (col * 0.37f));
-                    StrikeBurstRenderer.DrawGround(batch, foot, view, reduceMotion: false);
+                    StrikeBurstRenderer.DrawGround(batch, foot, view, reduceMotion: false, RootFireKeeper.ArchetypeId);
                 }
 
                 Shadow(batch, foot, 24f);

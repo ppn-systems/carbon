@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.App.Abstractions.World.Combat;
 using Carbon.App.Rendering.Effects.Sheets;
 using Carbon.App.Rendering.Effects.Skills;
+using Carbon.Creatures.Definitions;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.App.Rendering.Effects;
@@ -20,11 +21,23 @@ public static class StrikeBurstRenderer
     private const float HandForward = 0.35f;
 
     /// <summary>Draws what lies on the ground around <paramref name="feet"/>.</summary>
-    public static void DrawGround(GeometryBatch batch, Vector2 feet, in AttackPhaseView attack, bool reduceMotion)
+    /// <param name="batch">The batch to draw into.</param>
+    /// <param name="feet">Where the figure stands.</param>
+    /// <param name="attack">The announced attack.</param>
+    /// <param name="reduceMotion">Whether effects hold one pose.</param>
+    /// <param name="archetypeId">Who strikes; one with a ground of its own breaks it its own way.</param>
+    public static void DrawGround(GeometryBatch batch, Vector2 feet, in AttackPhaseView attack, bool reduceMotion, ushort archetypeId = 0)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (StrikeBursts.Of(in attack, drawsBow: false) != StrikeBurst.Ground)
         {
+            return;
+        }
+
+        if (archetypeId == RootFireKeeper.ArchetypeId)
+        {
+            float progress = attack.StrikeSeconds.GetValueOrDefault() / StrikeBursts.Seconds;
+            KeeperSlamBurst.Draw(batch, feet, attack.AreaRadius, progress, reduceMotion);
             return;
         }
 

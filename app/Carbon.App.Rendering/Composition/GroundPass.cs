@@ -148,7 +148,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             {
                 Vector2 foot = ActorFooting.Remote(views, in remote, art.Library).Foot;
                 AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, feel: feel, plain: plain);
-                StrikeBurstRenderer.DrawGround(batch, foot, remote.Attack, feel.ReduceMotion);
+                StrikeBurstRenderer.DrawGround(batch, foot, remote.Attack, feel.ReduceMotion, remote.ArchetypeId);
             }
         }
 
