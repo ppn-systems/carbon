@@ -39,3 +39,27 @@ Tower monsters give no gold, items, Power or bounty and codex progress. The bala
 - The client sends `ViewTower`, `EnterTower`, `LeaveTower`, `StartNextTowerFloor` or `ClaimTowerReward` and shows `TowerChangedEvent`.
 - Stored per character (`tower_progress`): the highest floor passed and the gold and items that wait. A run in progress is not stored, so a restart returns the player to Skyhaven.
 - The Tower Keeper is placed by `SkyhavenPopulation` beside the Skyhaven plaza.
+
+## How it looks
+
+Smallest window.
+
+| | English | Tiếng Việt |
+| :--- | :--- | :--- |
+| A new climber | ![a new climber, en](../screenshots/455-a-tower-without-a-top/tower_window_new-en.png) | ![a new climber, vi](../screenshots/455-a-tower-without-a-top/tower_window_new-vi.png) |
+| Floor 30 passed | ![floor 30 passed, en](../screenshots/455-a-tower-without-a-top/tower_window-en.png) | ![floor 30 passed, vi](../screenshots/455-a-tower-without-a-top/tower_window-vi.png) |
+| Floor 57 passed, things waiting | ![floor 57 passed, things waiting, en](../screenshots/455-a-tower-without-a-top/tower_window_high-en.png) | ![floor 57 passed, things waiting, vi](../screenshots/455-a-tower-without-a-top/tower_window_high-vi.png) |
+| A boss floor not yet in reach | ![a boss floor not yet in reach, en](../screenshots/455-a-tower-without-a-top/tower_chosen-en.png) | ![a boss floor not yet in reach, vi](../screenshots/455-a-tower-without-a-top/tower_chosen-vi.png) |
+| In the arena | ![in the arena, en](../screenshots/455-a-tower-without-a-top/tower_floor-en.png) | ![in the arena, vi](../screenshots/455-a-tower-without-a-top/tower_floor-vi.png) |
+| A fight | ![a fight, en](../screenshots/455-a-tower-without-a-top/tower_fight-en.png) | ![a fight, vi](../screenshots/455-a-tower-without-a-top/tower_fight-vi.png) |
+| The last seconds | ![the last seconds, en](../screenshots/455-a-tower-without-a-top/tower_last-en.png) | ![the last seconds, vi](../screenshots/455-a-tower-without-a-top/tower_last-vi.png) |
+| A rest | ![a rest, en](../screenshots/455-a-tower-without-a-top/tower_rest-en.png) | ![a rest, vi](../screenshots/455-a-tower-without-a-top/tower_rest-vi.png) |
+| A chest with a gem | ![a chest with a gem, en](../screenshots/455-a-tower-without-a-top/tower_chest-en.png) | ![a chest with a gem, vi](../screenshots/455-a-tower-without-a-top/tower_chest-vi.png) |
+
+Wide window.
+
+| | English | Tiếng Việt |
+| :--- | :--- | :--- |
+| Floor 30 passed | ![floor 30 passed, en, wide](../screenshots/455-a-tower-without-a-top/tower_window-en-wide.png) | ![floor 30 passed, vi, wide](../screenshots/455-a-tower-without-a-top/tower_window-vi-wide.png) |
+| A boss floor not yet in reach | ![a boss floor not yet in reach, en, wide](../screenshots/455-a-tower-without-a-top/tower_chosen-en-wide.png) | ![a boss floor not yet in reach, vi, wide](../screenshots/455-a-tower-without-a-top/tower_chosen-vi-wide.png) |
+| A chest with a gem | ![a chest with a gem, en, wide](../screenshots/455-a-tower-without-a-top/tower_chest-en-wide.png) | ![a chest with a gem, vi, wide](../screenshots/455-a-tower-without-a-top/tower_chest-vi-wide.png) |
