@@ -112,6 +112,26 @@ public sealed class SyncedStructureCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateZoneGenerator_AMine_TakesItsEntrancesFromTheKeptSurface()
+    {
+        MultiplayerSession session = this.NewSession();
+        await using (session.ConfigureAwait(true))
+        {
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
+            ProceduralWorldGenerator surface = session.Zone.Generators.CreateWorldGenerator(1337UL);
+
+            IWorldGenerator mine = session.Zone.Generators.CreateZoneGenerator(
+                WorldGeneratorKinds.Cavern,
+                1337UL,
+                ProceduralWorldGenerator.DefaultFrequency,
+                WorldGenerationConfig.DefaultTileSize);
+
+            mine.Should().BeOfType<CavernWorldGenerator>();
+            mine.Caves.Should().BeSameAs(surface.Caves, "a second surface generator would plan them again");
+        }
+    }
+
+    [Fact]
     public async Task CreateWorldGenerator_SameSeedAndCatalog_ReturnsTheSameGenerator()
     {
         // ADR-045 D7: one generator per world, so its regions are built once.

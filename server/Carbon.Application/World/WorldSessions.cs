@@ -299,7 +299,7 @@ internal sealed class WorldSessions
         character.CurrentHealth <= 0f
         && !string.IsNullOrWhiteSpace(character.WorldId)
         && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved)
-        && saved.IsCavern
+        && saved.IsUnderground
             ? character with { WorldId = _defaultWorldId, HasReturnPosition = false }
             : character;
 

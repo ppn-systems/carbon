@@ -4,6 +4,7 @@
 - **Status**: Accepted (by delegation of the owner, prompt 358)
 - **Amends**: [ADR-076](ADR-076-procedural-cave-entrances-and-underground-caverns.md) (D2, D3), [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md) (D2)
 - **Scope**: `engine/Carbon.Maps`, `engine/Carbon.Creatures`, `engine/Carbon.Economy`, `server/Carbon.Application`, `server/Carbon.Host`, `desktop/`, `resources/`
+- **Amended by**: [ADR-227](ADR-227-a-world-under-the-mines.md) (2027-01-02: every mine has a deep shaft)
 
 ## Context
 

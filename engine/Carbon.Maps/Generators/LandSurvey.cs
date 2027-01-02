@@ -48,7 +48,7 @@ public sealed class LandSurvey
     public BiomeKind[] WidestLands(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
-        int[] cells = new int[(int)BiomeKind.Cavern + 1];
+        int[] cells = new int[BiomeLand.Count];
         foreach (ref readonly MapTile tile in _tiles.AsSpan())
         {
             cells[(int)tile.Biome]++;

@@ -5,6 +5,7 @@ using System.Threading;
 using Carbon.App.Abstractions.Configuration.Synced;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 
 namespace Carbon.App.Networking.World;
 
@@ -43,16 +44,26 @@ internal sealed class ZoneGenerators(SyncedStructureCatalog structures)
         }
     }
 
-    /// <summary>Gets the generator of a zone: the kept one when it is the ordinary procedural world of its seed.</summary>
+    /// <summary>
+    /// Gets the generator of a zone: the kept one when it is the ordinary procedural world of its seed, and a mine under
+    /// that world takes its entrances from the kept one.
+    /// </summary>
     /// <exception cref="InvalidOperationException">Thrown before the first config sync.</exception>
     public IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
         StructureCatalog structures = this.Synced();
-        if (WorldGeneratorFactory.IsProcedural(generatorKind) &&
-            MathF.Abs(frequency - ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
+        if (MathF.Abs(frequency - ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
             MathF.Abs(tileSize - WorldGenerationConfig.DefaultTileSize) < 1e-4f)
         {
-            return this.CreateWorldGenerator(seed);
+            if (WorldGeneratorFactory.IsProcedural(generatorKind))
+            {
+                return this.CreateWorldGenerator(seed);
+            }
+
+            if (string.Equals(generatorKind, WorldGeneratorKinds.Cavern, StringComparison.OrdinalIgnoreCase))
+            {
+                return new CavernWorldGenerator(this.CreateWorldGenerator(seed));
+            }
         }
 
         return WorldGeneratorFactory.Create(generatorKind, seed, frequency, tileSize, structures);
