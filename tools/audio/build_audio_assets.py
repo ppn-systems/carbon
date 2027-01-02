@@ -549,6 +549,29 @@ def firework_burst(n):
     return dense(bang + boom + sparks + tail, 2.6)
 
 
+def charge_fuse(n):
+    # A hiss that spits: the spits come closer together and the hiss climbs as the fuse runs out.
+    rise = np.linspace(0.0, 1.0, n)
+    hiss = muffled(n, 2200, 6500) * (0.35 + 0.65 * rise ** 2) * 2.2
+    spits = np.zeros(n)
+    at, m = 0, seconds(0.02)
+    while at < n - m:
+        spits[at:at + m] += muffled(m, 900, 4200) * env(m, 0.001, 0.005) * rng.uniform(5, 9)
+        left = 1 - at / n
+        at += seconds(0.035 + 0.17 * left * rng.uniform(0.6, 1.0))
+    return dense(hiss + spits, 1.3)
+
+
+def charge_blast(n):
+    # The crack, the blow in the belly, then stone coming down and the rumble going away.
+    crack = muffled(n, 500, 5000) * env(n, 0.001, 0.035) * 9
+    blow = muffled(n, 60, 500) * env(n, 0.003, 0.3) * 9
+    boom = tone(glide(n, 95, 32)) * env(n, 0.003, 0.42) * 1.4
+    stones = clicks(n, 60, 250, 2200, 0.018, 0.8) * swell(n, 0.22) * 0.8
+    rumble = muffled(n, 40, 220) * env(n, 0.05, 0.8) * 5
+    return dense(crack + blow + boom + stones + rumble, 2.8)
+
+
 def craft_done(n):
     x = np.zeros(n)
     for at, f in ((0.0, 880), (0.13, 1320)):
@@ -612,6 +635,9 @@ for name, takes, length, clip in (
         ("world/farm_pour", 2, 0.90, farm_pour),
         ("world/firework_rise", 1, 0.70, firework_rise),
         ("world/firework_burst", 2, 1.40, firework_burst),
+        ("world/charge_fuse", 1, 3.00, charge_fuse),
+        ("world/charge_fuse_long", 1, 4.00, charge_fuse),
+        ("world/charge_blast", 2, 1.90, charge_blast),
         ("systems/craft_done", 1, 0.50, craft_done),
         ("systems/smelt_done", 1, 0.60, smelt_done),
         ("world/mount_call", 2, 0.60, mount_call),

@@ -83,6 +83,7 @@ internal sealed class WorldSoundProbe
             Around = _surroundings.Around(buildings, (ptx, pty), night, rain, ground, lightning),
             Line = _surroundings.Line(line, tileSize, still),
             Fireworks = _surroundings.Sky(shots),
+            Charges = _surroundings.Charges(),
             Passers = _passers.Look(listener),
             Made = _goods.Made(),
         };

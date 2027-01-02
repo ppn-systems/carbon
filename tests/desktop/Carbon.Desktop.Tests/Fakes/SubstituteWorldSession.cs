@@ -55,7 +55,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.App
 
     public global::Carbon.App.Abstractions.World.Exploration.ILightningSession Lightning => this.Inner.Lightning;
 
-    public global::Carbon.App.Abstractions.World.Exploration.IChargeSession Charges => this.Inner.Charges;
+    public global::Carbon.App.Abstractions.World.Exploration.IChargeSession Charges => QuietFeatures.Instance;
 
     public global::Carbon.App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => this.Inner.WorldBoss;
 

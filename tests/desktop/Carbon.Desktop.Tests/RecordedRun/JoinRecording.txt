@@ -201,7 +201,7 @@ generation 1 chunkRequests 7 changedChunk True predicted 2 correction True
 numbers 0 impacts 0 broken 0 sheets 0
 notices filled
 bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
-forgotten DeathSession DefenceSession FarmingSession FishingSession LightningSession NightSleepSession SeasonSession TowerSession TreasureSession WorldBossSession
+forgotten ChargeSession DeathSession DefenceSession FarmingSession FishingSession LightningSession NightSleepSession SeasonSession TowerSession TreasureSession WorldBossSession
 changed 
 == a journey out: in the frame
 figures 0 deaths 0 target 0
@@ -211,7 +211,7 @@ generation 1 chunkRequests 0 changedChunk False predicted 3 correction False
 numbers 0 impacts 0 broken 0 sheets 0
 notices filled
 bag 1 world cave_1/cavern ready True chestWatch None
-forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession LightningSession NightSleepSession SeasonSession TowerSession TreasureSession WorldBossSession
+forgotten ChargeSession ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession LightningSession NightSleepSession SeasonSession TowerSession TreasureSession WorldBossSession
 changed ForgeSession LocalActionState
 sent OpenChest
 == a journey home: at the packet
