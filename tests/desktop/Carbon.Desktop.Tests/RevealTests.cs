@@ -185,6 +185,43 @@ public sealed class RevealTests
         stage.Hud.Reveal.TakesPresses.Should().BeFalse();
     }
 
+    [Fact]
+    public void TabWalksTheButtons_AndEnterAsksForTheNext_OnlyFromItsButton()
+    {
+        using WindowRecordStage stage = new();
+        Again again = new();
+        HudReveal reveal = stage.Hud.Reveal;
+        reveal.Open(7, "source", s_five.AsSpan(0, 1), [], again);
+        DesktopInputFrame enter = default(DesktopInputFrame) with { ConfirmPressed = true };
+        DesktopInputFrame tab = default(DesktopInputFrame) with { ChatTabPressed = true };
+
+        RevealPresses.ApplyKeys(in enter, stage.Hud, stage.State).ConfirmPressed.Should().BeFalse("Enter is the reveal's");
+        reveal.Show.IsRolling.Should().BeFalse();
+        reveal.Focus.Should().Be(-1);
+
+        RevealPresses.ApplyKeys(in tab, stage.Hud, stage.State).ChatTabPressed.Should().BeFalse();
+        _ = RevealPresses.ApplyKeys(in tab, stage.Hud, stage.State);
+        reveal.Focus.Should().Be(1);
+        _ = RevealPresses.ApplyKeys(in enter, stage.Hud, stage.State);
+
+        again.Asked.Should().Be(1);
+        reveal.Show.IsLeaving.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Enter_WithoutAFocusedButton_ClosesAndSpendsNothing()
+    {
+        using WindowRecordStage stage = new();
+        Again again = new();
+        stage.Hud.Reveal.Open(7, "source", s_five.AsSpan(0, 1), [], again);
+
+        stage.Hud.Reveal.Confirm();
+        stage.Hud.Reveal.Confirm();
+
+        again.Asked.Should().Be(0);
+        stage.Hud.Reveal.Show.IsLeaving.Should().BeTrue();
+    }
+
     private static byte Rarity(ushort item) => (byte)((item / 10) - 1);
 
     // The first `count` of the five, repeated past five.
