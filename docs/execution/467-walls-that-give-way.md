@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `engine/Carbon.Maps`
-> **Depends on:** 459, 465 and 466 merged.
+> **Depends on:** 459, 465 and 466 merged before the pull request opens. This branch holds 465 and 466; do the mines first, and the pockets of the underworld last, once 459 is in `master` and merged here.
 > **Declared paths:**
 > - `engine/Carbon.Maps/**`, `engine/Carbon.Economy/**`
 > - `server/Carbon.Application/World/**`
@@ -29,6 +29,10 @@
 4. Only a charge of tier 3 or more opens it. It stays open.
 5. Tests over many seeds: nothing that matters lies behind a wall; a chamber can be reached once its wall is gone and not before; the map and radar do not show what lies behind a closed wall.
 
+## Numbers set aside
+
+Several prompts build on the underworld at once. Take numbers from your own range only: `MapPropKind` 68. Keep additions to shared lists (localization, enums, the codex, `WorldFeatures`, manifests) small and together, so that they merge.
+
 ## Constraints
 
 - Nothing is placed by hand. The ground of the surface does not change, and no version is raised.
@@ -39,20 +43,17 @@
 
 - [ ] The tests of task 5 pass, and fail when the change is reverted.
 - [ ] Pictures of a closed and an opened wall in each kind of mine and in the underworld. You have looked at them and improved them at least once.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [ ] CI is green with 0 warnings and 0 errors.
 
 ## Verification
 
-Run one `dotnet` command at a time.
+Locally only the test classes the change touches, and once before the pull request:
 
 ```bash
-dotnet test tests/Carbon.Engine.Tests.slnx -c Release
-dotnet test tests/Carbon.Contracts.Tests.slnx -c Release
-dotnet test tests/Carbon.Host.Tests.slnx -c Release
-dotnet test tests/Carbon.Desktop.Tests.slnx -c Release
 dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
-tools/ci/verify.sh --merge-master
 ```
+
+GitHub CI runs the full suites, the analyzers and Debug.
 
 ## Out of scope
 
