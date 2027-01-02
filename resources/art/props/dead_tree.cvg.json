@@ -326,67 +326,172 @@
   "remnantShapes": [
     {
       "kind": "ellipse",
-      "x": 2.0,
-      "y": 12.0,
-      "rx": 11.5,
-      "ry": 5.5,
-      "color": "#0000002D"
+      "x": 0.0,
+      "y": 13.0,
+      "rx": 13.0,
+      "ry": 4.5,
+      "color": "#00000020"
     },
     {
-      "kind": "rect",
-      "x": -9.0,
-      "y": 4.0,
-      "w": 18.0,
-      "h": 10.0,
+      "kind": "polygon",
+      "points": [
+        [
+          -11,
+          11
+        ],
+        [
+          -6,
+          9.5
+        ],
+        [
+          -4,
+          11
+        ],
+        [
+          -8,
+          12.5
+        ]
+      ],
       "color": "$bark",
       "outlineColor": "$barkDark",
-      "outlineThickness": 1.0
+      "outlineThickness": 0.6
     },
     {
-      "kind": "ellipse",
-      "x": 0.0,
-      "y": 5.0,
-      "rx": 9.0,
-      "ry": 6.2,
-      "color": "#DEB887",
+      "kind": "polygon",
+      "points": [
+        [
+          1,
+          8.5
+        ],
+        [
+          5,
+          9.5
+        ],
+        [
+          3.5,
+          11.5
+        ],
+        [
+          0,
+          10.5
+        ]
+      ],
+      "color": "$barkDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          5,
+          14
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          13.5
+        ],
+        [
+          7,
+          15.5
+        ]
+      ],
+      "color": "$bark",
       "outlineColor": "$barkDark",
-      "outlineThickness": 1.4
+      "outlineThickness": 0.6
     },
     {
-      "kind": "ring",
-      "x": 0.0,
-      "y": 5.0,
-      "rx": 5.0,
-      "ry": 5.0,
+      "kind": "polygon",
+      "points": [
+        [
+          -6,
+          15
+        ],
+        [
+          -1,
+          14
+        ],
+        [
+          0,
+          16
+        ],
+        [
+          -4,
+          17
+        ]
+      ],
+      "color": "$barkDark"
+    },
+    {
+      "kind": "line",
+      "x": -3,
+      "y": 13,
+      "x2": 4,
+      "y2": 12,
       "thickness": 1.1,
-      "color": "#B48252"
+      "color": "$barkHi"
+    },
+    {
+      "kind": "line",
+      "x": -13,
+      "y": 15.5,
+      "x2": -8,
+      "y2": 14.5,
+      "thickness": 1.0,
+      "color": "$bark"
+    },
+    {
+      "kind": "line",
+      "x": 8,
+      "y": 9,
+      "x2": 13,
+      "y2": 8,
+      "thickness": 0.9,
+      "color": "$barkDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -2,
+          11
+        ],
+        [
+          1.5,
+          11.5
+        ],
+        [
+          -1,
+          12.5
+        ]
+      ],
+      "color": "#C9A876"
     },
     {
       "kind": "ellipse",
-      "x": -13.0,
-      "y": 10.0,
-      "rx": 2.2,
-      "ry": 1.1,
-      "color": "#D2A872",
-      "rotDeg": 22
+      "x": -9.0,
+      "y": 16.5,
+      "rx": 1.6,
+      "ry": 0.8,
+      "color": "#B79468"
     },
     {
       "kind": "ellipse",
-      "x": 13.5,
-      "y": 11.5,
-      "rx": 2.0,
-      "ry": 1.0,
-      "color": "#D2A872",
-      "rotDeg": -18
+      "x": 3.0,
+      "y": 16.0,
+      "rx": 1.8,
+      "ry": 0.9,
+      "color": "#C9A876"
     },
     {
       "kind": "ellipse",
-      "x": 8.0,
-      "y": 14.5,
-      "rx": 2.4,
-      "ry": 1.1,
-      "color": "#C69864",
-      "rotDeg": 12
+      "x": 12.0,
+      "y": 16.0,
+      "rx": 1.4,
+      "ry": 0.7,
+      "color": "#B79468"
     }
   ],
   "groundVariants": [
