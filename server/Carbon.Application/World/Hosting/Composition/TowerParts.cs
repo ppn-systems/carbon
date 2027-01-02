@@ -17,7 +17,7 @@ internal sealed class TowerParts
         TowerKeeperReach reach = new(built.Ground.LivingPlayers, built.Ground.NpcReach, built.Ground.Tables);
         TowerPayout payout = new(built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Changes, built.Character.BagLocks);
         this.Keeper = new TowerKeeperService(
-            built.Gate, reach, payout, ledger, built.Character.BagLocks, built.Ground.Players, built.Ground.Outbound, built.Ground.Logger);
+            built.Gate, reach, payout, ledger, built.Ground.Players, built.Ground.Outbound, built.Ground.Logger);
         if (!built.Ground.Traits.IsTower)
         {
             return;

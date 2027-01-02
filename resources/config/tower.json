@@ -38,7 +38,7 @@
       ]
     },
     {
-      "fromFloor": 31, "monsters": 5, "escort": 1, "gold": 30, "chestGold": 80, "picks": 2,
+      "fromFloor": 31, "monsters": 5, "escort": 1, "gold": 18, "chestGold": 44, "picks": 2,
       "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"], "sureGemLevel": 2,
       "chest": [
         { "item": "enchant_scroll_minor", "min": 1, "max": 2, "weight": 24 },
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "fromFloor": 71, "monsters": 5, "escort": 2, "gold": 42, "chestGold": 110, "picks": 3,
+      "fromFloor": 71, "monsters": 5, "escort": 2, "gold": 20, "chestGold": 50, "picks": 3,
       "gemKinds": ["ruby", "topaz", "garnet", "emerald"], "sureGemLevel": 3,
       "chest": [
         { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "fromFloor": 131, "monsters": 6, "escort": 2, "gold": 14, "chestGold": 28, "picks": 2,
+      "fromFloor": 131, "monsters": 6, "escort": 2, "gold": 20, "chestGold": 50, "picks": 3,
       "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"], "sureGemLevel": 3,
       "chest": [
         { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },

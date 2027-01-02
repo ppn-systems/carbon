@@ -10,7 +10,6 @@ using Carbon.Application.Persistence;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
@@ -28,7 +27,6 @@ internal sealed class TowerKeeperService(
     TowerKeeperReach reach,
     TowerPayout payout,
     TowerLedger ledger,
-    BagLocks bags,
     PlayerRegistry players,
     OutboundTickBuffer outbound,
     ILogger logger) : IClosesWithWorld
@@ -52,7 +50,7 @@ internal sealed class TowerKeeperService(
     {
         lock (gate)
         {
-            return bags.IsBagLocked(connectionId);
+            return payout.IsLocked(connectionId);
         }
     }
 
@@ -94,7 +92,7 @@ internal sealed class TowerKeeperService(
         lock (gate)
         {
             TowerError error = reach.ValidateLocked(connectionId, npcNetworkId, out PlayerState? state);
-            if (error == TowerError.None && bags.IsBagLocked(connectionId))
+            if (error == TowerError.None && payout.IsLocked(connectionId))
             {
                 error = TowerError.BagFrozen;
             }

@@ -24,12 +24,12 @@ public sealed class TowerWindow : InGameWindow
     private readonly ITowerSession _tower;
     private readonly IWorldTerrainView _terrain;
 
-    internal TowerWindow(HudSurface surface, ITowerSession tower, IWorldReadModel world, IWorldInventoryView inventory)
+    internal TowerWindow(HudSurface surface, ITowerSession tower, IWorldTerrainView terrain, IWorldInventoryView inventory, IWorldCombatView combat)
     {
-        _widget = new TowerModalWidget(tower, inventory, world, surface.Cards);
+        _widget = new TowerModalWidget(tower, inventory, combat, surface.Cards);
         _surface = surface;
         _tower = tower;
-        _terrain = world;
+        _terrain = terrain;
     }
 
     internal override bool TakesPointerOnly => true;

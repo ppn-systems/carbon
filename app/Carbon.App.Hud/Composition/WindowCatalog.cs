@@ -32,7 +32,7 @@ internal sealed class WindowCatalog : IDisposable
         this.PlayerWindow = windows.Register(new PlayerWindow(this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab, session));
         this.SkillMasterWindow = windows.Register(new SkillMasterWindow(surface, session, session, session.Trading, session));
         this.LuckyWheelWindow = windows.Register(new LuckyWheelWindow(surface, session.LuckyWheel, session, session, session, session));
-        this.TowerWindow = windows.Register(new TowerWindow(surface, session.Tower, session, session));
+        this.TowerWindow = windows.Register(new TowerWindow(surface, session.Tower, session, session, session));
         this.FestivalWindow = windows.Register(new FestivalWindow(surface, session.Season, session, session));
         this.QuestWindow = windows.Register(new QuestWindow(surface, session.Quests, session, session, session));
         this.RiftWindow = windows.Register(new RiftWindow(surface, session.Rift, session, session, session));

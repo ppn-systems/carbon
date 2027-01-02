@@ -17,10 +17,13 @@ namespace Carbon.Application.World.Tower;
 /// </summary>
 internal sealed class TowerPayout(WorldTables tables, RewardDelivery delivery, ICharacterChanges characters, BagLocks bags)
 {
+    /// <summary>Whether a frozen bag keeps the player from being given anything, or from starting a run.</summary>
+    public bool IsLocked(ulong connectionId) => bags.IsBagLocked(connectionId);
+
     /// <summary>Hands over what fits and returns the rest.</summary>
     public TowerProgressRecord Pay(ulong connectionId, PlayerState state, TowerProgressRecord owed)
     {
-        if (bags.IsBagLocked(connectionId))
+        if (this.IsLocked(connectionId))
         {
             return owed;
         }

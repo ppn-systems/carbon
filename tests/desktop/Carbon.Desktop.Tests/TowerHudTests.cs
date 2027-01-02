@@ -193,8 +193,8 @@ public sealed class TowerHudTests
 
     private static TowerModalWidget Widget()
     {
-        IWorldInventoryView inventory = QuietWorld.For<IWorldInventoryView>();
-        IWorldCombatView combat = QuietWorld.For<IWorldCombatView>();
+        IWorldInventoryView inventory = Substitute.For<IWorldInventoryView>();
+        IWorldCombatView combat = Substitute.For<IWorldCombatView>();
         return new TowerModalWidget(Substitute.For<ITowerSession>(), inventory, combat, new ItemCardFactory(combat, inventory));
     }
 

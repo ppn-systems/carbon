@@ -18,10 +18,11 @@ enum Carbon.Contracts.Adventures.Rifts.RiftEndReason : Byte None=0 Completed=1 T
 enum Carbon.Contracts.Adventures.Rifts.RiftError : Byte None=0 Unavailable=1 InvalidRequest=2 OutOfRange=3 NotLeader=4 TierLocked=6 Busy=7 Full=8
 enum Carbon.Contracts.Adventures.Rifts.RiftModifier : Byte None=0 Volatile=1 Bodyguards=2 ToxicFloor=3 Swift=4 Withering=5 Frenzied=6 Fortified=7 Regenerating=8 Vampiric=9 Swarming=10
 enum Carbon.Contracts.Adventures.Rifts.RiftPhase : Byte None=0 Offer=1 Run=2 Ended=3
-enum Carbon.Contracts.Adventures.Towers.TowerEndReason : Byte None=0 Completed=1 Died=2 TimedOut=3 Left=4 Disconnected=5
-enum Carbon.Contracts.Adventures.Towers.TowerError : Byte None=0 InvalidRequest=1 OutOfRange=2 Full=3 FloorLocked=4 NotReached=5 AlreadyClaimed=6 InventoryFull=7 WalletCapReached=8 Unavailable=9 BagFrozen=10
+enum Carbon.Contracts.Adventures.Towers.TowerEndReason : Byte None=0 Died=2 TimedOut=3 Left=4 Disconnected=5
+enum Carbon.Contracts.Adventures.Towers.TowerError : Byte None=0 InvalidRequest=1 OutOfRange=2 Full=3 FloorLocked=4 NothingWaiting=5 NotResting=6 InventoryFull=7 WalletCapReached=8 Unavailable=9 BagFrozen=10
+row Carbon.Contracts.Adventures.Towers.TowerHeightWire 0:FromFloor:UInt16 1:Gold:Int32 2:ChestGold:Int32 3:Picks:Byte 4:Items:Byte 5:SureGems:Byte
+row Carbon.Contracts.Adventures.Towers.TowerItemWire 0:ItemId:UInt16 1:Count:UInt16
 enum Carbon.Contracts.Adventures.Towers.TowerPhase : Byte None=0 Fighting=1 Break=2 Ended=3
-row Carbon.Contracts.Adventures.Towers.TowerRewardWire 0:Gold:Int32 1:FirstItemId:UInt16 2:FirstItemCount:UInt16 3:SecondItemId:UInt16 4:SecondItemCount:UInt16
 enum Carbon.Contracts.Adventures.Treasure.TreasureEvent : Byte None=0 Searching=1 Circle=2 Digging=3 DigCancelled=4 Far=5 Near=6 VeryNear=7 Guarded=8 GuardsGone=9 Found=10 Abandoned=11 NoSite=12
 enum Carbon.Contracts.Adventures.WorldBosses.WorldBossPhase : Byte None=0 Announced=1 Active=2 Defeated=3 Escaped=4
 enum Carbon.Contracts.Common.Characters.CharacterTraits : UInt64 flags None=0 StarterLoadoutGranted=1 TutorialCompleted=2 PvpEnabled=4 ForgeUnlocked=8 CreativeMode=32 CreativeFlying=64

@@ -41,7 +41,7 @@
     { "id": "stage_90", "group": "challenge", "counter": "powerStage", "goal": 90, "title": "ascendant", "rare": true },
     { "id": "duel_1", "group": "challenge", "counter": "duelsWon", "goal": 1 },
     { "id": "duel_10", "group": "challenge", "counter": "duelsWon", "goal": 10, "title": "duelist" },
-    { "id": "defence_1", "group": "challenge", "counter": "defencesWon", "goal": 1 },
+    { "id": "defence_1", "group": "combat", "counter": "defencesWon", "goal": 1 },
     { "id": "rift_5", "group": "exploration", "counter": "riftTier", "goal": 5 },
     { "id": "rift_12", "group": "exploration", "counter": "riftTier", "goal": 12 },
     { "id": "rift_20", "group": "exploration", "counter": "riftTier", "goal": 20, "title": "rift_walker", "rare": true },

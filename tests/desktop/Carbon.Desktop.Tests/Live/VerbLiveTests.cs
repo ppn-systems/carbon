@@ -75,6 +75,7 @@ public sealed class VerbLiveTests
             await verbs.AnsweredAsync<ViewTower, TowerChangedEvent>().ConfigureAwait(true);
             await verbs.AnsweredAsync<EnterTower, TowerChangedEvent>().ConfigureAwait(true);
             await verbs.AnsweredAsync<LeaveTower, TowerChangedEvent>().ConfigureAwait(true);
+            await verbs.AnsweredAsync<StartNextTowerFloor, TowerChangedEvent>().ConfigureAwait(true);
             await verbs.AnsweredAsync<ClaimTowerReward, TowerChangedEvent>().ConfigureAwait(true);
             await verbs.MutatedAsync<StartSkillTraining>().ConfigureAwait(true);
             await verbs.MutatedAsync<SkipSkillTraining>().ConfigureAwait(true);
@@ -113,6 +114,7 @@ public sealed class VerbLiveTests
                 typeof(ListAchievements), typeof(SelectTitle), typeof(ListBounties), typeof(AcceptBounty), typeof(ClaimBounty), typeof(AbandonBounty),
                 typeof(AcceptQuest), typeof(TurnInQuest), typeof(TrackQuest), typeof(SkipQuest), typeof(DigTreasure), typeof(AbandonTreasureHunt),
                 typeof(ViewRift), typeof(OpenRift), typeof(AnswerRift), typeof(LeaveRift), typeof(ViewTower), typeof(EnterTower), typeof(LeaveTower),
+                typeof(StartNextTowerFloor),
                 typeof(ClaimTowerReward), typeof(PlantCrop), typeof(WaterPlot), typeof(HarvestPlot), typeof(ClearPlot), typeof(ListWaystones),
                 typeof(RenameWaystone), typeof(LockPlayerTrade), typeof(UnlockPlayerTrade), typeof(ConfirmPlayerTrade), typeof(CancelPlayerTrade),
                 typeof(AddCreativeItem), typeof(SetCreativeSlot), typeof(ClearCreativeBackpack), typeof(BuyAuction), typeof(CancelAuction),

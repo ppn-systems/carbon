@@ -8,8 +8,8 @@ using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Activities.Rift;
 using Carbon.App.Hud.Activities.Tower;
-using Carbon.App.Hud.Banners;
 using Carbon.Contracts.Adventures.Towers;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.App.Hud.Elements.Trackers;
@@ -22,12 +22,12 @@ public sealed class TowerRunElement : ElementView
     private readonly IWorldEconomyView _economy;
     private readonly IWorldInventoryView _inventory;
 
-    internal TowerRunElement(HudSurface surface, IWorldTerrainView terrain, IWorldReadModel world)
+    internal TowerRunElement(HudSurface surface, IWorldTerrainView terrain, IWorldEconomyView economy, IWorldInventoryView inventory)
     {
         _surface = surface;
         _terrain = terrain;
-        _economy = world;
-        _inventory = world;
+        _economy = economy;
+        _inventory = inventory;
     }
 
     private readonly TowerFloorBanner _banner = new();
@@ -48,14 +48,16 @@ public sealed class TowerRunElement : ElementView
     internal override void DrawGeometry(in ElementFrame f)
     {
         TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
-        _banner.DrawGeometry(f.Geometry, in f, in run, _inventory, _surface.QualityInUse, BannerTop(_surface.TopStack.Instance));
+        RectangleF banner = TowerFloorBanner.Box(f.ViewportWidth, BannerTop(_surface.TopStack.Instance));
+        _banner.DrawGeometry(f.Geometry, f.Art, f.AnimTime, in run, _inventory, _surface.QualityInUse, in banner);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
-        _banner.DrawText(spriteBatch, in f, in run, _inventory, BannerTop(_surface.TopStack.Instance));
+        RectangleF banner = TowerFloorBanner.Box(f.ViewportWidth, BannerTop(_surface.TopStack.Instance));
+        _banner.DrawText(spriteBatch, f.Skin, f.Fonts, in run, _inventory, in banner);
     }
 
     private static float BannerTop(float runTop) => runTop + TowerRunWidget.PanelH + TowerFloorBanner.Gap;

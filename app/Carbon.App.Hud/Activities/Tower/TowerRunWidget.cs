@@ -6,7 +6,6 @@ using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.World.Views;
-using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Ui.Controls;

@@ -8,7 +8,9 @@ using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.ItemCells;
+using Carbon.App.Ui.Fonts;
 using Carbon.App.Ui.Skin;
+using Carbon.App.VectorArt;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -17,7 +19,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Tower;
 
-namespace Carbon.App.Hud.Banners;
+namespace Carbon.App.Hud.Activities.Tower;
 
 /// <summary>
 /// What a floor of the challenge tower just paid (ADR-225), under the run display while the rest lasts: the items pop in one
@@ -103,7 +105,7 @@ internal sealed class TowerFloorBanner
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, in Elements.ElementFrame f, in TowerView view, IWorldInventoryView inventory, GraphicsQuality quality, float top)
+    public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, float animTime, in TowerView view, IWorldInventoryView inventory, GraphicsQuality quality, in RectangleF box)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -112,7 +114,6 @@ internal sealed class TowerFloorBanner
             return;
         }
 
-        RectangleF box = Box(f.ViewportWidth, top);
         if (TowerRules.IsBossFloor(view.PaidFloor))
         {
             this.DrawChest(batch, new Vector2(box.X + 14f, box.Y + 8f));
@@ -129,11 +130,11 @@ internal sealed class TowerFloorBanner
             }
 
             ItemCellState state = ItemCellState.OfStack(rules, items[i].ItemId, items[i].Count);
-            ItemCell.DrawIcon(batch, f.Art, in cell, state, f.AnimTime, quality, this.Swell(i));
+            ItemCell.DrawIcon(batch, art, in cell, state, animTime, quality, this.Swell(i));
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, in Elements.ElementFrame f, in TowerView view, IWorldInventoryView inventory, float top)
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in TowerView view, IWorldInventoryView inventory, in RectangleF box)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -142,9 +143,8 @@ internal sealed class TowerFloorBanner
             return;
         }
 
-        BitmapFont font = f.Font;
+        BitmapFont font = fonts.Ui;
         ColorRgba outline = UiPalette.TextOutline;
-        RectangleF box = Box(f.ViewportWidth, top);
         string title = _title.Format("tower.paid.title", TextArg.Ungrouped("floor", view.PaidFloor));
         RectangleF head = new(box.X + 44f, box.Y + TitleY, box.Width - 88f, 24f);
         UiText.DrawCenteredTruncatedText(spriteBatch, font, title, in head, head.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
@@ -152,7 +152,7 @@ internal sealed class TowerFloorBanner
         for (int i = 0; i < items.Length && this.IsOut(i); i++)
         {
             RectangleF cell = Cell(in box, i, items.Length);
-            ItemCell.DrawText(spriteBatch, f.Skin, f.Fonts, in cell, ItemCellState.OfStack(inventory.Items.Rules, items[i].ItemId, items[i].Count));
+            ItemCell.DrawText(spriteBatch, skin, fonts, in cell, ItemCellState.OfStack(inventory.Items.Rules, items[i].ItemId, items[i].Count));
         }
 
         // A floor pays only the first time it is passed, so every pay is a new highest floor.
@@ -160,10 +160,10 @@ internal sealed class TowerFloorBanner
         UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(view.PaidIsHeld ? "tower.paid.held" : "tower.paid.best"), in best, best.Width, view.PaidIsHeld ? UiPalette.TextWarm : UiPalette.SuccessText, outline, UiMetrics.BodyScale);
         if (view.PaidGold > 0)
         {
-            float width = Ui.Controls.Text.MoneyText.Measure(f.Skin, font, view.PaidGold);
+            float width = Ui.Controls.Text.MoneyText.Measure(skin, font, view.PaidGold);
             Vector2 at = new(MathF.Floor(box.X + (box.Width * 0.75f) - (width * 0.5f)), box.Y + FootY + 12f);
-            Ui.Controls.Text.MoneyText.DrawSign(spriteBatch, f.Skin, at, diamond: false);
-            Ui.Controls.Text.MoneyText.DrawText(spriteBatch, f.Skin, font, view.PaidGold, at, diamond: false);
+            Ui.Controls.Text.MoneyText.DrawSign(spriteBatch, skin, at, diamond: false);
+            Ui.Controls.Text.MoneyText.DrawText(spriteBatch, skin, font, view.PaidGold, at, diamond: false);
         }
     }
 
