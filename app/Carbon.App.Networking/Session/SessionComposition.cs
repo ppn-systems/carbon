@@ -52,5 +52,5 @@ internal sealed class SessionComposition
         this.Services.Death, this.Services.Fishing, this.Services.Farming, this.Services.Quests, this.Services.Treasure,
         this.Services.WorldBoss, this.Services.Season, this.Services.Tower, this.Services.Rift, this.Services.Travel,
         this.Carried.NightSleep,
-        this.Services.Defence, this.Services.Lightning);
+        this.Services.Defence, this.Services.Lightning, this.Services.Charges);
 }

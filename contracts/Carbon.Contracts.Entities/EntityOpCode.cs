@@ -50,6 +50,9 @@ public static class EntityOpCode
     /// <summary>Broadcasts the start of a server-authoritative monster attack phase (telegraph, release, impact) to observers.</summary>
     public const ushort EntityAttackPhaseEvent = 0x4841;
 
+    /// <summary>A charge was set down and burns (ADR-228 D10).</summary>
+    public const ushort ChargeLitEvent = 0x4842;
+
     // ── Skills ──────────────────────────────────────────────────────────────────
     // The equipped skills and their casts.
 

@@ -56,6 +56,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets or sets the season value of the firework this item sets off (ADR-109 D5); 0 is none.</summary>
     public byte Firework { get; set; }
 
+    /// <summary>Gets or sets what the charge this item is does (ADR-228 D5); <see langword="null"/> = not a charge.</summary>
+    public ItemChargeConfig? Charge { get; set; }
+
     /// <summary>Gets the baseline melee combat damage.</summary>
     public float BaseDamage { get; set; } = 12f;
 
@@ -156,6 +159,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
 
     /// <summary>Gets a value indicating whether consuming this item resets all allocated primary attributes and refunds 100% of spent Potential (ADR-081).</summary>
     public bool ResetsAttributes { get; init; }
+
+    /// <summary>Gets the free slots opening the item asks for; above 0 the item is a bag of <c>item_bags.json</c> (ADR-230).</summary>
+    public int BagPlaces { get; init; }
 
     /// <summary>Gets the optional emitted light radius in world units (<c>0</c> = no light).</summary>
     public float LightRadius { get; init; }

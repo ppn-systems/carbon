@@ -165,6 +165,9 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     /// <summary>Resolves the world currently hosting <paramref name="connectionId"/>, or <see cref="DefaultWorld"/>.</summary>
     public AuthoritativeWorld ResolveForConnection(ulong connectionId) => _sessions.WorldOf(connectionId);
 
+    /// <summary>Gets the lock a move between worlds is made under.</summary>
+    internal Lock SessionGate => _sessions.Gate;
+
     /// <inheritdoc/>
     public ulong WorldSeed => this.DefaultWorld.WorldSeed;
 

@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Tower;
 
 namespace Carbon.Application.World.Hosting;
 
@@ -10,7 +11,8 @@ namespace Carbon.Application.World.Hosting;
 internal sealed class RulesReload(
     WorldTables tables,
     EnchantStrikeHooks enchantHooks,
-    IReadOnlyDictionary<string, ushort> archetypeByMonsterId)
+    IReadOnlyDictionary<string, ushort> archetypeByMonsterId,
+    TowerLedger tower)
 {
     /// <summary>The economy's absence keeps the item rules; skills that are <see langword="null"/> stay.</summary>
     public void ApplyLocked(WorldCatalogSnapshot snapshot)
@@ -21,6 +23,8 @@ internal sealed class RulesReload(
         }
 
         tables.SwapEconomy(snapshot.Economy);
+        // The pay comes from the table the keeper's window shows.
+        tower.Use(tables.Tower);
         enchantHooks.Configure(tables.ItemRules, archetypeByMonsterId);
     }
 }

@@ -47,16 +47,20 @@ internal sealed class PropYieldOnGround
         _yieldMultiplier = yieldMultiplier ?? throw new ArgumentNullException(nameof(yieldMultiplier));
     }
 
-    /// <summary>Drops the yield of <paramref name="prop"/> broken by <paramref name="state"/> and returns it.</summary>
-    public HarvestYield Drop(PlayerState state, TreeGrowthRules trees, in BrokenProp prop)
+    /// <summary>
+    /// Drops the yield of <paramref name="prop"/> broken by <paramref name="state"/> and returns it. Broken by nobody, it
+    /// gives its yield with no one's bonuses.
+    /// </summary>
+    public HarvestYield Drop(PlayerState? state, TreeGrowthRules trees, in BrokenProp prop)
     {
-        ArgumentNullException.ThrowIfNull(state);
         ulong tick = _clock.CurrentTick;
-        Harvester harvester = new(
-            state.Session.PlayerNetworkId,
-            state.Enchants.Fraction(EnchantEffect.BonusYieldChancePercent),
-            state.Enchants.Fraction(EnchantEffect.RareFindChancePercent),
-            _yieldMultiplier(state));
+        Harvester harvester = state is null
+            ? new(0UL, 0f, 0f, 1f)
+            : new(
+                state.Session.PlayerNetworkId,
+                state.Enchants.Fraction(EnchantEffect.BonusYieldChancePercent),
+                state.Enchants.Fraction(EnchantEffect.RareFindChancePercent),
+                _yieldMultiplier(state));
         Span<HarvestDrop> drops = stackalloc HarvestDrop[PropYield.MaxDrops];
         HarvestTables harvest = new(_tables.PropHarvest, trees);
         HarvestYield yield = PropYield.Resolve(_tables.ItemRules, in harvest, in prop, in harvester, _entropy.KeyAt(tick), tick, drops);

@@ -45,51 +45,7 @@ internal sealed class SpriteVfxLayer
         for (int i = 0; i < _drainScratch.Count; i++)
         {
             WorldVfxEvent ev = _drainScratch[i];
-            this.SoundSink?.OnWorldVfx(in ev);
-            // A sheet that is not ready keeps the effect's time and is drawn from the frame it is there: it stays in step
-            // with the blow and its sound, and a warning still ends with its windup. One that ends first is left out.
-            if (!library.Request(ev.ClipId, this.Presentation.ArtPixel > 0f, out ResolvedVfxClip? clip))
-            {
-                continue;
-            }
-
-            float duration = ev.DurationOverrideSeconds > 0f ? ev.DurationOverrideSeconds : clip.NaturalDuration;
-            if (_count >= Capacity)
-            {
-                // Evict the earliest-spawned active instance cleanly without allocating.
-                int oldestIdx = 0;
-                ulong oldestSeq = _instances[0].Sequence;
-                for (int k = 1; k < _count; k++)
-                {
-                    if (_instances[k].Sequence < oldestSeq)
-                    {
-                        oldestSeq = _instances[k].Sequence;
-                        oldestIdx = k;
-                    }
-                }
-
-                _instances[oldestIdx] = _instances[--_count];
-            }
-
-            bool additive = ev.Additive ?? clip.DefaultAdditive;
-            uint tint = ev.TintRgba;
-            ColorRgba color = new((byte)(tint & 0xFF), (byte)((tint >> 8) & 0xFF), (byte)((tint >> 16) & 0xFF), (byte)((tint >> 24) & 0xFF));
-
-            SheetInstance added = new()
-            {
-                Sequence = ++_nextSequence,
-                ClipId = ev.ClipId,
-                Position = ev.Position,
-                Rotation = clip.Upright ? 0f : ev.Rotation,
-                Scale = MathF.Max(0.15f, ev.Scale) * clip.DefaultScale,
-                Color = color,
-                Additive = additive,
-                DelayRemaining = MathF.Max(0f, ev.DelaySeconds),
-                Elapsed = 0f,
-                Duration = MathF.Max(0.05f, duration),
-                CasterEntityId = ev.CasterEntityId,
-            };
-            _instances[_count++] = added;
+            this.Play(in ev, library);
         }
 
         IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
@@ -124,6 +80,56 @@ internal sealed class SpriteVfxLayer
                 _instances[i] = _instances[--_count];
             }
         }
+    }
+
+    /// <summary>Starts one effect; one whose time is over before its sheet is read is left out.</summary>
+    public void Play(in WorldVfxEvent ev, SpriteVfxLibrary library)
+    {
+        this.SoundSink?.OnWorldVfx(in ev);
+        // A sheet that is not ready keeps the effect's time and is drawn from the frame it is there: it stays in step
+        // with the blow and its sound, and a warning still ends with its windup. One that ends first is left out.
+        if (!library.Request(ev.ClipId, this.Presentation.ArtPixel > 0f, out ResolvedVfxClip? clip))
+        {
+            return;
+        }
+
+        float duration = ev.DurationOverrideSeconds > 0f ? ev.DurationOverrideSeconds : clip.NaturalDuration;
+        if (_count >= Capacity)
+        {
+            // Evict the earliest-spawned active instance cleanly without allocating.
+            int oldestIdx = 0;
+            ulong oldestSeq = _instances[0].Sequence;
+            for (int k = 1; k < _count; k++)
+            {
+                if (_instances[k].Sequence < oldestSeq)
+                {
+                    oldestSeq = _instances[k].Sequence;
+                    oldestIdx = k;
+                }
+            }
+
+            _instances[oldestIdx] = _instances[--_count];
+        }
+
+        bool additive = ev.Additive ?? clip.DefaultAdditive;
+        uint tint = ev.TintRgba;
+        ColorRgba color = new((byte)(tint & 0xFF), (byte)((tint >> 8) & 0xFF), (byte)((tint >> 16) & 0xFF), (byte)((tint >> 24) & 0xFF));
+
+        SheetInstance added = new()
+        {
+            Sequence = ++_nextSequence,
+            ClipId = ev.ClipId,
+            Position = ev.Position,
+            Rotation = clip.Upright ? 0f : ev.Rotation,
+            Scale = MathF.Max(0.15f, ev.Scale) * clip.DefaultScale,
+            Color = color,
+            Additive = additive,
+            DelayRemaining = MathF.Max(0f, ev.DelaySeconds),
+            Elapsed = 0f,
+            Duration = MathF.Max(0.05f, duration),
+            CasterEntityId = ev.CasterEntityId,
+        };
+        _instances[_count++] = added;
     }
 
     private static bool IsAlive(IReadOnlyList<RemoteEntityView> remotes, ulong networkId)

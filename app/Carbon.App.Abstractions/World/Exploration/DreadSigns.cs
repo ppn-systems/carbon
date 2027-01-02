@@ -148,6 +148,14 @@ public sealed class DreadSigns
     private void Run(in SignSurroundings around, IDreadGround ground, float seconds)
     {
         Sign sign = this.Current with { Age = this.Current.Age + seconds };
+
+        // A sign that is seen gives way to a monster's warning.
+        if (IsCovering(in sign, ground, around.TileSize))
+        {
+            this.End();
+            return;
+        }
+
         if (sign.Kind == SignKind.Eyes)
         {
             float tiles = Vector2.Distance(around.Hero, sign.Place);
@@ -370,6 +378,17 @@ public sealed class DreadSigns
         place = default;
         return false;
     }
+
+    private static bool IsCovering(in Sign sign, IDreadGround ground, float tileSize) => sign.Kind switch
+    {
+        SignKind.Eyes or SignKind.Shape or SignKind.Ripple or SignKind.LateReflection => ground.IsWarned(sign.Place),
+
+        // The way of glows that go out is long: its start, its middle and its end.
+        SignKind.GlowcapsDark => ground.IsWarned(sign.Place) || ground.IsWarned(sign.Place + (sign.Toward * tileSize * 5f)) ||
+            ground.IsWarned(sign.Place + (sign.Toward * tileSize * 10f)),
+        SignKind.None or SignKind.Steps or SignKind.Stone or SignKind.Drag or SignKind.Breath or SignKind.Knock or
+            SignKind.Whisper or SignKind.Hush or SignKind.LanternSinks or SignKind.Groan or _ => false,
+    };
 
     private static bool IsClearAt(IDreadGround ground, Vector2 place, float tileSize) =>
         ground.IsClear((int)MathF.Floor(place.X / tileSize), (int)MathF.Floor(place.Y / tileSize));

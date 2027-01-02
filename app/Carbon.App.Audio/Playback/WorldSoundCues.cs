@@ -169,7 +169,7 @@ internal static class WorldSoundCues
                 MapPropKind.GiantGlowcap or MapPropKind.MossyBoulder or MapPropKind.SporePods or MapPropKind.DripstoneCluster or MapPropKind.GlowcapBed or
                 MapPropKind.DrownedPillar or MapPropKind.LightReeds or MapPropKind.WaveWornRock or MapPropKind.ShellHeap or MapPropKind.PearlClam or
                 MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.GeodeBoulder or MapPropKind.SingingShards or MapPropKind.ResonantVein or
-                MapPropKind.CinderChimney or MapPropKind.ObsidianBlades or MapPropKind.CooledFlow or MapPropKind.EmberGeode or MapPropKind.SlagheartVein or _ => AudioCueIds.HarvestChop,
+                MapPropKind.CinderChimney or MapPropKind.ObsidianBlades or MapPropKind.CooledFlow or MapPropKind.EmberGeode or MapPropKind.SlagheartVein or MapPropKind.GreatRock or MapPropKind.CrackedWall or _ => AudioCueIds.HarvestChop,
         },
     };
 

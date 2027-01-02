@@ -135,7 +135,8 @@ internal sealed class FallingProps
     {
         for (int i = 0; i < _count; i++)
         {
-            if (_props[i].Kind == PropFallKind.Rock && _props[i].TileX == tileX && _props[i].TileY == tileY)
+            if (_props[i].TileX == tileX && _props[i].TileY == tileY &&
+                (_props[i].Kind == PropFallKind.Rock || (_props[i].Kind == PropFallKind.Shatter && _props[i].Age < GreatRockShatter.RubbleSeconds)))
             {
                 return true;
             }

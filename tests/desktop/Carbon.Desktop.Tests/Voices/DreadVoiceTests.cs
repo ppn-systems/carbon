@@ -36,15 +36,22 @@ public sealed class DreadVoiceTests
     [Fact]
     public void A_fainter_sound_at_a_place_is_quieter_from_the_same_side()
     {
-        DreadVoice voice = new(_stage.Audio);
+        // The same breath from the same place, each in its own stage: nothing but the strength differs.
+        (float wholeGain, _) = Breath(1f);
+        (float faintGain, float faintPan) = Breath(0.4f);
+        VoiceStage silent = new();
+        new DreadVoice(silent.Audio).Sound(SignKind.Breath, new Vector2(300f, 0f), Vector2.Zero, 0f);
 
-        voice.Sound(SignKind.Breath, new Vector2(200f, 0f), Vector2.Zero, 1f);
-        voice.Sound(SignKind.Breath, new Vector2(200f, 0f), Vector2.Zero, 0.4f);
-        voice.Sound(SignKind.Breath, new Vector2(200f, 0f), Vector2.Zero, 0f);
+        faintGain.Should().BeLessThan(wholeGain * 0.8f);
+        faintPan.Should().BePositive("it still comes from the same side");
+        silent.Sound.Count("dread_breath").Should().Be(0);
+    }
 
-        _stage.Sound.Count("dread_breath").Should().Be(2);
-        _stage.Sound.Gains[1].Should().BeLessThan(_stage.Sound.Gains[0]);
-        _stage.Sound.Pans[1].Should().BePositive();
+    private static (float Gain, float Pan) Breath(float strength)
+    {
+        VoiceStage stage = new();
+        new DreadVoice(stage.Audio).Sound(SignKind.Breath, new Vector2(300f, 0f), Vector2.Zero, strength);
+        return (stage.Sound.Gains[0], stage.Sound.Pans[0]);
     }
 
     [Fact]
@@ -117,13 +124,23 @@ public sealed class DreadVoiceTests
         WorldSoundDirector director = new(_stage.Audio);
         WorldSoundFrame frame = default;
         Sign knock = new(SignKind.Knock, new Vector2(300f, 0f), Vector2.Zero, 0f, 3f, 1u);
-        frame.Dread = Below(0.9f, knock) with { Silence = true, Creature = new Vector2(64f, 0f) };
+
+        uint number = 1u;
+        int heardAtWindow = 0;
 
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 2000, _ =>
         {
+            // A new knock every few frames, so that signs sound while it is measured.
+            frame.Dread = Below(0.9f, knock with { Number = ++number / 20u }) with { Creature = new Vector2(64f, 0f) };
             director.Update(in frame, [], 0.05f);
             _stage.Audio.Update(0.05f);
+            if (number == 2001u)
+            {
+                heardAtWindow = _stage.Sound.Count("dread_knock");
+            }
         });
+
+        _stage.Sound.Count("dread_knock").Should().BeGreaterThan(heardAtWindow, "signs sounded while it was measured");
 
         window.Bytes.Should().Be(0, $"the dread is heard every frame ({window})");
     }

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+
 namespace Carbon.App.Abstractions.World.Exploration;
 
 /// <summary>What <see cref="DreadSigns"/> asks of the ground about the hero, so that a sign stands where it may.</summary>
@@ -16,4 +18,7 @@ public interface IDreadGround
 
     /// <summary>Gets whether a tile is rock that something can stand behind.</summary>
     bool IsRock(int tileX, int tileY);
+
+    /// <summary>Gets whether a monster's warning lies over a place.</summary>
+    bool IsWarned(Vector2 place);
 }

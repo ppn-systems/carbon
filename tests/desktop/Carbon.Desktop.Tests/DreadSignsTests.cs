@@ -144,6 +144,19 @@ public sealed class DreadSignsTests
     }
 
     [Fact]
+    public void A_sign_that_is_seen_gives_way_to_a_warning()
+    {
+        DreadSigns signs = new(11u);
+        Ground ground = new();
+        Until(signs, ground, Vector2.Zero, sign => sign.Kind == SignKind.Eyes);
+        ground.Warned = true;
+
+        signs.Advance(Around(Vector2.Zero, walking: false, fight: false), 1f, ground, Step);
+
+        signs.Current.Kind.Should().Be(SignKind.None);
+    }
+
+    [Fact]
     public void A_seen_sign_takes_no_tile_the_ground_refuses()
     {
         DreadSigns signs = new(5u);
@@ -162,7 +175,15 @@ public sealed class DreadSignsTests
         Ground ground = new();
         SignSurroundings around = Around(Vector2.Zero, walking: false, fight: false);
 
-        AllocationResult window = AllocationProbe.Measure(4000, warmupIterations: 4000, _ => signs.Advance(around, 1f, ground, 0.5f));
+        int running = 0;
+
+        AllocationResult window = AllocationProbe.Measure(4000, warmupIterations: 4000, _ =>
+        {
+            signs.Advance(around, 1f, ground, 0.5f);
+            running += signs.Current.Kind != SignKind.None ? 1 : 0;
+        });
+
+        running.Should().BeGreaterThan(0, "signs ran while it was measured");
 
         window.Bytes.Should().Be(0, $"the signs are advanced every frame ({window})");
     }
@@ -226,5 +247,9 @@ public sealed class DreadSignsTests
         public bool IsCrystal(int tileX, int tileY) => !this.Taken;
 
         public bool IsRock(int tileX, int tileY) => true;
+
+        public bool Warned { get; set; }
+
+        public bool IsWarned(Vector2 place) => this.Warned;
     }
 }

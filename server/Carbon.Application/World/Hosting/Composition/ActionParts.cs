@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players.Gear;
@@ -48,9 +49,20 @@ internal sealed class ActionParts
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
             built.Ground.Tables, built.Character.DerivedStats, held, built.Character.CombatAnnouncer, built.Ground.Simulation, built.Ground.BagReplicator);
+        PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
+        BlastParts blasts = new(built, toll, held, rousing);
+        this.Blasts = blasts.Step;
         ConsumableUseService consumables = new(
             built.Environment.Meals,
-            new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held, built.Dependencies.TickRate),
+            new UnwaitedUse(
+                new LitItemUse(
+                    new FireworkLaunch(
+                        built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held,
+                        built.Dependencies.TickRate),
+                    blasts.SetDown),
+                new BagUse(
+                    built.Dependencies.Economy?.Bags, built.Ground.Tables.ItemRules, built.Ground.RewardDelivery, held, built.Ground.Entropy,
+                    new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate))),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(
@@ -61,7 +73,6 @@ internal sealed class ActionParts
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.DerivedStats);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Ground.Tables);
         Combat.Damage.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
-        PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
         Combat.WeaponAttackService weapons = new(
             targets,
             built.Hand.SwingTarget,
@@ -111,6 +122,8 @@ internal sealed class ActionParts
     }
 
     internal PrimaryAction Actions { get; }
+
+    internal Blasts.BlastStep Blasts { get; }
 
     internal Combat.Damage.PlayerDamage Damage { get; }
 

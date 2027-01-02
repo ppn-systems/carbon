@@ -21,14 +21,15 @@ The rules are code: `Dread` (how strong, 0..1) and `DreadSigns` (which sign, whe
 | :--- | :--- |
 | Glowcap Forest | The glows along a way go out one after another. |
 | Sunless Shore | A ring spreads on still water. |
-| Crystal Forest | One's own figure, small and faint in a crystal, moves a moment late; now and then it turns to the hero last. |
+| Crystal Forest | One's own figure, small and faint in a wide crystal, moves a moment late; now and then it turns to the hero last. |
 | Sea of Fire | A groan under the crust. |
 
 ## How often
 
 Signs in ten minutes, as `Signs_stay_rare` measures them over a hundred seeded hours in each region, with the hero
 walking six seconds and standing two. There is never more than one at a time, none in a fight, and never the same one
-twice in a row.
+twice in a row. The test holds all signs to 1.8 to 2.3 at low dread and 9.5 to 11.5 at high, and one kind to at most
+0.5 and 2.1; the table gives what it measures today.
 
 | Sign | Low dread (0.1) | High dread (1.0) |
 | :--- | ---: | ---: |
