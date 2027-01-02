@@ -2239,8 +2239,8 @@
         "armor": 28,
         "speed": 90
       },
-      "aggroRange": 360,
-      "leashRange": 700,
+      "aggroRange": 288,
+      "leashRange": 320,
       "engageRange": 150,
       "retreatRange": 0,
       "patrolRadius": 64,

@@ -7,7 +7,7 @@
     { "id": "boss_1", "group": "combat", "counter": "bossKinds", "goal": 1 },
     { "id": "boss_4", "group": "combat", "counter": "bossKinds", "goal": 4 },
     { "id": "boss_8", "group": "combat", "counter": "bossKinds", "goal": 8, "title": "boss_hunter", "rare": true },
-    { "id": "keeper_1", "group": "combat", "counter": "keepersSlain", "goal": 1, "title": "emberbane", "rare": true },
+    { "id": "keeper_1", "group": "underworld", "counter": "keepersSlain", "goal": 1, "title": "emberbane", "rare": true },
     { "id": "species_20", "group": "combat", "counter": "speciesKinds", "goal": 20, "title": "naturalist" },
     { "id": "biome_4", "group": "exploration", "counter": "biomes", "goal": 4 },
     { "id": "biome_12", "group": "exploration", "counter": "biomes", "goal": 12, "title": "wayfarer" },

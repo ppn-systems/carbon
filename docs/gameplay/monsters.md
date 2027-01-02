@@ -45,7 +45,9 @@ the underworld, in the hub of a cave cell that has no way up and stands far from
 ([`UnderworldLairs`](../../engine/Carbon.Maps/Underworld/UnderworldLairs.cs)). The server looks for a lair with its
 terrain workers, never on the tick. It rises ten levels above the ground around it. Each of its blows is raised long
 enough to step out of; its spells leave the ground burning for some seconds, wider once it is wounded, and near death it
-strikes harder still. Your map marks the lair once you have seen the keeper, and the codex has a page for the keeper and
+strikes harder still. It keeps to its yard, which reaches 10
+tiles from the middle of the lair (21 across): whoever passes along a way at the edge of it does not wake the keeper, and
+it follows nobody out. Your map marks the lair once you have seen the keeper, and the codex has a page for the keeper and
 one for the lair.
 
 ![The keeper's sweep, slam and ring of fire beside a hero](../screenshots/473-the-keeper-of-the-root-fire/keeper_attacks_1.png)

@@ -47,6 +47,18 @@ public sealed class RootFireKeeperTests
     }
 
     [Fact]
+    public void Keeper_Yard_IsLeftByNeitherItsEyesNorItsChase()
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        MonsterDefinition keeper = catalog.GetDefinition(catalog.GetIndex("root_fire_keeper"));
+        const float Yard = RootFireKeeper.YardTiles * 32f;
+
+        keeper.LeashRange.Should().Be(Yard, "the temple round a lair is built about the yard");
+        keeper.AggroRange.Should().BeLessThan(Yard, "who passes along a way at the edge does not wake it");
+        keeper.Attacks.ToArray().Max(static attack => attack.AreaRadius).Should().BeLessThan(Yard, "there is room to step out of every blow");
+    }
+
+    [Fact]
     public void Keeper_Attacks_GrowWithItsPhasesAndOneLeavesTheGroundBurning()
     {
         MonsterDefinition keeper = Definition();
