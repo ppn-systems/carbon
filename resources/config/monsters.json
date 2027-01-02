@@ -2582,23 +2582,24 @@
       "visualArchetype": "magma_tortoise",
       "lootTableId": "magma_tortoise",
       "radius": 14,
+      "walksInLava": true,
       "stats": {
         "hp": 340,
-        "damage": 38,
+        "damage": 30,
         "armor": 30,
         "speed": 78
       },
       "aggroRange": 200,
-      "leashRange": 340,
+      "leashRange": 224,
       "engageRange": 34,
       "retreatRange": 0,
-      "patrolRadius": 72,
+      "patrolRadius": 0,
       "behavior": {
         "role": "Melee",
         "surroundRadius": 26,
-        "pack": "tortoise",
-        "assistRadius": 190,
-        "giveUpTicks": 260
+        "giveUpTicks": 260,
+        "emergeTicks": 30,
+        "lurksInLava": true
       },
       "preferredBiomes": [
         "SeaOfFire"
@@ -2615,7 +2616,7 @@
           "cooldownTicks": 170,
           "areaRadius": 66,
           "halfAngleDegrees": 180,
-          "damageMultiplier": 1.7,
+          "damageMultiplier": 1.15,
           "visualVfxId": 9,
           "procEffectKey": "burning"
         },
@@ -2644,6 +2645,7 @@
       "visualArchetype": "kiln_hound",
       "lootTableId": "kiln_hound",
       "radius": 8.5,
+      "walksInLava": true,
       "stats": {
         "hp": 115,
         "damage": 27,

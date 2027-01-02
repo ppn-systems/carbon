@@ -188,6 +188,10 @@ public sealed record SpawningConfig
     [JsonIgnore]
     public float ExperienceMultiplier { get; private init; } = 1f;
 
+    /// <summary>Gets what lies in the lakes of lava of this world; nothing above the underworld.</summary>
+    [JsonIgnore]
+    public LavaLakeConfig? LavaLake { get; private init; }
+
     /// <summary>Gets whether a Blood Moon reaches the monsters of this world; not under the ground of the underworld.</summary>
     [JsonIgnore]
     public bool HasBloodMoon { get; private init; } = true;
@@ -249,6 +253,7 @@ public sealed record SpawningConfig
             LevelOffset = u.LevelOffset,
             ExperienceMultiplier = u.ExperienceMultiplier,
             HasBloodMoon = false,
+            LavaLake = u.Lake,
 
             // Water species are chosen by water alone: the lakes below would fill with creatures of the sea.
             WaterSpawnTables = [],

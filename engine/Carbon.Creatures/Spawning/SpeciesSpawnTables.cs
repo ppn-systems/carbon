@@ -37,6 +37,19 @@ internal sealed class SpeciesSpawnTables
             RequireHabitat(catalog, table.Entries, table.Biome.ToString(), tier: null);
         }
 
+        if (config.LavaLake is { Entries.Count: > 0 } lake)
+        {
+            this.Lake = Table.Create(catalog, lake.Entries, "lava lake");
+            foreach (SpawnTableEntry entry in lake.Entries)
+            {
+                _ = catalog.TryGetIndex(entry.Monster, out ushort index);
+                if (!catalog.GetDefinition(index).Behavior.LurksInLava)
+                {
+                    throw new ArgumentException($"Spawn table 'lava lake' lists '{entry.Monster}', which does not live there.", nameof(config));
+                }
+            }
+        }
+
         this.BuildMines(catalog, config);
         for (int t = 0; t < config.WaterSpawnTables.Count; t++)
         {
@@ -50,6 +63,9 @@ internal sealed class SpeciesSpawnTables
             RequireHabitat(catalog, table.Entries, table.Tier.ToString(), table.Tier);
         }
     }
+
+    /// <summary>Gets the table of the lakes of lava, or <see langword="null"/> where nothing lies in them.</summary>
+    public Table? Lake { get; }
 
     /// <summary>Gets the table of a land biome, or <see langword="null"/> where nothing lives.</summary>
     public Table? Land(BiomeKind biome) => _land[(byte)biome];

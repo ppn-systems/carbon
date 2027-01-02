@@ -33,6 +33,11 @@ choice of its species as in its numbers, and a kill there pays `experienceMultip
 ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md)). There is no blood moon and the lakes hold no sea creature. Eight species live
 there, two a region, and nowhere else. A bounty board asks for them from Platinum up.
 
+The Magma Tortoise is born only in a lake of lava (`spawning.json:underworld.lake`): at least `shoreTiles` tiles from
+any shore, and no nearer another than `apartDistance`. It lies there with the two cones of its shell showing and now and
+then a bubble. A player who wades within its aggro range wakes it, or a blow; walking the shore does not. It follows out
+of the lava only as far as its leash, goes back, hides again and heals as any monster that goes home.
+
 | Region | Species | Fight | Material |
 | :--- | :--- | :--- | :--- |
 | `GlowcapForest` | Glowcap Brute | slam that stuns | glowcap |
@@ -41,7 +46,7 @@ there, two a region, and nowhere else. A bounty board asks for them from Platinu
 | `SunlessShore` | Pale Wader | narrow thrust that makes bleed | storm feather |
 | `CrystalForest` | Shard Stag | leap that makes bleed | rough gem |
 | `CrystalForest` | Prism Weaver | shot from afar that weakens | silk thread |
-| `SeaOfFire` | Magma Tortoise | slam that burns | salamander scale |
+| `SeaOfFire` | Magma Tortoise | lies under the lava; slam that burns | salamander scale |
 | `SeaOfFire` | Kiln Hound | leap that burns | hound fang |
 
 ![Glowcap Brute: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_glowcap_brute.png)
@@ -52,6 +57,7 @@ there, two a region, and nowhere else. A bounty board asks for them from Platinu
 ![Prism Weaver: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_prism_weaver.png)
 ![Magma Tortoise: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_magma_tortoise.png)
 ![Kiln Hound: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_kiln_hound.png)
+![Magma Tortoise in a lake of lava: lying hidden, coming up, striking one who wades](../screenshots/461-what-lives-in-the-deep/underworld_magma_tortoise_lake.png)
 
 ### World, Abyss & Crypt Bosses
 

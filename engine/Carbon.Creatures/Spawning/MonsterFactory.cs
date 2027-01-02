@@ -101,7 +101,8 @@ public static class MonsterFactory
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier,
-            EmergeTicks: behavior.EmergeTicks));
+            EmergeTicks: behavior.EmergeTicks,
+            LurksInLava: behavior.LurksInLava));
         entities.SetComponent(monster, new MonsterComponent(
             monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, damage, resolvedRank, birth.AffixMask,
             birth.Traits));

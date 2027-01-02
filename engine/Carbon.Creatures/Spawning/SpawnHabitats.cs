@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 
@@ -47,6 +48,10 @@ internal sealed class SpawnHabitats
         table = null;
         return false;
     }
+
+    /// <summary>Gets what may lie in the lava at <paramref name="position"/>, or <see langword="null"/> where that is no lake.</summary>
+    public SpeciesSpawnTables.Table? Lake(Vector2 position, LavaLakeConfig? lake) =>
+        lake is not null && _species.Lake is { } table && _surface.TrySampleSpawnLava(position, lake.ShoreTiles) ? table : null;
 
     /// <summary>Whether a monster of <paramref name="def"/> can be at <paramref name="position"/>, on land or in water.</summary>
     public bool CanHold(Vector2 position, bool isLand, MonsterDefinition def) => isLand

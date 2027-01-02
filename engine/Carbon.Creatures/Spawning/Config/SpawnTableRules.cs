@@ -74,6 +74,19 @@ internal static class SpawnTableRules
         {
             throw SpawningCompiler.Refuse("The underworld block needs a non-negative level offset, budget, margin and pack values, a positive fill time and burst.");
         }
+
+        if (config.Underworld?.Lake is { } lake)
+        {
+            if (lake.ShoreTiles < 1 || lake.ApartDistance <= 0f)
+            {
+                throw SpawningCompiler.Refuse("underworld.lake needs a positive shoreTiles and apartDistance.");
+            }
+
+            for (int e = 0; e < lake.Entries.Count; e++)
+            {
+                _ = lake.Entries[e] ?? throw SpawningCompiler.RefuseNull($"underworld.lake.entries[{e}]");
+            }
+        }
     }
 
     private static void RequireBossLair(BossLairConfig lairs, string fieldName)

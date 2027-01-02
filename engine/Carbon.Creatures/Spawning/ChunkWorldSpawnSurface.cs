@@ -72,6 +72,35 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
                !this.IsBlockedByBuilding(tx, ty);
     }
 
+    /// <inheritdoc/>
+    public bool TrySampleSpawnLava(Vector2 worldPosition, int shoreTiles)
+    {
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, _world.TileSize);
+        if (!this.IsLava(tx, ty) || this.IsBlockedByLandmark(tx, ty))
+        {
+            return false;
+        }
+
+        for (int y = ty - shoreTiles; y <= ty + shoreTiles; y++)
+        {
+            for (int x = tx - shoreTiles; x <= tx + shoreTiles; x++)
+            {
+                if (!this.IsLava(x, y) || _world.Props.HasSolidPropAt(x, y) || this.IsBlockedByBuilding(x, y))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private bool IsLava(int tx, int ty)
+    {
+        MapTile tile = _world.Ground.PeekTile(tx, ty);
+        return BiomeLand.IsLava(in tile);
+    }
+
     private bool IsBlockedByLandmark(int tx, int ty) =>
         (_world.Generator.Landmarks is { } landmarks && landmarks.IsNearAny(tx, ty, _villageSafeMarginTiles)) ||
         (_world.Generator is IOutpostSites { Outposts: { } outposts } && outposts.IsGround(tx, ty)) ||

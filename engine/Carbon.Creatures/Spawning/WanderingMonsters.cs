@@ -49,6 +49,20 @@ internal sealed class WanderingMonsters
     public int Count => _tracked.Count;
 
     /// <summary>Takes over a monster another one called: it leaves as the others do, and counts for no budget.</summary>
+    public bool HasLurkerWithin(Vector2 position, float distance)
+    {
+        float reach = distance * distance;
+        foreach (ref readonly TrackedMonster tracked in CollectionsMarshal.AsSpan(_tracked))
+        {
+            if (tracked.Lurks && Vector2.DistanceSquared(tracked.Position, position) < reach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void AddCalled(Entity monster) => _tracked.Add(new TrackedMonster { Entity = monster, Called = true });
 
     /// <summary>
@@ -69,6 +83,7 @@ internal sealed class WanderingMonsters
             Position = position,
             Health = world.Entities.GetHealth(monster).Max,
             NightOnly = nightOnly,
+            Lurks = def.Behavior.LurksInLava,
             Notice = this.NoticeRange(def),
         };
         if (!this.Tally(anchors, position, 1, sight + tracked.Notice, sight, out _).Near)

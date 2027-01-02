@@ -18,7 +18,12 @@ internal sealed class IdleState : IAiState
         if (!_lookout.TryAct(in context, ref brain))
         {
             AiLocomotion.Stop(context.World, context.Entity);
-            if (context.Tactics.EmergeTicks > 0 && !brain.Marches)
+            // One of the lake never lies on dry ground: it walks back first.
+            if (context.Tactics.LurksInLava && context.Terrain.BaseGrid?.IsLavaAt(context.Position) == false)
+            {
+                brain = brain.GoingHome();
+            }
+            else if (context.Tactics.EmergeTicks > 0 && !brain.Marches)
             {
                 brain = brain.Hiding();
                 context.World.MarkDirty(context.Entity, EntityDirtyMask.Custom);

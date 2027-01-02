@@ -49,7 +49,14 @@
     "refillPerMinute": 7,
     "refillBurst": 6,
     "packSpawnChance": 0.25,
-    "maxPackExtra": 2
+    "maxPackExtra": 2,
+    "lake": {
+      "shoreTiles": 3,
+      "apartDistance": 768,
+      "entries": [
+        { "monster": "magma_tortoise", "weight": 1 }
+      ]
+    }
   },
   "level": {
     "bands": [
@@ -594,8 +601,7 @@
     {
       "biome": "SeaOfFire",
       "entries": [
-        { "monster": "magma_tortoise", "weight": 35 },
-        { "monster": "kiln_hound", "weight": 65 }
+        { "monster": "kiln_hound", "weight": 100 }
       ]
     }
   ],

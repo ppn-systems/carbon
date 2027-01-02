@@ -151,6 +151,14 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     }
 
     /// <inheritdoc/>
+    public bool IsLavaAt(Vector2 position)
+    {
+        (int x, int y) = TileSpace.TileOf(position, _ground.TileSize);
+        MapTile tile = _ground.PeekTile(x, y);
+        return BiomeLand.IsLava(in tile);
+    }
+
+    /// <inheritdoc/>
     public bool IsWalkable(int worldTileX, int worldTileY) =>
         this.GetWalkability(worldTileX, worldTileY) != TileWalkability.Impassable;
 
@@ -301,5 +309,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             grid.CanTraverse(fromX, fromY, toX, toY, terrainMask);
 
         public ITileWalkabilityGrid ForTerrainMask(uint mask) => grid.ForTerrainMask(mask);
+
+        public bool IsLavaAt(Vector2 position) => grid.IsLavaAt(position);
     }
 }

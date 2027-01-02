@@ -21,7 +21,6 @@ public sealed class UnderworldSpawningTests
     [InlineData(BiomeKind.GlowcapForest, "glowcap_brute", "spore_drifter")]
     [InlineData(BiomeKind.SunlessShore, "gloom_snapper", "pale_wader")]
     [InlineData(BiomeKind.CrystalForest, "shard_stag", "prism_weaver")]
-    [InlineData(BiomeKind.SeaOfFire, "magma_tortoise", "kiln_hound")]
     public void Update_InARegion_BringsItsTwoSpeciesAlone(BiomeKind region, string first, string second)
     {
         SpawnRun run = new(config: CreatureTestData.LoadSpawning().ForUnderworld(), surface: new FixedBiomeSampler(region));
@@ -34,10 +33,27 @@ public sealed class UnderworldSpawningTests
     }
 
     [Fact]
+    public void Update_InTheSeaOfFire_BringsTheHoundOnDryGround_AndTheLakeKeepsTheTortoise()
+    {
+        SpawningConfig below = CreatureTestData.LoadSpawning().ForUnderworld();
+        SpawnRun run = new(config: below, surface: new FixedBiomeSampler(BiomeKind.SeaOfFire));
+        _ = run.AddPlayer(Vector2.Zero);
+
+        run.Step(3_000);
+
+        run.Spawns.Select(s => s_catalog.GetDefinition(s.MonsterIndex).Id).Distinct(StringComparer.Ordinal).Should().Equal("kiln_hound");
+        below.LavaLake!.Entries.Select(e => e.Monster).Should().Equal("magma_tortoise");
+    }
+
+    [Fact]
     public void SpawnTables_OfTheSurfaceAndTheMines_NeverListAnUnderworldSpecies()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        HashSet<string> deep = [.. config.SpawnTables.Where(t => BiomeLand.IsDeep(t.Biome)).SelectMany(t => t.Entries).Select(e => e.Monster)];
+        HashSet<string> deep =
+        [
+            .. config.SpawnTables.Where(t => BiomeLand.IsDeep(t.Biome)).SelectMany(t => t.Entries).Select(e => e.Monster),
+            .. config.Underworld!.Lake!.Entries.Select(e => e.Monster),
+        ];
 
         deep.Should().HaveCount(8);
         config.SpawnTables.Where(t => !BiomeLand.IsDeep(t.Biome)).SelectMany(t => t.Entries).Select(e => e.Monster)

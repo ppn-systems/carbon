@@ -6,7 +6,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 
 - `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash, health comes back while walking home at `ReturnHomeState.RegenFractionPerSecond`, full heal on arrival). A chase that makes no progress for `ChaseState.GiveUpStuckTicks` gives up and walks home; only a walk home that itself stalls for `ReturnHomeState.MoveHomeStuckTicks` teleports.
 - A newcomer somebody can see is born into `Arriving` ([ADR-134](../adr/ADR-134-a-monster-arrives.md)): it stands, faces its target and starts no attack for `MonsterArrival.Seconds` (a boss for the longer `MonsterArrival.BossSeconds`), then takes up the state it was born for. A blow or a call for help gives it its target without cutting the time short.
-- A species with `behavior.emergeTicks` is born into `Hidden` and lies there again when left alone. Noticing somebody, it takes `emergeTicks` to come out; until then it neither moves nor strikes.
+- A species with `behavior.emergeTicks` is born into `Hidden` and lies there again when left alone. Noticing somebody, it takes `emergeTicks` to come out; until then it neither moves nor strikes. One that `lurksInLava` and is left on dry ground walks home first.
 - One class per state (`Carbon.AI/States`); what the body lets the mind do is `IAiBody`, which `CreatureAiBody` implements for creatures.
 - The brain decides where, the attack system decides when: a chaser enters `Attack` with the target in reach and sight and leaves it out of sight or beyond the attack range times `AttackState.DisengageRangeFactor`, a margin that stops it flipping between the two. A wind-up that is under way holds it in `Attack` (`IAiBody.IsWindingUp`, read from `AttackStateComponent`).
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
@@ -34,6 +34,7 @@ What a key left out means is in `MonsterBehaviorDefinition` (`engine/Carbon.Crea
 | `threatSwitchMargin` | Threat factor required to switch targets (`ThreatTable.Taunt` overrides) |
 | `nightAggroMultiplier` / `nightLeashMultiplier` | Night detection and leash scaling |
 | `emergeTicks` | Lies hidden until it notices somebody; ticks it takes to come out |
+| `lurksInLava` | Picks a fight only with one who wades in lava (a blow is answered from anywhere), and lies hidden only in lava; needs `walksInLava`, `emergeTicks` and no `pack` |
 
 ## 3. Mechanics & Constraints
 

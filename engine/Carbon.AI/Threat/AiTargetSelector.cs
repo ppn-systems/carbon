@@ -26,7 +26,8 @@ internal sealed class AiTargetSelector
         }
 
         float aggroRadius = brain.AggroRadius * (context.AggroMultiplier * context.DetectionScale);
-        return FindClosestTarget(context.World, context.Entity, context.Position, aggroRadius, brain.TargetLayerMask, in context.Terrain, context.AggroScratch);
+        return FindClosestTarget(
+            context.World, context.Entity, context.Position, aggroRadius, brain.TargetLayerMask, context.Tactics.LurksInLava, in context.Terrain, context.AggroScratch);
     }
 
     /// <summary>Whom the actor's threat table picks over <paramref name="current"/>.</summary>
@@ -44,12 +45,18 @@ internal sealed class AiTargetSelector
         (!entities.HasCollider(target) || !entities.GetCollider(target).IsTrigger) &&
         (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
 
+    // A jump over the lava is not standing in it.
+    private static bool IsWading(EntityRegistry entities, Entity candidate, Vector2 position, in AiActorTerrain terrain) =>
+        terrain.BaseGrid is { } grid && grid.IsLavaAt(position) &&
+        !(entities.TryGetComponent(candidate, out JumpComponent jump) && jump.IsAirborne);
+
     private static Entity FindClosestTarget(
         WorldSimulation world,
         Entity self,
         Vector2 origin,
         float aggroRadius,
         uint targetLayerMask,
+        bool onlyInLava,
         in AiActorTerrain terrain,
         Span<Entity> scratch)
     {
@@ -71,6 +78,11 @@ internal sealed class AiTargetSelector
             }
 
             Vector2 candidatePos = world.Entities.GetTransform(candidate).Position;
+            if (onlyInLava && !IsWading(world.Entities, candidate, candidatePos, in terrain))
+            {
+                continue;
+            }
+
             float dSq = Vector2.DistanceSquared(origin, candidatePos);
             // A land actor starts no fight it has no straight way to, such as across deep water; a swimmer's is its sight.
             if (dSq < bestDistSq &&

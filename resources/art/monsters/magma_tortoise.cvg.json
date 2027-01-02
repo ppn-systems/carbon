@@ -9944,6 +9944,575 @@
         "travelEnd": 0.6,
         "activeEnd": 0.86
       }
+    },
+    "hidden": {
+      "duration": 3.2,
+      "loop": true,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 31.0
+            },
+            "aura": {
+              "dy": 42,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 31.0
+            },
+            "aura": {
+              "dy": 42,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            }
+          }
+        },
+        {
+          "t": 0.6,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 31.0
+            },
+            "aura": {
+              "dy": 42,
+              "scaleX": 0.8,
+              "scaleY": 0.8
+            }
+          }
+        },
+        {
+          "t": 0.8,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 30.4
+            },
+            "aura": {
+              "dy": 34,
+              "scaleX": 0.8,
+              "scaleY": 0.8
+            }
+          }
+        },
+        {
+          "t": 0.86,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 30.4
+            },
+            "aura": {
+              "dy": 30,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 31.0
+            },
+            "aura": {
+              "dy": 42,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "emerge": {
+      "duration": 1.0,
+      "loop": false,
+      "tracks": [
+        {
+          "t": 0,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 31.0
+            },
+            "aura": {
+              "dy": 42,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "root": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legLeft": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "legRight": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "body": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "head": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armBack": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "armFront": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "tail": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "headgear": {
+              "dy": 29.0
+            },
+            "aura": {
+              "dy": 36,
+              "scaleX": 1.1,
+              "scaleY": 1.1
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "root": {
+              "scaleX": 0.4,
+              "scaleY": 0.4
+            },
+            "body": {
+              "dy": 18.0,
+              "scaleY": 0.8
+            },
+            "headgear": {
+              "dy": 18.0
+            },
+            "aura": {
+              "dy": 20,
+              "scaleX": 1.3,
+              "scaleY": 1.3
+            },
+            "cape": {
+              "scaleX": 0.4,
+              "scaleY": 0.4
+            },
+            "legLeft": {
+              "dy": 7.2,
+              "scaleX": 0.3,
+              "scaleY": 0.3
+            },
+            "legRight": {
+              "dy": 7.2,
+              "scaleX": 0.3,
+              "scaleY": 0.3
+            },
+            "armBack": {
+              "dy": 7.2,
+              "scaleX": 0.3,
+              "scaleY": 0.3
+            },
+            "armFront": {
+              "dy": 7.2,
+              "scaleX": 0.3,
+              "scaleY": 0.3
+            },
+            "head": {
+              "dy": 7.2,
+              "scaleX": 0.3,
+              "scaleY": 0.3
+            },
+            "tail": {
+              "dy": 7.2,
+              "scaleX": 0.3,
+              "scaleY": 0.3
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "root": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "body": {
+              "dy": -4.0,
+              "scaleY": 1.05
+            },
+            "headgear": {
+              "dy": -4.0
+            },
+            "aura": {
+              "dy": -2,
+              "scaleX": 1.2,
+              "scaleY": 1.2
+            },
+            "cape": {
+              "scaleX": 1.25,
+              "scaleY": 1.25
+            },
+            "legLeft": {
+              "dy": -1.6,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "legRight": {
+              "dy": -1.6,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "dy": -1.6,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armFront": {
+              "dy": -1.6,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "head": {
+              "dy": -1.6,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "tail": {
+              "dy": -1.6,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            }
+          }
+        },
+        {
+          "t": 1,
+          "bones": {
+            "root": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "body": {
+              "dy": 0.0,
+              "scaleY": 1.0
+            },
+            "headgear": {
+              "dy": 0.0
+            },
+            "aura": {
+              "dy": 0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "cape": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "legLeft": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "legRight": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armFront": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "head": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "tail": {
+              "dy": 0.0,
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            }
+          }
+        }
+      ]
     }
   }
 }

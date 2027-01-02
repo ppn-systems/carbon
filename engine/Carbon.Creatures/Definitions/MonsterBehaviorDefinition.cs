@@ -66,6 +66,12 @@ public sealed class MonsterBehaviorDefinition
     /// </summary>
     public uint EmergeTicks { get; init; }
 
+    /// <summary>
+    /// Gets whether it lies under the lava (ADR-227 D10): born only in a lake, woken by a blow or by somebody who wades,
+    /// and never left lying on dry ground. Needs <see cref="MonsterDefinition.WalksInLava"/> and <see cref="EmergeTicks"/>.
+    /// </summary>
+    public bool LurksInLava { get; init; }
+
     /// <summary>Gets the aggro and assist radius multiplier at night.</summary>
     [JsonInclude]
     public float NightAggroMultiplier { get; internal set; } = 1f;

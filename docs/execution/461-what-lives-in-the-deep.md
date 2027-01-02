@@ -38,6 +38,8 @@ The underworld can be walked and is empty. This prompt gives it monsters ([ADR-2
 
 5. Measure the frame time of a pack in sight: `glowcap_brute` and `magma_tortoise` hold many shapes. Narrow the skip of `TargetKindTextTests` to what is not in the game yet, and mend the Vietnamese codex line `ancient_forest`, whose end reads badly.
 
+6. The owner's wish: the magma tortoise is born only in a lake of lava, lies under it with the cones of its shell showing, and goes for a player who wades in, not for one on the shore. It follows a few tiles out, returns and hides, and a hero of its level who turns back at once gets out alive.
+
 ## Numbers set aside
 
 Several prompts build on the underworld at once. Take numbers from your own range only: archetypes 146 to 153, items 630 to 639, opcode 0x4843 if one is needed. Keep additions to shared lists (localization, enums, the codex, `WorldFeatures`, manifests) small and together, so that they merge.
