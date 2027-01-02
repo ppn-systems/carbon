@@ -16,7 +16,7 @@ internal sealed class StalkState : IAiState
     // Nearer than the kept distance by this much it backs away; farther by this much it follows a target that walks.
     private const float Slack = 20f;
 
-    // A target that stands is not crept up on unless it is this much farther than the kept distance.
+    // A target that stands in sight is not crept up on unless it is this much farther than the kept distance.
     private const float StillSlack = 112f;
 
     // Slower than this a target stands.
@@ -73,12 +73,13 @@ internal sealed class StalkState : IAiState
             direction = away;
             speed *= LeavingPace;
         }
-        else if (distance < stalk.KeepDistance - Slack)
+        else if (sees && distance < stalk.KeepDistance - Slack)
         {
             direction = away;
         }
-        else if (distance > stalk.KeepDistance + (standsStill ? StillSlack : Slack))
+        else if (!sees || distance > stalk.KeepDistance + (standsStill ? StillSlack : Slack))
         {
+            // Out of sight it comes on until it sees the target again; light still turns it aside.
             bool clear = WayClearance.HasNavigationClearance(context.World, in context.Terrain, position, target, context.EntityRadius);
             direction = _steering.Direction(in context, target, clear, ref brain);
         }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Simulation.ECS;
+using Carbon.Application.World.Monsters.Stalking;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -113,6 +115,80 @@ public sealed class TickTimingReport(ITestOutputHelper output)
         int deep = WorldProbe.CreatureSystemsOf(below).Spawner.LiveMonsterCount;
         this.Report($"TICK worlds=surface+underworld players={Players} monsters={above}+{deep} {line}");
         p99.Should().BeLessThan(1000d / 30d);
+    }
+
+    /// <summary>
+    /// 200 players, each alone in the underworld and each followed (ADR-231). Its p99 is held to the 33.3 ms a tick has.
+    /// </summary>
+    [Fact]
+    public async Task StepFixedTick_EveryoneAloneBelowAndFollowed_ReportsTiming()
+    {
+        if (Environment.GetEnvironmentVariable("CARBON_TICK_TIMING") != "1")
+        {
+            return;
+        }
+
+        const int Players = 200;
+        ulong ticks = 0UL;
+        TickClock clock = new(TickAllocationHarness.DefaultClockStart, 30, () => ticks, TickAllocationHarness.DefaultClockTicks);
+        TestSinks sinks = new();
+        WorldDirectory directory = TestWorld.CreateDirectory(sinks.ToWorldSinks(), d => d with { Time = clock });
+        await directory.InitializeAllFromStoreAsync();
+        AuthoritativeWorld below = directory.Worlds.Single(w => w.WorldId == "underworld");
+        for (int i = 0; i < Players; i++)
+        {
+            Vector2 position = below.DefaultSpawnWorldPosition + (new Vector2(i % 15, i / 15) * SpreadSpacing);
+            CharacterRecord hero = new(
+                Guid.NewGuid(), Guid.NewGuid(), $"Alone{i}", 1, default, position.X, position.Y, 100f, 100f, 0, [],
+                TickAllocationHarness.DefaultClockStart, WorldId: below.WorldId);
+            directory.TryEnterWorld(1_000UL + (ulong)i, hero).Status.Should().Be(OpStatus.Ok);
+        }
+
+        void Step()
+        {
+            ticks++;
+            directory.StepFixedTick();
+        }
+
+        Step();
+        MakeImmortal(below);
+        StalkingStep stalking = WorldProbe.Stalking(below)!;
+        int followed = 0;
+        foreach (PlayerState state in WorldProbe.Players(below).Values.ToArray())
+        {
+            for (int tries = 0; tries < 30; tries++)
+            {
+                Step();
+                Hunt hunt = stalking.HuntOf(state.SourceCharacter.Id) ?? Meet(stalking, state, Step);
+                if (hunt.Stalker != Entity.Null)
+                {
+                    hunt.FollowSeconds = float.MaxValue;
+                    break;
+                }
+
+                stalking.TrySend(hunt, state, ticks);
+            }
+
+            followed += stalking.StalkerOf(state.SourceCharacter.Id) != Entity.Null ? 1 : 0;
+        }
+
+        (double p99, string line) = Measure(Step);
+        this.Report($"TICK worlds=underworld players={Players} followed={followed}->{stalking.Following} {line}");
+        followed.Should().BeGreaterThan(Players * 9 / 10);
+        p99.Should().BeLessThan(1000d / 30d);
+    }
+
+    // The step meets a player at the turn of a second.
+    private static Hunt Meet(StalkingStep stalking, PlayerState state, Action step)
+    {
+        Hunt? hunt = null;
+        while (hunt is null)
+        {
+            step();
+            hunt = stalking.HuntOf(state.SourceCharacter.Id);
+        }
+
+        return hunt;
     }
 
     private static (double P99, string Line) Measure(Action step)

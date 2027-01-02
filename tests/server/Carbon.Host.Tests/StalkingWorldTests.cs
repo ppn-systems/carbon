@@ -4,6 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
 using Carbon.Abstractions.Persistence.Identity;
@@ -161,6 +164,149 @@ public sealed class StalkingWorldTests
     }
 
     [Fact]
+    public void StepLocked_WhileOneFollows_AllocatesNothing()
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        rig.Arrange(hero);
+        Hunt hunt = rig.Step.HuntOf(hero.State.SourceCharacter.Id)!;
+        hunt.Phase = HuntPhase.Following;
+        hunt.FollowSeconds = float.MaxValue;
+
+        AllocationResult result = AllocationProbe.Measure(
+            300,
+            warmupIterations: 100,
+            _ =>
+            {
+                hunt.SeenTick = WorldProbe.Clock(rig.World).CurrentTick;
+                rig.Step.StepLocked();
+            });
+
+        result.Bytes.Should().Be(0L, result.ToString());
+    }
+
+    [Theory]
+    [InlineData("company")]
+    [InlineData("ascent")]
+    [InlineData("death")]
+    public void StepLocked_WhenItGivesUp_NothingOfItIsLeft(string reason)
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        rig.Run(WaitTicks, until: () => rig.StalkerOf(hero) != Entity.Null);
+        rig.StalkerOf(hero).Should().NotBe(Entity.Null);
+
+        switch (reason)
+        {
+            case "company":
+                _ = rig.Enter(2UL, rig.Position(hero.State.Entity));
+                break;
+            case "ascent":
+                rig.Put(hero.State.Entity, rig.World.DefaultSpawnWorldPosition);
+                break;
+            default:
+                hero.State.IsDead = true;
+                break;
+        }
+
+        rig.Run(30 * 15, until: () => rig.StalkerOf(hero) == Entity.Null);
+
+        rig.StalkerOf(hero).Should().Be(Entity.Null);
+        rig.Monsters().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Picture_UntilItIsStruck_SaysItIsHidden()
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        Entity stalker = rig.Arrange(hero);
+        ulong networkId = rig.World.Simulation.Entities.GetComponent<NetworkIdentity>(stalker).NetworkId;
+
+        rig.Run(2);
+
+        (ulong ConnectionId, EntitySpawnSnapshot Snapshot)[] sent = [.. rig.Sink.Spawns.Where(s => s.Snapshot.NetworkId == networkId)];
+        sent.Should().NotBeEmpty("it stands beside its target");
+        sent.Should().OnlyContain(s => ((ActorVisualEffectMask)s.Snapshot.VisualEffects).HasFlag(ActorVisualEffectMask.Hidden));
+    }
+
+    [Fact]
+    public void Stalk_WhileTheCarriedLightDoesNotSink_StaysAtItsEdge()
+    {
+        for (ulong seed = 1; seed <= 4; seed++)
+        {
+            Rig rig = new();
+            Hero hero = rig.EnterFar(seed);
+            Entity stalker = rig.Arrange(hero);
+            Hunt hunt = rig.Step.HuntOf(hero.State.SourceCharacter.Id)!;
+            hunt.Phase = HuntPhase.Following;
+            rig.Put(stalker, rig.Position(hero.State.Entity) + new Vector2(12f * Tile, 0f));
+
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 30 * 8; i++)
+            {
+                hunt.FollowSeconds = 100f;
+                rig.Run(1);
+                if (rig.StalkerOf(hero) != stalker)
+                {
+                    break;
+                }
+
+                nearest = MathF.Min(nearest, Vector2.Distance(rig.Position(stalker), rig.Position(hero.State.Entity)));
+            }
+
+            float keep = rig.World.Simulation.Entities.GetComponent<StalkComponent>(stalker).KeepDistance;
+            nearest.Should().BeGreaterThan(keep - Tile, "seed {0}", seed);
+        }
+    }
+
+    [Fact]
+    public void Leap_AStandingLightReachedInTheSign_FoilsIt()
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        Entity stalker = rig.Arrange(hero);
+        float full = rig.World.Simulation.Entities.GetHealth(hero.State.Entity).Max;
+        (int x, int y) = TileOf(rig.Position(hero.State.Entity));
+
+        (int sign, float lowest) = rig.WatchLeap(
+            hero, stalker, onSign: () => rig.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.Campfire));
+
+        sign.Should().BeGreaterThan(0).And.BeLessThan(36);
+        lowest.Should().Be(full);
+    }
+
+    private static (int X, int Y) TileOf(Vector2 at) => ((int)MathF.Floor(at.X / Tile), (int)MathF.Floor(at.Y / Tile));
+
+    [Fact]
+    public void Stalk_APlayerStandingBehindAWall_IsComeAfterUntilSeen()
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        Entity stalker = rig.Arrange(hero);
+        Hunt hunt = rig.Step.HuntOf(hero.State.SourceCharacter.Id)!;
+        hunt.Phase = HuntPhase.Following;
+        Vector2 target = rig.Position(hero.State.Entity);
+        (int x, int y) = TileOf(target);
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            rig.World.Chunks.Buildings.ForcePlaceStructure(x + 2, y + dy, StructureKind.StoneWall);
+        }
+
+        rig.Put(stalker, target + new Vector2(7f * Tile, 0f));
+        rig.Run(1);
+        rig.World.Simulation.Entities.GetComponent<StalkComponent>(stalker).UnseenSeconds.Should().BeGreaterThan(0f);
+
+        rig.Run(30 * 20, until: () =>
+        {
+            hunt.FollowSeconds = 100f;
+            return rig.World.Simulation.Entities.GetComponent<StalkComponent>(stalker).UnseenSeconds == 0f;
+        });
+
+        rig.World.Simulation.Entities.GetComponent<StalkComponent>(stalker).UnseenSeconds.Should().Be(0f);
+    }
+
+    [Fact]
     public void Leap_AFreshHeroStandingStill_IsToldFirstAndKeepsTwoThirdsOfTheirHealth()
     {
         Rig rig = new();
@@ -216,10 +362,12 @@ public sealed class StalkingWorldTests
     {
         public Rig()
         {
-            WorldDirectory directory = TestWorld.CreateDirectory(new RecordingSink(), d => d);
+            WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d);
             this.World = directory.Worlds.Single(w => w.WorldId == "underworld");
             this.Step = WorldProbe.Stalking(this.World)!;
         }
+
+        public RecordingSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

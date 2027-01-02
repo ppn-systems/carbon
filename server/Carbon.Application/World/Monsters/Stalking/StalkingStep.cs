@@ -148,6 +148,40 @@ internal sealed class StalkingStep
         }
     }
 
+    /// <summary>Sends one after the player now, if there is a place for it to be born.</summary>
+    public void TrySend(Hunt hunt, PlayerState state, ulong tick)
+    {
+        DeterministicRandom random = Roll(_entropy, state.Entity, tick);
+        Vector2 target = _simulation.Entities.GetTransform(state.Entity).Position;
+        if (!_ground.TryPick(target, _config, ref random, out Vector2 position) || this.IsNearAnybody(position))
+        {
+            return; // tried again the next second
+        }
+
+        MonsterDefinition definition = _catalog.GetDefinition(_monsterIndex);
+        float distance = Vector2.Distance(position, _world.SpawnWorldPosition);
+        MonsterBirth birth = new(
+            _monsterIndex, position, _creatures.Spawner.Scaling.Compute(distance, isNight: false, definition), WorldLayers.Monster, WorldLayers.Player)
+        {
+            Rank = MonsterRank.Normal,
+        };
+        Entity stalker = MonsterFactory.Spawn(_simulation, _catalog, in birth);
+        AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(stalker);
+        _simulation.Entities.SetComponent(stalker, brain with { State = AiState.Stalk });
+        _simulation.Entities.SetComponent(stalker, new StalkComponent(state.Entity, this.KeepDistance(state)));
+
+        hunt.Stalker = stalker;
+        hunt.Phase = HuntPhase.Following;
+        hunt.FarSeconds = 0f;
+        hunt.Age = 0f;
+        hunt.PhaseSeconds = 0f;
+        hunt.HasSeen = false;
+        hunt.HasSunkLight = false;
+        hunt.HasFled = false;
+        hunt.FollowSeconds = random.NextFloat(_config.FollowMinSeconds, _config.FollowMaxSeconds);
+        _out.Add(hunt);
+    }
+
     private static ushort LeapOf(MonsterCatalog catalog, ushort monsterIndex)
     {
         catalog.GetAttackProfileRange(monsterIndex, out ushort first, out int count);
@@ -215,39 +249,6 @@ internal sealed class StalkingStep
         {
             this.TrySend(hunt, state, tick);
         }
-    }
-
-    private void TrySend(Hunt hunt, PlayerState state, ulong tick)
-    {
-        DeterministicRandom random = Roll(_entropy, state.Entity, tick);
-        Vector2 target = _simulation.Entities.GetTransform(state.Entity).Position;
-        if (!_ground.TryPick(target, _config, ref random, out Vector2 position) || this.IsNearAnybody(position))
-        {
-            return; // tried again the next second
-        }
-
-        MonsterDefinition definition = _catalog.GetDefinition(_monsterIndex);
-        float distance = Vector2.Distance(position, _world.SpawnWorldPosition);
-        MonsterBirth birth = new(
-            _monsterIndex, position, _creatures.Spawner.Scaling.Compute(distance, isNight: false, definition), WorldLayers.Monster, WorldLayers.Player)
-        {
-            Rank = MonsterRank.Normal,
-        };
-        Entity stalker = MonsterFactory.Spawn(_simulation, _catalog, in birth);
-        AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(stalker);
-        _simulation.Entities.SetComponent(stalker, brain with { State = AiState.Stalk });
-        _simulation.Entities.SetComponent(stalker, new StalkComponent(state.Entity, this.KeepDistance(state)));
-
-        hunt.Stalker = stalker;
-        hunt.Phase = HuntPhase.Following;
-        hunt.FarSeconds = 0f;
-        hunt.Age = 0f;
-        hunt.PhaseSeconds = 0f;
-        hunt.HasSeen = false;
-        hunt.HasSunkLight = false;
-        hunt.HasFled = false;
-        hunt.FollowSeconds = random.NextFloat(_config.FollowMinSeconds, _config.FollowMaxSeconds);
-        _out.Add(hunt);
     }
 
     // Born where nobody is near enough to see it come.
