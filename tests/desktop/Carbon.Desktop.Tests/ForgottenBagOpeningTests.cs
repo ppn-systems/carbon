@@ -57,7 +57,7 @@ public sealed class ForgottenBagOpeningTests
     }
 
     private static HudReveal Reveal(MultiplayerSession client) =>
-        new(static _ => "Thing", static _ => (byte)0, static () => false, new ItemCardFactory(client, client).Card());
+        new(static _ => "Thing", static _ => 0, static () => false, new ItemCardFactory(client, client).Card());
 
     private static BagOpeningWatch Watch(MultiplayerSession client, HudReveal reveal) =>
         new(reveal, client, new RevealVeil(client, reveal), client, static () => Vector2.Zero, new SlotReactions());
