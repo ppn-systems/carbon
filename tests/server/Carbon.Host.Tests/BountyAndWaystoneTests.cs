@@ -62,7 +62,7 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Fact]
-    public async Task BountyBoard_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndExclusiveMysteryRewards()
+    public async Task BountyBoard_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndRollsWithinTheRank()
     {
         using BountyBoardFixture board = new();
         BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
@@ -104,7 +104,7 @@ public sealed class BountyAndWaystoneTests
         WorldBountyOutcome claimed = await board.ActAsync(WorldAsks.Bounty.Claim, 0);
         claimed.Status.Should().Be(OpStatus.Ok);
         claimed.Entries[0].State.Should().Be(BountySlotState.Available, "claimed slot resets to Available so any rank can be repeated");
-        AssertExclusiveMysteryReward(woodSpec, board.Service.GetCharacterContracts(board.HeroId, accepted.DayNumber, turnNumber: 1)[0]);
+        AssertRolledWithinRank(woodSpec, board.Service.GetCharacterContracts(board.HeroId, accepted.DayNumber, turnNumber: 1)[0]);
 
         // Slot 0 can be accepted again (turn 2), and abandoning consumes the turn without refunding it.
         (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Status.Should().Be(OpStatus.Ok);
@@ -127,20 +127,12 @@ public sealed class BountyAndWaystoneTests
     {
         GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
         using BountyBoardFixture board = new(economy: economy);
-        long cap = economy.Config.Bounty.GetGoldCap(1);
+        long cap = economy.Config.Bounty.GetGoldCap(1, 0);
         BountyTierSpec spec = BountyTierCatalog.ForSlot(0);
         cap.Should().BeLessThan(spec.MinGold, "the case must cap the roll");
 
         WorldBountyOutcome initial = await board.ActAsync(WorldAsks.Bounty.Query);
         initial.Entries[0].RewardGold.Should().Be((int)cap);
-
-        int turn = 1;
-        while (board.Service.GetCharacterContracts(board.HeroId, initial.DayNumber, turn)[0].RewardGold == 0)
-        {
-            (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Status.Should().Be(OpStatus.Ok);
-            (await board.ActAsync(WorldAsks.Bounty.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
-            turn++;
-        }
 
         BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
         for (int i = 0; i < accepted.RequiredCount; i++)
@@ -154,47 +146,6 @@ public sealed class BountyAndWaystoneTests
         (board.Hero.Wallet.Gold - before).Should().Be(cap);
     }
 
-    [Theory]
-    [InlineData(1, false)]
-    [InlineData(34, false)]
-    [InlineData(35, true)]
-    public async Task BountyTickets_AreGatedByMinTicketStage(int stage, bool expectsTicket)
-    {
-        GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-        using BountyBoardFixture board = new(economy: economy);
-        board.Hero.Power = board.World.Progression.StagePower.GetStagePowerThreshold(stage);
-
-        BountyContractTemplate ticketContract = board.Service.GetCharacterContracts(board.HeroId, 1, turnNumber: 1)[0];
-        ticketContract.RewardItemId.Should().Be(369, "slot 0 of the fixture hero on day 1 rolls a ticket");
-
-        BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
-        for (int i = 0; i < accepted.RequiredCount; i++)
-        {
-            board.Kill(accepted.TargetId);
-        }
-
-        long goldBefore = board.Hero.Wallet.Gold;
-        (await board.ActAsync(WorldAsks.Bounty.Claim, 0)).Status.Should().Be(OpStatus.Ok);
-
-        int tickets = System.Linq.Enumerable.Sum(board.Hero.Inventory.Slots.ToArray(), s => s.ItemId == 369U ? s.Quantity : 0);
-        long goldPaid = board.Hero.Wallet.Gold - goldBefore;
-        (_, _, string[] noticeArgs) = board.Sink.SystemNotices.Should().ContainSingle(n => n.Kind == Carbon.Contracts.Social.Notices.SystemNoticeKind.BountyClaimed).Subject;
-
-        if (expectsTicket)
-        {
-            tickets.Should().Be(ticketContract.RewardItemCount);
-            goldPaid.Should().Be(0);
-            noticeArgs.Should().Equal(["ticket", ticketContract.RewardItemCount.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
-        }
-        else
-        {
-            long expectedGold = Math.Min(ticketContract.TicketFallbackGold, economy.Config.Bounty.GetGoldCap(stage));
-            tickets.Should().Be(0);
-            goldPaid.Should().Be(expectedGold);
-            noticeArgs.Should().Equal(["gold", expectedGold.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
-        }
-    }
-
     [Fact]
     public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
     {
@@ -204,25 +155,23 @@ public sealed class BountyAndWaystoneTests
         outcome.Entries[0].RewardGold.Should().Be(BountyTierCatalog.ForSlot(0).MaxGold);
     }
 
-    private static void AssertExclusiveMysteryReward(in BountyTierSpec spec, in BountyContractTemplate template)
+    private static void AssertRolledWithinRank(in BountyTierSpec spec, in BountyContractTemplate template)
     {
-        int rewardKinds =
-            (template.RewardGold > 0 ? 1 : 0) +
-            (template.RewardDiamonds > 0 ? 1 : 0) +
-            (template.RewardItemId != 0 ? 1 : 0);
-        rewardKinds.Should().Be(1, "each completed bounty rolls exclusively Gold, Diamonds, or Lucky Spin Tickets");
-        if (template.RewardGold > 0)
-        {
-            template.RewardGold.Should().BeInRange(spec.MinGold, spec.MaxGold);
-        }
-        else if (template.RewardDiamonds > 0)
+        template.RewardGold.Should().BeInRange(spec.MinGold, spec.MaxGold, "every contract pays gold");
+        if (template.RewardDiamonds != 0)
         {
             template.RewardDiamonds.Should().BeInRange(spec.MinDiamonds, spec.MaxDiamonds);
         }
-        else
+
+        if (template.RewardItemId != 0)
         {
             template.RewardItemId.Should().Be(369);
             template.RewardItemCount.Should().BeInRange(spec.MinTickets, spec.MaxTickets);
+        }
+
+        if (template.TrainingTrimMinutes != 0)
+        {
+            template.TrainingTrimMinutes.Should().BeInRange(spec.MinTrainingMinutes, spec.MaxTrainingMinutes);
         }
     }
 
@@ -285,10 +234,10 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Theory]
-    [InlineData("free", "Ok slots[0:369x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
-    [InlineData("one", "Ok slots[35:369x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
-    [InlineData("full", "Ok slots[] gold 0 diamonds 0 wallet 0 bag marked ground 1")]
-    [InlineData("cap", "Ok slots[0:369x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData("free", "Ok slots[0:369x1] gold 59 diamonds 0 wallet 1 bag marked ground 0")]
+    [InlineData("one", "Ok slots[35:369x1] gold 59 diamonds 0 wallet 1 bag marked ground 0")]
+    [InlineData("full", "Ok slots[] gold 59 diamonds 0 wallet 1 bag marked ground 1")]
+    [InlineData("cap", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
     [InlineData("locked", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
     public async Task Claim_Table(string bag, string expected)
     {
@@ -321,7 +270,7 @@ public sealed class BountyAndWaystoneTests
         $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
     }
 
-    // The second contract of the board pays money and no ticket.
+    // The second contract of the board pays gold and no ticket.
     [Theory]
     [InlineData("free", "Ok slots[] gold 138 diamonds 0 wallet 1 bag marked ground 0")]
     [InlineData("cap", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
@@ -389,7 +338,7 @@ public sealed class BountyAndWaystoneTests
         {
             BountyTierSpec spec = BountyTierCatalog.ForSlot(i);
             templatesA[i].RequiredCount.Should().BeInRange(spec.MinCount, spec.MaxCount);
-            AssertExclusiveMysteryReward(spec, templatesA[i]);
+            AssertRolledWithinRank(spec, templatesA[i]);
         }
 
         (await board.ActAsync(WorldAsks.Bounty.Accept, 2)).Status.Should().Be(OpStatus.Ok);

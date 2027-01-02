@@ -70,6 +70,7 @@ internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, Impact
             Feel = settings.Feel,
             Sky = sky.Frame(quality != GraphicsQuality.Low),
             Light = light,
+            Hour = sky.Clock.Hour,
             Sun = dungeon ? default : SunShadow.At(sky.Clock.Hour, light.Rain, light.Moon),
             Wind = sky.Wind,
             Mood = clocks.Air.Mood,

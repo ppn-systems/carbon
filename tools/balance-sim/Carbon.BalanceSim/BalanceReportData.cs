@@ -54,8 +54,8 @@ internal sealed record BalanceReportData(
     /// <summary>Gets the gold per hour of every income source other than hunting, by stage band.</summary>
     public IReadOnlyList<IncomeSourceRow> Income { get; init; } = [];
 
-    /// <summary>Gets one spin of the lucky wheel against its stake.</summary>
-    public IReadOnlyList<LuckyWheelRow> Wheel { get; init; } = [];
+    /// <summary>Gets what a lucky wheel ticket is worth, which the bounties count.</summary>
+    public double TicketValue { get; init; }
 
     /// <summary>Gets what the great rocks of each band are worth (ADR-228 D3).</summary>
     public IReadOnlyList<GreatRockRow> GreatRocks { get; init; } = [];

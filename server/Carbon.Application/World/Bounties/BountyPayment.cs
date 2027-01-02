@@ -23,7 +23,7 @@ internal sealed class BountyPayment(
     BountyRewardDrop drop,
     BountyClaimAftermath aftermath)
 {
-    public OpStatus PayLocked(PlayerState state, in BountyContractTemplate contract)
+    public OpStatus PayLocked(PlayerState state, int slot, in BountyContractTemplate contract)
     {
         // The claim is saved apart from the character, items or not (see AuthoritativeWorld.IsBagLocked).
         if (bags.IsBagLocked(state.Session.ConnectionId))
@@ -31,33 +31,21 @@ internal sealed class BountyPayment(
             return OpStatus.Conflict;
         }
 
-        // ADR-195: a hero below MinTicketStage claiming a ticket-rolled contract receives capped gold instead.
-        BountyContractTemplate effective = contract;
-        if (effective.RewardItemId != 0 && effective.RewardItemCount > 0 && !goldCap.AllowsTickets(state.Power))
-        {
-            effective = effective with
-            {
-                RewardGold = effective.TicketFallbackGold,
-                RewardItemId = 0,
-                RewardItemCount = 0,
-            };
-        }
-
         // ADR-120: gold and diamonds are both asked before anything is taken.
-        int gold = (int)Math.Min(effective.RewardGold, goldCap.Of(state.Power));
-        if (!WalletRoom.Fits(state, gold, effective.RewardDiamonds))
+        int gold = (int)Math.Min(contract.RewardGold, goldCap.Of(state.Power, slot));
+        if (!WalletRoom.Fits(state, gold, contract.RewardDiamonds))
         {
-            WalletRoom.Tell(chat, state, gold, effective.RewardDiamonds);
+            WalletRoom.Tell(chat, state, gold, contract.RewardDiamonds);
             return OpStatus.Conflict;
         }
 
         // The wallet was asked first, so this pays.
-        _ = delivery.TryPay(state, gold, effective.RewardDiamonds, CurrencyReason.QuestReward);
+        _ = delivery.TryPay(state, gold, contract.RewardDiamonds, CurrencyReason.QuestReward);
 
         ItemRules rules = tables.ItemRules;
-        if (effective.RewardItemId != 0 && effective.RewardItemCount > 0 && rules.Items.TryGet(effective.RewardItemId, out _))
+        if (contract.RewardItemId != 0 && contract.RewardItemCount > 0 && rules.Items.TryGet(contract.RewardItemId, out _))
         {
-            ItemSlot reward = rules.FreshStack(effective.RewardItemId, effective.RewardItemCount);
+            ItemSlot reward = rules.FreshStack(contract.RewardItemId, contract.RewardItemCount);
             Span<ItemSlot> rest = stackalloc ItemSlot[1];
             _ = delivery.GiveWhatFits(state, new ReadOnlySpan<ItemSlot>(in reward), rest);
             if (!rest[0].IsEmpty)
@@ -66,7 +54,8 @@ internal sealed class BountyPayment(
             }
         }
 
-        aftermath.RecordLocked(state, gold, in effective);
+        int tickets = contract.RewardItemId != 0 ? contract.RewardItemCount : 0;
+        aftermath.RecordLocked(state, gold, tickets, in contract);
         return OpStatus.Ok;
     }
 }

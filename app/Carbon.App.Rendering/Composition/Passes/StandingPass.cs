@@ -44,7 +44,7 @@ internal sealed class StandingPass(
                     props.DrawFalling(in frame, batch, key.Index);
                     break;
                 case DepthKind.LocalEntity:
-                    figures.DrawOwn(in frame, batch, key.Index, in views, in own, travel);
+                    figures.DrawOwn(in frame, batch, lights, key.Index, in views, in own, travel);
                     break;
                 case DepthKind.RemoteEntity:
                     figures.DrawOther(in frame, batch, lights, key.Index, in views, own.Combat);

@@ -6,7 +6,7 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.App.Hud.Activities.Bounties.Rendering;
 
-/// <summary>The three things a contract may pay, as icons of twenty units: a coin, a diamond, a lucky wheel ticket.</summary>
+/// <summary>What a contract may pay, as icons of twenty units: a coin, a diamond, a lucky wheel ticket, an hourglass.</summary>
 internal static class BountyRewardIcons
 {
     public const float Side = 20f;
@@ -28,6 +28,11 @@ internal static class BountyRewardIcons
         "          ", "          ", "oooooooooo", "o##.##.##o", " #..oo..# ", " #.oooo.# ", "o#..oo..#o", "oooooooooo", "          ", "          ",
     ];
 
+    private static readonly string[] s_hourglass =
+    [
+        " ######## ", "  #oooo#  ", "  #oooo#  ", "   #oo#   ", "    ##    ", "    ##    ", "   #..#   ", "  #.oo.#  ", "  #oooo#  ", " ######## ",
+    ];
+
     public static void Coin(GeometryBatch batch, Vector2 center, bool dimmed) =>
         Draw(batch, s_coin, center, dimmed, new(232, 178, 56, 255), new(255, 226, 128, 255), new(150, 104, 30, 255));
 
@@ -36,6 +41,9 @@ internal static class BountyRewardIcons
 
     public static void Ticket(GeometryBatch batch, Vector2 center, bool dimmed) =>
         Draw(batch, s_ticket, center, dimmed, new(186, 58, 52, 255), new(245, 176, 66, 255), new(253, 224, 112, 255));
+
+    public static void Hourglass(GeometryBatch batch, Vector2 center, bool dimmed) =>
+        Draw(batch, s_hourglass, center, dimmed, new(170, 132, 88, 255), new(240, 212, 140, 255), new(120, 176, 200, 255));
 
     private static void Draw(GeometryBatch batch, string[] rows, Vector2 center, bool dimmed, ColorRgba color, ColorRgba light, ColorRgba shade)
     {

@@ -68,5 +68,6 @@ internal static class SheetList
         new SignSheet(),
         new PlacesSheet(),
         new GreatRockSheet(),
+        new FlightCloudSheet(),
     ];
 }

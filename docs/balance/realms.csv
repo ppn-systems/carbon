@@ -1,7 +1,7 @@
 tier,code,min_power,equivalent_stage,max_core_steps,max_special_steps,hours_at_reach,source,core_steps,special_steps,skill_rank,max_hp,raw_dps,normal_ttk_s,normal_ttd_s
 1,forsaken_stray,0,1,25,2,0,sim,0,0,0,100,24,3.1,9
 2,ash_initiate,10000,8,50,4,0.473,sim,22,0,0,316,64.3,3.47,18
-3,ironblood_wanderer,50000,15,80,6,1.269,sim,48,1,1,532,96.6,5.52,17
+3,ironblood_wanderer,50000,15,80,6,1.269,sim,49,1,1,532,96.6,5.52,17
 4,blackbrand_warden,250000,26,120,8,2.783,sim,97,4,1,916,135.7,8.67,18
 5,bloodsworn_knight,1500000,45,180,10,8.794,sim,200,9,2,1816,247.7,11.05,24
 6,abysswalker,10000000,79,260,12,31.89,sim,437,18,3,3522,741.5,7.97,29

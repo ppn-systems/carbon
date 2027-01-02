@@ -8,6 +8,7 @@ using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Mounts;
 using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.VectorArt;
@@ -71,7 +72,7 @@ internal readonly record struct ActorFooting(
     public bool CanGetOnOrOff => !this.Aboard && !this.Wade.IsWading && !this.OnWaterTile;
 
     /// <summary>The footing of the local player; <see langword="false"/> when the entity is not the local player.</summary>
-    public static bool TryLocal(in FigureViews views, in HeroViews own, Entity entity, IVectorArtLibrary? art, bool previewDowned, float animTime, out ActorFooting footing)
+    public static bool TryLocal(in FigureViews views, in HeroViews own, Entity entity, IVectorArtLibrary? art, bool previewDowned, float animTime, out ActorFooting footing, bool reduceMotion = false)
     {
         footing = default;
         WorldSimulation sim = views.Terrain.Simulation;
@@ -82,7 +83,7 @@ internal readonly record struct ActorFooting(
 
         Vector2 position = views.Terrain.LocalPlayerInterpolatedPosition;
         bool flying = own.Combat.IsLocalPlayerFlying;
-        float hoverBob = flying ? MathF.Sin(animTime * 3.0f) * 2.0f : 0f;
+        float hoverBob = flying ? FlightClouds.Bob(LocalActorPresenter.LocalActorTrackKey, animTime, reduceMotion) : 0f;
         float jump = MathF.Max(0f, MathF.Max(0f, views.Terrain.LocalPlayerJumpHeight) + hoverBob);
         float radius = sim.Entities.GetCollider(entity).Radius;
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;

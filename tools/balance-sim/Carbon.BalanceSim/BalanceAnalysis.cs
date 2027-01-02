@@ -84,14 +84,13 @@ internal static class BalanceAnalysis
         UpgradeCostModel.Check(upgrades, violations);
         IReadOnlyList<SeasonShopRow> seasons = SeasonShopModel.Measure(content.Economy, run);
         SeasonShopModel.Check(seasons, violations);
-        IReadOnlyList<LuckyWheelRow> wheel = LuckyWheelRewardModel.Measure(content.Economy, run);
-        LuckyWheelRewardModel.Check(wheel, violations);
+        double ticketValue = LuckyWheelRewardModel.SpinValue(content.Economy);
         IReadOnlyList<IncomeSourceRow> income =
         [
             .. QuestRewardModel.Measure(content.Economy, content.Quests, run),
             .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
             .. FishingRewardModel.Measure(content.Economy, run),
-            .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, wheel.Count > 0 ? wheel[0].ExpectedValue : 0d),
+            .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, ticketValue),
         ];
         IncomeSourceRow.Check(income, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
@@ -104,7 +103,7 @@ internal static class BalanceAnalysis
             SeaChests = seaChests,
             WorldBoss = worldBoss,
             SeasonShops = seasons,
-            Wheel = wheel,
+            TicketValue = ticketValue,
             Income = income,
             Rifts = rifts,
             Signatures = signatures,
