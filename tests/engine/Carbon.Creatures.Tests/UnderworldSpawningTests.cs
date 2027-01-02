@@ -61,6 +61,21 @@ public sealed class UnderworldSpawningTests
     }
 
     [Fact]
+    public void Construction_WithOneWhoLiesUnderTheLavaInALandTable_IsRefused()
+    {
+        SpawningConfig below = CreatureTestData.LoadSpawning().ForUnderworld();
+        SpawnTable sea = below.SpawnTables.Single(t => t.Biome == BiomeKind.SeaOfFire);
+        below = below with
+        {
+            SpawnTables = [sea with { Entries = [.. sea.Entries, new SpawnTableEntry { Monster = "magma_tortoise", Weight = 1f }] }],
+        };
+
+        Action build = () => _ = new SpawnRun(config: below, surface: new FixedBiomeSampler(BiomeKind.SeaOfFire));
+
+        build.Should().Throw<ArgumentException>().WithMessage("*magma_tortoise*only under the lava*");
+    }
+
+    [Fact]
     public void ForUnderworld_HasNoWaterTable_SoTheLakesHoldNothingOfTheSea()
     {
         CreatureTestData.LoadSpawning().WaterSpawnTables.Should().NotBeEmpty();

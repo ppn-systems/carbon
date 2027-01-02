@@ -136,7 +136,8 @@ internal sealed class SpeciesSpawnTables
         }
     }
 
-    // A land table (no tier) may hold only land monsters, and a water table only creatures living in its tier.
+    // A land table (no tier) may hold only land monsters, and a water table only creatures living in its tier. None of
+    // them holds one that lies under the lava.
     private static void RequireHabitat(MonsterCatalog catalog, IReadOnlyList<SpawnTableEntry> entries, string table, WaterDepthTier? tier)
     {
         for (int i = 0; i < entries.Count; i++)
@@ -145,6 +146,11 @@ internal sealed class SpeciesSpawnTables
             if (catalog.GetDefinition(index).IsBoss)
             {
                 throw new ArgumentException($"Spawn table '{table}' lists the boss '{entries[i].Monster}', which rises only at its lair.");
+            }
+
+            if (catalog.GetDefinition(index).Behavior.LurksInLava)
+            {
+                throw new ArgumentException($"Spawn table '{table}' lists '{entries[i].Monster}', which lies only under the lava.");
             }
 
             WaterHabitat? habitat = catalog.GetDefinition(index).Habitat;

@@ -46,10 +46,10 @@ internal sealed class MonsterBringer
     /// <summary>Gets whether the world's total leaves room for one more.</summary>
     public bool HasWorldRoom => _config.WorldBudget <= 0 || _monsters.Count < _config.WorldBudget;
 
-    /// <summary>Gets the level of a monster at <paramref name="position"/>, and its distance from the world's origin.</summary>
     /// <summary>Gets whether one that lies under the lava is already within <paramref name="distance"/>.</summary>
     public bool HasLurkerWithin(Vector2 position, float distance) => _monsters.HasLurkerWithin(position, distance);
 
+    /// <summary>Gets the level of a monster at <paramref name="position"/>, and its distance from the world's origin.</summary>
     public int LevelAt(Vector2 position, out float originDistance)
     {
         originDistance = Vector2.Distance(position, _worldOrigin);
