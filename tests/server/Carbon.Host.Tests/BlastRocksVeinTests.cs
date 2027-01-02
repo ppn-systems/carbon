@@ -20,12 +20,12 @@ public sealed class BlastRocksVeinTests
     private const int Burnt = TestWorld.TickRate * 5;
     private const float Tile = 32f;
 
-    // What no charge opens, each by a decision: starfall ore comes by the pick alone (ADR-228 D6).
-    private static readonly MapPropKind[] s_leftStanding = [MapPropKind.StarfallVein];
+    // What no charge opens, each by a decision: starfall ore comes by the pick alone (ADR-228 D6), and an iron charge at
+    // geodes would pay above the income limit; the owner decides.
+    private static readonly MapPropKind[] s_leftStanding = [MapPropKind.StarfallVein, MapPropKind.GeodeBoulder];
 
     [Theory]
     [InlineData(MapPropKind.PearlClam, "small_charge", "black_pearl", 1)]
-    [InlineData(MapPropKind.GeodeBoulder, "iron_charge", "rough_gem", 1)]
     [InlineData(MapPropKind.ResonantVein, "iron_charge", "resonant_shard", 2)]
     [InlineData(MapPropKind.SlagheartVein, "ember_charge", "slagheart", 2)]
     public void AVeinOfTheUnderworld_BreaksWithAChargeOfItsTier_AndItsYieldLiesThere(MapPropKind vein, string charge, string yield, int quantity)
@@ -39,12 +39,21 @@ public sealed class BlastRocksVeinTests
 
     // No charge is weaker than the one that opens a pearl clam.
     [Theory]
-    [InlineData(MapPropKind.GeodeBoulder, "small_charge")]
     [InlineData(MapPropKind.ResonantVein, "small_charge")]
     [InlineData(MapPropKind.SlagheartVein, "iron_charge")]
     public void AVeinOfTheUnderworld_StandsAgainstAWeakerCharge(MapPropKind vein, string charge)
     {
         ActionHarness h = GoneOff(charge, vein);
+
+        MapProp after = Prop(h);
+        after.Destructibility.CurrentDurability.Should().Be(after.Destructibility.MaxDurability);
+        h.World.GroundLootItemIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AGeodeBoulder_StandsAgainstAnIronCharge()
+    {
+        ActionHarness h = GoneOff("iron_charge", MapPropKind.GeodeBoulder);
 
         MapProp after = Prop(h);
         after.Destructibility.CurrentDurability.Should().Be(after.Destructibility.MaxDurability);
