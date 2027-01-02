@@ -221,6 +221,7 @@ public sealed class ChargeWorldTests
     public void AThrow_EndsProtection_AsAnyBlowDoes()
     {
         Fixture f = new("small_charge");
+        f.H.Player.ProtectedUntilTick = ulong.MaxValue;
 
         f.ThrowAt(3, 0);
 
