@@ -6,7 +6,7 @@ using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Banners;
-using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Minimap.Land;
 using Carbon.App.Ui.Menu;
 using Carbon.App.Ui.Skin;

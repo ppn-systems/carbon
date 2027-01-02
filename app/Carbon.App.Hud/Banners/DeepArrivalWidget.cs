@@ -39,6 +39,15 @@ internal sealed class DeepArrivalWidget
     private const float NameHeight = 36f;
     private const float LetterSeconds = 0.35f;
 
+    // Written out, one row a land in the order of BiomeKind, so that every key is found by name.
+    private static readonly string[] s_omens =
+    [
+        "underworld.glowcap_forest.omen_1", "underworld.glowcap_forest.omen_2", "underworld.glowcap_forest.omen_3",
+        "underworld.sunless_shore.omen_1", "underworld.sunless_shore.omen_2", "underworld.sunless_shore.omen_3",
+        "underworld.crystal_forest.omen_1", "underworld.crystal_forest.omen_2", "underworld.crystal_forest.omen_3",
+        "underworld.sea_of_fire.omen_1", "underworld.sea_of_fire.omen_2", "underworld.sea_of_fire.omen_3",
+    ];
+
     private BiomeKind _land;
     private int _line;
     private int _version = -1;
@@ -63,8 +72,7 @@ internal sealed class DeepArrivalWidget
     internal string Omen => _omen;
 
     /// <summary>Gets the key of the line <paramref name="line"/> of a land, counted from 0.</summary>
-    public static string OmenKey(BiomeKind land, int line) =>
-        "underworld." + GameText.ToSnakeCase(land.ToString()) + ".omen_" + ((line % Lines) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string OmenKey(BiomeKind land, int line) => s_omens[(((int)land - (int)BiomeKind.GlowcapForest) * Lines) + (line % Lines)];
 
     public TopCard CardOf(BitmapFont font)
     {

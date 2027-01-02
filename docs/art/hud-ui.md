@@ -231,3 +231,19 @@ In the underworld the same interface is uneasy. Nothing moves to another place a
    the edges, the light on the body goes out last and the cause has words of its own.
 8. **Settings.** Reduce Motion: nothing breathes, creeps or trembles. Reduce Flashes: the ember line burns evenly and the
    letters of an arrival fade together.
+
+Stills at 1280x720 in Vietnamese; each window has its twin from above ground.
+
+| Land | Low dread | High dread |
+| :--- | :--- | :--- |
+| Glowcap Forest | ![Glowcap Forest, low dread](../screenshots/478-a-screen-that-is-afraid/deep_glow_low.png) | ![Glowcap Forest, high dread](../screenshots/478-a-screen-that-is-afraid/deep_glow_high.png) |
+| Sunless Shore | ![Sunless Shore, low dread](../screenshots/478-a-screen-that-is-afraid/deep_shore_low.png) | ![Sunless Shore, high dread](../screenshots/478-a-screen-that-is-afraid/deep_shore_high.png) |
+| Crystal Forest | ![Crystal Forest, low dread](../screenshots/478-a-screen-that-is-afraid/deep_crystal_low.png) | ![Crystal Forest, high dread](../screenshots/478-a-screen-that-is-afraid/deep_crystal_high.png) |
+| Sea of Fire | ![Sea of Fire, low dread](../screenshots/478-a-screen-that-is-afraid/deep_fire_low.png) | ![Sea of Fire, high dread](../screenshots/478-a-screen-that-is-afraid/deep_fire_high.png) |
+
+| Screen | Under the ground | Above ground |
+| :--- | :--- | :--- |
+| HUD and arrival | ![The name of a land coming up out of the dark](../screenshots/478-a-screen-that-is-afraid/deep_arrival.png) | ![The HUD above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface.png) |
+| World Map | ![World Map under the ground](../screenshots/478-a-screen-that-is-afraid/deep_map.png) | ![World Map above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface_map.png) |
+| Bag | ![Bag under the ground](../screenshots/478-a-screen-that-is-afraid/deep_bag.png) | ![Bag above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface_bag.png) |
+| Death screen | ![Death screen under the ground](../screenshots/478-a-screen-that-is-afraid/deep_death.png) | ![Death screen above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface_death.png) |

@@ -8,7 +8,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.App.Hud.Composition;
+namespace Carbon.App.Hud.Elements;
 
 /// <summary>
 /// The one place of the interface that asks whether the hero is in the underworld: from the world and the dread of the

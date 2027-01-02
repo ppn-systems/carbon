@@ -2,7 +2,6 @@
 
 using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common.Toasts;
-using Carbon.App.Hud.Composition;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Biomes;
