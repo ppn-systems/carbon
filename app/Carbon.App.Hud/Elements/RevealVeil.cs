@@ -48,13 +48,13 @@ internal sealed class RevealVeil(IWorldInventoryView real, HudReveal reveal) : I
         }
     }
 
-    // With nothing held back the real view answers, which spares a copy of every slot for each one asked.
+    // With nothing of the item held back the real view answers, which spares a copy of every slot for each one asked.
     public ItemSlot GetInventorySlot(int slotIndex)
     {
-        Span<RevealPrize> hidden = stackalloc RevealPrize[RevealShow.MostHidden];
-        if (reveal.CopyHidden(hidden) == 0 || (uint)slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        ItemSlot slot = real.GetInventorySlot(slotIndex);
+        if (slot.IsEmpty || reveal.StillHidden((ushort)slot.ItemId) == 0)
         {
-            return real.GetInventorySlot(slotIndex);
+            return slot;
         }
 
         Span<ItemSlot> all = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -65,26 +65,51 @@ internal sealed class RevealVeil(IWorldInventoryView real, HudReveal reveal) : I
     public void CopyInventorySlots(Span<ItemSlot> destination)
     {
         real.CopyInventorySlots(destination);
-        Span<RevealPrize> hidden = stackalloc RevealPrize[RevealShow.MostHidden];
-        int count = reveal.CopyHidden(hidden);
-        int slots = Math.Min(destination.Length, PlayerInventoryLayout.BagLimit);
-        for (int p = 0; p < count; p++)
+        if (!reveal.IsOpen)
         {
-            int left = hidden[p].Count;
-            for (int i = 0; left > 0 && i < slots; i++)
+            return;
+        }
+
+        // Which items were met is read from the slots as they are: the veil empties slots as it goes.
+        Span<ItemSlot> held = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        real.CopyInventorySlots(held);
+        int slots = Math.Min(destination.Length, PlayerInventoryLayout.BagLimit);
+        for (int first = 0; first < slots; first++)
+        {
+            uint itemId = held[first].ItemId;
+            if (held[first].IsEmpty || Seen(held[..first], itemId))
             {
-                left -= Take(destination, i, hidden[p].ItemId, Math.Min(left, _rose[i]));
+                continue;
+            }
+
+            int left = reveal.StillHidden((ushort)itemId);
+            for (int i = first; left > 0 && i < slots; i++)
+            {
+                left -= Take(destination, i, itemId, Math.Min(left, _rose[i]));
             }
 
             // What is not found among the arrivals comes off the end, where a new stack most often is.
-            for (int i = slots - 1; left > 0 && i >= 0; i--)
+            for (int i = slots - 1; left > 0 && i >= first; i--)
             {
-                left -= Take(destination, i, hidden[p].ItemId, left);
+                left -= Take(destination, i, itemId, left);
             }
         }
     }
 
-    private static int Take(Span<ItemSlot> slots, int index, ushort itemId, int most)
+    private static bool Seen(ReadOnlySpan<ItemSlot> earlier, uint itemId)
+    {
+        foreach (ItemSlot slot in earlier)
+        {
+            if (slot.ItemId == itemId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int Take(Span<ItemSlot> slots, int index, uint itemId, int most)
     {
         ItemSlot slot = slots[index];
         if (most <= 0 || slot.IsEmpty || slot.ItemId != itemId)

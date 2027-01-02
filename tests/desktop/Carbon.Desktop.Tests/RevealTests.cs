@@ -314,17 +314,41 @@ public sealed class RevealTests
     {
         RevealShow all = Shown(Content(5));
         RevealShow closed = Shown(Content(5));
-        RevealPrize[] hidden = new RevealPrize[RevealShow.MostHidden];
         Run(all, 0.5f);
         Run(closed, 0.5f);
-        all.CopyHidden(hidden).Should().Be(5);
+        all.StillHidden(10).Should().Be(24);
 
         all.ShowAll();
         closed.ShowAll();
         closed.Press(onRepeat: false);
 
-        all.CopyHidden(hidden).Should().Be(0);
-        closed.CopyHidden(hidden).Should().Be(0);
+        foreach (RevealPrize prize in s_five)
+        {
+            all.StillHidden(prize.ItemId).Should().Be(0);
+            closed.StillHidden(prize.ItemId).Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public void ANewStackBesideAnOldOne_IsTheOneHidden_UntilItIsClosedEarly()
+    {
+        using WindowRecordStage stage = new();
+        Slots slots = new();
+        slots.Held[2] = new ItemSlot(10, 3);
+        RevealVeil veil = new(slots, stage.Hud.Reveal);
+        veil.Remember();
+        slots.Held[1] = new ItemSlot(10, 24);
+        veil.MarkArrivals();
+        stage.Hud.Reveal.Open(7, "source", s_five.AsSpan(1, 1), []);
+        ItemSlot[] drawn = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+
+        veil.CopyInventorySlots(drawn);
+        drawn[1].IsEmpty.Should().BeTrue();
+        drawn[2].Quantity.Should().Be(3, "what was held before stays");
+
+        stage.Hud.Reveal.Clear();
+        veil.CopyInventorySlots(drawn);
+        drawn[1].Quantity.Should().Be(24);
     }
 
     [Fact]

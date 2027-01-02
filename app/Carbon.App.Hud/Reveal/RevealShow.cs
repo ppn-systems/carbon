@@ -25,9 +25,6 @@ internal sealed class RevealShow
 
     private const int MostWaiting = 4;
 
-    /// <summary>The most things that can be still to show: the shown reveal's and the waiting ones'.</summary>
-    public const int MostHidden = RevealContent.MostPrizes * (MostWaiting + 1);
-
     private readonly RevealContent?[] _waiting = new RevealContent?[MostWaiting];
     private int _waitingCount;
     private Vector2? _openedAt;
@@ -74,19 +71,19 @@ internal sealed class RevealShow
         : Math.Clamp(this.Elapsed / RevealTimeline.AppearSeconds, 0f, 1f);
 
     /// <summary>
-    /// Writes the things that have not landed in a cell yet, the waiting draws' too, and returns how many. A reveal that
-    /// is going hides nothing of its own.
+    /// How many of item <paramref name="itemId"/> have not landed in a cell yet, the waiting draws' too. A reveal that is
+    /// going hides nothing of its own.
     /// </summary>
-    public int CopyHidden(Span<RevealPrize> into)
+    public int StillHidden(ushort itemId)
     {
-        int count = 0;
+        int hidden = 0;
         if (this.Content is { } content && !this.IsLeaving)
         {
             for (int i = 0; i < content.Prizes.Length; i++)
             {
-                if (this.Elapsed < this.Timeline.LandAt(i))
+                if (this.Elapsed < this.Timeline.LandAt(i) && content.Prizes[i].ItemId == itemId)
                 {
-                    into[count++] = content.Prizes[i];
+                    hidden += content.Prizes[i].Count;
                 }
             }
         }
@@ -95,11 +92,11 @@ internal sealed class RevealShow
         {
             foreach (RevealPrize prize in _waiting[w]!.Prizes)
             {
-                into[count++] = prize;
+                hidden += prize.ItemId == itemId ? prize.Count : 0;
             }
         }
 
-        return count;
+        return hidden;
     }
 
     /// <summary>
