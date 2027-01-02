@@ -14,7 +14,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
-using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
