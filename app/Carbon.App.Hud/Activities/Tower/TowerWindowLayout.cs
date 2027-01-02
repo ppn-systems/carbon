@@ -98,39 +98,40 @@ internal static class TowerWindowLayout
         return new RectangleF(waiting.Right - ClaimW - UiMetrics.Space2, waiting.Y + 40f, ClaimW, ClaimH);
     }
 
+    /// <summary>The room under one bag for its name.</summary>
+    public const float BagNameW = 180f;
+
     private const float BadgeW = 150f;
 
-    // What stands above and below the stage in the card: the heading, the name, the marks and the gold.
-    private const float StageTop = 30f;
-    private const float UnderStage = 80f;
+    // A card this high or higher shows its bags large.
+    private const float TallCard = 260f;
 
     /// <summary>How many marks show the way to the next bag.</summary>
     public const int Marks = 5;
 
-    private const float MarkSide = 10f;
-    private const float MarkStep = 22f;
+    private const float MarkSide = 12f;
+    private const float MarkStep = 24f;
 
     /// <summary>Where the cells of what waits start below their card's top.</summary>
     public const float WaitingTop = 34f;
 
-    /// <summary>Gets the stage of bag <paramref name="index"/> of <paramref name="count"/>: the card's width, shared between two.</summary>
+    /// <summary>Gets the picture of bag <paramref name="index"/> of <paramref name="count"/>, each over the middle of its share of the card.</summary>
     public static RectangleF Bag(in RectangleF chest, int index, int count)
     {
-        float width = MathF.Floor((chest.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space2 * (count - 1))) / count);
-        float left = chest.X + UiMetrics.CardInset + (index * (width + UiMetrics.Space2));
-        return new RectangleF(left, chest.Y + StageTop, width, chest.Height - StageTop - UnderStage);
+        bool tall = chest.Height >= TallCard;
+        float side = tall ? 144f : 96f;
+        float middle = chest.X + (chest.Width * ((index * 2) + 1) / (count * 2));
+        return new RectangleF(MathF.Floor(middle - (side * 0.5f)), chest.Y + (tall ? 58f : 32f), side, side);
     }
 
-    /// <summary>Gets the line of the name under a bag's stage.</summary>
-    public static RectangleF BagName(in RectangleF stage) => new(stage.X, stage.Bottom + 2f, stage.Width, 20f);
+    /// <summary>Gets the line of the name under a bag and its plinth.</summary>
+    public static RectangleF BagName(in RectangleF picture) => new(MathF.Floor(picture.Center.X - (BagNameW * 0.5f)), picture.Bottom + 10f, BagNameW, 20f);
 
-    /// <summary>Gets mark <paramref name="index"/> of the five on the way to the next bag; the fifth, the bag's own, is larger.</summary>
+    /// <summary>Gets mark <paramref name="index"/> of the five on the way to the next bag.</summary>
     public static RectangleF Mark(in RectangleF chest, int index)
     {
-        float side = index == Marks - 1 ? MarkSide + 4f : MarkSide;
-        float left = MathF.Floor(chest.Center.X - ((((Marks - 1) * MarkStep) + MarkSide + 4f) * 0.5f));
-        float middle = chest.Bottom - 47f;
-        return new RectangleF(left + (index * MarkStep), MathF.Floor(middle - (side * 0.5f)), side, side);
+        float left = chest.Center.X - ((((Marks - 1) * MarkStep) + MarkSide) * 0.5f);
+        return new RectangleF(MathF.Floor(left + (index * MarkStep)), chest.Bottom - 54f, MarkSide, MarkSide);
     }
 
     /// <summary>Gets cell <paramref name="index"/> of what waits, in one line from <paramref name="card"/>'s left.</summary>
