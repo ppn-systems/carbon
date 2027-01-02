@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `resources/localization`, `resources/config`
-> **Depends on:** 446 and 447, both merged
+> **Depends on:** 446, merged. Starts beside 447; the last merge of `master`, the gate and the pull request wait until 447 is merged.
 > **Declared paths:**
 > - `resources/localization/en.ini`, `resources/localization/vi.ini`
 > - `resources/config/quests.json`
