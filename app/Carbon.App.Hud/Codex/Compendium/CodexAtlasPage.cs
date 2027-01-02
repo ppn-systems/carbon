@@ -8,8 +8,8 @@ using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.World.Activities;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Codex.Bestiary;
+using Carbon.App.Hud.Codex.Scenery;
 using Carbon.App.Hud.Common;
-using Carbon.App.Hud.Minimap;
 using Carbon.App.Ui.Controls;
 using Carbon.App.Ui.Controls.Text;
 using Carbon.App.Ui.Skin;
@@ -28,6 +28,11 @@ internal sealed class CodexAtlasPage : ICodexPage
     private readonly List<MonsterDefinition> _natives = new(16);
     private readonly UiScrollBar _bar = new();
     private readonly CachedText _progressText = new();
+    private static readonly string[] s_aboutKeys = AboutKeys();
+    private readonly CodexProse _prose = new();
+
+    // What the prose was broken for.
+    private (BiomeKind Biome, int Version, float Width, BitmapFont? Font) _broken;
     private int _shownBiome = -1;
     private readonly IWorldCombatView _combat;
     private readonly ICodexSession _codex;
@@ -38,7 +43,11 @@ internal sealed class CodexAtlasPage : ICodexPage
         _codex = codex;
     }
 
-    public void Prepare(in CodexFrame frame) => this.Rebuild(frame.Layout, frame.State);
+    public void Prepare(in CodexFrame frame)
+    {
+        this.Rebuild(frame.Layout, frame.State);
+        this.Break(frame.Font, new CodexAtlasLayout(frame.Layout).Description.Width, Selected(frame.State));
+    }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
     {
@@ -47,14 +56,6 @@ internal sealed class CodexAtlasPage : ICodexPage
         {
             RectangleF tile = layout.TileRect(i);
             UiRow.Draw(spriteBatch, skin, in tile, Over(tile, frame.Mouse), Selected(frame.State) == (BiomeKind)i);
-            BiomeKind biome = (BiomeKind)i;
-            ColorRgba color = MinimapPalette.GetBiomeColor(biome, frame.Art);
-            if (!CodexDiscovery.Biome(_combat, _codex, biome))
-            {
-                color = new ColorRgba((byte)(color.R / 4), (byte)(color.G / 4), (byte)(color.B / 4), 255);
-            }
-
-            skin.DrawFill(spriteBatch, new RectangleF(tile.X + 8f, tile.Y + 8f, tile.Width - 16f, 28f), color);
         }
 
         CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
@@ -69,7 +70,15 @@ internal sealed class CodexAtlasPage : ICodexPage
 
     public void DrawGeometry(GeometryBatch batch, in CodexFrame frame)
     {
-        CodexCellGrid natives = new CodexAtlasLayout(frame.Layout).Natives(frame.State.AtlasScroll);
+        CodexAtlasLayout layout = new(frame.Layout);
+        for (int i = 0; i < CodexBiomeNames.Count; i++)
+        {
+            BiomeKind biome = (BiomeKind)i;
+            RectangleF picture = layout.PictureRect(i);
+            CodexScenePainter.Draw(batch, frame.Art, CodexBiomeScenes.Of(biome), in picture, !CodexDiscovery.Biome(_combat, _codex, biome));
+        }
+
+        CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
         for (int c = 0; frame.Art is { } art && natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
             CreatureStudy study = CreatureStudy.Of(_combat, _codex, _natives[index]);
@@ -100,7 +109,7 @@ internal sealed class CodexAtlasPage : ICodexPage
             RectangleF tile = layout.TileRect(i);
             bool known = CodexDiscovery.Biome(_combat, _codex, biome);
             string name = GameText.Get(CodexDiscovery.BiomeNameKey(_combat, _codex, biome));
-            RectangleF label = new(tile.X + 4f, tile.Y + 42f, tile.Width - 8f, tile.Height - 46f);
+            RectangleF label = layout.NameRect(i);
             bool cut = TwoLineText.Draw(spriteBatch, font, name, in label, known ? UiPalette.TextPrimary : UiPalette.TextMuted, centered: true);
             if (cut && Over(tile, frame.Mouse))
             {
@@ -110,6 +119,8 @@ internal sealed class CodexAtlasPage : ICodexPage
         }
 
         this.DrawChosen(spriteBatch, in frame);
+        RectangleF description = layout.Description;
+        _prose.Draw(spriteBatch, font, in description, 0);
         CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
         for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
@@ -189,6 +200,7 @@ internal sealed class CodexAtlasPage : ICodexPage
     private void DrawChosen(SpriteBatch spriteBatch, in CodexFrame frame)
     {
         BitmapFont font = frame.Font;
+        CodexAtlasLayout layout = new(frame.Layout);
         BiomeKind biome = Selected(frame.State);
         bool known = CodexDiscovery.Biome(_combat, _codex, biome);
         RectangleF pane = frame.Layout.RightPane;
@@ -197,8 +209,34 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(_combat, _codex, biome)), x, pane.Y + 12f, width,
             UiPalette.TextWarm, UiMetrics.TitleScale);
         CodexText.At(spriteBatch, font, GameText.Get(known ? "codex.biome_explored" : "codex.biome_unexplored"), x, pane.Y + 40f, width, known ? UiPalette.SuccessText : UiPalette.TextMuted);
-        CodexText.At(spriteBatch, font, GameText.Get("codex.biome_inhabitants"), x, pane.Y + 70f, width, UiPalette.TextWarm);
+        CodexText.At(spriteBatch, font, GameText.Get("codex.biome_inhabitants"), x, layout.NativesBounds.Y - 24f, width, UiPalette.TextWarm);
     }
+
+    // Breaks the land's words into lines, once for a land, a language, a width and a font.
+    private void Break(BitmapFont font, float width, BiomeKind biome)
+    {
+        (BiomeKind, int, float, BitmapFont) wanted = (biome, GameText.Current.Version, width, font);
+        if (_broken != wanted)
+        {
+            _broken = wanted;
+            _prose.Clear();
+            _prose.Add(font, GameText.Get(s_aboutKeys[(int)biome]), width);
+        }
+    }
+
+    private static string[] AboutKeys()
+    {
+        string[] keys = new string[CodexBiomeNames.Count];
+        for (int i = 0; i < keys.Length; i++)
+        {
+            keys[i] = AboutKey((BiomeKind)i);
+        }
+
+        return keys;
+    }
+
+    /// <summary>Gets the text key of what a land is like.</summary>
+    internal static string AboutKey(BiomeKind biome) => "codex_biome." + GameText.ToSnakeCase(biome.ToString());
 
     private void Rebuild(in CodexModalLayout modal, CodexModalState state)
     {

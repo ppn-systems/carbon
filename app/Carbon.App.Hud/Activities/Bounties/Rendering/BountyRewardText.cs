@@ -9,13 +9,14 @@ using Carbon.Contracts.Adventures.Bounties;
 
 namespace Carbon.App.Hud.Activities.Bounties.Rendering;
 
-/// <summary>What a contract may pay, as the words of its gold, its diamonds and its ticket. Built when it changes.</summary>
+/// <summary>What a contract pays and may pay, as the words of its gold, diamonds, ticket and minutes of training. Built when it changes.</summary>
 internal sealed class BountyRewardText
 {
     private readonly CachedText _gold = new();
     private readonly CachedLabel<(int Version, int Gold)> _single = new();
     private readonly CachedText _diamonds = new();
     private readonly CachedText _tickets = new();
+    private readonly CachedText _minutes = new();
 
     /// <summary>The gold told: the range of the rank, both ends held to the most the server says it pays.</summary>
     public static (int Min, int Max) GoldRange(in BountyContractView c) =>
@@ -36,4 +37,10 @@ internal sealed class BountyRewardText
     }
 
     public string Ticket(in BountyContractView c) => _tickets.Format("bounty.reward_ticket", new TextArg("count", c.TierSpec.MaxTickets));
+
+    public string Minutes(in BountyContractView c)
+    {
+        BountyTierSpec spec = c.TierSpec;
+        return _minutes.Format("bounty.reward_minutes", new TextArg("min", spec.MinTrainingMinutes), new TextArg("max", spec.MaxTrainingMinutes));
+    }
 }

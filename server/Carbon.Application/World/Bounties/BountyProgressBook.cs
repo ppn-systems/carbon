@@ -8,6 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Bounties;
+using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Bounties;
@@ -77,7 +78,8 @@ internal sealed class BountyProgressBook
     }
 
     /// <summary>The board as a client of <paramref name="world"/> sees it, on the day it stands on.</summary>
-    public (int DayNumber, byte TurnsUsed, BountyContractEntry[] Entries) Show(Guid characterId, object world, int today, long goldCap)
+    public (int DayNumber, byte TurnsUsed, BountyContractEntry[] Entries) Show(
+        Guid characterId, object world, int today, BountyConfig? limits, int stage)
     {
         lock (_memory.Gate)
         {
@@ -89,7 +91,7 @@ internal sealed class BountyProgressBook
                 _ = day.MoveTo(characterId, today, _dealer);
             }
 
-            return (day.IsLoaded ? day.Number : today, day.TurnsUsed, day.Offers(characterId, today, goldCap, _dealer));
+            return (day.IsLoaded ? day.Number : today, day.TurnsUsed, day.Offers(characterId, today, limits, stage, _dealer));
         }
     }
 

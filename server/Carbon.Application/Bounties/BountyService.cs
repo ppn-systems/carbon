@@ -92,42 +92,25 @@ public sealed class BountyService : IBountyDealer
             ushort targetId = pool[rng.NextInt(0, pool.Length)];
             ushort reqCount = (ushort)rng.NextInt(spec.MinCount, spec.MaxCount + 1);
 
-            int roll = rng.NextInt(0, 100);
-            int rolledGold = 0;
-            int rolledDiamonds = 0;
-            int ticketFallbackGold = 0;
-            ushort rewardItem = 0;
-            ushort rewardItemCount = 0;
-
-            if (roll < spec.TicketChancePercent)
-            {
-                rewardItem = policy.LuckyTicketItemId;
-                rewardItemCount = (ushort)rng.NextInt(spec.MinTickets, spec.MaxTickets + 1);
-                ulong goldHash = _rollKey.Hash(
-                    GameplayDomain.Bounty,
-                    turnAndCharacter ^ ((ulong)(uint)slot << 32),
-                    characterKey,
-                    stamp | 0x10000UL);
-                ticketFallbackGold = spec.MinGold + (int)(goldHash % (ulong)(spec.MaxGold - spec.MinGold + 1));
-            }
-            else if (roll < spec.TicketChancePercent + spec.DiamondChancePercent)
-            {
-                rolledDiamonds = rng.NextInt(spec.MinDiamonds, spec.MaxDiamonds + 1);
-            }
-            else
-            {
-                rolledGold = rng.NextInt(spec.MinGold, spec.MaxGold + 1);
-            }
+            // ADR-224: the gold is sure and each of the rest is rolled for itself. Every draw is made for every slot, so that
+            // one outcome never moves another.
+            int gold = rng.NextInt(spec.MinGold, spec.MaxGold + 1);
+            bool diamonds = rng.NextInt(0, 100) < spec.DiamondChancePercent;
+            int diamondCount = rng.NextInt(spec.MinDiamonds, spec.MaxDiamonds + 1);
+            bool ticket = rng.NextInt(0, 100) < spec.TicketChancePercent;
+            ushort ticketCount = (ushort)rng.NextInt(spec.MinTickets, spec.MaxTickets + 1);
+            bool lesson = rng.NextInt(0, 100) < spec.TrainingChancePercent;
+            int lessonMinutes = rng.NextInt(spec.MinTrainingMinutes, spec.MaxTrainingMinutes + 1);
 
             destination[slot] = new BountyContractTemplate(
                 policy.ObjectiveFor(spec.ObjectiveKind, targetId),
                 targetId,
                 reqCount,
-                rolledGold,
-                rewardItem,
-                rewardItemCount,
-                rolledDiamonds,
-                ticketFallbackGold);
+                gold,
+                ticket ? policy.LuckyTicketItemId : (ushort)0,
+                ticket ? ticketCount : (ushort)0,
+                diamonds ? diamondCount : 0,
+                lesson ? lessonMinutes : 0);
         }
     }
 

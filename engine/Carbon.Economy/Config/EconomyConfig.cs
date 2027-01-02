@@ -84,7 +84,7 @@ public sealed record EconomyConfig
     {
         Require(this.MaxLevel is >= 1 and <= 1000, "maxLevel must be in [1, 1000]");
         Require(this.Bounty.GoldPerStage is >= 1 and <= 1_000_000, "bounty.goldPerStage must be in [1, 1000000]");
-        Require(this.Bounty.MinTicketStage >= 1, "bounty.minTicketStage must be >= 1");
+        Require(this.Bounty.AreRankFactorsValid(), "bounty.goldRankFactors must be 8 numbers that rise, from above 0 to at most 100");
         Require(this.Currencies.GoldCap > 0 && this.Currencies.DiamondCap > 0, "currency caps must be positive");
         Require(this.Guild.CreateGold is >= 0 and <= uint.MaxValue, "guild.createGold must be in [0, 4294967295]");
         Require(this.Guild.IsVaultValid(), "guild.vaultLevels must start at gold 0, grow in gold and give 18 slots and then 9 more a level (at most 54), with at most 254 withdrawals a day");

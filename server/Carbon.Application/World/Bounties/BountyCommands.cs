@@ -64,7 +64,7 @@ internal sealed class BountyCommands(
         return command.Kind == WorldCommandKind.BountyAbandon
             ? book.GiveUp(characterId, players, command.Arg2, slot)
             : book.Claim(
-                characterId, players, command.Arg2, slot, (payment, state),
-                static (claim, contract) => claim.payment.PayLocked(claim.state, in contract));
+                characterId, players, command.Arg2, slot, (payment, state, slot),
+                static (claim, contract) => claim.payment.PayLocked(claim.state, claim.slot, in contract));
     }
 }

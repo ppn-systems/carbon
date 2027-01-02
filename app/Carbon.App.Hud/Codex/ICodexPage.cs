@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.App.Hud.Common;
 using Carbon.App.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -37,6 +38,13 @@ internal interface ICodexPage
     /// <summary>Follows a held scroll bar.</summary>
     void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state)
     {
+    }
+
+    /// <summary>Scrolls the page's wall when the keyboard steps past the rows shown; see <c>CodexCellGrid.TryFollow</c>.</summary>
+    bool TryFollowFocus(in RectangleF focused, bool backwards, in CodexModalLayout modal, CodexModalState state, out RectangleF next)
+    {
+        next = default;
+        return false;
     }
 
     void CollectFocus(FocusTargets targets, in CodexModalLayout layout, CodexModalState state);

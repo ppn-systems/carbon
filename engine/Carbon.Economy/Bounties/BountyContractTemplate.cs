@@ -10,11 +10,11 @@ namespace Carbon.Economy.Bounties;
 /// <param name="ObjectiveKind">Objective category for this slot.</param>
 /// <param name="TargetId">Monster archetype id or item id, depending on <paramref name="ObjectiveKind"/>.</param>
 /// <param name="RequiredCount">Required kill count.</param>
-/// <param name="RewardGold">Gold coins granted when claimed.</param>
+/// <param name="RewardGold">Gold coins granted when claimed, before the cap of the claimer (ADR-224).</param>
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>
 /// <param name="RewardItemCount">Bonus reward item stack count.</param>
 /// <param name="RewardDiamonds">Diamonds granted when claimed (ADR-080).</param>
-/// <param name="TicketFallbackGold">Deterministic gold payout used when a ticket roll is claimed below <c>bounty.minTicketStage</c> (ADR-195).</param>
+/// <param name="TrainingTrimMinutes">Minutes taken off a skill in training when claimed, 0 if none (ADR-224).</param>
 public readonly record struct BountyContractTemplate(
     BountyObjectiveKind ObjectiveKind,
     ushort TargetId,
@@ -23,4 +23,4 @@ public readonly record struct BountyContractTemplate(
     ushort RewardItemId,
     ushort RewardItemCount,
     int RewardDiamonds = 0,
-    int TicketFallbackGold = 0);
+    int TrainingTrimMinutes = 0);
