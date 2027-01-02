@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "structureType": 94,
+  "id": "miners_shelter",
+  "displayName": "Miners' Shelter",
+  "size": [3, 1],
+  "palette": {"outline": "#16141C", "face": "#6A5038", "lit": "#8C6E4C", "dark": "#46321F", "shadow": "#12162850"},
+  "shapes": [
+    {"kind": "ellipse", "x": 48, "y": 28, "rx": 46, "ry": 4, "color": "$shadow"},
+    {"kind": "rect", "x": 3, "y": 18, "w": 90, "h": 11, "color": "$outline"},
+    {"kind": "rect", "x": 4, "y": 19, "w": 88, "h": 9, "color": "$face"},
+    {"kind": "rect", "x": 4, "y": 19, "w": 88, "h": 3, "color": "$lit"},
+    {"kind": "rect", "x": 4, "y": 26, "w": 88, "h": 2, "color": "$dark"}
+  ],
+  "openShapes": []
+}

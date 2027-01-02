@@ -54,11 +54,12 @@ public sealed class UnderworldRuinSites : UnderworldYardSites
     public override void Expand(in PlaceSite site, List<VillagePlacement> output)
     {
         ArgumentNullException.ThrowIfNull(output);
-        foreach (RuinPiece piece in RuinLayouts.Of(this.Kind, site.Variant).Pieces)
+        RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
+        foreach (RuinPiece piece in layout.Pieces(this.IsMirrored(site.TileX, site.TileY)))
         {
             int x = site.TileX + piece.X;
             int y = site.TileY + piece.Y;
-            output.Add(new VillagePlacement(x, y, piece.Kind, StructureRotation.North, x, y, StructureKind.None));
+            output.Add(new VillagePlacement(x, y, piece.Kind, StructureRotation.North, x - piece.Part, y, StructureKind.None));
         }
     }
 
@@ -104,7 +105,7 @@ public sealed class UnderworldRuinSites : UnderworldYardSites
             this.Grid.CellOfTile(x + halfX, y + halfY) != (ownX, ownY) ||
             (Math.Abs(x - cell.HubX) <= halfX + HubClear && Math.Abs(y - cell.HubY) <= halfY + HubClear) ||
             !ReachesAWay(in cell, x, y, halfX, halfY) ||
-            !LeavesTheWaysOpen(in cell, layout, x, y) ||
+            !LeavesTheWaysOpen(in cell, layout.Pieces(this.IsMirrored(x, y)), x, y) ||
             this.MeetsAnother(x, y, halfX, halfY) ||
             this.LiesInALake(x, y, halfX, halfY))
         {
@@ -133,9 +134,9 @@ public sealed class UnderworldRuinSites : UnderworldYardSites
         return false;
     }
 
-    private static bool LeavesTheWaysOpen(in UnderworldCell cell, RuinLayout layout, int x, int y)
+    private static bool LeavesTheWaysOpen(in UnderworldCell cell, ReadOnlySpan<RuinPiece> pieces, int x, int y)
     {
-        foreach (RuinPiece piece in layout.Pieces)
+        foreach (RuinPiece piece in pieces)
         {
             if (UnderworldGround.PassesAny(in cell, new Vector2(x + piece.X + 0.5f, y + piece.Y + 0.5f), UnderworldGround.WayHalfWidth))
             {

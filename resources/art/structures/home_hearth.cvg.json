@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "structureType": 90,
+  "id": "home_hearth",
+  "displayName": "Fallen Gable and Hearth",
+  "size": [3, 1],
+  "palette": {"outline": "#16141C", "face": "#6E7078", "lit": "#9698A0", "dark": "#474954", "shadow": "#12162850"},
+  "shapes": [
+    {"kind": "ellipse", "x": 48, "y": 28, "rx": 46, "ry": 4, "color": "$shadow"},
+    {"kind": "rect", "x": 3, "y": 18, "w": 90, "h": 11, "color": "$outline"},
+    {"kind": "rect", "x": 4, "y": 19, "w": 88, "h": 9, "color": "$face"},
+    {"kind": "rect", "x": 4, "y": 19, "w": 88, "h": 3, "color": "$lit"},
+    {"kind": "rect", "x": 4, "y": 26, "w": 88, "h": 2, "color": "$dark"}
+  ],
+  "openShapes": []
+}
