@@ -19,7 +19,7 @@ namespace Carbon.App.Hud.Activities.Quests;
 /// <param name="Speaker">The archetype that tells the quest, else 0.</param>
 /// <param name="HeroLevel">The hero's level, or 0 when the progression config has not arrived.</param>
 /// <param name="Ready">Whether the current quest can be handed in now.</param>
-/// <param name="CanReplay">Whether a finished quest has a scene to read again.</param>
+/// <param name="CanReplay">Whether a finished quest has a scene, or the ending, to read again.</param>
 internal readonly record struct QuestPage(
     QuestDefinition Quest,
     bool Current,

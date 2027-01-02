@@ -2813,777 +2813,915 @@ SendEntityLeftViewEvent 41 1097
 SendInventorySlotChangedEvent 41 1 105 1 0 0 0 0 0 0
 gone 1097
 hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:399 1:105x1:0
--- OakTree Stump with iron_axe by the swing
+-- GreatRock Mature with emberite_pickaxe by the swing
 swing Ok
 == swung 0 (tick 23263)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1098;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=1776;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 19 55 0 True 1
-ground 1098 4x1 at 624,1776 spawn=23263 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28663
-hero power=2259 potential=1259 gold=0 harvested=87 bag=0:181x1:219
-== after the swings (tick 23338)
+SendInventorySlotChangedEvent 41 0 258 1 399 0 0 0 0 0
+SendPropChanged [41,] 19 55 1490 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:399
+swing Ok
+== swung 1 (tick 23309)
+SendInventorySlotChangedEvent 41 0 258 1 398 0 0 0 0 0
+SendPropChanged [41,] 19 55 1340 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:398
+swing Ok
+== swung 2 (tick 23355)
+SendInventorySlotChangedEvent 41 0 258 1 397 0 0 0 0 0
+SendPropChanged [41,] 19 55 1190 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:397
+swing Ok
+== swung 3 (tick 23401)
+SendInventorySlotChangedEvent 41 0 258 1 396 0 0 0 0 0
+SendPropChanged [41,] 19 55 1040 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:396
+swing Ok
+== swung 4 (tick 23447)
+SendInventorySlotChangedEvent 41 0 258 1 395 0 0 0 0 0
+SendPropChanged [41,] 19 55 890 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:395
+swing Ok
+== swung 5 (tick 23493)
+SendInventorySlotChangedEvent 41 0 258 1 394 0 0 0 0 0
+SendPropChanged [41,] 19 55 740 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:394
+swing Ok
+== swung 6 (tick 23539)
+SendInventorySlotChangedEvent 41 0 258 1 393 0 0 0 0 0
+SendPropChanged [41,] 19 55 590 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:393
+swing Ok
+== swung 7 (tick 23585)
+SendInventorySlotChangedEvent 41 0 258 1 392 0 0 0 0 0
+SendPropChanged [41,] 19 55 440 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:392
+swing Ok
+== swung 8 (tick 23631)
+SendInventorySlotChangedEvent 41 0 258 1 391 0 0 0 0 0
+SendPropChanged [41,] 19 55 290 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:391
+swing Ok
+== swung 9 (tick 23677)
+SendInventorySlotChangedEvent 41 0 258 1 390 0 0 0 0 0
+SendPropChanged [41,] 19 55 140 False 0
+hero power=2256 potential=1256 gold=0 harvested=86 bag=0:258x1:390
+swing Ok
+== swung 10 (tick 23723)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1098;Kind=LootDrop;ArchetypeId=5;Name="Stone";PositionX=624;PositionY=1776;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=5;}
+SendInventorySlotChangedEvent 41 0 258 1 389 0 0 0 0 0
+SendPropChanged [41,] 19 55 0 True 0
+ground 1098 5x5 at 624,1776 spawn=23723 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29123
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:389
+== after the swings (tick 23798)
 SendEntityLeftViewEvent 41 1098
-SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
+SendInventorySlotChangedEvent 41 1 5 5 0 0 0 0 0 0
 gone 1098
-hero power=2259 potential=1259 gold=0 harvested=87 bag=0:181x1:219 1:4x1:0
--- OakTree Stump with iron_axe by the key
-== harvest 0 Ok (tick 23339)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1099;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=1776;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 25 55 0 True 1
-ground 1099 4x1 at 816,1776 spawn=23338 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28738
-hero power=2262 potential=1262 gold=0 harvested=88 bag=0:181x1:219
-== after the harvest (tick 23414)
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:389 1:5x5:0
+-- GreatRock Mature with emberite_pickaxe by the key
+== harvest 0 Ok (tick 23799)
+SendInventorySlotChangedEvent 41 0 258 1 399 0 0 0 0 0
+SendPropChanged [41,] 25 55 1490 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:399
+== harvest 1 Ok (tick 23845)
+SendInventorySlotChangedEvent 41 0 258 1 398 0 0 0 0 0
+SendPropChanged [41,] 25 55 1340 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:398
+== harvest 2 Ok (tick 23891)
+SendInventorySlotChangedEvent 41 0 258 1 397 0 0 0 0 0
+SendPropChanged [41,] 25 55 1190 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:397
+== harvest 3 Ok (tick 23937)
+SendInventorySlotChangedEvent 41 0 258 1 396 0 0 0 0 0
+SendPropChanged [41,] 25 55 1040 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:396
+== harvest 4 Ok (tick 23983)
+SendInventorySlotChangedEvent 41 0 258 1 395 0 0 0 0 0
+SendPropChanged [41,] 25 55 890 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:395
+== harvest 5 Ok (tick 24029)
+SendInventorySlotChangedEvent 41 0 258 1 394 0 0 0 0 0
+SendPropChanged [41,] 25 55 740 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:394
+== harvest 6 Ok (tick 24075)
+SendInventorySlotChangedEvent 41 0 258 1 393 0 0 0 0 0
+SendPropChanged [41,] 25 55 590 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:393
+== harvest 7 Ok (tick 24121)
+SendInventorySlotChangedEvent 41 0 258 1 392 0 0 0 0 0
+SendPropChanged [41,] 25 55 440 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:392
+== harvest 8 Ok (tick 24167)
+SendInventorySlotChangedEvent 41 0 258 1 391 0 0 0 0 0
+SendPropChanged [41,] 25 55 290 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:391
+== harvest 9 Ok (tick 24213)
+SendInventorySlotChangedEvent 41 0 258 1 390 0 0 0 0 0
+SendPropChanged [41,] 25 55 140 False 0
+hero power=2286 potential=1286 gold=0 harvested=87 bag=0:258x1:390
+== harvest 10 Ok (tick 24259)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1099;Kind=LootDrop;ArchetypeId=5;Name="Stone";PositionX=816;PositionY=1776;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=5;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1100;Kind=LootDrop;ArchetypeId=109;Name="Rough Gem";PositionX=809;PositionY=1781;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 258 1 389 0 0 0 0 0
+SendPropChanged [41,] 25 55 0 True 0
+ground 1099 5x5 at 816,1776 spawn=24258 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29658
+ground 1100 109x1 at 809,1781 spawn=24258 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29658
+hero power=2316 potential=1316 gold=0 harvested=88 bag=0:258x1:389
+== after the harvest (tick 24334)
 SendEntityLeftViewEvent 41 1099
-SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
+SendEntityLeftViewEvent 41 1100
+SendInventorySlotChangedEvent 41 1 5 5 0 0 0 0 0 0
+SendInventorySlotChangedEvent 41 2 109 1 0 0 0 0 0 0
+SendCodexProgress 41 ItemDiscovered 109 1 []
 gone 1099
-hero power=2262 potential=1262 gold=0 harvested=88 bag=0:181x1:219 1:4x1:0
+gone 1100
+hero power=2316 potential=1316 gold=0 harvested=88 bag=0:258x1:389 1:5x5:0 2:109x1:0
+-- OakTree Stump with iron_axe by the swing
+swing Ok
+== swung 0 (tick 24335)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1102;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1101;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
+SendPropChanged [41,] -23 60 0 True 1
+ground 1101 4x1 at -720,1936 spawn=24335 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29735
+ground 1102 214x1 at -714,1940 spawn=24335 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29735
+hero power=2319 potential=1319 gold=0 harvested=89 bag=0:181x1:219
+== after the swings (tick 24410)
+SendEntityLeftViewEvent 41 1101
+SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
+gone 1101
+hero power=2319 potential=1319 gold=0 harvested=89 bag=0:181x1:219 1:4x1:0
+-- OakTree Stump with iron_axe by the key
+== harvest 0 Ok (tick 24411)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1103;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
+SendPropChanged [41,] -17 60 0 True 1
+ground 1103 4x1 at -528,1936 spawn=24410 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29810
+hero power=2322 potential=1322 gold=0 harvested=90 bag=0:181x1:219
+== after the harvest (tick 24486)
+SendPropChanged [41,] 19 25 90 False 0
+SendEntityLeftViewEvent 41 1103
+SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
+gone 1103
+hero power=2322 potential=1322 gold=0 harvested=90 bag=0:181x1:219 1:4x1:0
 -- OakTree Sapling with iron_axe by the swing
 swing Ok
-== swung 0 (tick 23415)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1100;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 0 (tick 24487)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1104;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -23 60 0 True 2
-ground 1100 214x1 at -714,1940 spawn=23415 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28815
-hero power=2262 potential=1262 gold=0 harvested=88 bag=0:181x1:219
-== after the swings (tick 23490)
+SendPropChanged [41,] -11 60 0 True 2
+ground 1104 214x1 at -330,1940 spawn=24487 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29887
+hero power=2322 potential=1322 gold=0 harvested=90 bag=0:181x1:219
+== after the swings (tick 24562)
+SendPropChanged [41,] 25 25 90 False 0
 -- OakTree Sapling with iron_axe by the key
-== harvest 0 Ok (tick 23491)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1101;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== harvest 0 Ok (tick 24563)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1105;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -17 60 0 True 2
-ground 1101 214x1 at -522,1940 spawn=23490 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=28890
-== after the harvest (tick 23566)
+SendPropChanged [41,] -5 60 0 True 2
+ground 1105 214x1 at -138,1940 spawn=24562 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29962
+== after the harvest (tick 24638)
 -- OakTree Young with iron_axe by the swing
 swing Ok
-== swung 0 (tick 23567)
+== swung 0 (tick 24639)
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -11 60 230 False 3
+SendPropChanged [41,] 1 60 230 False 3
 swing Ok
-== swung 1 (tick 23613)
+== swung 1 (tick 24685)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] -11 60 150 False 3
-hero power=2262 potential=1262 gold=0 harvested=88 bag=0:181x1:218
+SendPropChanged [41,] 1 60 150 False 3
+hero power=2322 potential=1322 gold=0 harvested=90 bag=0:181x1:218
 swing Ok
-== swung 2 (tick 23659)
+== swung 2 (tick 24731)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] -11 60 70 False 3
-hero power=2262 potential=1262 gold=0 harvested=88 bag=0:181x1:217
+SendPropChanged [41,] 1 60 70 False 3
+hero power=2322 potential=1322 gold=0 harvested=90 bag=0:181x1:217
 swing Ok
-== swung 3 (tick 23705)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1102;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+== swung 3 (tick 24777)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1106;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] -11 60 0 True 3
-ground 1102 4x2 at -336,1936 spawn=23705 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29105
-hero power=2265 potential=1265 gold=0 harvested=89 bag=0:181x1:216
-== after the swings (tick 23780)
-SendEntityLeftViewEvent 41 1102
+SendPropChanged [41,] 1 60 0 True 3
+ground 1106 4x2 at 48,1936 spawn=24777 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30177
+hero power=2325 potential=1325 gold=0 harvested=91 bag=0:181x1:216
+== after the swings (tick 24852)
+SendEntityLeftViewEvent 41 1106
 SendInventorySlotChangedEvent 41 1 4 2 0 0 0 0 0 0
-gone 1102
-hero power=2265 potential=1265 gold=0 harvested=89 bag=0:181x1:216 1:4x2:0
+gone 1106
+hero power=2325 potential=1325 gold=0 harvested=91 bag=0:181x1:216 1:4x2:0
 -- OakTree Young with iron_axe by the key
-== harvest 0 Ok (tick 23781)
+== harvest 0 Ok (tick 24853)
+SendEntityLeftViewEvent 41 1102
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -5 60 230 False 3
-hero power=2265 potential=1265 gold=0 harvested=89 bag=0:181x1:219
-== harvest 1 Ok (tick 23827)
+SendPropChanged [41,] 7 60 230 False 3
+hero power=2325 potential=1325 gold=0 harvested=91 bag=0:181x1:219
+== harvest 1 Ok (tick 24899)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] -5 60 150 False 3
-hero power=2265 potential=1265 gold=0 harvested=89 bag=0:181x1:218
-== harvest 2 Ok (tick 23873)
+SendPropChanged [41,] 7 60 150 False 3
+hero power=2325 potential=1325 gold=0 harvested=91 bag=0:181x1:218
+== harvest 2 Ok (tick 24945)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] -5 60 70 False 3
-hero power=2265 potential=1265 gold=0 harvested=89 bag=0:181x1:217
-== harvest 3 Ok (tick 23919)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1103;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendPropChanged [41,] 7 60 70 False 3
+hero power=2325 potential=1325 gold=0 harvested=91 bag=0:181x1:217
+== harvest 3 Ok (tick 24991)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1107;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] -5 60 0 True 3
-ground 1103 4x2 at -144,1936 spawn=23918 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29318
-hero power=2268 potential=1268 gold=0 harvested=90 bag=0:181x1:216
-== after the harvest (tick 23994)
-SendEntityLeftViewEvent 41 1103
+SendPropChanged [41,] 7 60 0 True 3
+ground 1107 4x2 at 240,1936 spawn=24990 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30390
+hero power=2328 potential=1328 gold=0 harvested=92 bag=0:181x1:216
+== after the harvest (tick 25066)
+SendEntityLeftViewEvent 41 1107
 SendInventorySlotChangedEvent 41 1 4 2 0 0 0 0 0 0
-gone 1103
-hero power=2268 potential=1268 gold=0 harvested=90 bag=0:181x1:216 1:4x2:0
+gone 1107
+hero power=2328 potential=1328 gold=0 harvested=92 bag=0:181x1:216 1:4x2:0
 -- PineTree Stump with iron_axe by the swing
 swing Ok
-== swung 0 (tick 23995)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1104;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1105;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 0 (tick 25067)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1109;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1108;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 1 60 0 True 1
-ground 1104 4x1 at 48,1936 spawn=23995 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29395
-ground 1105 214x1 at 54,1940 spawn=23995 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29395
-hero power=2271 potential=1271 gold=0 harvested=91 bag=0:181x1:219
-== after the swings (tick 24070)
-SendEntityLeftViewEvent 41 1104
+SendPropChanged [41,] 13 60 0 True 1
+ground 1108 4x1 at 432,1936 spawn=25067 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30467
+ground 1109 214x1 at 438,1940 spawn=25067 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30467
+hero power=2331 potential=1331 gold=0 harvested=93 bag=0:181x1:219
+== after the swings (tick 25142)
+SendEntityLeftViewEvent 41 1108
 SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
-gone 1104
-hero power=2271 potential=1271 gold=0 harvested=91 bag=0:181x1:219 1:4x1:0
+gone 1108
+hero power=2331 potential=1331 gold=0 harvested=93 bag=0:181x1:219 1:4x1:0
 -- PineTree Stump with iron_axe by the key
-== harvest 0 Ok (tick 24071)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1106;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityLeftViewEvent 41 1100
+== harvest 0 Ok (tick 25143)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1110;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityLeftViewEvent 41 1104
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 7 60 0 True 1
-ground 1106 4x1 at 240,1936 spawn=24070 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29470
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:219
-== after the harvest (tick 24146)
-SendEntityLeftViewEvent 41 1106
+SendPropChanged [41,] 19 60 0 True 1
+ground 1110 4x1 at 624,1936 spawn=25142 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30542
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:219
+== after the harvest (tick 25218)
+SendEntityLeftViewEvent 41 1110
 SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
-gone 1106
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:219 1:4x1:0
+gone 1110
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:219 1:4x1:0
 -- PineTree Sapling with iron_axe by the swing
 swing Ok
-== swung 0 (tick 24147)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1107;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityLeftViewEvent 41 1101
+== swung 0 (tick 25219)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1111;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=822;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityLeftViewEvent 41 1105
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 13 60 0 True 2
-ground 1107 214x1 at 438,1940 spawn=24147 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29547
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:219
-== after the swings (tick 24222)
+SendPropChanged [41,] 25 60 0 True 2
+ground 1111 214x1 at 822,1940 spawn=25219 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30619
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:219
+== after the swings (tick 25294)
 -- PineTree Sapling with iron_axe by the key
-== harvest 0 Ok (tick 24223)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1108;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== harvest 0 Ok (tick 25295)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1102;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1112;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1104;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1105;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityLeftViewEvent 41 1111
+SendEntityLeftViewEvent 41 1109
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 19 60 0 True 2
-ground 1108 214x1 at 630,1940 spawn=24222 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29622
-== after the harvest (tick 24298)
+SendPropChanged [41,] -23 65 0 True 2
+SendCodexProgress 41 BiomeDiscovered 12 1 []
+ground 1112 214x1 at -714,2100 spawn=25294 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30694
+== after the harvest (tick 25370)
 -- PineTree Young with iron_axe by the swing
 swing Ok
-== swung 0 (tick 24299)
+== swung 0 (tick 25371)
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 25 60 350 False 3
+SendPropChanged [41,] -17 65 350 False 3
 swing Ok
-== swung 1 (tick 24345)
+== swung 1 (tick 25417)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] 25 60 270 False 3
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:218
+SendPropChanged [41,] -17 65 270 False 3
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:218
 swing Ok
-== swung 2 (tick 24391)
+== swung 2 (tick 25463)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] 25 60 190 False 3
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:217
+SendPropChanged [41,] -17 65 190 False 3
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:217
 swing Ok
-== swung 3 (tick 24437)
-SendPropChanged [41,] 19 25 90 False 0
+== swung 3 (tick 25509)
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] 25 60 110 False 3
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:216
+SendPropChanged [41,] -17 65 110 False 3
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:216
 swing Ok
-== swung 4 (tick 24483)
+== swung 4 (tick 25555)
 SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
-SendPropChanged [41,] 25 60 30 False 3
-hero power=2274 potential=1274 gold=0 harvested=92 bag=0:181x1:215
+SendPropChanged [41,] -17 65 30 False 3
+hero power=2334 potential=1334 gold=0 harvested=94 bag=0:181x1:215
 swing Ok
-== swung 5 (tick 24529)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1109;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=1936;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+== swung 5 (tick 25601)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1113;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
-SendPropChanged [41,] 25 60 0 True 3
-ground 1109 4x2 at 816,1936 spawn=24529 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=29929
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:214
-== after the swings (tick 24604)
-SendPropChanged [41,] 25 25 90 False 0
-SendEntityLeftViewEvent 41 1109
+SendPropChanged [41,] -17 65 0 True 3
+ground 1113 4x2 at -528,2096 spawn=25601 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31001
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:214
+== after the swings (tick 25676)
+SendEntityLeftViewEvent 41 1113
 SendInventorySlotChangedEvent 41 1 4 2 0 0 0 0 0 0
-gone 1109
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:214 1:4x2:0
+gone 1113
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:214 1:4x2:0
 -- PineTree Young with iron_axe by the key
-== harvest 0 Ok (tick 24605)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1100;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1101;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityLeftViewEvent 41 1108
-SendEntityLeftViewEvent 41 1107
+== harvest 0 Ok (tick 25677)
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -23 65 350 False 3
-SendCodexProgress 41 BiomeDiscovered 12 1 []
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:219
-== harvest 1 Ok (tick 24651)
+SendPropChanged [41,] -11 65 350 False 3
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:219
+== harvest 1 Ok (tick 25723)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] -23 65 270 False 3
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:218
-== harvest 2 Ok (tick 24697)
+SendPropChanged [41,] -11 65 270 False 3
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:218
+== harvest 2 Ok (tick 25769)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] -23 65 190 False 3
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:217
-== harvest 3 Ok (tick 24743)
+SendPropChanged [41,] -11 65 190 False 3
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:217
+== harvest 3 Ok (tick 25815)
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] -23 65 110 False 3
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:216
-== harvest 4 Ok (tick 24789)
+SendPropChanged [41,] -11 65 110 False 3
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:216
+== harvest 4 Ok (tick 25861)
 SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
-SendPropChanged [41,] -23 65 30 False 3
-hero power=2277 potential=1277 gold=0 harvested=93 bag=0:181x1:215
-== harvest 5 Ok (tick 24835)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1110;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendPropChanged [41,] -11 65 30 False 3
+hero power=2337 potential=1337 gold=0 harvested=95 bag=0:181x1:215
+== harvest 5 Ok (tick 25907)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1114;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
-SendPropChanged [41,] -23 65 0 True 3
-ground 1110 4x2 at -720,2096 spawn=24834 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30234
-hero power=2280 potential=1280 gold=0 harvested=94 bag=0:181x1:214
-== after the harvest (tick 24910)
-SendEntityLeftViewEvent 41 1110
+SendPropChanged [41,] -11 65 0 True 3
+ground 1114 4x2 at -336,2096 spawn=25906 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31306
+hero power=2340 potential=1340 gold=0 harvested=96 bag=0:181x1:214
+== after the harvest (tick 25982)
+SendEntityLeftViewEvent 41 1114
 SendInventorySlotChangedEvent 41 1 4 2 0 0 0 0 0 0
-gone 1110
-hero power=2280 potential=1280 gold=0 harvested=94 bag=0:181x1:214 1:4x2:0
+gone 1114
+hero power=2340 potential=1340 gold=0 harvested=96 bag=0:181x1:214 1:4x2:0
 -- PalmTree Stump with iron_axe by the swing
 swing Ok
-== swung 0 (tick 24911)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1111;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1112;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 0 (tick 25983)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1109;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1115;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1116;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -17 65 0 True 1
-ground 1111 4x1 at -528,2096 spawn=24911 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30311
-ground 1112 214x1 at -522,2100 spawn=24911 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30311
-hero power=2283 potential=1283 gold=0 harvested=95 bag=0:181x1:219
-== after the swings (tick 24986)
-SendEntityLeftViewEvent 41 1111
+SendPropChanged [41,] -5 65 0 True 1
+ground 1115 4x1 at -144,2096 spawn=25983 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31383
+ground 1116 214x1 at -138,2100 spawn=25983 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31383
+hero power=2343 potential=1343 gold=0 harvested=97 bag=0:181x1:219
+== after the swings (tick 26058)
+SendEntityLeftViewEvent 41 1115
 SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
-gone 1111
-hero power=2283 potential=1283 gold=0 harvested=95 bag=0:181x1:219 1:4x1:0
+gone 1115
+hero power=2343 potential=1343 gold=0 harvested=97 bag=0:181x1:219 1:4x1:0
 -- PalmTree Stump with iron_axe by the key
-== harvest 0 Ok (tick 24987)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1113;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== harvest 0 Ok (tick 26059)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1117;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1118;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -11 65 0 True 1
-ground 1113 4x1 at -336,2096 spawn=24986 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30386
-hero power=2286 potential=1286 gold=0 harvested=96 bag=0:181x1:219
-== after the harvest (tick 25062)
-SendEntityLeftViewEvent 41 1113
+SendPropChanged [41,] 1 65 0 True 1
+ground 1117 4x1 at 48,2096 spawn=26058 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31458
+ground 1118 214x1 at 54,2100 spawn=26058 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31458
+hero power=2346 potential=1346 gold=0 harvested=98 bag=0:181x1:219
+== after the harvest (tick 26134)
+SendEntityLeftViewEvent 41 1117
 SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
-gone 1113
-hero power=2286 potential=1286 gold=0 harvested=96 bag=0:181x1:219 1:4x1:0
+gone 1117
+hero power=2346 potential=1346 gold=0 harvested=98 bag=0:181x1:219 1:4x1:0
 -- PalmTree Sapling with iron_axe by the swing
 swing Ok
-== swung 0 (tick 25063)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1114;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1107;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 0 (tick 26135)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1119;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1111;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=822;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityLeftViewEvent 41 1112
+SendEntityLeftViewEvent 41 1102
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -5 65 0 True 2
-ground 1114 214x1 at -138,2100 spawn=25063 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30463
-hero power=2286 potential=1286 gold=0 harvested=96 bag=0:181x1:219
-== after the swings (tick 25138)
+SendPropChanged [41,] 7 65 0 True 2
+ground 1119 214x1 at 246,2100 spawn=26135 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31535
+hero power=2346 potential=1346 gold=0 harvested=98 bag=0:181x1:219
+== after the swings (tick 26210)
 -- PalmTree Sapling with iron_axe by the key
-== harvest 0 Ok (tick 25139)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1108;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1115;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== harvest 0 Ok (tick 26211)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1120;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 1 65 0 True 2
-ground 1115 214x1 at 54,2100 spawn=25138 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30538
-== after the harvest (tick 25214)
+SendPropChanged [41,] 13 65 0 True 2
+ground 1120 214x1 at 438,2100 spawn=26210 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31610
+== after the harvest (tick 26286)
 -- PalmTree Young with iron_axe by the swing
 swing Ok
-== swung 0 (tick 25215)
-SendEntityLeftViewEvent 41 1100
+== swung 0 (tick 26287)
+SendEntityLeftViewEvent 41 1104
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 7 65 230 False 3
+SendPropChanged [41,] 19 65 230 False 3
 swing Ok
-== swung 1 (tick 25261)
+== swung 1 (tick 26333)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] 7 65 150 False 3
-hero power=2286 potential=1286 gold=0 harvested=96 bag=0:181x1:218
+SendPropChanged [41,] 19 65 150 False 3
+hero power=2346 potential=1346 gold=0 harvested=98 bag=0:181x1:218
 swing Ok
-== swung 2 (tick 25307)
+== swung 2 (tick 26379)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] 7 65 70 False 3
-hero power=2286 potential=1286 gold=0 harvested=96 bag=0:181x1:217
+SendPropChanged [41,] 19 65 70 False 3
+hero power=2346 potential=1346 gold=0 harvested=98 bag=0:181x1:217
 swing Ok
-== swung 3 (tick 25353)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1116;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+== swung 3 (tick 26425)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1121;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] 7 65 0 True 3
-ground 1116 4x2 at 240,2096 spawn=25353 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30753
-hero power=2289 potential=1289 gold=0 harvested=97 bag=0:181x1:216
-== after the swings (tick 25428)
-SendEntityLeftViewEvent 41 1116
-SendInventorySlotChangedEvent 41 1 4 2 0 0 0 0 0 0
-gone 1116
-hero power=2289 potential=1289 gold=0 harvested=97 bag=0:181x1:216 1:4x2:0
+SendPropChanged [41,] 19 65 0 True 3
+ground 1121 4x2 at 624,2096 spawn=26425 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31825
+hero power=2349 potential=1349 gold=0 harvested=99 bag=0:181x1:216
+== after the swings (tick 26500)
 -- PalmTree Young with iron_axe by the key
-== harvest 0 Ok (tick 25429)
-SendEntityLeftViewEvent 41 1112
-SendEntityLeftViewEvent 41 1101
+== harvest 0 Ok (tick 26501)
+SendEntityLeftViewEvent 41 1105
+SendEntityLeftViewEvent 41 1116
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 13 65 230 False 3
-hero power=2289 potential=1289 gold=0 harvested=97 bag=0:181x1:219
-== harvest 1 Ok (tick 25475)
+SendPropChanged [41,] 25 65 230 False 3
+hero power=2349 potential=1349 gold=0 harvested=99 bag=0:181x1:219
+== harvest 1 Ok (tick 26547)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] 13 65 150 False 3
-hero power=2289 potential=1289 gold=0 harvested=97 bag=0:181x1:218
-== harvest 2 Ok (tick 25521)
+SendPropChanged [41,] 25 65 150 False 3
+hero power=2349 potential=1349 gold=0 harvested=99 bag=0:181x1:218
+== harvest 2 Ok (tick 26593)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] 13 65 70 False 3
-hero power=2289 potential=1289 gold=0 harvested=97 bag=0:181x1:217
-== harvest 3 Ok (tick 25567)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1117;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendPropChanged [41,] 25 65 70 False 3
+hero power=2349 potential=1349 gold=0 harvested=99 bag=0:181x1:217
+== harvest 3 Ok (tick 26639)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1122;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] 13 65 0 True 3
-ground 1117 4x2 at 432,2096 spawn=25566 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=30966
-hero power=2292 potential=1292 gold=0 harvested=98 bag=0:181x1:216
-== after the harvest (tick 25642)
-SendEntityLeftViewEvent 41 1117
+SendPropChanged [41,] 25 65 0 True 3
+ground 1122 4x2 at 816,2096 spawn=26638 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32038
+hero power=2352 potential=1352 gold=0 harvested=100 bag=0:181x1:216
+== after the harvest (tick 26714)
+SendEntityLeftViewEvent 41 1122
 SendInventorySlotChangedEvent 41 1 4 2 0 0 0 0 0 0
-gone 1117
-hero power=2292 potential=1292 gold=0 harvested=98 bag=0:181x1:216 1:4x2:0
+gone 1122
+hero power=2352 potential=1352 gold=0 harvested=100 bag=0:181x1:216 1:4x2:0
 -- BirchTree Stump with  by the swing
 swing Ok
-== swung 0 (tick 25643)
-SendPropChanged [41,] 19 65 26 False 1
-hero power=2292 potential=1292 gold=0 harvested=98 bag=
-swing Ok
-== swung 1 (tick 25689)
-SendPropChanged [41,] 19 65 22 False 1
-swing Ok
-== swung 2 (tick 25735)
-SendPropChanged [41,] 19 65 18 False 1
-swing Ok
-== swung 3 (tick 25781)
-SendPropChanged [41,] 19 65 14 False 1
-swing Ok
-== swung 4 (tick 25827)
-SendPropChanged [41,] 19 65 10 False 1
-swing Ok
-== swung 5 (tick 25873)
-SendPropChanged [41,] 19 65 6 False 1
-swing Ok
-== swung 6 (tick 25919)
-SendPropChanged [41,] 19 65 2 False 1
-swing Ok
-== swung 7 (tick 25965)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1118;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendPropChanged [41,] 19 65 0 True 1
-ground 1118 4x1 at 624,2096 spawn=25965 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31365
-hero power=2295 potential=1295 gold=0 harvested=99 bag=
-== after the swings (tick 26040)
--- BirchTree Stump with  by the key
-== harvest 0 Ok (tick 26041)
-SendEntityLeftViewEvent 41 1114
-SendPropChanged [41,] 25 65 26 False 1
-== harvest 1 Ok (tick 26087)
-SendPropChanged [41,] 25 65 22 False 1
-== harvest 2 Ok (tick 26133)
-SendPropChanged [41,] 25 65 18 False 1
-== harvest 3 Ok (tick 26179)
-SendPropChanged [41,] 25 65 14 False 1
-== harvest 4 Ok (tick 26225)
-SendPropChanged [41,] 25 65 10 False 1
-== harvest 5 Ok (tick 26271)
-SendPropChanged [41,] 25 65 6 False 1
-== harvest 6 Ok (tick 26317)
-SendPropChanged [41,] 25 65 2 False 1
-== harvest 7 Ok (tick 26363)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1119;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendPropChanged [41,] 25 65 0 True 1
-ground 1119 4x1 at 816,2096 spawn=26362 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31762
-hero power=2298 potential=1298 gold=0 harvested=100 bag=
-== after the harvest (tick 26438)
+== swung 0 (tick 26715)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1102;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1112;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1104;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1105;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1116;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntityLeftViewEvent 41 1119
+SendEntityLeftViewEvent 41 1109
+SendEntityLeftViewEvent 41 1120
+SendEntityLeftViewEvent 41 1121
+SendEntityLeftViewEvent 41 1111
+SendPropChanged [41,] -23 70 26 False 1
+hero power=2352 potential=1352 gold=0 harvested=100 bag=
+swing Ok
+== swung 1 (tick 26761)
+SendPropChanged [41,] -23 70 22 False 1
+swing Ok
+== swung 2 (tick 26807)
+SendPropChanged [41,] -23 70 18 False 1
+swing Ok
+== swung 3 (tick 26853)
+SendPropChanged [41,] -23 70 14 False 1
+swing Ok
+== swung 4 (tick 26899)
+SendPropChanged [41,] -23 70 10 False 1
+swing Ok
+== swung 5 (tick 26945)
+SendPropChanged [41,] -23 70 6 False 1
+swing Ok
+== swung 6 (tick 26991)
+SendPropChanged [41,] -23 70 2 False 1
+swing Ok
+== swung 7 (tick 27037)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1123;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendPropChanged [41,] -23 70 0 True 1
+ground 1123 4x1 at -720,2256 spawn=27037 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32437
+hero power=2355 potential=1355 gold=0 harvested=101 bag=
+== after the swings (tick 27112)
+SendEntityLeftViewEvent 41 1123
 SendInventorySlotChangedEvent 41 0 4 1 0 0 0 0 0 0
-gone 1119
-hero power=2298 potential=1298 gold=0 harvested=100 bag=0:4x1:0
+gone 1123
+hero power=2355 potential=1355 gold=0 harvested=101 bag=0:4x1:0
+-- BirchTree Stump with  by the key
+== harvest 0 Ok (tick 27113)
+SendPropChanged [41,] -17 70 26 False 1
+hero power=2355 potential=1355 gold=0 harvested=101 bag=
+== harvest 1 Ok (tick 27159)
+SendPropChanged [41,] -17 70 22 False 1
+== harvest 2 Ok (tick 27205)
+SendPropChanged [41,] -17 70 18 False 1
+== harvest 3 Ok (tick 27251)
+SendPropChanged [41,] -17 70 14 False 1
+== harvest 4 Ok (tick 27297)
+SendPropChanged [41,] -17 70 10 False 1
+== harvest 5 Ok (tick 27343)
+SendPropChanged [41,] -17 70 6 False 1
+== harvest 6 Ok (tick 27389)
+SendPropChanged [41,] -17 70 2 False 1
+== harvest 7 Ok (tick 27435)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1124;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendPropChanged [41,] -17 70 0 True 1
+ground 1124 4x1 at -528,2256 spawn=27434 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32834
+hero power=2358 potential=1358 gold=0 harvested=102 bag=
+== after the harvest (tick 27510)
+SendEntityLeftViewEvent 41 1124
+SendInventorySlotChangedEvent 41 0 4 1 0 0 0 0 0 0
+gone 1124
+hero power=2358 potential=1358 gold=0 harvested=102 bag=0:4x1:0
 -- WillowTree Stump with stone_pickaxe by the swing
 swing Ok
-== swung 0 (tick 26439)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1100;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1114;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1112;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1101;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-522;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1120;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityLeftViewEvent 41 1105
-SendEntityLeftViewEvent 41 1107
-SendEntityLeftViewEvent 41 1118
-SendEntityLeftViewEvent 41 1108
-SendInventorySlotChangedEvent 41 0 2 1 159 0 0 0 0 0
-SendPropChanged [41,] -23 70 0 True 1
-SendCodexProgress 41 ItemDiscovered 2 1 []
-ground 1120 4x1 at -720,2256 spawn=26439 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31839
-hero power=2301 potential=1301 gold=0 harvested=101 bag=0:2x1:159
-== after the swings (tick 26514)
-SendEntityLeftViewEvent 41 1120
-SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
-gone 1120
-hero power=2301 potential=1301 gold=0 harvested=101 bag=0:2x1:159 1:4x1:0
--- WillowTree Stump with stone_pickaxe by the key
-== harvest 0 Ok (tick 26515)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1105;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1121;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-528;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 2 1 159 0 0 0 0 0
-SendPropChanged [41,] -17 70 0 True 1
-ground 1121 4x1 at -528,2256 spawn=26514 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=31914
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:2x1:159
-== after the harvest (tick 26590)
-SendEntityLeftViewEvent 41 1121
-SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
-gone 1121
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:2x1:159 1:4x1:0
--- PalmTree Mature with iron_axe by the swing
-swing Ok
-== swung 0 (tick 26591)
-SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -11 70 540 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:219
-swing Ok
-== swung 1 (tick 26637)
-SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] -11 70 460 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:218
-swing Ok
-== swung 2 (tick 26683)
-SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] -11 70 380 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:217
-swing Ok
-== swung 3 (tick 26729)
-SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] -11 70 300 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:216
-swing Ok
-== swung 4 (tick 26775)
-SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
-SendPropChanged [41,] -11 70 220 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:215
-swing Ok
-== swung 5 (tick 26821)
-SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
-SendPropChanged [41,] -11 70 140 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:214
-swing Ok
-== swung 6 (tick 26867)
-SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
-SendPropChanged [41,] -11 70 60 False 0
-hero power=2304 potential=1304 gold=0 harvested=102 bag=0:181x1:213
-swing Ok
-== swung 7 (tick 26913)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1122;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1123;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1124;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=-342;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
-SendPropChanged [41,] -11 70 30 False 1
-ground 1122 4x3 at -336,2256 spawn=26913 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32313
-ground 1123 214x1 at -330,2260 spawn=26913 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32313
-ground 1124 352x1 at -342,2260 spawn=26913 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32313
-hero power=2319 potential=1319 gold=0 harvested=103 bag=0:181x1:212
-swing Ok
-== swung 8 (tick 26959)
-SendEntityLeftViewEvent 41 1124
-SendEntityLeftViewEvent 41 1122
-SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChangedEvent 41 2 352 1 0 0 0 0 0 0
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1123;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+== swung 0 (tick 27511)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1119;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1125;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-336;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1126;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 2 1 159 0 0 0 0 0
 SendPropChanged [41,] -11 70 0 True 1
-gone 1122
-gone 1124
-ground 1123 214x2 at -330,2260 spawn=26913 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32359
-ground 1125 4x1 at -336,2256 spawn=26959 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32359
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:211 1:4x3:0 2:352x1:0
-== after the swings (tick 27034)
+SendCodexProgress 41 ItemDiscovered 2 1 []
+ground 1125 4x1 at -336,2256 spawn=27511 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32911
+ground 1126 214x1 at -330,2260 spawn=27511 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32911
+hero power=2361 potential=1361 gold=0 harvested=103 bag=0:2x1:159
+== after the swings (tick 27586)
 SendEntityLeftViewEvent 41 1125
-SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
+SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
 gone 1125
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:211 1:4x4:0 2:352x1:0
--- PalmTree Mature with iron_axe by the key
-== harvest 0 Ok (tick 27035)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1107;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] -5 70 540 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:219
-== harvest 1 Ok (tick 27081)
-SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] -5 70 460 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:218
-== harvest 2 Ok (tick 27127)
-SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] -5 70 380 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:217
-== harvest 3 Ok (tick 27173)
-SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] -5 70 300 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:216
-== harvest 4 Ok (tick 27219)
-SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
-SendPropChanged [41,] -5 70 220 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:215
-== harvest 5 Ok (tick 27265)
-SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
-SendPropChanged [41,] -5 70 140 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:214
-== harvest 6 Ok (tick 27311)
-SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
-SendPropChanged [41,] -5 70 60 False 0
-hero power=2322 potential=1322 gold=0 harvested=104 bag=0:181x1:213
-== harvest 7 Ok (tick 27357)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1127;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1126;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1128;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=-150;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
-SendPropChanged [41,] -5 70 30 False 1
-ground 1126 4x3 at -144,2256 spawn=27356 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32756
-ground 1127 214x1 at -138,2260 spawn=27356 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32756
-ground 1128 352x1 at -150,2260 spawn=27356 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32756
-hero power=2337 potential=1337 gold=0 harvested=105 bag=0:181x1:212
-== harvest 8 Ok (tick 27403)
-SendEntityLeftViewEvent 41 1126
-SendEntityLeftViewEvent 41 1128
-SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChangedEvent 41 2 352 1 0 0 0 0 0 0
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1127;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1129;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
+hero power=2361 potential=1361 gold=0 harvested=103 bag=0:2x1:159 1:4x1:0
+-- WillowTree Stump with stone_pickaxe by the key
+== harvest 0 Ok (tick 27587)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1109;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1120;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1127;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-144;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1128;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 2 1 159 0 0 0 0 0
 SendPropChanged [41,] -5 70 0 True 1
-gone 1126
-gone 1128
-ground 1127 214x2 at -138,2260 spawn=27356 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32802
-ground 1129 4x1 at -144,2256 spawn=27402 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32802
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:211 1:4x3:0 2:352x1:0
-== after the harvest (tick 27478)
-SendEntityLeftViewEvent 41 1129
-SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
-gone 1129
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:211 1:4x4:0 2:352x1:0
+ground 1127 4x1 at -144,2256 spawn=27586 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32986
+ground 1128 214x1 at -138,2260 spawn=27586 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=32986
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:2x1:159
+== after the harvest (tick 27662)
+SendEntityLeftViewEvent 41 1127
+SendInventorySlotChangedEvent 41 1 4 1 0 0 0 0 0 0
+gone 1127
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:2x1:159 1:4x1:0
 -- PalmTree Mature with iron_axe by the swing
 swing Ok
-== swung 0 (tick 27479)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1108;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1118;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 0 (tick 27663)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1121;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2096;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
 SendPropChanged [41,] 1 70 540 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:219
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:219
 swing Ok
-== swung 1 (tick 27525)
+== swung 1 (tick 27709)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
 SendPropChanged [41,] 1 70 460 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:218
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:218
 swing Ok
-== swung 2 (tick 27571)
+== swung 2 (tick 27755)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
 SendPropChanged [41,] 1 70 380 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:217
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:217
 swing Ok
-== swung 3 (tick 27617)
+== swung 3 (tick 27801)
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
 SendPropChanged [41,] 1 70 300 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:216
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:216
 swing Ok
-== swung 4 (tick 27663)
+== swung 4 (tick 27847)
 SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
 SendPropChanged [41,] 1 70 220 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:215
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:215
 swing Ok
-== swung 5 (tick 27709)
+== swung 5 (tick 27893)
 SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
 SendPropChanged [41,] 1 70 140 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:214
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:214
 swing Ok
-== swung 6 (tick 27755)
+== swung 6 (tick 27939)
 SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
 SendPropChanged [41,] 1 70 60 False 0
-hero power=2340 potential=1340 gold=0 harvested=106 bag=0:181x1:213
+hero power=2364 potential=1364 gold=0 harvested=104 bag=0:181x1:213
 swing Ok
-== swung 7 (tick 27801)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1131;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1130;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1132;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=42;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 7 (tick 27985)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1129;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1130;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
 SendPropChanged [41,] 1 70 30 False 1
-ground 1130 4x3 at 48,2256 spawn=27801 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33201
-ground 1131 214x1 at 54,2260 spawn=27801 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33201
-ground 1132 352x1 at 42,2260 spawn=27801 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33201
-hero power=2355 potential=1355 gold=0 harvested=107 bag=0:181x1:212
+ground 1129 4x3 at 48,2256 spawn=27985 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33385
+ground 1130 214x1 at 54,2260 spawn=27985 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33385
+hero power=2379 potential=1379 gold=0 harvested=105 bag=0:181x1:212
 swing Ok
-== swung 8 (tick 27847)
-SendEntityLeftViewEvent 41 1130
-SendEntityLeftViewEvent 41 1132
+== swung 8 (tick 28031)
+SendEntityLeftViewEvent 41 1129
 SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
-SendInventorySlotChangedEvent 41 2 352 1 0 0 0 0 0 0
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1133;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1130;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=54;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1131;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=48;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] 1 70 0 True 1
-gone 1130
-gone 1132
-ground 1133 4x1 at 48,2256 spawn=27847 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33247
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:211 1:4x3:0 2:352x1:0
-== after the swings (tick 27922)
-SendEntityLeftViewEvent 41 1133
+gone 1129
+ground 1130 214x2 at 54,2260 spawn=27985 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33431
+ground 1131 4x1 at 48,2256 spawn=28031 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33431
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:211 1:4x3:0
+== after the swings (tick 28106)
+SendEntityLeftViewEvent 41 1131
 SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
-gone 1133
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:211 1:4x4:0 2:352x1:0
+gone 1131
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:211 1:4x4:0
 -- PalmTree Mature with iron_axe by the key
-== harvest 0 Ok (tick 27923)
-SendEntityLeftViewEvent 41 1100
+== harvest 0 Ok (tick 28107)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1111;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=822;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityLeftViewEvent 41 1112
+SendEntityLeftViewEvent 41 1102
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
 SendPropChanged [41,] 7 70 540 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:219
-== harvest 1 Ok (tick 27969)
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:219
+== harvest 1 Ok (tick 28153)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
 SendPropChanged [41,] 7 70 460 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:218
-== harvest 2 Ok (tick 28015)
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:218
+== harvest 2 Ok (tick 28199)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
 SendPropChanged [41,] 7 70 380 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:217
-== harvest 3 Ok (tick 28061)
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:217
+== harvest 3 Ok (tick 28245)
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
 SendPropChanged [41,] 7 70 300 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:216
-== harvest 4 Ok (tick 28107)
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:216
+== harvest 4 Ok (tick 28291)
 SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
 SendPropChanged [41,] 7 70 220 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:215
-== harvest 5 Ok (tick 28153)
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:215
+== harvest 5 Ok (tick 28337)
 SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
 SendPropChanged [41,] 7 70 140 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:214
-== harvest 6 Ok (tick 28199)
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:214
+== harvest 6 Ok (tick 28383)
 SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
 SendPropChanged [41,] 7 70 60 False 0
-hero power=2358 potential=1358 gold=0 harvested=108 bag=0:181x1:213
-== harvest 7 Ok (tick 28245)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1135;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1134;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+hero power=2382 potential=1382 gold=0 harvested=106 bag=0:181x1:213
+== harvest 7 Ok (tick 28429)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1132;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1133;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
 SendPropChanged [41,] 7 70 30 False 1
-ground 1134 4x3 at 240,2256 spawn=28244 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33644
-ground 1135 214x1 at 246,2260 spawn=28244 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33644
-hero power=2373 potential=1373 gold=0 harvested=109 bag=0:181x1:212
-== harvest 8 Ok (tick 28291)
-SendEntityLeftViewEvent 41 1134
+ground 1132 4x3 at 240,2256 spawn=28428 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33828
+ground 1133 214x1 at 246,2260 spawn=28428 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33828
+hero power=2397 potential=1397 gold=0 harvested=107 bag=0:181x1:212
+== harvest 8 Ok (tick 28475)
+SendEntityLeftViewEvent 41 1132
 SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1135;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1136;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1133;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=246;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=2;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1134;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=240;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] 7 70 0 True 1
-gone 1134
-ground 1135 214x2 at 246,2260 spawn=28244 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33690
-ground 1136 4x1 at 240,2256 spawn=28290 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33690
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:211 1:4x3:0
-== after the harvest (tick 28366)
-SendEntityLeftViewEvent 41 1136
+gone 1132
+ground 1133 214x2 at 246,2260 spawn=28428 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33874
+ground 1134 4x1 at 240,2256 spawn=28474 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=33874
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:211 1:4x3:0
+== after the harvest (tick 28550)
+SendEntityLeftViewEvent 41 1134
 SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
-gone 1136
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:211 1:4x4:0
+gone 1134
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:211 1:4x4:0
 -- PalmTree Mature with iron_axe by the swing
 swing Ok
-== swung 0 (tick 28367)
-SendEntityLeftViewEvent 41 1112
-SendEntityLeftViewEvent 41 1101
+== swung 0 (tick 28551)
 SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
 SendPropChanged [41,] 13 70 540 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:219
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:219
 swing Ok
-== swung 1 (tick 28413)
+== swung 1 (tick 28597)
 SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
 SendPropChanged [41,] 13 70 460 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:218
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:218
 swing Ok
-== swung 2 (tick 28459)
+== swung 2 (tick 28643)
 SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
 SendPropChanged [41,] 13 70 380 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:217
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:217
 swing Ok
-== swung 3 (tick 28505)
+== swung 3 (tick 28689)
 SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
 SendPropChanged [41,] 13 70 300 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:216
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:216
 swing Ok
-== swung 4 (tick 28551)
+== swung 4 (tick 28735)
 SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
 SendPropChanged [41,] 13 70 220 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:215
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:215
 swing Ok
-== swung 5 (tick 28597)
+== swung 5 (tick 28781)
 SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
 SendPropChanged [41,] 13 70 140 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:214
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:214
 swing Ok
-== swung 6 (tick 28643)
+== swung 6 (tick 28827)
 SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
 SendPropChanged [41,] 13 70 60 False 0
-hero power=2376 potential=1376 gold=0 harvested=110 bag=0:181x1:213
+hero power=2400 potential=1400 gold=0 harvested=108 bag=0:181x1:213
 swing Ok
-== swung 7 (tick 28689)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1137;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1138;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=438;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+== swung 7 (tick 28873)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1135;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1136;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=426;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
 SendPropChanged [41,] 13 70 30 False 1
-ground 1137 4x3 at 432,2256 spawn=28689 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34089
-ground 1138 214x1 at 438,2260 spawn=28689 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34089
-hero power=2391 potential=1391 gold=0 harvested=111 bag=0:181x1:212
+ground 1135 4x3 at 432,2256 spawn=28873 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34273
+ground 1136 352x1 at 426,2260 spawn=28873 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34273
+hero power=2415 potential=1415 gold=0 harvested=109 bag=0:181x1:212
 swing Ok
-== swung 8 (tick 28735)
-SendEntityLeftViewEvent 41 1137
-SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1139;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
-SendPropChanged [41,] 13 70 0 True 1
-gone 1137
-ground 1139 4x1 at 432,2256 spawn=28735 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34135
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:211 1:4x3:0
-== after the swings (tick 28810)
-SendEntityLeftViewEvent 41 1139
-SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
-gone 1139
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:211 1:4x4:0
--- PalmTree Mature with iron_axe by the key
-== harvest 0 Ok (tick 28811)
-SendEntityLeftViewEvent 41 1123
-SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
-SendPropChanged [41,] 19 70 540 False 0
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:219
-== harvest 1 Ok (tick 28857)
-SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
-SendPropChanged [41,] 19 70 460 False 0
-gone 1100
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:218
-== harvest 2 Ok (tick 28903)
-SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
-SendPropChanged [41,] 19 70 380 False 0
-gone 1101
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:217
-== harvest 3 Ok (tick 28949)
-SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
-SendPropChanged [41,] 19 70 300 False 0
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:216
-== harvest 4 Ok (tick 28995)
-SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
-SendPropChanged [41,] 19 70 220 False 0
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:215
-== harvest 5 Ok (tick 29041)
-SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
-SendPropChanged [41,] 19 70 140 False 0
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:214
-== harvest 6 Ok (tick 29087)
-SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
-SendPropChanged [41,] 19 70 60 False 0
-hero power=2394 potential=1394 gold=0 harvested=112 bag=0:181x1:213
-== harvest 7 Ok (tick 29133)
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1141;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=618;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1140;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
-SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
-SendPropChanged [41,] 19 70 30 False 1
-ground 1140 4x3 at 624,2256 spawn=29132 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34532
-ground 1141 352x1 at 618,2260 spawn=29132 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34532
-hero power=2409 potential=1409 gold=0 harvested=113 bag=0:181x1:212
-== harvest 8 Ok (tick 29179)
-SendEntityLeftViewEvent 41 1141
-SendEntityLeftViewEvent 41 1140
+== swung 8 (tick 28919)
+SendEntityLeftViewEvent 41 1135
+SendEntityLeftViewEvent 41 1136
 SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
 SendInventorySlotChangedEvent 41 2 352 1 0 0 0 0 0 0
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1142;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
-SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1143;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=630;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1137;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=432;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
+SendPropChanged [41,] 13 70 0 True 1
+gone 1135
+gone 1136
+ground 1137 4x1 at 432,2256 spawn=28919 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34319
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:211 1:4x3:0 2:352x1:0
+== after the swings (tick 28994)
+SendEntityLeftViewEvent 41 1137
+SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
+gone 1137
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:211 1:4x4:0 2:352x1:0
+-- PalmTree Mature with iron_axe by the key
+== harvest 0 Ok (tick 28995)
+SendEntityLeftViewEvent 41 1104
+SendEntityLeftViewEvent 41 1126
+SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
+SendPropChanged [41,] 19 70 540 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:219
+== harvest 1 Ok (tick 29041)
+SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
+SendPropChanged [41,] 19 70 460 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:218
+== harvest 2 Ok (tick 29087)
+SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
+SendPropChanged [41,] 19 70 380 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:217
+== harvest 3 Ok (tick 29133)
+SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
+SendPropChanged [41,] 19 70 300 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:216
+== harvest 4 Ok (tick 29179)
+SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
+SendPropChanged [41,] 19 70 220 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:215
+== harvest 5 Ok (tick 29225)
+SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
+SendPropChanged [41,] 19 70 140 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:214
+== harvest 6 Ok (tick 29271)
+SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
+SendPropChanged [41,] 19 70 60 False 0
+hero power=2418 potential=1418 gold=0 harvested=110 bag=0:181x1:213
+== harvest 7 Ok (tick 29317)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1139;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=618;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1138;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
+SendPropChanged [41,] 19 70 30 False 1
+ground 1138 4x3 at 624,2256 spawn=29316 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34716
+ground 1139 352x1 at 618,2260 spawn=29316 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34716
+hero power=2433 potential=1433 gold=0 harvested=111 bag=0:181x1:212
+== harvest 8 Ok (tick 29363)
+SendEntityLeftViewEvent 41 1138
+SendEntityLeftViewEvent 41 1139
+SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
+SendInventorySlotChangedEvent 41 2 352 1 0 0 0 0 0 0
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1140;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=624;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
 SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
 SendPropChanged [41,] 19 70 0 True 1
-gone 1140
-gone 1141
-ground 1142 4x1 at 624,2256 spawn=29178 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34578
-ground 1143 214x1 at 630,2260 spawn=29178 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34578
-hero power=2412 potential=1412 gold=0 harvested=114 bag=0:181x1:211 1:4x3:0 2:352x1:0
-== after the harvest (tick 29254)
-SendEntityLeftViewEvent 41 1142
+gone 1138
+gone 1139
+ground 1140 4x1 at 624,2256 spawn=29362 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=34762
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:211 1:4x3:0 2:352x1:0
+== after the harvest (tick 29438)
+SendEntityLeftViewEvent 41 1140
 SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
+gone 1140
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:211 1:4x4:0 2:352x1:0
+-- PalmTree Mature with iron_axe by the swing
+swing Ok
+== swung 0 (tick 29439)
+SendEntityLeftViewEvent 41 1105
+SendEntityLeftViewEvent 41 1116
+SendEntityLeftViewEvent 41 1128
+SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
+SendPropChanged [41,] 25 70 540 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:219
+swing Ok
+== swung 1 (tick 29485)
+SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
+SendPropChanged [41,] 25 70 460 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:218
+swing Ok
+== swung 2 (tick 29531)
+SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
+SendPropChanged [41,] 25 70 380 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:217
+swing Ok
+== swung 3 (tick 29577)
+SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
+SendPropChanged [41,] 25 70 300 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:216
+swing Ok
+== swung 4 (tick 29623)
+SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
+SendPropChanged [41,] 25 70 220 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:215
+swing Ok
+== swung 5 (tick 29669)
+SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
+SendPropChanged [41,] 25 70 140 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:214
+swing Ok
+== swung 6 (tick 29715)
+SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
+SendPropChanged [41,] 25 70 60 False 0
+hero power=2436 potential=1436 gold=0 harvested=112 bag=0:181x1:213
+swing Ok
+== swung 7 (tick 29761)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1141;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1142;Kind=LootDrop;ArchetypeId=352;Name="Coconut";PositionX=810;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
+SendPropChanged [41,] 25 70 30 False 1
+gone 1102
+ground 1141 4x3 at 816,2256 spawn=29761 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=35161
+ground 1142 352x1 at 810,2260 spawn=29761 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=35161
+hero power=2451 potential=1451 gold=0 harvested=113 bag=0:181x1:212
+swing Ok
+== swung 8 (tick 29807)
+SendEntityLeftViewEvent 41 1142
+SendEntityLeftViewEvent 41 1141
+SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
+SendInventorySlotChangedEvent 41 2 352 1 0 0 0 0 0 0
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1143;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=816;PositionY=2256;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
+SendPropChanged [41,] 25 70 0 True 1
+gone 1141
 gone 1142
-hero power=2412 potential=1412 gold=0 harvested=114 bag=0:181x1:211 1:4x4:0 2:352x1:0
+ground 1143 4x1 at 816,2256 spawn=29807 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=35207
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:211 1:4x3:0 2:352x1:0
+== after the swings (tick 29882)
+SendEntityLeftViewEvent 41 1143
+SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
+gone 1143
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:211 1:4x4:0 2:352x1:0
+-- PalmTree Mature with iron_axe by the key
+== harvest 0 Ok (tick 29883)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1112;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-714;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1104;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=1940;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1116;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2100;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1126;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-330;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1128;Kind=LootDrop;ArchetypeId=214;Name="Sapling";PositionX=-138;PositionY=2260;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendEntityLeftViewEvent 41 1121
+SendEntityLeftViewEvent 41 1120
+SendEntityLeftViewEvent 41 1133
+SendEntityLeftViewEvent 41 1109
+SendEntityLeftViewEvent 41 1118
+SendEntityLeftViewEvent 41 1119
+SendEntityLeftViewEvent 41 1111
+SendInventorySlotChangedEvent 41 0 181 1 219 0 0 0 0 0
+SendPropChanged [41,] -23 75 540 False 0
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:219
+== harvest 1 Ok (tick 29929)
+SendEntityLeftViewEvent 41 1104
+SendInventorySlotChangedEvent 41 0 181 1 218 0 0 0 0 0
+SendPropChanged [41,] -23 75 460 False 0
+gone 1104
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:218
+== harvest 2 Ok (tick 29975)
+SendInventorySlotChangedEvent 41 0 181 1 217 0 0 0 0 0
+SendPropChanged [41,] -23 75 380 False 0
+gone 1105
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:217
+== harvest 3 Ok (tick 30021)
+SendInventorySlotChangedEvent 41 0 181 1 216 0 0 0 0 0
+SendPropChanged [41,] -23 75 300 False 0
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:216
+== harvest 4 Ok (tick 30067)
+SendInventorySlotChangedEvent 41 0 181 1 215 0 0 0 0 0
+SendPropChanged [41,] -23 75 220 False 0
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:215
+== harvest 5 Ok (tick 30113)
+SendInventorySlotChangedEvent 41 0 181 1 214 0 0 0 0 0
+SendPropChanged [41,] -23 75 140 False 0
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:214
+== harvest 6 Ok (tick 30159)
+SendInventorySlotChangedEvent 41 0 181 1 213 0 0 0 0 0
+SendPropChanged [41,] -23 75 60 False 0
+hero power=2454 potential=1454 gold=0 harvested=114 bag=0:181x1:213
+== harvest 7 Ok (tick 30205)
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1144;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=2416;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=3;}
+SendInventorySlotChangedEvent 41 0 181 1 212 0 0 0 0 0
+SendPropChanged [41,] -23 75 30 False 1
+ground 1144 4x3 at -720,2416 spawn=30204 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=35604
+hero power=2469 potential=1469 gold=0 harvested=115 bag=0:181x1:212
+== harvest 8 Ok (tick 30251)
+SendEntityLeftViewEvent 41 1144
+SendInventorySlotChangedEvent 41 1 4 3 0 0 0 0 0 0
+SendEntityEnteredViewEvent 41 EntitySpawnSnapshot{NetworkId=1145;Kind=LootDrop;ArchetypeId=4;Name="Wood Log";PositionX=-720;PositionY=2416;Radius=8;CurrentHealth=100;MaxHealth=100;Level=1;LootCount=1;}
+SendInventorySlotChangedEvent 41 0 181 1 211 0 0 0 0 0
+SendPropChanged [41,] -23 75 0 True 1
+gone 1144
+ground 1145 4x1 at -720,2416 spawn=30250 owner=00000000-0000-0000-0000-000000000000 net=0 until=0 life=5400 0:0:MonsterLoot by=00000000-0000-0000-0000-000000000000 rearmed=False kill=False prop=True despawn=35650
+hero power=2472 potential=1472 gold=0 harvested=116 bag=0:181x1:211 1:4x3:0
+== after the harvest (tick 30326)
+SendEntityLeftViewEvent 41 1145
+SendInventorySlotChangedEvent 41 1 4 4 0 0 0 0 0 0
+gone 1145
+hero power=2472 potential=1472 gold=0 harvested=116 bag=0:181x1:211 1:4x4:0
 #### yield lines
 -- OakTree Mature with iron_axe by the swing
 swing Ok

@@ -17,7 +17,7 @@ One chain of quests, in chapters, that leads a new player from the first night t
 
 Each quest in `quests.json` names its `speaker` (an NPC code, checked at server start), its `recommendedLevel` (1 or more, never lower than the quest before it; it stops nobody) and, where it has them, a `scene` (a lower_snake id) and a `choice`.
 
-A `choice` is one of `first_ember`, `confession`, `embers` and `root_fire`, each with the options 1 and 2 and each asked by one quest. A quest with a choice can never be skipped. Its hand-in carries the answer: the server refuses a missing or unknown one, and one sent where none is asked, and then pays nothing and moves nothing. The answer is saved in the character's row together with the reward, never changes, and is told to that player alone. The reward is the same whatever the answer.
+A `choice` is one of `first_ember`, `confession`, `embers` and `root_fire`, each with the options 1 and 2 and each asked by one quest. A quest with a choice can never be skipped. Its hand-in carries the answer: the server refuses a missing or unknown one, and one sent where none is asked, and then pays nothing and moves nothing. The answer is saved in the character's row together with the reward, never changes, and is told to that player alone. The reward is the same whatever the answer. The answer to `root_fire` also earns one of two titles ([achievements](achievements.md)).
 
 ## The story in the book
 
@@ -34,7 +34,7 @@ A scene is the pages `scene.<id>.<n>.text` with `scene.<id>.<n>.speaker` (an NPC
 
 - `awakening` opens the story when the character has finished nothing and opens the book for the first time in a visit.
 - A quest's `scene` plays when its met goal is handed in, before anything is sent. After the last page, or when passed over, comes the question of the quest's choice, if it has one, and then the hand-in. Ended early by moving, a hit or closing the window, it sends nothing and plays again at the next hand-in.
-- When the chain is over the book opens with `ending`.
+- `ending` is one letter: its pages are read as paragraphs. It opens by itself only after the last hand-in, once the stamped letter has had its moment; later visits open the book as usual, and the last quest of the chain offers to read it again.
 - A finished quest's scene can be read again from its letter.
 
 Which scenes were seen follows from the count of finished quests; nothing else is saved.
@@ -45,7 +45,7 @@ Any of these keys may have a form for an answer already given, by the suffix `.<
 
 ### Pictures
 
-The words of the scene and the choice are the screenshot tool's own: the shipped story has none yet.
+The words of the scene and the choice in these pictures are the screenshot tool's own, not the shipped story's.
 
 | State | 960×540, English | 960×540, Vietnamese | 1920×1080, English | 1920×1080, Vietnamese |
 | :--- | :--- | :--- | :--- | :--- |

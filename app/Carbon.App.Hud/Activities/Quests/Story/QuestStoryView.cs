@@ -87,11 +87,16 @@ internal sealed class QuestStoryView
             QuestSpeaker.DrawSkin(in f, in portrait);
         }
 
-        RectangleF body = QuestWindowLayout.Body(in panel, speaker != 0, byline: speaker != 0);
-        QuestProseKey key = new(_story.Page.TextKey, null, null, GameText.Current.Version, QuestProse.TextWidth(in body), f.Font);
+        QuestScenePage page = _story.Page;
+        RectangleF body = SceneBody(in panel, in page);
+        QuestProseKey key = new(_story.Page.TextKey, _story.Page.More, null, GameText.Current.Version, QuestProse.TextWidth(in body), f.Font);
         if (_prose.Begin(in key))
         {
             _prose.Add(QuestLetter.Words(_story.Page.TextKey), UiPalette.TextPrimary);
+            foreach (string more in _story.Page.More.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                _prose.Add(QuestLetter.Words(more), UiPalette.TextPrimary);
+            }
         }
 
         _prose.Fit(in body);
@@ -114,16 +119,21 @@ internal sealed class QuestStoryView
                 UiMetrics.TitleScale);
         }
 
-        RectangleF body = QuestWindowLayout.Body(in panel, speaker != 0, byline: speaker != 0);
+        QuestScenePage page = _story.Page;
+        RectangleF body = SceneBody(in panel, in page);
         _prose.DrawText(f.SpriteBatch, in body);
 
         RectangleF goal = QuestWindowLayout.Goal(in panel);
         string number = _number.Get(
             (_story.PageNumber + 1, _story.PageCount, GameText.Current.Version),
             static k => GameText.Format("quest.scene.page", new TextArg("page", k.Page), new TextArg("pages", k.Pages)));
-        float width = f.Font.MeasureString(number, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-        f.SpriteBatch.DrawOutlinedString(
-            f.Font, number, new Vector2(goal.Right - width, goal.Y), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        // A single page, such as the ending letter, is not numbered.
+        if (_story.PageCount > 1)
+        {
+            float width = f.Font.MeasureString(number, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+            f.SpriteBatch.DrawOutlinedString(
+                f.Font, number, new Vector2(goal.Right - width, goal.Y), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        }
 
         RectangleF next = QuestWindowLayout.Primary(in panel);
         string label = GameText.Get(_story.IsLastPage && _story.Occasion == QuestStoryOccasion.Reading ? "quest.scene.done" : "quest.scene.next");
@@ -242,6 +252,19 @@ internal sealed class QuestStoryView
     private string? Find(string suffix) => _story.Quest is { } quest
         ? QuestText.Pick("quest.choice." + QuestText.ChoiceId(quest.Choice) + suffix, _story.Answers)
         : null;
+
+    /// <summary>
+    /// The words of a scene's page. A letter, which is more than one paragraph, has no page number under it and runs down to
+    /// the button.
+    /// </summary>
+    public static RectangleF SceneBody(in RectangleF panel, in QuestScenePage page)
+    {
+        bool spoken = page.Speaker != 0;
+        RectangleF body = QuestWindowLayout.Body(in panel, spoken, byline: spoken);
+        return page.More.Length == 0
+            ? body
+            : new RectangleF(body.X, body.Y, body.Width, QuestWindowLayout.Primary(in panel).Y - UiMetrics.Space2 - body.Y);
+    }
 
     /// <summary>The question's words, under the name of who asks.</summary>
     public static RectangleF AskBody(in RectangleF ask) => new(ask.X, ask.Y + QuestWindowLayout.BylineH, ask.Width, ask.Height - QuestWindowLayout.BylineH);
