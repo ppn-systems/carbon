@@ -77,6 +77,12 @@ internal sealed class QuietFeatures :
 
     (uint Count, Vector2 Position) ILightningSession.Landed() => default;
 
+    bool IChargeSession.IsOwnBurning => false;
+
+    void IChargeSession.Thrown(Vector2 from)
+    {
+    }
+
     int IChargeSession.Copy(Span<ChargeView> destination) => 0;
 
     WorldBossView IWorldBossSession.View => default;

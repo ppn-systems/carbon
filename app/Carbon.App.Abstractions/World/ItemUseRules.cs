@@ -7,9 +7,11 @@ using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.StatusEffects;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -54,7 +56,8 @@ public static class ItemUseRules
             : 0f;
 
     /// <summary>Gets the notice that says why <paramref name="held"/> cannot be used now, or <see langword="null"/> to send it.</summary>
-    public static HudNotice? Refusal(IWorldInventoryView inventory, IWorldTerrainView terrain, IWorldCombatView combat, in ItemSlot held)
+    public static HudNotice? Refusal(
+        IWorldInventoryView inventory, IWorldTerrainView terrain, IWorldCombatView combat, in ItemSlot held, DuelView? duel = null)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(terrain);
@@ -80,12 +83,33 @@ public static class ItemUseRules
             return Warning("hud.town.no_use");
         }
 
+        if (item.Charge is not null)
+        {
+            return Charge(terrain, duel);
+        }
+
         if (inventory.Foods.TryGet(inventory.Items, held.ItemId, out _))
         {
             return Meal(inventory, combat);
         }
 
         return item.UnlocksSkillId > 0 ? Scroll(inventory, combat, item) : Potion(combat, item);
+    }
+
+    // The server throws none from a saddle or a boat either; taking the charge in hand leaves them.
+    private static HudNotice? Charge(IWorldTerrainView terrain, DuelView? duel)
+    {
+        if (ArenaWorlds.Contains(terrain.WorldId))
+        {
+            return Warning("hud.charge.not_here");
+        }
+
+        if (duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting })
+        {
+            return Warning("hud.charge.not_in_duel");
+        }
+
+        return terrain.Hazards.Charges.IsOwnBurning ? Warning("hud.charge.still_burning") : null;
     }
 
     // The war is fought in a world ruled as a town, and is open to its own blows (ADR-097).

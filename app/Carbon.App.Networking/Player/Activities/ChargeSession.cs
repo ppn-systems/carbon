@@ -26,6 +26,10 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
     /// <summary>How long after its blast a charge is kept, for the smoke and the scorched ground.</summary>
     public const float AfterSeconds = 4f;
 
+    // The server's word of the own throw comes within this, and starts within this of where the hero stood.
+    private const double OwnWithinSeconds = 2.0;
+    private const float OwnWithinDistance = 64f;
+
     // No fuse of the shipped charges comes near it; a clock that is far off must not leave one lying for ever.
     private const double LongestFuse = 10.0;
 
@@ -35,6 +39,32 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
     private readonly Lit[] _charges = new Lit[Capacity];
     private int _next;
     private uint _count;
+    private Vector2 _thrownFrom;
+    private long? _thrownAt;
+    private long _ownLitAt;
+    private float _ownFuseSeconds;
+
+    /// <inheritdoc/>
+    public bool IsOwnBurning
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _ownFuseSeconds > 0f && _time.GetElapsedTime(_ownLitAt).TotalSeconds < _ownFuseSeconds;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Thrown(Vector2 from)
+    {
+        lock (_gate)
+        {
+            _thrownFrom = from;
+            _thrownAt = _time.GetTimestamp();
+        }
+    }
 
     private struct Lit
     {
@@ -65,6 +95,13 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
                 FuseSeconds = (float)Math.Clamp(fuse, 0.0, LongestFuse),
                 Received = _time.GetTimestamp(),
             };
+            ref readonly Lit lit = ref _charges[_next];
+            if (_thrownAt is { } thrownAt && _time.GetElapsedTime(thrownAt).TotalSeconds < OwnWithinSeconds &&
+                Vector2.DistanceSquared(lit.From, _thrownFrom) <= OwnWithinDistance * OwnWithinDistance)
+            {
+                (_ownLitAt, _ownFuseSeconds, _thrownAt) = (lit.Received, lit.FuseSeconds, null);
+            }
+
             _next = (_next + 1) % Capacity;
         }
     }
@@ -103,10 +140,12 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
         lock (_gate)
         {
             Array.Clear(_charges);
+            _thrownAt = null;
+            _ownFuseSeconds = 0f;
         }
     }
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
-        subscriptions.Add(tcp.On<ChargeLitEvent>(packet => this.OnLit(packet, _clock.Time, _clock.TickRate)));
+        subscriptions.Add(tcp.On<ChargeLitEvent>(packet => this.OnLit(packet, _clock.Now, _clock.TickRate)));
 }

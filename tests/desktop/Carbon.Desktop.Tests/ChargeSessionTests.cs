@@ -43,6 +43,49 @@ public sealed class ChargeSessionTests
     }
 
     [Fact]
+    public void TheOwnCharge_IsKnownByWhereItWasThrownFrom_AndBurnsUntilItsBlast()
+    {
+        ManualClock clock = new();
+        ChargeSession session = new(clock, new ServerClock(clock));
+        using ChargeLitEvent another = new() { FromX = 900f, BlastTick = 90 };
+        using ChargeLitEvent own = new() { FromX = 5f, BlastTick = 90 };
+
+        session.Thrown(Vector2.Zero);
+        session.OnLit(another, serverSeconds: 0.0, TickRate);
+        session.IsOwnBurning.Should().BeFalse("it was thrown from far off");
+        session.OnLit(own, serverSeconds: 0.0, TickRate);
+        session.IsOwnBurning.Should().BeTrue();
+
+        clock.Advance(TimeSpan.FromSeconds(3.1));
+        session.IsOwnBurning.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AChargeNobodyThrewHere_IsNotTheOwn()
+    {
+        ChargeSession session = new(new ManualClock(), new ServerClock());
+        using ChargeLitEvent lit = new() { BlastTick = 90 };
+
+        session.OnLit(lit, serverSeconds: 0.0, TickRate);
+
+        session.IsOwnBurning.Should().BeFalse();
+    }
+
+    [Fact]
+    public void TheServersTime_RunsOnFromItsLastWord_ForHalfASecondAtMost()
+    {
+        ManualClock clock = new();
+        ServerClock server = new(clock) { Time = 10.0 };
+
+        clock.Advance(TimeSpan.FromSeconds(0.2));
+        server.Now.Should().BeApproximately(10.2, 0.001);
+        server.Advance(9.0);
+        server.Now.Should().BeApproximately(10.2, 0.001, "an older packet says nothing new");
+        clock.Advance(TimeSpan.FromSeconds(5));
+        server.Now.Should().BeApproximately(10.5, 0.001);
+    }
+
+    [Fact]
     public void Reset_ForgetsEveryCharge()
     {
         ChargeSession session = new(new ManualClock(), new ServerClock());
