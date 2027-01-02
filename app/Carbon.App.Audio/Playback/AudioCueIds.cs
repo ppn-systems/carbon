@@ -151,7 +151,6 @@ internal static class AudioCueIds
     public const string AmbienceSunless = "amb_sunless";
     public const string AmbienceCrystal = "amb_crystal";
     public const string AmbienceFireSea = "amb_firesea";
-    public const string AmbienceUnderworld = "amb_underworld";
     public const string MusicUnderworldThin = "music_underworld_thin";
     public const string DreadSteps = "dread_steps";
     public const string DreadStone = "dread_stone";

@@ -1003,28 +1003,6 @@ for name, takes, length, clip in (
         DREAD[f"sfx/world/{name}_{take}.ogg"] = (length, clip)
 
 
-def underworld_bed(n, sr):
-    """Low and uneven: a rumble that swells at times of its own, two drones that never quite agree, a far drop."""
-    own = np.random.default_rng(477)
-    t = np.arange(n) / sr
-    uneven = 0.55 + 0.25 * np.sin(2 * np.pi * t / 7.3) + 0.2 * np.sin(2 * np.pi * t / 3.1 + 1.7) * np.sin(2 * np.pi * t / 11.0)
-    x = onepole_lowpass(onepole_lowpass(own.uniform(-1.0, 1.0, n), 150, sr), 150, sr) * uneven * 4.0
-    x += (np.sin(2 * np.pi * 43 * t) + 0.7 * np.sin(2 * np.pi * 45.5 * t) + 0.25 * np.sin(2 * np.pi * 86.5 * t)) * 0.07
-    x += onepole_lowpass(own.uniform(-1.0, 1.0, n), 900, sr) * (0.03 + 0.03 * np.sin(2 * np.pi * t / 9.0))
-    at = 2.6
-    while at < n / sr - 2.5:
-        m = seconds(0.08, sr)
-        u = np.arange(m) / sr
-        drop = np.sin(2 * np.pi * np.cumsum(own.uniform(650, 1100) * (1 + u * 7.0)) / sr) * np.exp(-u / 0.014)
-        level = own.uniform(0.05, 0.14)
-        for echo in range(5):
-            p = seconds(at + echo * 0.43, sr)
-            if p + m < n:
-                x[p:p + m] += onepole_lowpass(drop, 2500 / (1 + echo), sr) * (level * 0.6 ** echo)
-        at += own.uniform(3.5, 8.0)
-    return x
-
-
 def dread_layer(n, sr):
     """What is added as the dread grows: a beating low hum, and rock that creaks now and then."""
     own = np.random.default_rng(1477)
@@ -1075,10 +1053,17 @@ def shaft_wind(n, sr):
 
 # Seamless loops of the underworld and of the way to it: path -> (builder, seconds, rate, channels).
 DREAD_LOOPS = {
-    "ambience/underworld.ogg": (underworld_bed, 24.0, AMB_SR, 1),
     "sfx/world/dread_layer.ogg": (dread_layer, 14.0, AMB_SR, 1),
     "sfx/world/shaft_wind_loop.ogg": (shaft_wind, 8.0, AMB_SR, 1),
     "music/underworld_thin.ogg": (underworld_thin, 40.0, SR, 2),
+}
+
+
+# A piece of music is named for what it is, so that no two can pass for one composition.
+MUSIC_NOTES = {
+    UNDERWORLD_MUSIC: "Underworld: eight slow chords in D minor under bells (underworld_music), synthesized seamless loop",
+    "music/underworld_thin.ogg":
+        "Underworld worn thin: single low notes over a held fifth (underworld_thin), synthesized seamless loop",
 }
 
 
@@ -1118,7 +1103,7 @@ def build_seeded_file(out, dst):
         return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
     if dst == UNDERWORLD_MUSIC:
         encode_array(norm(underworld_music(AMB_SR * 2), 0.7), os.path.join(out, dst), AMB_SR * 2)
-        return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
+        return (dst, CREDIT, "-", CC0, MUSIC_NOTES[dst])
     if dst in UNDERWORLD_LOOPS:
         secs, sr, builder = UNDERWORLD_LOOPS[dst]
         own = np.random.default_rng([471, *dst.encode()])
@@ -1127,7 +1112,7 @@ def build_seeded_file(out, dst):
     if dst in DREAD_LOOPS:
         builder, secs, sr, channels = DREAD_LOOPS[dst]
         encode_array(ambience(builder, secs, sr), os.path.join(out, dst), sr, channels)
-        return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
+        return (dst, CREDIT, "-", CC0, MUSIC_NOTES.get(dst, "synthesized seamless loop"))
     padded = ACTS.get(dst) or DREAD.get(dst)
     length, builder = padded or creature_files()[dst]
     shared = rng
