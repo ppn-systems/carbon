@@ -78,6 +78,9 @@ public sealed record ItemArchetype(
     /// <summary>Gets the season value of the firework this item sets off (ADR-109 D5); <c>0</c> = not a firework.</summary>
     public byte Firework { get; init; }
 
+    /// <summary>Gets what the charge this item is does (ADR-228 D5); <see langword="null"/> = not a charge.</summary>
+    public ItemChargeConfig? Charge { get; init; }
+
     /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
     public string? GrantsStatusEffect { get; init; }
 

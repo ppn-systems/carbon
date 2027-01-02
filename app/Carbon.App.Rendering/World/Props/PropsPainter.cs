@@ -28,6 +28,15 @@ internal sealed class PropsPainter(
             return;
         }
 
+        if (standing.Prop.Type == MapPropKind.GreatRock)
+        {
+            GreatRockPainter.Draw(
+                batch, in standing.Prop, art.Library, GreatRockPainter.MineOf(frame.Chunks, in standing.Prop),
+                standing.ShakeOffset, standing.HitFlash, standing.ScaleY);
+            marks.Caps.OnBody(batch, frame.Chunks, in standing.Prop, art.Library, standing.ShakeOffset);
+            return;
+        }
+
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         VectorPropRenderer.DrawGround(
@@ -43,6 +52,22 @@ internal sealed class PropsPainter(
         PropFallPose pose = PropFallPose.Sample(fallen.Kind, fallen.Age, frame.Feel.ReduceMotion);
         if (pose.Opacity <= 0f)
         {
+            return;
+        }
+
+        if (fallen.Kind == PropFallKind.Shatter)
+        {
+            GreatRockShatter.Draw(
+                batch, fallen.Prop, art.Library, GreatRockPainter.MineOf(frame.Chunks, fallen.Prop), fallen.Age);
+            return;
+        }
+
+        // Under Reduce Motion a great rock leaves as any rock does.
+        if (fallen.Prop.Type == MapPropKind.GreatRock)
+        {
+            GreatRockPainter.Draw(
+                batch, fallen.Prop, art.Library, GreatRockPainter.MineOf(frame.Chunks, fallen.Prop),
+                scaleY: pose.ScaleY, alpha: (byte)(255f * pose.Opacity));
             return;
         }
 

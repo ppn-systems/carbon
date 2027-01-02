@@ -19,6 +19,7 @@ namespace Carbon.App.Gameplay.Audio;
 internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionStatus connection, ISeasonSession season)
 {
     private readonly FireworkView[] _sky = new FireworkView[FireworkLights.Shots];
+    private readonly ChargeView[] _charges = new ChargeView[48];
     private readonly DoorSounds _doors = new();
 
     /// <summary>The world about the tile the hero stands on.</summary>
@@ -52,6 +53,9 @@ internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionSta
 
     /// <summary>The fireworks of the last copy.</summary>
     public ReadOnlyMemory<FireworkView> Sky(int shots) => _sky.AsMemory(0, shots);
+
+    /// <summary>Takes this frame's charges.</summary>
+    public ReadOnlyMemory<ChargeView> Charges() => _charges.AsMemory(0, terrain.Hazards.Charges.Copy(_charges));
 
     // A land of snow shows snow and no rain, roof or not.
     private static RainPlace RainPlaceAt(BuildingGrid buildings, int tileX, int tileY, BiomeKind ground) =>

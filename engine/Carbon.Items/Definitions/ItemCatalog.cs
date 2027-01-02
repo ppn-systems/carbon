@@ -176,6 +176,13 @@ public sealed class ItemCatalog : IStackSizeProvider
                     throw new InvalidDataException($"Item '{item.Code}' emits light and must have lightIntensity in (0, 2].");
                 }
             }
+
+            if (item.Charge is { } charge && !IsValidCharge(charge))
+            {
+                throw new InvalidDataException(
+                    $"Item '{item.Code}' has a charge out of range: burnSeconds (0..30], throwTiles (0..10], reachTiles (0..4], " +
+                    "rockDamage and monsterDamage above 0, rockTier 1..5 and selfHarmShare 0..1.");
+            }
         }
 
         return new ItemCatalog(new DefinitionRegistry<uint, ItemCatalogEntry>(items), byCode.ToFrozenDictionary(StringComparer.Ordinal));
@@ -286,8 +293,19 @@ public sealed class ItemCatalog : IStackSizeProvider
             BoatSpeed = item.BoatSpeed,
             MountSpeed = item.MountSpeed,
             Firework = item.Firework,
+            Charge = item.Charge,
         };
     }
+
+    // Written so that NaN fails every test.
+    private static bool IsValidCharge(ItemChargeConfig charge) =>
+        charge.BurnSeconds is > 0f and <= 30f &&
+        charge.ThrowTiles is > 0f and <= 10f &&
+        charge.ReachTiles is > 0f and <= 4f &&
+        charge.RockDamage is > 0f and <= 100_000f &&
+        charge.RockTier is >= 1 and <= 5 &&
+        charge.MonsterDamage is > 0f and <= 100_000f &&
+        charge.SelfHarmShare is >= 0f and <= 1f;
 
     private static string[] CopyStrings(IReadOnlyList<string>? source)
     {
