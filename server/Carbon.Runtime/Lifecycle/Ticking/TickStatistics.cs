@@ -16,11 +16,13 @@ internal sealed class TickStatistics : IFlushObserver
     private readonly Lock _gate = new();
     private readonly TimeProvider _time;
     private readonly long _interval;
-    private readonly long[] _starts;
     private readonly long[] _durations;
+    private readonly long[] _lates;
+    private readonly long[] _lost;
     private readonly long[] _sorted;
     private int _next;
     private int _count;
+    private long _pendingLost;
     private long _total;
     private long _lastGoodSave;
     private long _failingSince;
@@ -35,9 +37,10 @@ internal sealed class TickStatistics : IFlushObserver
         ArgumentNullException.ThrowIfNull(time);
         _time = time;
         _interval = Math.Max(1L, time.TimestampFrequency / tickRate);
-        _starts = new long[SimulationTicks.Whole(60UL, (ulong)tickRate)];
-        _durations = new long[_starts.Length];
-        _sorted = new long[_starts.Length];
+        _durations = new long[SimulationTicks.Whole(60UL, (ulong)tickRate)];
+        _lates = new long[_durations.Length];
+        _lost = new long[_durations.Length];
+        _sorted = new long[_durations.Length];
     }
 
     /// <summary>Gets how many ticks have run.</summary>
@@ -46,19 +49,32 @@ internal sealed class TickStatistics : IFlushObserver
     /// <summary>The time to hand back to <see cref="RecordTick"/>.</summary>
     public long Timestamp() => _time.GetTimestamp();
 
-    /// <summary>Records the tick that started at <paramref name="started"/> and ends now.</summary>
-    public void RecordTick(long started)
+    /// <summary>
+    /// Records the tick that started at <paramref name="started"/>, <paramref name="late"/> after it was due, and ends now.
+    /// </summary>
+    public void RecordTick(long started, TimeSpan late = default)
     {
         long ended = _time.GetTimestamp();
         lock (_gate)
         {
-            _starts[_next] = started;
             _durations[_next] = ended - started;
-            _next = (_next + 1) % _starts.Length;
-            _count = Math.Min(_count + 1, _starts.Length);
+            _lates[_next] = late.Ticks;
+            _lost[_next] = _pendingLost;
+            _pendingLost = 0;
+            _next = (_next + 1) % _durations.Length;
+            _count = Math.Min(_count + 1, _durations.Length);
         }
 
         _ = Interlocked.Increment(ref _total);
+    }
+
+    /// <summary>Records ticks dropped before the next one that runs.</summary>
+    public void RecordLost(long ticks)
+    {
+        lock (_gate)
+        {
+            _pendingLost += ticks;
+        }
     }
 
     /// <summary>Sums up the recorded ticks.</summary>
@@ -72,12 +88,14 @@ internal sealed class TickStatistics : IFlushObserver
             }
 
             long sum = 0;
+            long lost = _pendingLost;
             int overruns = 0;
             for (int i = 0; i < _count; i++)
             {
                 long duration = _durations[i];
                 _sorted[i] = duration;
                 sum += duration;
+                lost += _lost[i];
                 if (duration > _interval)
                 {
                     overruns++;
@@ -86,17 +104,21 @@ internal sealed class TickStatistics : IFlushObserver
 
             Array.Sort(_sorted, 0, _count);
             int p99 = (((_count * 99) + 99) / 100) - 1;
+            double averageMs = this.Milliseconds(sum) / _count;
+            double p99Ms = this.Milliseconds(_sorted[p99]);
+            double maxMs = this.Milliseconds(_sorted[_count - 1]);
 
-            // The oldest tick still held; one tick of grace for the one that is due now.
-            long oldest = _starts[_count < _starts.Length ? 0 : _next];
-            long due = (_time.GetTimestamp() - oldest) / _interval;
+            Array.Copy(_lates, _sorted, _count);
+            Array.Sort(_sorted, 0, _count);
             return new TickReport(
                 _count,
-                this.Milliseconds(sum) / _count,
-                this.Milliseconds(_sorted[p99]),
-                this.Milliseconds(_sorted[_count - 1]),
+                averageMs,
+                p99Ms,
+                maxMs,
                 overruns,
-                Math.Max(0L, due - _count));
+                lost,
+                TimeSpan.FromTicks(_sorted[p99]).TotalMilliseconds,
+                TimeSpan.FromTicks(_sorted[_count - 1]).TotalMilliseconds);
         }
     }
 
