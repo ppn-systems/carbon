@@ -21,12 +21,15 @@ namespace Carbon.App.Gameplay.Underworld;
 /// Reads what the dread of the underworld goes by, once a frame, and answers what is to be shown and heard of it. It
 /// only reads the session: nothing of the world changes, and nothing is sent. Allocation-free.
 /// </summary>
-internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, uint chance)
+internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, uint chance) : IHeroDread
 {
     // In tiles: others this near are company, a monster this near is a fight.
     private const float CompanyTiles = 14f;
     private const float FightTiles = 8f;
     private const float FireTiles = 5;
+
+    // Faster than this, in tiles a second, the hero walks.
+    private const float WalkingTiles = 1.5f;
 
     // A blow taken keeps the fight on this long.
     private const float FightSeconds = 8f;
@@ -45,6 +48,9 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
     private float _fight;
     private float _sinceAscent;
     private float _ascentTiles = float.PositiveInfinity;
+
+    /// <inheritdoc/>
+    public Dread Current => _dread;
 
     /// <summary>Gets what is shown and heard of the dread now.</summary>
     public DreadView View { get; private set; }
@@ -73,7 +79,8 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
 
         Vector2 step = hero - _before;
         _before = hero;
-        bool walking = seconds > 0f && step.LengthSquared() > 0.04f * tile * tile * seconds * seconds * 60f;
+        float stride = WalkingTiles * tile * seconds;
+        bool walking = seconds > 0f && step.LengthSquared() > stride * stride;
         if (walking)
         {
             _facing = Vector2.Normalize(step);

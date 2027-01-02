@@ -31,18 +31,17 @@ internal sealed class DreadGround : IDreadGround
 
     /// <inheritdoc/>
     public bool IsClear(int tileX, int tileY) =>
-        _world is { } world && this.IsAlone(world, tileX, tileY) && OpenFloor.Is(world, tileX, tileY);
+        _world is { } world && this.IsUnattended(world, tileX, tileY) && OpenFloor.Is(world, tileX, tileY);
 
     /// <inheritdoc/>
     public bool IsStillWater(int tileX, int tileY) =>
-        _world is { } world && this.IsAlone(world, tileX, tileY) && OpenFloor.IsWater(world, tileX, tileY) &&
-        OpenFloor.IsWater(world, tileX - 1, tileY) && OpenFloor.IsWater(world, tileX + 1, tileY);
+        _world is { } world && this.IsUnattended(world, tileX, tileY) && OpenFloor.IsOpenWater(world, tileX, tileY);
 
     /// <inheritdoc/>
     public bool IsCrystal(int tileX, int tileY) =>
-        _world is { } world && this.IsAlone(world, tileX, tileY) && OpenFloor.HoldsCrystal(world, tileX, tileY);
+        _world is { } world && this.IsUnattended(world, tileX, tileY) && OpenFloor.HoldsCrystal(world, tileX, tileY);
 
-    private bool IsAlone(ChunkWorld2D world, int tileX, int tileY)
+    private bool IsUnattended(ChunkWorld2D world, int tileX, int tileY)
     {
         float tileSize = world.TileSize;
         Vector2 middle = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);

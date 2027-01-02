@@ -14,7 +14,7 @@ namespace Carbon.App.Abstractions.World.Exploration;
 public readonly record struct Dread(float Level, float Quiet)
 {
     /// <summary>Within this many tiles of a way up the dread lets go.</summary>
-    public const float AscentReach = 8f;
+    public const float AtAscent = 8f;
 
     /// <summary>From this many tiles on, a way up is as far as it can be.</summary>
     public const float FarTiles = 220f;
@@ -65,12 +65,12 @@ public readonly record struct Dread(float Level, float Quiet)
     // Where the dread would come to rest if nothing changed.
     private static float SoughtIn(in DreadSurroundings around, float quiet)
     {
-        if (around.AscentTiles <= AscentReach)
+        if (around.AscentTiles <= AtAscent)
         {
             return 0f;
         }
 
-        float far = Math.Clamp((around.AscentTiles - AscentReach) / (FarTiles - AscentReach), 0f, 1f);
+        float far = Math.Clamp((around.AscentTiles - AtAscent) / (FarTiles - AtAscent), 0f, 1f);
         float dark = 1f - Math.Clamp(around.Light, 0f, 1f);
         float sought = BelowShare + (FarShare * far) + (DarkShare * dark) + (around.Company ? 0f : AloneShare) +
             (QuietShare * (quiet / LongQuiet));

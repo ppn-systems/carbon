@@ -9,7 +9,6 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
-using Carbon.App.Rendering.Atmospherics.Dread;
 using Carbon.App.Rendering.Camera;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;
@@ -66,6 +65,8 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly LootDropTracker _loot = new();
     private readonly TownSky _townSky = new();
     private readonly List<PointLight> _lights = new(128);
+    private readonly HeroEcho _echo = new();
+    private Vector2 _before;
     private readonly DepthOrder _order = new();
     private readonly WorldEntityOverlayRenderer _overlays;
     private readonly ResourceRoots _resources;
@@ -393,7 +394,9 @@ public sealed class WorldSceneRenderer : IDisposable
         WorldFrame lit = frame with { HeroLight = DreadPainter.Carried(frame.HeroLight, in dread, frame.Feel) };
         _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in lit);
         _vfx.DrawOver(sprites, in frame);
-        DreadPainter.DrawGlints(in frame, _geometryBatch, in dread);
+        _echo.Note(frame.Hero, world.Pose.Facing, Vector2.DistanceSquared(frame.Hero, _before) > 0.04f, step.Dt);
+        _before = frame.Hero;
+        DreadPainter.DrawGlints(in frame, _geometryBatch, in dread, _echo, in views, _art.Library);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);

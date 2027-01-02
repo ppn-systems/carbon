@@ -16,6 +16,7 @@ The underworld is frightening and tense. The player is never quite sure to be al
 
 ## Decisions already made
 
+- **The wind of the deep shaft** (added while the prompt ran; ADR-227 D1, left over from 459): near a deep shaft in a mine one hears wind, growing as one comes nearer, panned to it. The one exception to "ordinary mines are out of scope".
 - **For the eye and ear alone.** Nothing here changes the world, a roll, a creature or a packet. No world seed is used for it.
 - **`Dread`**, one value from 0 to 1, a pure rule in `app/Carbon.App.Abstractions/World/Exploration/Dread.cs`. It rises slowly with the distance from the nearest known ascent, with little light, with being alone and with time since anything happened; it falls fast at an ascent, by a fire, near other players. In a fight it is held and no scare begins. Outside the underworld it is 0. Push this type first, 478 waits for it.
 - **The order of a scare**: calm, a sign, silence, then mostly nothing. Most signs come to nothing. At least 40 seconds lie between two signs at the highest dread and several minutes at the lowest, never on a beat one can learn.

@@ -12,19 +12,36 @@ namespace Carbon.App.Rendering.Atmospherics.Dread;
 internal static class OpenFloor
 {
     // A prop this many tiles from the middle of a tile still stands on or beside it.
-    private const float PropReach = 1.2f;
+    private const float PropSpan = 1.2f;
 
     /// <summary>Gets whether a tile is dry floor with no prop on or beside it and no structure on it.</summary>
     public static bool Is(ChunkWorld2D world, int tileX, int tileY) =>
         world.Ground.PeekTile(tileX, tileY).IsDryGround &&
         !world.Buildings.TryGetStructure(tileX, tileY, out _) &&
-        !HoldsProp(world, tileX, tileY, PropReach, crystalsOnly: false);
+        !HoldsProp(world, tileX, tileY, PropSpan, crystalsOnly: false);
 
     /// <summary>Gets whether a tile is water.</summary>
     public static bool IsWater(ChunkWorld2D world, int tileX, int tileY)
     {
         MapTile tile = world.Ground.PeekTile(tileX, tileY);
         return WaterWading.IsWater(tile.Biome) && !world.Buildings.TryGetStructure(tileX, tileY, out _);
+    }
+
+    /// <summary>Gets whether a tile lies in water, water all around it, with nothing standing there.</summary>
+    public static bool IsOpenWater(ChunkWorld2D world, int tileX, int tileY)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (!IsWater(world, tileX + dx, tileY + dy))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return !HoldsProp(world, tileX, tileY, PropSpan, crystalsOnly: false);
     }
 
     /// <summary>Gets whether a crystal stands on a tile.</summary>

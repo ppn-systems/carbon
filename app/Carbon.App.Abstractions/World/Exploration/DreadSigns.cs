@@ -305,7 +305,7 @@ public sealed class DreadSigns
                     return false;
                 }
 
-                seconds = 3f;
+                seconds = 5f;
                 break;
             case SignKind.None:
             default:

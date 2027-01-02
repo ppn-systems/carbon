@@ -45,6 +45,9 @@ public record struct WorldSoundFrame
     /// <summary>Gets or sets what is heard of the dread of the underworld.</summary>
     public DreadView Dread { get; set; }
 
+    /// <summary>Gets or sets where the deep shaft of the mine the hero is in stands; <see langword="null"/> elsewhere.</summary>
+    public Vector2? Shaft { get; set; }
+
     /// <summary>Gets or sets the others near the camera, nearest first, valid until the probe reads again.</summary>
     public ReadOnlyMemory<Passer> Passers { get; set; }
 }

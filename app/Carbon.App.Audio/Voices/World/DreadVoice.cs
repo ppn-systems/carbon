@@ -15,7 +15,7 @@ namespace Carbon.App.Audio.Voices.World;
 internal sealed class DreadVoice(GameAudio audio)
 {
     // How far off the layer can be put; as the cue's maxDistance.
-    private const float LayerReach = 1000f;
+    private const float LayerFarthest = 1000f;
     private const float LayerFrom = 0.12f;
 
     private const float SilenceDecibels = -12f;
@@ -49,7 +49,7 @@ internal sealed class DreadVoice(GameAudio audio)
         // the listener, it is on neither side.
         bool layered = dread.Below && !hush && dread.Level > LayerFrom;
         float near = MathF.Sqrt(Math.Clamp(dread.Level, 0f, 1f));
-        float away = SpatialPanner.ReferenceDistance + ((1f - near) * (LayerReach - SpatialPanner.ReferenceDistance));
+        float away = SpatialPanner.ReferenceDistance + ((1f - near) * (LayerFarthest - SpatialPanner.ReferenceDistance));
         audio.Keep(_layer, layered, listener + new Vector2(0f, away));
 
         this.Tick(dread.Creature, dt);
