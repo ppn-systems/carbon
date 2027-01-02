@@ -1,17 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Creatures;
 using Carbon.Maps.Biomes;
+using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
 using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// The deed of each quest of chapters 1 to 5, done through the world's own calls. The Desktop tests play it too, to read
-/// the letters of a character who got there by real hand-ins.
+/// The deed of each quest of the chain. In chapters 1 to 5 it is done through the world's own calls. In chapters 6 to 10
+/// talking and killing are, and every other deed is announced where the features announce it; each of those roads is
+/// covered beside its feature. The Desktop tests play it too, to read the letters of a character who got there by real
+/// hand-ins.
 /// </summary>
 internal static class QuestScript
 {
@@ -30,6 +36,12 @@ internal static class QuestScript
 
     public static void Do(QuestWorldFixture f, QuestDefinition quest, ref ulong npc)
     {
+        if (quest.Chapter > 5)
+        {
+            Report(f, quest, ref npc);
+            return;
+        }
+
         switch (quest.Id)
         {
             case "first_wood":
@@ -144,6 +156,47 @@ internal static class QuestScript
                 break;
             default:
                 throw new InvalidOperationException($"the script does not know quest '{quest.Id}'");
+        }
+
+        f.Step(2);
+    }
+
+    // Chapters 6 to 10: the deed as the feature that sees it announces it.
+    private static void Report(QuestWorldFixture f, QuestDefinition quest, ref ulong npc)
+    {
+        if (quest.Kind == QuestGoalKind.Talk)
+        {
+            NpcCatalog.Embedded.TryGetByCode(quest.Target, out NpcArchetypeSpec person).Should().BeTrue();
+            npc = f.SpawnNpc(person.ArchetypeId);
+            f.Step(2);
+            return;
+        }
+
+        CreatureContent creatures = CreatureContent.LoadDefault();
+        uint boss = quest.Kind == QuestGoalKind.Boss ? creatures.Catalog.GetDefinition(creatures.Catalog.GetIndex(quest.Target)).ArchetypeId : 0U;
+        uint target = quest.Kind switch
+        {
+            QuestGoalKind.Boss => boss,
+            QuestGoalKind.Craft => f.Id(quest.Target),
+            QuestGoalKind.Build => (uint)Enum.Parse<StructureKind>(quest.Target),
+            QuestGoalKind.Sleep => quest.Target == QuestGoalRules.InnTarget ? QuestGoalRules.InnBed : 0U,
+            QuestGoalKind.None or QuestGoalKind.Kill or QuestGoalKind.Gather or QuestGoalKind.Reach or QuestGoalKind.Talk or
+            QuestGoalKind.Fish or QuestGoalKind.Enhance or QuestGoalKind.TowerFloor or QuestGoalKind.RiftTier or
+            QuestGoalKind.WorldBoss or QuestGoalKind.Socket or QuestGoalKind.Harvest or QuestGoalKind.Tame or
+            QuestGoalKind.Outpost or QuestGoalKind.Treasure or QuestGoalKind.Bounty or QuestGoalKind.SeaChest or _ => 0U,
+        };
+        PlayerDeed deed = Enum.GetValues<PlayerDeed>().First(d => QuestGoalRules.Counts(quest.Kind, d, target, target, targetIsBoss: true));
+        Action<PlayerState, PlayerDeed, uint, int> announce = WorldProbe.PlayerDeeds(f.World);
+        if (QuestGoalRules.IsHeight(quest.Kind))
+        {
+            announce(f.Hero, deed, target, quest.Count);
+        }
+        else
+        {
+            for (int done = 0; done < quest.Count; done++)
+            {
+                announce(f.Hero, deed, target, 1);
+            }
         }
 
         f.Step(2);
