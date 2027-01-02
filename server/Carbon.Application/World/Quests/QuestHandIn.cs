@@ -14,7 +14,8 @@ internal sealed class QuestHandIn(
     QuestReward reward,
     QuestJournal journal,
     ICharacterChanges characters,
-    NpcReach people)
+    NpcReach people,
+    IStoryEnd storyEnd)
 {
     /// <summary>
     /// Pays the reward and opens the next quest, all or nothing: with no room for the items or the gold nothing changes.
@@ -53,6 +54,12 @@ internal sealed class QuestHandIn(
         // From here nothing can fail: the quest is closed first, so no hook below can see it open again.
         state.Quest = state.Quest.Answer(quest.Choice, answer).PassOn(rules.Catalog);
         reward.PayLocked(state, index);
+        if (quest.Choice == QuestChoice.RootFire)
+        {
+            // The last answer earns the title of its road in the same step (ADR-223 D6).
+            storyEnd.OnStoryEndedLocked(state, answer);
+        }
+
         journal.TellCompleted(state, index);
         journal.Tell(state);
         characters.MarkDirty(state, inventoryChanged: true);

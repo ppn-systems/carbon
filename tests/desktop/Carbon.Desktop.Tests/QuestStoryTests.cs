@@ -59,6 +59,9 @@ public sealed class QuestStoryTests : IDisposable
         ["scene.s.2.speaker"] = "innkeeper",
         ["scene.awakening.1.text"] = "wake",
         ["scene.ending.1.text"] = "end",
+        ["scene.ending.2.text.first_ember_1"] = "you kept it",
+        ["scene.ending.2.text.first_ember_2"] = "you left it",
+        ["scene.ending.3.text"] = "goodbye",
         ["scene.v.1.text"] = "always",
         ["scene.v.2.text.first_ember_1"] = "only one",
         ["scene.v.2.text.first_ember_2"] = "only two",
@@ -216,7 +219,7 @@ public sealed class QuestStoryTests : IDisposable
     }
 
     [Fact]
-    public void Opening_ShowsOnceAVisit_AndEndingEveryTimeTheChainIsOver()
+    public void Opening_ShowsOnceAVisit_AndAFinishedChainOpensQuietly()
     {
         this.Draw();
         this.Window.Story.Page.TextKey.Should().Be("scene.awakening.1.text");
@@ -230,8 +233,90 @@ public sealed class QuestStoryTests : IDisposable
         {
             this.Open();
             this.Draw();
-            this.Window.Story.Page.TextKey.Should().Be("scene.ending.1.text");
+            this.Window.Story.Running.Should().BeFalse("the ending opens only after the last hand-in");
         }
+    }
+
+    [Fact]
+    public void LastQuest_ReadsTheEndingAgain_AndSendsNothing()
+    {
+        _view = new QuestView(true, 2, false, 0L, false, new QuestAnswers(1, 0, 0, 0));
+        this.Open();
+        this.Draw();
+
+        this.Choose(QuestWindowLayout.Replay(Panel));
+        this.Window.Story.Page.TextKey.Should().Be("scene.ending.1.text");
+        this.PressEnter();
+
+        this.Window.Story.Running.Should().BeFalse();
+        _sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ending_IsOneLetterOfTheRoadTaken()
+    {
+        QuestScenePage letter = QuestScenes.Read(QuestScenes.Ending, new QuestAnswers(2, 0, 0, 0)).Single();
+
+        letter.TextKey.Should().Be("scene.ending.1.text");
+        letter.More.Should().Be("scene.ending.2.text.first_ember_2 scene.ending.3.text");
+    }
+
+    [Fact]
+    public void Letter_RunsDownToTheButton_AndAPageOfASceneStaysAboveItsNumber()
+    {
+        RectangleF panel = Panel;
+        QuestScenePage page = new("scene.s.1.text", 1);
+        QuestScenePage letter = page with { More = "scene.s.2.text" };
+
+        QuestStoryView.SceneBody(in panel, in page).Should().Be(QuestWindowLayout.Body(in panel, speaker: true));
+        QuestStoryView.SceneBody(in panel, in letter).Bottom
+            .Should().BeGreaterThan(QuestWindowLayout.Goal(in panel).Y)
+            .And.BeLessThan(QuestWindowLayout.Primary(in panel).Y);
+    }
+
+    [Fact]
+    public void LastHandIn_OpensTheEndingOnceItsStampedLetterHasHadItsMoment()
+    {
+        this.HandInTheLast();
+        this.Draw();
+        this.Window.Story.Running.Should().BeFalse("the server has not counted it yet");
+
+        this.Counted();
+        this.Window.HandIn.Shown.Should().Be(1);
+        this.Window.Story.Running.Should().BeFalse("the stamped letter has its moment first");
+        this.PassTheMoment();
+
+        this.Window.Story.Page.TextKey.Should().Be("scene.ending.1.text");
+        this.Press(QuestWindowLayout.Primary(Panel));
+        this.PassTheMoment();
+        this.Window.Story.Running.Should().BeFalse("it is told once");
+
+        this.Open();
+        this.Draw();
+        this.Window.Story.Running.Should().BeFalse("a second visit is quiet");
+    }
+
+    [Fact]
+    public void AClickThatEndsTheLastMoment_OnlyEndsIt()
+    {
+        this.HandInTheLast();
+        this.Counted();
+
+        this.Press(QuestWindowLayout.Primary(Panel));
+
+        this.Window.HandIn.Shown.Should().BeNull();
+        this.Window.Story.Page.TextKey.Should().Be("scene.ending.1.text", "the click did not pass it over");
+        _sent.Should().Equal(0);
+    }
+
+    [Fact]
+    public void RefusedLastHandIn_TellsNoEnding()
+    {
+        this.HandInTheLast();
+
+        this.PassTheMoment();
+
+        this.Window.Story.Running.Should().BeFalse();
     }
 
     [Fact]
@@ -369,6 +454,29 @@ public sealed class QuestStoryTests : IDisposable
         this.Draw();
         this.Window.HandIn.Shown.Should().Be(0);
         this.Window.Log.Chosen.Should().Be(0);
+    }
+
+    private void HandInTheLast()
+    {
+        _view = new QuestView(true, 1, true, 1L, false, new QuestAnswers(1, 0, 0, 0));
+        this.Open();
+        this.Draw();
+        this.Press(QuestWindowLayout.Primary(Panel));
+        _sent.Should().Equal(0);
+    }
+
+    private void Counted()
+    {
+        _view = _view with { Completed = 2, Accepted = false, Progress = 0L };
+        this.Draw();
+    }
+
+    // Longer than a stamped letter stays, and one frame more.
+    private void PassTheMoment()
+    {
+        _time += 60f;
+        this.Draw();
+        this.Draw();
     }
 
     private void Draw() => _stage.Draw(this.Window, Width, Height, at: _time += 0.01f);

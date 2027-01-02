@@ -311,4 +311,9 @@ public enum MapPropKind : byte
 
     /// <summary>A vein of the fire below, gathered later (Sea of Fire).</summary>
     SlagheartVein = 66,
+
+    /// <summary>
+    /// A large rock of a mine: nobody knows what is in it before it breaks (ADR-228 D1, D2).
+    /// </summary>
+    GreatRock = 67,
 }

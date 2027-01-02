@@ -69,6 +69,15 @@ internal sealed class CombatEventSink : ICombatEventSink
     }
 
     /// <inheritdoc/>
+    public void SendChargeLitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in ChargeLitSnapshot charge)
+    {
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
+        {
+            _ = DispatchChargeLitAsync(targets!, charge, _sender);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendSkillCastEvent(
         ReadOnlySpan<ulong> recipientConnectionIds,
         ulong casterNetworkId,
@@ -95,6 +104,30 @@ internal sealed class CombatEventSink : ICombatEventSink
         if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
             _ = DispatchPlayerActedEventAsync(targets!, networkId, act, itemId, aimX, aimY, _sender);
+        }
+    }
+
+    private static async Task DispatchChargeLitAsync(List<IConnection> targets, ChargeLitSnapshot charge, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<ChargeLitEvent> lease = PacketFactory<ChargeLitEvent>.Acquire();
+            ChargeLitEvent pkt = lease.Value;
+            pkt.FromX = charge.FromX;
+            pkt.FromY = charge.FromY;
+            pkt.X = charge.X;
+            pkt.Y = charge.Y;
+            pkt.ReachTiles = charge.ReachTiles;
+            pkt.BlastTick = charge.BlastTick;
+            await sender.BroadcastAsync(targets, pkt, nameof(ChargeLitEvent)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(ChargeLitEvent), ex);
+        }
+        finally
+        {
+            StreamSender.Release(targets);
         }
     }
 

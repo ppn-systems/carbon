@@ -58,13 +58,14 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 
 | Rule | Severity | Check |
 | --- | --- | --- |
-| `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `IncomeSourceRow.Limit` times the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
+| `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties, mining with charges) brings more than `IncomeSourceRow.Limit` times the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
 | `pacing` | Critical | A stage of an hour or more takes over `stageOverNeighbours` times the mean of its neighbours, or spends over `veinShare` of its time at veins (medians of the judged keys). |
 | `realm-hours` | Critical | A realm of `realmHours` is reached outside its hours by more than `realmHoursTolerance`. |
 | `kit-ore` | Critical | The ore of a tier's kit takes over `kitOreHours` at its ore veins. |
 | `gear-missed` | Critical | A gear tier's kit is not completed during the progression run. |
 | `tier-skip` | Critical | A slot wears a tier while a lower tier it never wore lies below it. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |
+| `great-rock-worth`, `great-rock-gems` | Critical | What a great rock of a band holds is worth as much as two ore veins of that band, or `BalanceProfile.GreatRocksPerHour` rocks give `GreatRockRewardModel.GemLimit` rough gems an hour of mining (ADR-228 D3). |
 | `rift-clock` | Critical | One member, or two, under the slowest pair of rift rules: the fighting time of any tier leaves less than `RiftRewardModel.ClockMargin` of `runSeconds`, or tier 1 with every estimated death charged overruns it (ADR-106). The report's clock with deaths is an upper bound (no potion, food or dodging), so no other tier is judged by it. The detail names how many members (ADR-189). |
 | `realm-order` | Critical | Higher Dark Fantasy Power Realms fail to require strictly increasing play hours. |
 | `op-boss` | Critical | A legal build (`+0`/`+10`, no or best legal enchant) kills a same-stage land boss in under `BossBuildModel.MinKillSeconds`, solo, whether or not it survives, at any stage a lair can exist. |
@@ -101,6 +102,7 @@ The reward models add rules of their own (rift, tower, world boss, season shop a
 - Treasure maps: the expected treasure of the stage's map times the maps an hour of the better of hunting or fishing drops.
 - Fishing: the best rod, water, hour and biome, raw or cooked.
 - Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools are the game's own (`BountyPools`).
+- Mining with charges: the best pair of charge and vein, with `ChargeMiningModel.Gain` times the veins a pick finishes, which is an assumption and not derived from the profile. Hunting with charges is not measured. It is safe by this sum: the ingredients of one small, iron or ember charge are listed at 11, 29 and 72 gold, and a spawned pack is three at most (`maxPackExtra`). At stage 45, where a normal monster has about 2,700 HP and pays about 32 gold, an iron charge takes a tenth of one kill from such a pack, about 3 gold. It is closest on three level 1 slimes, where a small charge does under two kills' worth of damage at about 6 gold a kill. A crowd gathered beyond a pack is not in the sum.
 - Lucky wheel: Diamonds have no gold price and count for nothing.
 
 ### Accepted warnings

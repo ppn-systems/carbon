@@ -84,6 +84,7 @@ internal static class SessionPartingList
             .Free(nameof(NightSleepSession), Zone, carried.NightSleep.Reset)
             .Free(nameof(DefenceSession), Zone, services.Defence.Reset)
             .Free(nameof(LightningSession), Zone, services.Lightning.Reset)
+            .Free(nameof(ChargeSession), Zone, services.Charges.Reset)
             .Locked("queuedEvents", Partings.SignOut, core.World.DiscardPending)
             .Locked("generation", Partings.SignOut, () => _ = core.World.AdvanceGeneration())
             .Locked("figures", Gone | Partings.Entry | Partings.Return | Partings.Journey, core.World.Entities.ForgetEverybody)

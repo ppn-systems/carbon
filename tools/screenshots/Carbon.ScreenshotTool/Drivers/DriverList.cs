@@ -31,6 +31,7 @@ internal static class DriverList
             new SkillCastCaptureDriver(setup.Session, setup.Words.Cast),
             new ActCaptureDriver(setup.Session, setup.Words.Act),
             new ArrivalCaptureDriver(setup),
+            new CreativeFlightCaptureDriver(setup),
             new VoyageCaptureDriver(setup),
             new FishingCaptureDriver(setup),
             new PetMealDriver(setup.Session, setup.Words.PetMeal),

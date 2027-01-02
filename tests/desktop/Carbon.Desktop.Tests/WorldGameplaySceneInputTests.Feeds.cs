@@ -59,7 +59,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Simulation.Returns(new WorldSimulation(tickRate: 30, _world.TileSize));
         _session.Races.Returns(new App.Abstractions.Configuration.Synced.SyncedRaceCatalog());
         _session.Items.Returns(new App.Abstractions.Catalogs.SyncedItemCatalog());
-        _session.Lightning.Returns(QuietFeatures.Instance);
+        _session.Hazards.Returns(QuietFeatures.Instance);
         _session.Foods.Returns(new App.Abstractions.Catalogs.SyncedFoodCatalog());
         this.Press(Key.Escape);
 

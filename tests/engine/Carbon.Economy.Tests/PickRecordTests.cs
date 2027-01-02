@@ -185,6 +185,7 @@ public sealed class PickRecordTests
             CryptRefillHours = 1f,
             SeaPlaces = new() { MinGuards = 3, MaxGuards = 5, Guards = ["reef_siren"], HealthShare = 1f, DamageShare = 1f, AggroTiles = 5, RaiseTiles = 40, LeaveTiles = 56, LeashTiles = 12, RefillHours = 2f },
             MineBands = [new() { Crypt = [new() { Item = "coal", Weight = 1, Min = 1, Max = 1 }], Cache = [new() { Item = "coal", Weight = 1, Min = 1, Max = 1 }] }],
+            GreatRocks = new() { Bands = [new() { Fallback = new() { Item = "coal", Quantity = 1 }, Contents = [new() { Weight = 100 }] }] },
             Maps =
             [
                 new()

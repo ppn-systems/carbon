@@ -8,12 +8,15 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.StatusEffects;
 using Carbon.App.Abstractions.World;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
 using Carbon.App.Hud.Elements.Bars;
 using Carbon.App.Hud.Inventory;
 using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
@@ -216,6 +219,34 @@ public sealed class ItemUseRulesTests
         {
             notice.Should().NotBe(town);
         }
+    }
+
+    // ADR-228 D8 and D9: what the client can tell of itself is said before the charge is sent.
+    [Theory]
+    [InlineData("skyhaven", DuelPhase.None, false, null)]
+    [InlineData("tower", DuelPhase.None, false, "hud.charge.not_here")]
+    [InlineData("rift", DuelPhase.None, false, "hud.charge.not_here")]
+    [InlineData("warfield", DuelPhase.None, false, "hud.charge.not_here")]
+    [InlineData("skyhaven", DuelPhase.Invited, false, null)]
+    [InlineData("skyhaven", DuelPhase.Countdown, false, "hud.charge.not_in_duel")]
+    [InlineData("skyhaven", DuelPhase.Fighting, false, "hud.charge.not_in_duel")]
+    [InlineData("skyhaven", DuelPhase.None, true, "hud.charge.still_burning")]
+    public void Charge_SaysWhyTheServerWouldKeepItInTheHand(string worldId, DuelPhase phase, bool burning, string? key)
+    {
+        _world.WorldId.Returns(worldId);
+        IChargeSession charges = Substitute.For<IChargeSession>();
+        charges.IsOwnBurning.Returns(burning);
+        _world.Hazards.Charges.Returns(charges);
+        this.Hold("small_charge");
+        ItemSlot held = _bag[0];
+        DuelView? duel = phase == DuelPhase.None
+            ? null
+            : new DuelView(phase, false, 2UL, "rival", default, 5f, default, default, null);
+
+        HudNotice? notice = ItemUseRules.Refusal(_world, _world, _world, in held, duel);
+
+        notice.Should().Be(key is null ? null : HudNotice.Warning(GameText.Get(key)));
+        GameText.Get("hud.charge.not_here").Should().NotBe("hud.charge.not_here", "the keys must exist in the locale files");
     }
 
     private void Hold(string code) => _bag[0] = new ItemSlot(_world.Items.Rules.ItemCatalog.ResolveId(code), 1);

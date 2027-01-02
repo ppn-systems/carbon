@@ -164,8 +164,17 @@ public readonly record struct MapProp(
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 66: SlagheartVein
     ];
 
+    // Its durability and tier are those of the weakest mines; the generator sets those of the place (ADR-228 D4).
+    private static readonly PropSpec s_greatRockSpec = new(
+        PropCategory.Mineral, false, PropDestructibility.Create(1640f, 2), FootprintAnchor.CollisionOrRadius, 0f);
+
     private static ref readonly PropSpec SpecFor(MapPropKind type)
     {
+        if (type == MapPropKind.GreatRock)
+        {
+            return ref s_greatRockSpec;
+        }
+
         uint idx = (uint)type;
         return ref idx < (uint)s_propSpecs.Length ? ref s_propSpecs[idx] : ref s_defaultPropSpec;
     }

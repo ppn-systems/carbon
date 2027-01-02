@@ -26,10 +26,11 @@ public sealed class TreasureTable
 
     private readonly TreasureMap[] _maps;
 
-    private TreasureTable(TreasureDocument settings, TreasureMap[] maps, MineLootBands mineLoot)
+    private TreasureTable(TreasureDocument settings, TreasureMap[] maps, MineLootBands mineLoot, GreatRockTable greatRocks)
     {
         this.Settings = settings;
         this.MineLoot = mineLoot;
+        this.GreatRocks = greatRocks;
         _maps = maps;
     }
 
@@ -38,6 +39,9 @@ public sealed class TreasureTable
 
     /// <summary>Gets what the chests of the mines roll from.</summary>
     public MineLootBands MineLoot { get; }
+
+    /// <summary>Gets what the great rocks hold.</summary>
+    public GreatRockTable GreatRocks { get; }
 
     /// <summary>Gets the maps, lowest first.</summary>
     public ReadOnlySpan<TreasureMap> Maps => _maps;
@@ -205,7 +209,7 @@ public sealed class TreasureTable
                 e.NextMapChance);
         }
 
-        return new TreasureTable(d, maps, MineLootCompiler.Compile(d.MineBands, items));
+        return new TreasureTable(d, maps, MineLootCompiler.Compile(d.MineBands, items), GreatRockTable.Compile(d.GreatRocks, items));
     }
 
     private static bool IsChance(float value) => value is >= 0f and <= 1f;

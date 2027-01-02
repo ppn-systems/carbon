@@ -114,7 +114,7 @@ internal sealed class PropImpactPresenter
             bool own = this.Claims(in impact, combat, terrain);
             if (impact.IsDestroyed)
             {
-                _felling.Fell(in impact, own, terrain, _low);
+                _felling.Fell(in impact, own, terrain, _low, _feel.ReduceMotion);
             }
 
             if (own)
@@ -209,6 +209,12 @@ internal sealed class PropImpactPresenter
     {
         _hits[Key(impact.TileX, impact.TileY)] = new PropHitState(ShakeSeconds, impact.IsDestroyed ? 0f : BarSeconds, AwayFrom(in impact, own, terrain));
         bool structure = impact.Category == PropCategory.Structure;
+        if (impact.PropType == MapPropKind.GreatRock)
+        {
+            MapProp rock = impact.Previous;
+            _colors.UseMine(GreatRockPainter.MineOf(terrain.ChunkWorld, in rock));
+        }
+
         // With Reduce Motion nothing is thrown: a blow is its flash, its sound and its number.
         if (!_feel.ReduceMotion)
         {
