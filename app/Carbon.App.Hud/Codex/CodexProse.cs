@@ -29,6 +29,22 @@ internal sealed class CodexProse
     /// <summary>Leaves a line empty, between one paragraph and the next.</summary>
     public void AddGap() => _lines.Add(new CodexProseLine(string.Empty, 0, 0, 0f, null));
 
+    /// <summary>Adds a name that opens the page of an item or of a monster, on a line of its own.</summary>
+    public void AddLink(string name, float indent, string? label, ushort item, ushort monster)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        _lines.Add(new CodexProseLine(name, 0, name.Length, indent, label, item, monster));
+    }
+
+    /// <summary>Gets where line <paramref name="index"/> lies in <paramref name="box"/> when the first shown is <paramref name="first"/>.</summary>
+    public bool TryGetRect(int index, in RectangleF box, int first, out RectangleF rect)
+    {
+        rect = new RectangleF(
+            box.X + this[index].Indent - UiMetrics.Space1, box.Y + ((index - first) * LineHeight),
+            box.Width - this[index].Indent + UiMetrics.Space1, LineHeight);
+        return index >= first && rect.Bottom <= box.Bottom;
+    }
+
     /// <summary>
     /// Breaks <paramref name="text"/> into lines no wider than <paramref name="width"/> units, each <paramref name="indent"/>
     /// units from the left, the first one beside <paramref name="label"/>.
@@ -66,7 +82,7 @@ internal sealed class CodexProse
 
             CodexText.At(
                 spriteBatch, font, line.Text.AsSpan(line.Start, line.Length), box.X + line.Indent, y, box.Width - line.Indent + 1f,
-                line.Indent > 0f ? UiPalette.TextPrimary : UiPalette.TextMuted);
+                line.IsLink ? UiPalette.TextWarm : line.Indent > 0f ? UiPalette.TextPrimary : UiPalette.TextMuted);
         }
     }
 

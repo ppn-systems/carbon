@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Carbon.Combat.Statuses.Config;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World.Economy.Trading;
 using Carbon.App.Abstractions.World.Ports;
@@ -26,7 +27,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// The fullest contents a window has to tell (prompt 240): <c>codex_boss</c> is a boss with twelve drops,
 /// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_balloon</c>, <c>codex_mine</c>, <c>codex_outpost</c>,
-/// <c>codex_unseen</c> and <c>codex_longest</c> pages of the places, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
+/// <c>codex_unseen</c> and <c>codex_longest</c> pages of the places, <c>codex_poisoned</c>, <c>codex_blessing</c> and <c>codex_hungry</c> of the effects, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
 /// cannot pay, and <c>sealed_chest</c> what a crypt chest says while its warden lives.
 /// </summary>
 internal static class CaptureCompletenessSamples
@@ -79,6 +80,15 @@ internal static class CaptureCompletenessSamples
             case "codex_longest":
                 OpenPlace(hud, world, Longest());
                 return true;
+            case "codex_poisoned":
+                OpenEffect(hud, world, "poisoned");
+                return true;
+            case "codex_blessing":
+                OpenEffect(hud, world, "shrine_vigor");
+                return true;
+            case "codex_hungry":
+                OpenEffect(hud, world, "hungry");
+                return true;
             case "codex_recipe":
                 hud.Input.OpenCodexModal();
                 hud.CodexWindow.State.ActiveTab = CodexModalTab.Compendium;
@@ -106,6 +116,16 @@ internal static class CaptureCompletenessSamples
         _ = explored.Mark(40, 3, MapLandmarkKind.Balloon);
         hud.CodexWindow.State.ActiveTab = CodexModalTab.Places;
         hud.CodexWindow.State.SelectedPlaceIndex = Array.FindIndex(CodexPlaces.All, place => place.Id == id);
+    }
+
+    // The effects tab on one effect, its wall scrolled to it, with the items and monsters found.
+    private static void OpenEffect(HudOverlay hud, IWorldReadModel world, string key)
+    {
+        hud.Input.OpenCodexModal();
+        CaptureCodexSample.Fill(world, hud.CodexWindow.State);
+        Hunt(world);
+        hud.CodexWindow.State.ActiveTab = CodexModalTab.Effects;
+        hud.CodexWindow.State.SelectedEffectId = world.StatusEffectDefinitions.TryGetByKey(key, out StatusEffectDefinition effect) ? effect.Id : (ushort)0;
     }
 
     // The place with the most letters to its words in the language shown.

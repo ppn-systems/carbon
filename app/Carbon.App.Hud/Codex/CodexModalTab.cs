@@ -14,9 +14,12 @@ public enum CodexModalTab : byte
     /// <summary>What is built in the world, and what one does there.</summary>
     Places = 2,
 
+    /// <summary>Status effects.</summary>
+    Effects = 3,
+
     /// <summary>Consumables, food, weapons, and armor compendium.</summary>
-    Compendium = 3,
+    Compendium = 4,
 
     /// <summary>Achievement progress by group and the title to show (ADR-108).</summary>
-    Achievements = 4,
+    Achievements = 5,
 }

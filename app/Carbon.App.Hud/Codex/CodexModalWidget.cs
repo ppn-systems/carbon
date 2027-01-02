@@ -8,6 +8,7 @@ using Carbon.App.Abstractions.World.Activities;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Codex.Bestiary;
 using Carbon.App.Hud.Codex.Compendium;
+using Carbon.App.Hud.Codex.Effects;
 using Carbon.App.Hud.Codex.Places;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
@@ -28,11 +29,12 @@ namespace Carbon.App.Hud.Codex;
 /// <summary>The codex window (ADR-079, ADR-108): its frame and tabs, around the page of the active tab.</summary>
 internal sealed class CodexModalWidget
 {
-    private static readonly string[] s_tabKeys = ["codex.tab.bestiary", "codex.tab.biomes", "codex.tab.places", "codex.tab.compendium", "codex.tab.achievements"];
+    private static readonly string[] s_tabKeys = ["codex.tab.bestiary", "codex.tab.biomes", "codex.tab.places", "codex.tab.effects", "codex.tab.compendium", "codex.tab.achievements"];
 
     private readonly CodexCompendiumPage _compendiumPage;
     private readonly IWorldCombatView _combat;
     private readonly CodexPlacesPage _places;
+    private readonly CodexEffectsPage _effects;
     private readonly ICodexSession _codex;
 
     // In the order of the tabs.
@@ -47,12 +49,15 @@ internal sealed class CodexModalWidget
         _codex = codex;
         _compendiumPage = new CodexCompendiumPage(combat, inventory, codex);
         _places = new CodexPlacesPage(explored);
-        _pages = [new CodexBestiaryPage(combat, inventory, codex), new CodexAtlasPage(combat, codex), _places, _compendiumPage, new CodexAchievementsPage(achievements)];
+        _effects = new CodexEffectsPage(combat, inventory, codex);
+        _pages = [new CodexBestiaryPage(combat, inventory, codex), new CodexAtlasPage(combat, codex), _places, _effects, _compendiumPage, new CodexAchievementsPage(achievements)];
     }
 
     public CodexCompendiumPage Compendium => _compendiumPage;
 
     public CodexPlacesPage Places => _places;
+
+    public CodexEffectsPage Effects => _effects;
 
     public void Render(in WindowFrame hud, CodexModalState state, bool pointerDown)
     {
