@@ -7,6 +7,7 @@ using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -40,6 +41,10 @@ internal sealed class PlayerRevival(
             Vector2 sanctuaryPos = chunkWorld.SpawnWorldPosition;
             simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));
         }
+        else if (simulation.Entities.HasTransform(state.Entity))
+        {
+            this.StandAshore(state);
+        }
         if (simulation.Entities.HasVelocity(state.Entity))
         {
             simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
@@ -59,5 +64,18 @@ internal sealed class PlayerRevival(
         state.RefillVitals();
         state.IsStatsDirty = true;
         characters.MarkDirty(state, inventoryChanged: false);
+    }
+
+    // ADR-227 D8: nobody stands up in lava. One who died in it stands at its edge, and the move is made at once, so that
+    // it takes nothing more before the world steps.
+    private void StandAshore(PlayerState state)
+    {
+        ref Transform2D transform = ref simulation.Entities.GetTransform(state.Entity);
+        Vector2 ashore = LavaShore.Ashore(chunkWorld, transform.Position);
+        if (ashore != transform.Position)
+        {
+            simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, ashore));
+            state.NextLavaTick = 0;
+        }
     }
 }

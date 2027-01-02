@@ -134,6 +134,12 @@ internal sealed class PlayerState
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
     public Players.Activities.BoutFighter? Bout { get; set; }
 
+    /// <summary>Gets or sets the earliest tick at which lava takes its next share of this player (ADR-227 D8).</summary>
+    public ulong NextLavaTick { get; set; }
+
+    /// <summary>Gets or sets the last tick of the fire lava set on this player: a death by it is a death by lava.</summary>
+    public ulong LavaFireUntilTick { get; set; }
+
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
 

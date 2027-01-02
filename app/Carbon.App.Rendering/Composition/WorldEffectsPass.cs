@@ -33,6 +33,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.App.Rendering.Composition;
@@ -67,6 +68,13 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         this.Feel(in frame);
         _moments.DrawGround(batch, views.Terrain, own.Combat, frame.Plain, lights, frame.Dt);
         _ = _structureEffects.Refresh(frame.Chunks);
+        if (frame.Chunks.Generator is UnderworldWorldGenerator)
+        {
+            LavaSurface.Draw(
+                batch, lights, frame.Chunks, frame.View, frame.Time, frame.Plain || frame.Feel.ReduceMotion,
+                frame.Sky.Gloom > 0.02f);
+        }
+
         MineMouths.Draw(batch, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), art.Library, frame.View);
         _camps.Draw(
             batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, frame.Chunks, frame.View, frame.Time, frame.Sky.Night,

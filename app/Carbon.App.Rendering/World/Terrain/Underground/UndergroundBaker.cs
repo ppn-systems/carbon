@@ -74,7 +74,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
             }
             else
             {
-                LavaPainter.Paint(in canvas);
+                LavaPainter.Paint(in canvas, in around);
             }
 
             return;
