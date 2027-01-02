@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Common.LightingAndWeather;
-using Carbon.App.Rendering.World.Ruins;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

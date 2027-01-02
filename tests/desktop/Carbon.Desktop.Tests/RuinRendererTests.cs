@@ -17,6 +17,9 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks.Places;
+using Carbon.Maps.Settlements;
+using Carbon.Maps.Underworld;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
@@ -29,8 +32,8 @@ public sealed class RuinRendererTests
 {
     private const float Tile = 32f;
 
-    // The most indices the pieces of a great hall put in the batch, as stated in the pull request.
-    private const int HallIndexLimit = 48_000;
+    // The most indices the pieces of one great temple put in the batch, as stated in the pull request.
+    private const int TempleIndexLimit = 30_000;
 
     [Theory]
     [InlineData(StructureKind.HomeHearth, 3)]
@@ -170,47 +173,39 @@ public sealed class RuinRendererTests
         At(1.7f, still: false, steady: true).Should().Equal(At(0f, still: false, steady: true));
     }
 
-    // Until the plans of the great temples hold the new kinds, a hall with as many pieces as one would: ten columns,
-    // six bowls, eight gate pillars and four kneeling figures in one view.
+    // Every piece of one great temple, drawn at once: more than any view of it holds.
     [Fact]
-    public async Task A_great_hall_stays_under_its_index_limit_and_a_steady_frame_allocates_nothing()
+    public async Task A_great_temple_stays_under_its_index_limit_and_a_steady_frame_allocates_nothing()
     {
-        ChunkWorld2D world = Below();
-        for (int i = 0; i < 10; i++)
+        ChunkWorld2D world = new(new UnderworldWorldGenerator(1337UL), Tile);
+        GreatTempleSites temples = ((IPlaceWorld)world.Generator).Places.OfType<GreatTempleSites>().Single();
+        temples.TryFindNearest(0, 0, 3, out PlaceSite site).Should().BeTrue();
+        world.UpdateAroundPosition(new Vector2(site.TileX * Tile, site.TileY * Tile), chunkRadius: 2, evictionRadius: 3);
+        List<VillagePlacement> placements = [];
+        temples.Expand(in site, placements);
+        foreach (VillagePlacement p in placements)
         {
-            Place(world, StructureKind.RootColumn, 2 + (i % 5 * 3), 4 + (i / 5 * 8), 1);
+            world.Buildings.ForcePlaceStructure(p.X, p.Y, p.Type);
+            world.Records.SetRecord(p.X, p.Y, new StructureRecord(
+                1UL, (byte)(p.X - p.AnchorX), (byte)(p.Y - p.AnchorY), p.Rotation, StructureKind.None, 0UL));
         }
 
-        for (int i = 0; i < 6; i++)
-        {
-            Place(world, StructureKind.EmberBowl, 2 + (i % 3 * 5), 6 + (i / 3 * 4), 3);
-        }
-
-        for (int i = 0; i < 8; i++)
-        {
-            Place(world, StructureKind.GatePillar, 1 + (i * 2), 14, 1);
-        }
-
-        for (int i = 0; i < 4; i++)
-        {
-            Place(world, StructureKind.KneelingFigure, 3 + (i * 3), 8, 1);
-        }
-
+        ViewBounds whole = new ViewBounds(site.TileX * Tile, site.TileY * Tile, site.TileX * Tile, site.TileY * Tile).Grown(600f);
         HeroSight sight = new();
         RuinRenderer renderer = new(sight);
-        DepthOrder order = await Collected(renderer, world, Everything).ConfigureAwait(true);
+        DepthOrder order = await Collected(renderer, world, whole).ConfigureAwait(true);
         using GeometryCapture capture = new();
-        order.Keys.Length.Should().Be(28);
+        order.Keys.Length.Should().BeGreaterThan(8, "a great temple has its columns, bowls and gates");
         int indices = 0;
         for (int i = 0; i < order.Keys.Length; i++)
         {
             int index = order.Keys[i].Index;
-            indices += capture.Triangles(batch => renderer.Draw(Frame(world, Everything), batch, index)).Indices.Count;
+            indices += capture.Triangles(batch => renderer.Draw(Frame(world, whole), batch, index)).Indices.Count;
         }
 
-        indices.Should().BeLessThan(HallIndexLimit);
+        indices.Should().BeLessThan(TempleIndexLimit);
 
-        WorldFrame frame = Frame(world, Everything);
+        WorldFrame frame = Frame(world, whole);
         capture.Batch.Begin();
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ =>
         {

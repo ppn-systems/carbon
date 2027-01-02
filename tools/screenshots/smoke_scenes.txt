@@ -8,3 +8,5 @@ smoke_pair         | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_START_HOUR=11 | 
 smoke_night        | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_FRAME_STATS=600
 # A duel: two people fight, so nothing wanders into the picture or dies and drops loot. Towns refuse duels.
 smoke_fight        | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=accept CARBON_COMPANION_DUEL=invite CARBON_AUTO_ATTACK=0.55 CARBON_GRAPHICS_QUALITY=high CARBON_FRAME_STATS=600
+# A great temple of the Root Fire, the ruin with the most tall pieces (prompt 481), in the dark under the ground.
+great_temple       | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_SPAWN_WORLD=underworld CARBON_DEBUG_SPAWN_TILE=-170,124 CARBON_DEBUG_START_HOUR=12 CARBON_DEBUG_START_LEVEL=60 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_FRAME_STATS=600

@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.App.Rendering.World.Ruins;
+namespace Carbon.App.Rendering.World.Structures.Lighting;
 
 /// <summary>
 /// The one thing of a ruin that moves: its embers breathe, very slowly, and hold still with reduced motion or reduced

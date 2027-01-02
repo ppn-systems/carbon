@@ -49,3 +49,17 @@ Dark on the left, with a torch on the right, the hero for scale. They are compos
 ![Sea of Fire](../screenshots/464-the-land-below-drawn/last_fire.jpg)
 
 ![The shaft and the ascent on the four grounds and in a mine](../screenshots/464-the-land-below-drawn/last_ways.jpg)
+
+## The pieces of the ruins
+
+The tall pieces of the underworld's ruins are painted by code (`World/Ruins/`) in the stones of the region's walls. The Root Flame is their only ornament, and only the ember bowl and the slit of a gate pillar give a light, a deep ember red.
+
+![Every piece in both looks beside the hero, in the Glowcap Forest](../screenshots/481-pieces-of-the-vanished/ruin_pieces.png)
+
+![The same pieces in solid black](../screenshots/481-pieces-of-the-vanished/ruin_pieces_black.png)
+
+![The hearth, the column and the bowl in the four regions](../screenshots/481-pieces-of-the-vanished/ruin_regions.png)
+
+![The codex's pictures of a home, a camp, a temple and the broken tower](../screenshots/481-pieces-of-the-vanished/ruin_codex.png)
+
+![The deep ascent before and after](../screenshots/481-pieces-of-the-vanished/ruin_ascent.png)

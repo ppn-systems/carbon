@@ -8,6 +8,7 @@ using Carbon.App.Rendering.Cells;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.App.Rendering.World.Structures;
+using Carbon.App.Rendering.World.Structures.Lighting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

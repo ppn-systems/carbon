@@ -42,7 +42,7 @@ internal static class CodexScenePainter
     // the south edge of its tiles. A page paints its first look, once.
     private const float RuinCell = Tile / RuinPiecePainter.CellsPerTile;
     private static readonly RuinPicture?[] s_ruins = new RuinPicture?[RuinPictures.Kinds];
-    private static RuinPicture? s_brokenWall;
+    private static readonly Lazy<RuinPicture> s_brokenWall = new(BrokenWallPainter.Compose);
 
     // Where the ground's own details lie, in parts of the box.
     private static readonly Vector2[] s_details = [new(0.08f, 0.12f), new(0.62f, 0.06f), new(0.34f, 0.52f), new(0.78f, 0.6f), new(0.1f, 0.72f)];
@@ -119,7 +119,7 @@ internal static class CodexScenePainter
         foot = default;
         if (stamp.Laid)
         {
-            picture = s_brokenWall ??= BrokenWallPainter.Compose();
+            picture = s_brokenWall.Value;
             foot = new Vector2(Tile * 0.5f, Tile);
             return true;
         }
