@@ -71,7 +71,12 @@ internal static class ChargePainter
         float radius = charge.ReachTiles * tileSize;
         if (age < FlashSeconds && !feel.ReduceFlashes)
         {
-            DrawDisk(batch, charge.At, radius * 0.9f, new ColorRgba(255, 246, 214, 255).WithAlphaFactor(0.85f * (1f - (age / FlashSeconds))));
+            // Three disks, each smaller and brighter, so that the flash has a heart and no hard rim.
+            float left01 = 1f - (age / FlashSeconds);
+            ColorRgba flash = new(255, 246, 214, 255);
+            DrawDisk(batch, charge.At, radius * 0.85f, flash.WithAlphaFactor(0.22f * left01), flatten: 0.85f);
+            DrawDisk(batch, charge.At, radius * 0.6f, flash.WithAlphaFactor(0.35f * left01), flatten: 0.85f);
+            DrawDisk(batch, charge.At, radius * 0.34f, flash.WithAlphaFactor(0.7f * left01), flatten: 0.85f);
         }
 
         if (age < RingSeconds && !feel.ReduceMotion)
@@ -184,19 +189,20 @@ internal static class ChargePainter
 
         float px = WildPixels.Of(batch);
         float fade = age < 2f ? 1f : 1f - ((age - 2f) / (ScorchSeconds - 2f));
-        DrawDisk(batch, charge.At, radius * 0.42f, s_scorch.WithAlpha((byte)(150f * fade)), flatten: 0.72f);
-        DrawDisk(batch, charge.At, radius * 0.24f, s_scorch.WithAlpha((byte)(110f * fade)), flatten: 0.72f);
-        for (int i = 0; i < 16; i++)
+        DrawDisk(batch, charge.At, radius * 0.42f, s_scorch.WithAlpha((byte)(95f * fade)), flatten: 0.72f);
+        DrawDisk(batch, charge.At, radius * 0.24f, s_scorch.WithAlpha((byte)(85f * fade)), flatten: 0.72f);
+        // A broken rim: blotches of soot of unequal size, and crumbs flung past them.
+        for (int i = 0; i < 11; i++)
         {
-            float angle = (i + (ChargeShape.Hash(charge.Number, i, 4) * 0.8f)) * (MathF.Tau / 16f);
+            float angle = (i + (ChargeShape.Hash(charge.Number, i, 4) * 0.9f)) * (MathF.Tau / 11f);
             (float sin, float cos) = MathF.SinCos(angle);
-            float end = radius * (0.5f + (ChargeShape.Hash(charge.Number, i, 5) * 0.4f));
-            for (float d = radius * 0.38f; d < end; d += px * 2f)
-            {
-                Vector2 at = charge.At + new Vector2(cos * d, sin * d * 0.72f);
-                float side = d < radius * 0.52f ? 3f * px : 2f * px;
-                WildPixels.Box(batch, at, side, side, s_scorch.WithAlpha((byte)(120f * fade)), px);
-            }
+            float far = radius * (0.34f + (ChargeShape.Hash(charge.Number, i, 5) * 0.16f));
+            float size = radius * (0.07f + (ChargeShape.Hash(charge.Number, i, 21) * 0.1f));
+            Vector2 at = charge.At + new Vector2(cos * far, sin * far * 0.72f);
+            DrawDisk(batch, at, size, s_scorch.WithAlpha((byte)(80f * fade)), flatten: 0.7f);
+            Vector2 crumb = charge.At + new Vector2(cos * far * 1.6f, sin * far * 1.6f * 0.72f);
+            float side = px * (1f + (int)(ChargeShape.Hash(charge.Number, i, 22) * 2f));
+            WildPixels.Box(batch, crumb, side, side, s_scorch.WithAlpha((byte)(110f * fade)), px);
         }
 
         // Embers that still glow in the burnt earth.
@@ -269,15 +275,20 @@ internal static class ChargePainter
             float t = age / life;
             float eased = 1f - ((1f - t) * (1f - t) * (1f - t));
             float angle = (i + (ChargeShape.Hash(charge.Number, i, 10) * 0.7f)) * (MathF.Tau / SmokePuffs);
-            float far = radius * (0.2f + (0.55f * ChargeShape.Hash(charge.Number, i, 11))) * (0.35f + (0.65f * eased));
+            float far = radius * (0.25f + (0.75f * ChargeShape.Hash(charge.Number, i, 11))) * (0.35f + (0.65f * eased));
             float rise = feel.ReduceMotion ? 10f : 26f * eased * (0.5f + ChargeShape.Hash(charge.Number, i, 12));
             Vector2 at = charge.At + new Vector2(MathF.Cos(angle) * far, (MathF.Sin(angle) * far * 0.6f) - rise);
-            float size = radius * (0.14f + (0.12f * ChargeShape.Hash(charge.Number, i, 13))) * (0.6f + (0.7f * eased));
-            float alpha = MathF.Min(1f, age * 6f) * (1f - (t * t));
-            byte grey = (byte)(52 + (int)(28f * ChargeShape.Hash(charge.Number, i, 14)));
-            DrawDisk(batch, at, size, new ColorRgba(grey, (byte)(grey - 4), (byte)(grey - 2), (byte)(170f * alpha)));
-            DrawDisk(batch, at - new Vector2(size * 0.18f, size * 0.3f), size * 0.55f,
-                new ColorRgba((byte)(grey + 44), (byte)(grey + 36), (byte)(grey + 32), (byte)(120f * alpha)));
+            float size = radius * (0.11f + (0.12f * ChargeShape.Hash(charge.Number, i, 13))) * (0.6f + (0.8f * eased));
+            float alpha = MathF.Min(1f, age * 6f) * (1f - t) * (1f - (0.4f * t));
+            int grey = 58 + (int)(34f * ChargeShape.Hash(charge.Number, i, 14));
+            int heat = (int)(90f * MathF.Max(0f, 1f - (t * 7f)));
+            ColorRgba body = new((byte)(grey + heat), (byte)(grey - 4 + (heat / 3)), (byte)(grey - 4), (byte)(150f * alpha));
+            ColorRgba top = new((byte)(grey + 34 + (heat / 2)), (byte)(grey + 28 + (heat / 4)), (byte)(grey + 24), (byte)(95f * alpha));
+            DrawDisk(batch, at, size, body);
+            // Two smaller lumps at its sides, so that no puff is a plain round disk.
+            DrawDisk(batch, at + new Vector2(size * 0.75f, size * 0.25f), size * 0.5f, body);
+            DrawDisk(batch, at - new Vector2(size * 0.8f, -size * 0.1f), size * 0.38f, body);
+            DrawDisk(batch, at - new Vector2(size * 0.18f, size * 0.3f), size * 0.55f, top);
         }
     }
 
@@ -306,16 +317,14 @@ internal static class ChargePainter
             (float sin, float cos) = MathF.SinCos(angle);
             Vector2 ground = charge.At + new Vector2(cos * over, sin * over * 0.7f);
             float fade = age < StoneSeconds - 0.6f ? 1f : (StoneSeconds - age) / 0.6f;
-            float side = px * (2f + (int)(ChargeShape.Hash(charge.Number, i, 19) * 3f));
+            float side = px * (3f + (int)(ChargeShape.Hash(charge.Number, i, 19) * 3f));
             Vector2 at = ground - new Vector2(0f, height);
             if (height > 3f)
             {
                 WildPixels.Box(batch, ground, side, px, s_ink.WithAlpha((byte)(90f * fade)), px);
             }
 
-            byte grey = (byte)(98 + (int)(70f * ChargeShape.Hash(charge.Number, i, 20)));
-            WildPixels.Box(batch, at, side + (2f * px), side + (2f * px), s_ink.WithAlpha((byte)(255f * fade)), px);
-            WildPixels.Box(batch, at, side, side, new ColorRgba(grey, (byte)(grey - 8), (byte)(grey - 14), (byte)(255f * fade)), px);
+            DrawStone(batch, at, side, ChargeShape.Hash(charge.Number, i, 20), fade, px);
 
             // Some leave red hot and trail sparks; an ember charge makes more of them.
             if (age < flight && i % (ember ? 2 : 4) == 0)
@@ -326,5 +335,21 @@ internal static class ChargePainter
                 WildPixels.Box(batch, tail, px, px, s_spark, px);
             }
         }
+    }
+
+    // Two overlapping blocks with an ink edge and a lit corner: a lump of stone, no two quite alike.
+    private static void DrawStone(GeometryBatch batch, Vector2 at, float side, float shade, float fade, float px)
+    {
+        int grey = 108 + (int)(60f * shade);
+        byte alpha = (byte)(255f * fade);
+        ColorRgba ink = s_ink.WithAlpha((byte)(190f * fade));
+        Vector2 shift = new(shade < 0.5f ? px : -px, shade is > 0.25f and < 0.75f ? px : -px);
+        WildPixels.Box(batch, at, side + (2f * px), side, ink, px);
+        WildPixels.Box(batch, at, side, side + (2f * px), ink, px);
+        WildPixels.Box(batch, at + shift, side + px, side - px, ink, px);
+        ColorRgba face = new((byte)grey, (byte)(grey - 9), (byte)(grey - 18), alpha);
+        WildPixels.Box(batch, at, side, side, face, px);
+        WildPixels.Box(batch, at + shift, side - px, side - (2f * px), face, px);
+        WildPixels.Box(batch, at - new Vector2(px * 0.5f, px * 0.5f), px, px, new ColorRgba((byte)(grey + 50), (byte)(grey + 42), (byte)(grey + 30), alpha), px);
     }
 }

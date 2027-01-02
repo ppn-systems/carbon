@@ -97,14 +97,14 @@ internal sealed class ChargeStage(SpriteVfxPass sheets, ImpactPresenter impact)
 
         // The ring of the sheet is about 150 of its pixels wide, the fireball about 104 and its foot 30 under the middle,
         // the dust about 56.
-        float ring = radius * 2.1f / (150f * 0.7f);
+        float ring = radius * 2.3f / (150f * 0.7f);
         float fire = radius * 2.3f / 104f;
-        float dust = radius * 2.4f / 56f;
-        sheets.Play(new WorldVfxEvent(VfxClipId.ShockwaveCircle, charge.At, Scale: ring, Silent: true));
+        float dust = radius * 2.2f / 56f;
+        sheets.Play(new WorldVfxEvent(VfxClipId.ShockwaveCircle, charge.At, Scale: ring, Additive: false, Silent: true));
         sheets.Play(new WorldVfxEvent(VfxClipId.SmokeSlamLarge, charge.At, Scale: dust, DelaySeconds: 0.08f, Silent: true));
+        // Laid over the ground rather than added to it: added, the dark of its cloud turns pale over grass.
         sheets.Play(new WorldVfxEvent(
-            VfxClipId.ExplosionEpicLarge, charge.At - new Vector2(0f, 30f * fire), Scale: fire,
-            Additive: !feel.ReduceFlashes, Silent: true));
+            VfxClipId.ExplosionEpicLarge, charge.At - new Vector2(0f, 30f * fire), Scale: fire, Additive: false, Silent: true));
 
         float tiles = Vector2.Distance(charge.At, listener) / tileSize;
         if (feel.ScreenShake && !feel.ReduceMotion && tiles < ShakeRangeTiles)
