@@ -55,19 +55,32 @@ public sealed partial class OperatorStatusTests
     }
 
     [Fact]
-    public void Report_CountsTheTicksTheWallClockAskedForAndNeverGot()
+    public void Report_GivesHowLateTicksStart_AndTheTicksDroppedInTheLastMinute()
     {
         ManualClock clock = new();
         TickStatistics statistics = new(TickRate, clock);
-        for (int i = 0; i < 30; i++)
+        statistics.RecordLost(7);
+        statistics.RecordTick(statistics.Timestamp(), TimeSpan.FromMilliseconds(120));
+        statistics.RecordTick(statistics.Timestamp(), TimeSpan.FromMilliseconds(3));
+        statistics.RecordLost(2);
+
+        TickReport report = statistics.Report();
+
+        report.Lost.Should().Be(9, "ticks dropped since the last one that ran count too");
+        report.LateMaxMs.Should().BeApproximately(120, 0.01);
+        report.LateP99Ms.Should().BeApproximately(120, 0.01);
+        ListLogger logger = new();
+        Reporter(statistics, clock, logger).DescribeStatus()[1].Should()
+            .Contain("ticks_lost=9").And.Contain("tick_late_p99=120.00ms").And.Contain("tick_late_max=120.00ms");
+
+        // One tick takes the last two drops with it, and a minute of ticks then passes it.
+        for (int i = 0; i <= TickRate * 60; i++)
         {
             Tick(statistics, clock, 1);
         }
 
-        statistics.Report().Lost.Should().Be(0);
-        clock.Advance(TimeSpan.FromSeconds(1));
-
-        statistics.Report().Lost.Should().BeInRange(29, 30);
+        statistics.Report().Lost.Should().Be(0, "the minute has moved past them");
+        statistics.Report().LateMaxMs.Should().Be(0);
     }
 
     [Fact]
@@ -94,7 +107,11 @@ public sealed partial class OperatorStatusTests
     {
         TickStatistics statistics = new(TickRate, new ManualClock());
 
-        AllocationResult window = AllocationProbe.Measure(5_000, warmupIterations: 1_000, _ => statistics.RecordTick(statistics.Timestamp()));
+        AllocationResult window = AllocationProbe.Measure(5_000, warmupIterations: 1_000, _ =>
+        {
+            statistics.RecordLost(1);
+            statistics.RecordTick(statistics.Timestamp(), TimeSpan.FromMilliseconds(1));
+        });
 
         window.Bytes.Should().Be(0, window.ToString());
     }
@@ -117,7 +134,7 @@ public sealed partial class OperatorStatusTests
 
         List<string> lines = logger.At(LogLevel.Information);
         lines.Should().HaveCount(3);
-        foreach (string name in (string[])["players=3", "connections=4", "tick_avg=", "tick_p99=", "tick_max=", "overruns=", "ticks_lost=", "last_save_age=60s", "unsaved_characters=2", "unsaved_chunks=5", "unsaved_social=1", "memory="])
+        foreach (string name in (string[])["players=3", "connections=4", "tick_avg=", "tick_p99=", "tick_max=", "overruns=", "ticks_lost=", "tick_late_p99=", "tick_late_max=", "last_save_age=60s", "unsaved_characters=2", "unsaved_chunks=5", "unsaved_social=1", "memory="])
         {
             lines[0].Should().Contain(name);
         }
