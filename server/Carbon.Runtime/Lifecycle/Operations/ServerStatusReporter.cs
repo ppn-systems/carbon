@@ -72,7 +72,7 @@ internal sealed class ServerStatusReporter : IServerStatusPort
         return
         [
             string.Create(inv, $"players={_players()} connections={_connections()} memory={Environment.WorkingSet / (1024 * 1024)}MB"),
-            string.Create(inv, $"tick_avg={ticks.AverageMs:F2}ms tick_p99={ticks.P99Ms:F2}ms tick_max={ticks.MaxMs:F2}ms overruns={ticks.Overruns}/{ticks.Count} ticks_lost={ticks.Lost}"),
+            string.Create(inv, $"tick_avg={ticks.AverageMs:F2}ms tick_p99={ticks.P99Ms:F2}ms tick_max={ticks.MaxMs:F2}ms overruns={ticks.Overruns}/{ticks.Count} ticks_lost={ticks.Lost} tick_late_p99={ticks.LateP99Ms:F2}ms tick_late_max={ticks.LateMaxMs:F2}ms"),
             string.Create(inv, $"last_save_age={(saveAge is { } age ? string.Create(inv, $"{age.TotalSeconds:F0}s") : "none")} last_save_took={_ticks.LastFlushDuration.TotalMilliseconds:F0}ms unsaved_characters={unsaved.Characters} unsaved_chunks={unsaved.Chunks} unsaved_social={_unsavedSocial()}"),
         ];
     }

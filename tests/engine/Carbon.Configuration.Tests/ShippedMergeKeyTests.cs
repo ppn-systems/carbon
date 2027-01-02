@@ -85,6 +85,7 @@ public sealed class ShippedMergeKeyTests
         ["spawning:spawnTables[].entries"] = "monster",
         ["spawning:waterSpawnTables"] = "tier",
         ["spawning:waterSpawnTables[].entries"] = "monster",
+        ["spawning:underworld.lake.entries"] = "monster",
         ["spawning:landBossLairs"] = "monster",
         ["status_effects:effects"] = "key",
         ["status_effects:monsterProcs"] = "monster|effect",

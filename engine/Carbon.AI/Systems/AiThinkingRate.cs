@@ -53,7 +53,8 @@ public sealed class AiThinkingRate
         if (watchRadius <= 0f ||
             !brain.SlowsWhenUnwatched ||
             brain.Marches ||
-            brain.State is not (AiState.Idle or AiState.Patrol) ||
+            brain.State is not (AiState.Idle or AiState.Patrol or AiState.Hidden) ||
+            (brain.State == AiState.Hidden && brain.ArrivalTicks > 0) ||
             brain.TargetEntity.IsValid ||
             (entities.GetAttachmentStore<ThreatTable>().TryGet(actor, out ThreatTable? threats) && threats.Count > 0))
         {

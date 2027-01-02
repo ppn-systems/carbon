@@ -184,7 +184,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
         float height = ActorClipResolver.DrawnHeight(rig, in monster);
         if (frame.Opacity > 0f)
         {
-            WadingRenderer.Wade wade = footing.Wade;
+            // A beast of the lava goes dark and goes down.
+            WadingRenderer.Wade wade = LavaSwim.Sinking(footing.Wade, fallen.Seconds, height);
             bool inWater = wade.IsWading && !footing.ClearOfWater;
             uint seed = (uint)monster.NetworkId;
             WaterFeel water = new(_feel.ReduceMotion, _feel.ReduceFlashes, plain);

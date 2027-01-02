@@ -53,8 +53,9 @@ public sealed class AiRecordedRunTests(ITestOutputHelper output)
             (AiState.Flee, AiState.Chase), (AiState.Flee, AiState.ReturnHome), (AiState.Flee, AiState.Idle),
             (AiState.ReturnHome, AiState.Idle), (AiState.ReturnHome, AiState.Patrol),
         ], "the run has to reach every change of mind: {0}", run.Summary);
-        // Nobody is born during the run, so arriving (ADR-134) is pinned by the creature tests instead.
-        run.StatesSeen.Should().Contain(Enum.GetValues<AiState>().Where(state => state != AiState.Arriving));
+        // Nobody is born during the run, so arriving (ADR-134) and lying hidden (ADR-227 D10) are pinned by the creature
+        // tests instead.
+        run.StatesSeen.Should().Contain(Enum.GetValues<AiState>().Where(state => state is not (AiState.Arriving or AiState.Hidden)));
         run.FleesStarted.Should().BeGreaterThan(0);
         run.MovedHome.Should().BeGreaterThan(0, "somebody stuck on the way home is moved there");
         run.Jumps.Should().BeGreaterThan(0, "somebody takes a single cliff");

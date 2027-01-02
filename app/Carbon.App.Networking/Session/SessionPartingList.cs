@@ -81,6 +81,7 @@ internal static class SessionPartingList
             .Free(nameof(TowerSession), Partings.Journey, (in to) => services.Tower.LeaveArenaUnlessTo(to.WorldId))
             .Free(nameof(RiftSession), Gone, services.Rift.Reset)
             .Free(nameof(TravelSession), Gone, services.Travel.Reset)
+            .Free("journeyPreparation", Partings.Journey, services.Travel.ForgetPreparation)
             .Free(nameof(NightSleepSession), Zone, carried.NightSleep.Reset)
             .Free(nameof(DefenceSession), Zone, services.Defence.Reset)
             .Free(nameof(LightningSession), Zone, services.Lightning.Reset)
@@ -96,7 +97,11 @@ internal static class SessionPartingList
             .Locked("notices", Partings.SignOut | Partings.Entry, core.Feedback.ForgetNoticesLocked)
             .Locked("changedChunks", Partings.SignOut | Partings.Arrival | Partings.Answer, core.World.Changed.Clear)
             .Locked("chunkRequests", Partings.Arrival | Partings.Answer, scene.ChunkFetch.Requests.Reset)
-            .Locked("bag", Partings.SignOut | Partings.Entry, carried.Filling.ForgetLocked)
+            .Locked("bag", Partings.SignOut | Partings.Entry, () =>
+            {
+                carried.Filling.ForgetLocked();
+                carried.Inventory.ForgetOpeningLocked();
+            })
             .Locked("prediction", Partings.SignOut, hero.Movement.ResetLocked)
             .Locked("world", Partings.SignOut, core.World.LeaveLocked)
             .Locked("construction", Partings.SignOut, scene.Construction.ClearLocked)

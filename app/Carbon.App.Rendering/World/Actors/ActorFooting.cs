@@ -126,15 +126,17 @@ internal readonly record struct ActorFooting(
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float jump = MathF.Max(0f, remote.JumpHeight);
         float height = DefaultHeight;
+        float draught = 0f;
         if (art is not null && TryRig(views.Profile, in remote, art, out CompiledVectorRig? rig, out _))
         {
             height = rig!.WorldHeight;
+            draught = rig.LavaDraught;
         }
 
         bool alivePlayer = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
         bool aboard = BoatAboard.Is(views.Terrain, views.Inventory, in remote);
         WadingRenderer.Wade wade = aboard ? default : WadingRenderer.Resolve(views.Terrain.ChunkWorld, remote.Position, height, radius);
-        wade = InLava(views.Terrain, remote.Position, height, radius, aboard) ?? wade;
+        wade = InLava(views.Terrain, remote.Position, height, radius, aboard, draught) ?? wade;
         CompiledRideArt? mount = alivePlayer
             ? MountRiding.ArtUnder(art, views.Terrain, views.Inventory, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
@@ -150,12 +152,17 @@ internal readonly record struct ActorFooting(
     }
 
     // Where the server burns one: at the body's own position, as the slowing is read.
-    private static WadingRenderer.Wade? InLava(IWorldTerrainView terrain, Vector2 position, float height, float radius, bool carried)
+    private static WadingRenderer.Wade? InLava(IWorldTerrainView terrain, Vector2 position, float height, float radius, bool carried, float draught = 0f)
     {
         float depth = carried ? 0f : LavaWading.DepthAt(terrain.ChunkWorld, position);
         if (depth <= 0f)
         {
             return null;
+        }
+
+        if (draught > 0f)
+        {
+            return WadingRenderer.SwimmingMelt(depth, draught, height, radius);
         }
 
         WadingRenderer.Wade wade = WadingRenderer.Molten(depth, height, radius, 0);
