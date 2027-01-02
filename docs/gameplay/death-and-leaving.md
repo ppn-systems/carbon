@@ -12,7 +12,6 @@ The shore of a lake is drawn as a water shore is (`docs/art/look.md`, shores): a
 
 The lakes of the underworld, of lava and of water, are uneven: each has one or two lobes, some have an island, and neighbours may grow into one (`UnderworldLakes`).
 
-![The four shores before (left) and after](../screenshots/471-lava-that-burns/shore_before_after.jpg)
 ![A lake of each land from far off](../screenshots/471-lava-that-burns/lakes.jpg)
 ![A small pool](../screenshots/471-lava-that-burns/pool.jpg)
 ![Lava in the Sea of Fire](../screenshots/471-lava-that-burns/firesea.jpg)
