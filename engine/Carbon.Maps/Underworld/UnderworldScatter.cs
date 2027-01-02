@@ -93,7 +93,7 @@ internal static class UnderworldScatter
         }
 
         ulong hash = SpatialHash.Hash(seed ^ Salt, tileX, tileY);
-        if (TryPlaceByWater(seed, tileX, tileY, in tile, tileSize, ground, hash, out prop))
+        if (TryPlaceByWater(seed, tileX, tileY, tile.Region, tileSize, ground, out prop))
         {
             return true;
         }
@@ -125,28 +125,27 @@ internal static class UnderworldScatter
     private static MapProp Stand(MapPropKind kind, bool solid, int tileX, int tileY, float tileSize, ulong hash)
     {
         float scale = 0.85f + ((hash >> 20) % 31UL * 0.01f);
-        Vector2 at = new(
-            ((tileX + 0.5f) * tileSize) + ((int)((hash >> 32) % 9UL) - 4),
-            ((tileY + 0.5f) * tileSize) + ((int)((hash >> 44) % 9UL) - 4));
+        Vector2 at = TileSpace.Middle(tileX, tileY, tileSize) +
+            new Vector2((int)((hash >> 32) % 9UL) - 4, (int)((hash >> 44) % 9UL) - 4);
         return CavernPropLook.Of(kind).Put(tileX, tileY, kind, at.X, at.Y, scale, solid).Prop;
     }
 
     // Reeds of light and heaps of shell along the water of the shore, pods and caps along the lakes of the forest.
     private static bool TryPlaceByWater(
-        ulong seed, int tileX, int tileY, in UnderworldTile tile, float tileSize, UnderworldGround ground, ulong hash,
-        out MapProp prop)
+        ulong seed, int tileX, int tileY, UnderworldRegion region, float tileSize, UnderworldGround ground, out MapProp prop)
     {
         prop = default;
-        if (tile.Region is not (UnderworldRegion.SunlessShore or UnderworldRegion.GlowcapForest) ||
+        if (region is not (UnderworldRegion.SunlessShore or UnderworldRegion.GlowcapForest) ||
             SpatialHash.Hash(seed ^ BankSalt, tileX, tileY) % 10000UL >= BankChance ||
             !IsByWater(ground, tileX, tileY))
         {
             return false;
         }
 
-        bool shore = tile.Region == UnderworldRegion.SunlessShore;
+        bool shore = region == UnderworldRegion.SunlessShore;
         MapPropKind tall = shore ? MapPropKind.LightReeds : MapPropKind.SporePods;
         MapPropKind low = shore ? MapPropKind.ShellHeap : MapPropKind.MushroomCluster;
+        ulong hash = SpatialHash.Hash(seed ^ Salt, tileX, tileY);
         MapPropKind kind = (hash >> 52) % 3UL == 0UL ? low : tall;
         prop = Stand(kind, solid: false, tileX, tileY, tileSize, hash);
         return true;

@@ -32,3 +32,44 @@ Dark on the left, with a torch on the right, the hero for scale. They are compos
 ![Sea of Fire](../screenshots/464-the-land-below-drawn/last_fire.jpg)
 
 ![The shaft and the ascent on the four grounds and in a mine](../screenshots/464-the-land-below-drawn/last_ways.jpg)
+
+## Seen in the game
+
+Each land has its own floor (three tones and marks of its own), rock, water and shore, colour of air, sound underfoot and ambience.
+
+| Region | Floor | Water and shore | In the air | Footfall and ambience |
+| :--- | :--- | :--- | :--- | :--- |
+| Glowcap Forest | moss and specks | bright at the rim | spores, drips | grass, `amb_swamp` |
+| Sunless Shore | ripples and shells | black, dark sand, no foam | mist, drips | sand, `amb_cave` |
+| Crystal Forest | facets and veins | clear over crystal | glimmers, drips | snow, `amb_sky` |
+| Sea of Fire | basalt joints | lava: dark crust, glowing seams | ash | stone, `amb_volcanic` |
+
+- Where two lands meet, the ground colour is a mean of the places round a corner, and each tile takes its marks and rock from a place a few tiles off.
+- What glows lights the ground and the hero. The nearest 24 lights are kept, and the farthest of them fade over 96 world units, so none pops (`NearestLights`). In software GL the frame cost rose little up to 16 lights and clearly at 28.
+- Rock far from any floor shows faint shapes of the caves beyond.
+- The shaft draws the air down. For a moment after a climb, grit falls in the beam of the ascent, or cold breath rises from the shaft.
+- Low keeps the light and leaves out bubbles, specks and glints. Reduce Motion holds everything still.
+- The brightest frame (Glowcap Forest, High) is about 210 000 vertices in 17 draws; `smoke_deep` holds it to 260 000 and 21. That is under the budget of the heaviest surface scene and over that of the night scene.
+
+The scenes `deep_*` of `tools/screenshots/scenarios.txt` take these pictures.
+
+Before, after and after with a torch, from one spot:
+
+![Glowcap Forest in play](../screenshots/460-the-look-of-the-deep/glowcap.jpg)
+
+![Sunless Shore in play](../screenshots/460-the-look-of-the-deep/shore.jpg)
+
+![Crystal Forest in play](../screenshots/460-the-look-of-the-deep/crystal.jpg)
+
+![Sea of Fire in play](../screenshots/460-the-look-of-the-deep/fire.jpg)
+
+![Where the Crystal Forest meets the Sea of Fire](../screenshots/460-the-look-of-the-deep/border.jpg)
+
+![The shaft and the ascent](../screenshots/460-the-look-of-the-deep/ways.jpg)
+
+Five frames of each region, one row each:
+
+![Motion of the four lands](../screenshots/460-the-look-of-the-deep/motion.jpg)
+
+![The codex pages in English and Vietnamese](../screenshots/460-the-look-of-the-deep/codex.jpg)
+

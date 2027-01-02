@@ -15,7 +15,7 @@ namespace Carbon.App.Rendering.World.Terrain.Baking;
 internal sealed class DeepGround
 {
     /// <summary>How far round a place the lands are read that mix there, in tiles.</summary>
-    public const int Reach = 4;
+    public const int Spread = 4;
 
     /// <summary>How many places a mix is read at.</summary>
     public const int Samples = 5;
@@ -60,10 +60,10 @@ internal sealed class DeepGround
     /// <summary>Gets the land of the <paramref name="index"/>th place of the mix round a tile corner.</summary>
     public BiomeKind Sample(int cornerX, int cornerY, int index) => index switch
     {
-        1 => this.At(cornerX - Reach, cornerY - (Reach / 2)),
-        2 => this.At(cornerX + (Reach / 2), cornerY - Reach),
-        3 => this.At(cornerX + Reach, cornerY + (Reach / 2)),
-        4 => this.At(cornerX - (Reach / 2), cornerY + Reach),
+        1 => this.At(cornerX - Spread, cornerY - (Spread / 2)),
+        2 => this.At(cornerX + (Spread / 2), cornerY - Spread),
+        3 => this.At(cornerX + Spread, cornerY + (Spread / 2)),
+        4 => this.At(cornerX - (Spread / 2), cornerY + Spread),
         _ => this.At(cornerX, cornerY),
     };
 
@@ -74,6 +74,6 @@ internal sealed class DeepGround
     public BiomeKind Mixed(int tileX, int tileY)
     {
         uint draw = CellHash.Of(tileX, tileY, JitterSalt);
-        return this.At(tileX + (int)(draw % ((2 * Reach) + 1)) - Reach, tileY + (int)((draw >> 8) % ((2 * Reach) + 1)) - Reach);
+        return this.At(tileX + (int)(draw % ((2 * Spread) + 1)) - Spread, tileY + (int)((draw >> 8) % ((2 * Spread) + 1)) - Spread);
     }
 }
