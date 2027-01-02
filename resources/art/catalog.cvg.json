@@ -3657,6 +3657,78 @@
       "tier": 4,
       "accentColor": "#FB923C",
       "file": "items/ember_charge.cvg.json"
+    },
+    {
+      "itemId": 640,
+      "id": "tower_bag_1",
+      "displayName": "Tower bag I",
+      "tier": 1,
+      "accentColor": "#CA8A04",
+      "file": "items/tower_bag_1.cvg.json"
+    },
+    {
+      "itemId": 641,
+      "id": "tower_bag_2",
+      "displayName": "Tower bag II",
+      "tier": 2,
+      "accentColor": "#22C55E",
+      "file": "items/tower_bag_2.cvg.json"
+    },
+    {
+      "itemId": 642,
+      "id": "tower_bag_3",
+      "displayName": "Tower bag III",
+      "tier": 3,
+      "accentColor": "#3B82F6",
+      "file": "items/tower_bag_3.cvg.json"
+    },
+    {
+      "itemId": 643,
+      "id": "tower_bag_4",
+      "displayName": "Tower bag IV",
+      "tier": 4,
+      "accentColor": "#A855F7",
+      "file": "items/tower_bag_4.cvg.json"
+    },
+    {
+      "itemId": 644,
+      "id": "tower_bag_5",
+      "displayName": "Tower bag V",
+      "tier": 5,
+      "accentColor": "#F43F5E",
+      "file": "items/tower_bag_5.cvg.json"
+    },
+    {
+      "itemId": 645,
+      "id": "tower_bag_6",
+      "displayName": "Tower bag VI",
+      "tier": 5,
+      "accentColor": "#4F46E5",
+      "file": "items/tower_bag_6.cvg.json"
+    },
+    {
+      "itemId": 646,
+      "id": "gem_bag_1",
+      "displayName": "Gem bag I",
+      "tier": 3,
+      "accentColor": "#22D3EE",
+      "file": "items/gem_bag_1.cvg.json"
+    },
+    {
+      "itemId": 647,
+      "id": "gem_bag_2",
+      "displayName": "Gem bag II",
+      "tier": 4,
+      "accentColor": "#A78BFA",
+      "file": "items/gem_bag_2.cvg.json"
+    },
+    {
+      "itemId": 648,
+      "id": "gem_bag_3",
+      "displayName": "Gem bag III",
+      "tier": 5,
+      "accentColor": "#FB7185",
+      "file": "items/gem_bag_3.cvg.json"
     }
   ],
   "props": [

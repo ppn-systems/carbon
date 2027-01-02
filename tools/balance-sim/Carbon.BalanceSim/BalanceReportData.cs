@@ -15,7 +15,7 @@ namespace Carbon.BalanceSim;
 /// <param name="Outliers">Per-monster time-to-kill per band.</param>
 /// <param name="Materials">Material use.</param>
 /// <param name="Violations">Flagged problems, critical first.</param>
-/// <param name="Tower">Challenge tower milestones (ADR-095).</param>
+/// <param name="Tower">Challenge tower fifth floors (ADR-225).</param>
 internal sealed record BalanceReportData(
     SimulationResult Run,
     IReadOnlyList<PowerRealmRow> Realms,

@@ -98,7 +98,7 @@ internal static class SceneCheck
     /// <summary>Gets whether <paramref name="modal"/> is a window this check can tell is open.</summary>
     public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudState()) is not null;
 
-    // sealed_chest is a notice over the world. A window a driver stages is not listed: the driver answers for it.
+    // sealed_chest is a notice over the world and the arena scenes of the tower a display over it. A window a driver stages is not listed: the driver answers for it.
     private static bool? IsModalOpen(string modal, HudState state) => modal switch
     {
         "settings" or "options" or "controls" or "audio" or "mods" => state.Windows.Current is SettingsWindow,
@@ -116,7 +116,7 @@ internal static class SceneCheck
         "scroll_shop" => state.Windows.Current is TradeWindow,
         "bounty" => state.Windows.Current is BountyBoardWindow,
         "inn_board" => state.Windows.Current is InnBoardWindow,
-        "tower" => state.Windows.Current is TowerWindow,
+        "tower" or "tower_new" or "tower_high" or "tower_chosen" => state.Windows.Current is TowerWindow,
         "waystone" => state.Windows.Current is WaystoneWindow,
         "map_pins" or "map_far" or "map_panned" or "map_own" => state.Windows.Current is WorldMapWindow,
         "forge" or "gems" or "combine" => state.Windows.Current is ForgeWindow,
@@ -125,7 +125,7 @@ internal static class SceneCheck
         "skill_master" => state.Windows.Current is SkillMasterWindow,
         "build" or "build_station" or "build_furniture" => state.BuildPalette.IsOpen,
         "festival" => state.Windows.Current is FestivalWindow,
-        "sealed_chest" => true,
+        "sealed_chest" or "tower_fight" or "tower_last" or "tower_rest" or "tower_chest" => true,
         _ => null,
     };
 }

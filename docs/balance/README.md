@@ -33,7 +33,7 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 - Hours of play a week (`BalanceProfile.HoursPerWeek`): a skill goes on training while the player is away.
 - The time between fights (`BalanceProfile.SecondsBetweenKills`) and the split of time between fighting, gathering foliage and veins, and town (`BalanceProfile.CombatShare`, `BalanceProfile.GatherShare`).
 - Gathering goes to the ore the next kit and the forge still lack, scarcest first, and is spread over the veins worth working when nothing is missing. An hour at a vein gives the veins an hour times the yield in `props.json`.
-- Quests pay once each, in order; a week of the tower pays the milestones whose boss floor the hero clears in time; the world boss gives one turn every `world_boss.json:periodSeconds` of play; treasure maps drop from kills. Each costs its time.
+- Quests pay once each, in order; once a week the hero climbs the tower a few floors further, no higher than floors five levels under their stage and as far as they fall in time, and each floor pays once; the world boss gives one turn every `world_boss.json:periodSeconds` of play; treasure maps drop from kills. Each costs its time.
 - Gear: it wears the highest tier it can pay for now, in any slot. It farms only for the next piece of its lowest kit (in tier order): most fights (`BalanceProfile.FarmShare`) target the monster (or vein) that drops a missing material, and low-cap biome drops are banked on the way up. A melee or bow build never upgrades to a magic focus.
 - Surplus materials above the gear reserve floor become accessories, potions, wards, station masonry, and a capped stock of enchanting scrolls and blessed forge scrolls (`Supplies`).
 - An enchantment takes the scroll only when the wallet can also pay the gold.
@@ -90,7 +90,7 @@ The reward models add rules of their own (rift, tower, world boss, season shop a
 
 ### Code
 
-`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `OreShortage`, `QuestLine`, `TowerWeek`, `WorldBossTurns`, `MapDigs`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
+`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `OreShortage`, `QuestLine`, `TowerClimb`, `WorldBossTurns`, `MapDigs`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
 
 `BalanceAnalysis` composes the report and sorts the violations. Each question has one class, whose `Measure` gives the rows and whose `Check` adds the violations: `PowerRealmModel` (with `EndgamePace`), `TierLadderModel`, `CombatBandModel`, `OutlierModel`, `MaterialUseModel`, `GearTimingModel`, `GoldInflationModel`, `WayUpModel`, `KitOre`, `GrowthFit`, `BossBuildModel`, `UpgradeCostModel` and the reward models.
 

@@ -2526,6 +2526,15 @@
     },
     {"id": "small_charge", "itemId": 578, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false},
     {"id": "iron_charge", "itemId": 579, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false},
-    {"id": "ember_charge", "itemId": 580, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false}
+    {"id": "ember_charge", "itemId": 580, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.75, "heldVisible": false},
+    { "id": "tower_bag_1", "itemId": 640, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "tower_bag_2", "itemId": 641, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "tower_bag_3", "itemId": 642, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "tower_bag_4", "itemId": 643, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "tower_bag_5", "itemId": 644, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "tower_bag_6", "itemId": 645, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "gem_bag_1", "itemId": 646, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "gem_bag_2", "itemId": 647, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false },
+    { "id": "gem_bag_3", "itemId": 648, "gripX": 0.0, "gripY": 0.0, "restAngleDeg": 0.0, "worldScale": 0.72, "heldVisible": false }
   ]
 }

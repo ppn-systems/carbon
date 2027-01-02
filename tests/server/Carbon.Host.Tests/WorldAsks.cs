@@ -47,6 +47,7 @@ internal static class WorldAsks
         Enter,
         Leave,
         Claim,
+        Next,
     }
 
     public enum Treasure
@@ -87,13 +88,14 @@ internal static class WorldAsks
     }
 
     public static ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(
-        this WorldDirectory worlds, ulong connectionId, Tower ask, ulong npcNetworkId, byte floor)
+        this WorldDirectory worlds, ulong connectionId, Tower ask, ulong npcNetworkId, ushort floor)
     {
         return ask switch
         {
             Tower.Enter => worlds.TowerRequests.EnterTowerAsync(connectionId, npcNetworkId, floor),
             Tower.Leave => worlds.TowerRequests.LeaveTowerAsync(connectionId),
-            Tower.Claim => worlds.TowerRequests.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor),
+            Tower.Claim => worlds.TowerRequests.ClaimTowerRewardAsync(connectionId, npcNetworkId),
+            Tower.Next => worlds.TowerRequests.StartNextTowerFloorAsync(connectionId),
             Tower.Query or _ => worlds.TowerRequests.ViewTowerAsync(connectionId, npcNetworkId),
         };
     }

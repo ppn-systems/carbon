@@ -65,6 +65,25 @@ public sealed class ItemUseRulesTests
         _bag[0] = new ItemSlot(WhirlwindScroll, 100);
     }
 
+    // Tower bag IV is drawn from three times. The last bag frees the slot in hand, so two empty slots are enough for it.
+    [Theory]
+    [InlineData(2, 2, true)]
+    [InlineData(2, 3, false)]
+    [InlineData(1, 2, false)]
+    [InlineData(1, 1, true)]
+    public void Bag_WithoutRoomForItsLargestDraw_SaysHowManySlotsItNeeds(int held, int empty, bool refused)
+    {
+        uint bag = _world.Items.Rules.ItemCatalog.ResolveId("tower_bag_4");
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit - empty; i++)
+        {
+            _bag[i] = new ItemSlot(WhirlwindScroll, 1);
+        }
+
+        _bag[0] = new ItemSlot(bag, held);
+
+        this.Refusal().Should().Be(refused ? HudNotice.Warning(GameText.Format("hud.bag.no_room", new TextArg("count", 3))) : null);
+    }
+
     [Theory]
     [InlineData(WorldKind.TownHub, true)]
     [InlineData(WorldKind.Dungeon, true)]
