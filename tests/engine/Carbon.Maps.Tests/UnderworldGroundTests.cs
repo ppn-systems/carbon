@@ -190,6 +190,68 @@ public sealed class UnderworldGroundTests
         shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.CrystalForest));
     }
 
+    // A lake cut off by the border would put deep water right against the Sea of Fire.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    public void Lakes_BesideTheSeaOfFire_EndInAShoreOfTheirOwn(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        const int Reach = 2;
+        int deepNear = 0;
+        for (int y = -1200; y < 1200; y += 3)
+        {
+            for (int x = -1200; x < 1200; x += 3)
+            {
+                if (rig.Ground.SampleTile(x, y).Soil != UnderworldSoil.DeepWater)
+                {
+                    continue;
+                }
+
+                for (int dy = -Reach; dy <= Reach; dy++)
+                {
+                    for (int dx = -Reach; dx <= Reach; dx++)
+                    {
+                        deepNear += rig.Ground.Regions.RegionAt(x + dx, y + dy) == UnderworldRegion.SeaOfFire ? 1 : 0;
+                    }
+                }
+            }
+        }
+
+        deepNear.Should().Be(0);
+    }
+
+    // A dry tile walled in by water or by lava is a hole in a lake. Round lakes that overlap leave a few; a shore that jumps
+    // along the Sea of Fire leaves many times more.
+    [Fact]
+    public void Lakes_OverAWideArea_HaveHardlyAHoleInThem()
+    {
+        UnderworldRig rig = new(1337UL);
+        const int Span = 1200;
+        const int Overlaps = 10;
+        bool[] filled = new bool[Span * Span];
+        for (int y = 0; y < Span; y++)
+        {
+            for (int x = 0; x < Span; x++)
+            {
+                filled[(y * Span) + x] = rig.Ground.SampleTile(x - (Span / 2), y - (Span / 2)).Soil
+                    is UnderworldSoil.ShallowWater or UnderworldSoil.DeepWater or UnderworldSoil.Lava;
+            }
+        }
+
+        int holes = 0;
+        for (int y = 1; y < Span - 1; y++)
+        {
+            for (int x = 1; x < Span - 1; x++)
+            {
+                int at = (y * Span) + x;
+                holes += !filled[at] && filled[at - 1] && filled[at + 1] && filled[at - Span] && filled[at + Span] ? 1 : 0;
+            }
+        }
+
+        holes.Should().BeLessThanOrEqualTo(Overlaps);
+    }
+
     private static double Share(int[] of, int[] tiles, UnderworldRegion land) => (double)of[(int)land] / tiles[(int)land];
 
     [Fact]

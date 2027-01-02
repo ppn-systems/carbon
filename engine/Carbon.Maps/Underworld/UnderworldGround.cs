@@ -49,13 +49,13 @@ internal sealed class UnderworldGround
     {
         (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
         UnderworldCell cell = _cells.GetCell(cellX, cellY);
-        UnderworldRegion region = this.Regions.RegionAt(tileX, tileY);
+        UnderworldRegion region = this.Regions.RegionAt(tileX, tileY, out float seaBorder);
         if (this.IsOnWay(in cell, tileX, tileY))
         {
             return new UnderworldTile(region, UnderworldSoil.Way, 0);
         }
 
-        if (_lakes.TryGet(tileX, tileY, region, out UnderworldSoil filling))
+        if (_lakes.TryGet(tileX, tileY, region, seaBorder, out UnderworldSoil filling))
         {
             return new UnderworldTile(region, filling, 0);
         }

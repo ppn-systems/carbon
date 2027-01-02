@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Noise;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
 
@@ -10,7 +11,7 @@ namespace Carbon.Maps.Underworld;
 /// The round lakes and pools of the underworld (ADR-227 D6). Each square of a lattice holds at most one lake: of lava in the
 /// Sea of Fire, of water elsewhere and largest on the Sunless Shore, deep in the middle and shallow round the rim. The other
 /// three lands have a few small pools of lava besides. A tile of the Sea of Fire never holds water, and a lake of lava ends
-/// where that sea does.
+/// where that sea does. A lake that meets the border of that sea stops short of it in a ragged shore of its own.
 /// </summary>
 internal sealed class UnderworldLakes
 {
@@ -23,22 +24,33 @@ internal sealed class UnderworldLakes
     private const int PoolChancePercent = 25;
     private const int PoolMinRadius = 2;
     private const int PoolMaxRadius = 4;
+
+    // How far short of the Sea of Fire's border a lake stops: at least the first, and up to the second more by noise.
+    private const float ShoreLeast = 2f;
+    private const float ShoreRagged = 6f;
+    private const float ShoreFrequency = 0.06f;
+
+    // Where the rough distance to the border is over this, the true one is not worth asking.
+    private const float NearBorder = 64f;
     private const ulong LakeSalt = 0x63B0F5C82E19D47AUL;
     private const ulong PoolSalt = 0xE1479A0C6D3F82B5UL;
 
     private readonly ulong _seed;
     private readonly UnderworldRegions _regions;
+    private readonly FractalNoise2D _shore;
 
     public UnderworldLakes(ulong seed, UnderworldRegions regions)
     {
         _seed = seed;
         _regions = regions;
+        _shore = new FractalNoise2D(seed ^ LakeSalt ^ PoolSalt);
     }
 
     /// <summary>Gets what fills a tile of the given land, when a lake or a pool covers it.</summary>
-    public bool TryGet(int tileX, int tileY, UnderworldRegion region, out UnderworldSoil soil)
+    /// <remarks><paramref name="seaBorder"/> is how far the tile lies from the border of the Sea of Fire.</remarks>
+    public bool TryGet(int tileX, int tileY, UnderworldRegion region, float seaBorder, out UnderworldSoil soil)
     {
-        if (this.TryGetLake(tileX, tileY, region, out soil))
+        if (this.TryGetLake(tileX, tileY, region, seaBorder, out soil))
         {
             return true;
         }
@@ -47,12 +59,14 @@ internal sealed class UnderworldLakes
         return region != UnderworldRegion.SeaOfFire && this.IsInPool(tileX, tileY);
     }
 
-    private bool TryGetLake(int tileX, int tileY, UnderworldRegion region, out UnderworldSoil soil)
+    private bool TryGetLake(int tileX, int tileY, UnderworldRegion region, float seaBorder, out UnderworldSoil soil)
     {
         bool burning = region == UnderworldRegion.SeaOfFire;
         int cellX = DeterministicMath.FloorDiv(tileX, LakeSpacing);
         int cellY = DeterministicMath.FloorDiv(tileY, LakeSpacing);
-        int depth = 0;
+
+        // How many tiles inside its rim the tile lies, in whichever lake it lies deepest.
+        float inside = -1f;
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
@@ -74,13 +88,19 @@ internal sealed class UnderworldLakes
                     continue;
                 }
 
-                int inner = radius - ShallowTiles;
-                depth = apart <= inner * inner ? 2 : Math.Max(depth, 1);
+                inside = MathF.Max(inside, radius - MathF.Sqrt(apart));
             }
         }
 
-        soil = burning ? UnderworldSoil.Lava : depth == 2 ? UnderworldSoil.DeepWater : UnderworldSoil.ShallowWater;
-        return depth > 0;
+        if (inside >= 0f && seaBorder < NearBorder)
+        {
+            seaBorder = _regions.SeaDistanceAt(tileX, tileY);
+            float ragged = _shore.Evaluate(tileX * ShoreFrequency, tileY * ShoreFrequency, octaves: 2);
+            inside = MathF.Min(inside, seaBorder - ShoreLeast - (ShoreRagged * ragged));
+        }
+
+        soil = burning ? UnderworldSoil.Lava : inside >= ShallowTiles ? UnderworldSoil.DeepWater : UnderworldSoil.ShallowWater;
+        return inside >= 0f;
     }
 
     private bool IsInPool(int tileX, int tileY)
