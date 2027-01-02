@@ -1,0 +1,68 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Economy.Currency;
+using Carbon.Economy.Tower;
+using Carbon.Items.Tower;
+using Carbon.Primitives.Random;
+
+namespace Carbon.BalanceSim;
+
+/// <summary>
+/// The challenge tower (ADR-225): once a week the hero climbs on from the highest fifth floor passed, as far as the floors
+/// fall in time, and each floor passed for the first time pays. The climb costs its time.
+/// </summary>
+internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile, CharacterState state, TowerFloorClock clock)
+{
+    private DeterministicRandom _random = new(225UL);
+    private int _week = -1;
+
+    /// <summary>Gets the highest floor passed.</summary>
+    public int HighestCleared { get; private set; }
+
+    /// <summary>Climbs as far as the hero of the moment gets, once a week.</summary>
+    public void Collect()
+    {
+        int week = (int)(state.Seconds / (profile.HoursPerWeek * 3600d));
+        if (week <= _week || content.Economy.Tower is not { } table)
+        {
+            return;
+        }
+
+        _week = week;
+        int floor = TowerRules.HighestStart(this.HighestCleared);
+        double seconds = 0d;
+        bool paid = false;
+        while (floor <= TowerRules.HighestNamedFloor)
+        {
+            double fight = clock.Floor(state.Hero, table, floor);
+            if (!TowerFloorClock.IsInTime(fight, table.FloorSeconds))
+            {
+                break;
+            }
+
+            seconds += fight + table.BreakSeconds;
+            if (floor > this.HighestCleared)
+            {
+                this.HighestCleared = floor;
+                this.Pay(table.Roll(floor, ref _random));
+                paid = true;
+            }
+
+            floor++;
+        }
+
+        if (paid)
+        {
+            state.SpendOnSource(seconds + profile.BountyTripSeconds);
+        }
+    }
+
+    private void Pay(TowerPay pay)
+    {
+        _ = state.Wallet.TryCredit(CurrencyKind.Gold, pay.Gold, CurrencyReason.Tower, ++state.Tick);
+        foreach (TowerReward reward in pay.Items)
+        {
+            state.Stock.Obtain(reward.ItemId, reward.Count);
+        }
+    }
+}

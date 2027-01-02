@@ -1,62 +1,62 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Players.Ports;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Tower;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Tower;
 
-/// <summary>A milestone's reward into the bag and the purse, whole or not at all. Call under the world lock.</summary>
+/// <summary>
+/// What waits into the bag and the purse, as far as both have room; money is taken whole or not at all (ADR-120). Call
+/// under the world lock.
+/// </summary>
 internal sealed class TowerPayout(WorldTables tables, RewardDelivery delivery, ICharacterChanges characters, BagLocks bags)
 {
-    /// <summary>Says what would keep the reward from being paid; changes nothing.</summary>
-    public TowerError Check(ulong connectionId, PlayerState state, TowerBand band) => this.Run(connectionId, state, band, commit: false);
-
-    /// <summary>Pays the reward.</summary>
-    public TowerError Pay(ulong connectionId, PlayerState state, TowerBand band) => this.Run(connectionId, state, band, commit: true);
-
-    private TowerError Run(ulong connectionId, PlayerState state, TowerBand band, bool commit)
+    /// <summary>Hands over what fits and returns the rest.</summary>
+    public TowerProgressRecord Pay(ulong connectionId, PlayerState state, TowerProgressRecord owed)
     {
         if (bags.IsBagLocked(connectionId))
         {
-            return TowerError.BagFrozen;
+            return owed;
         }
 
-        if (band.Gold > 0L && !state.Wallet.CanReceive(CurrencyKind.Gold, band.Gold))
+        IReadOnlyList<TowerHolding> items = owed.WaitingItems ?? [];
+        List<TowerHolding> rest = [];
+        if (items.Count > 0)
         {
-            return TowerError.WalletCapReached;
+            ItemSlot[] stacks = new ItemSlot[items.Count];
+            ItemSlot[] left = new ItemSlot[items.Count];
+            for (int i = 0; i < stacks.Length; i++)
+            {
+                stacks[i] = tables.ItemRules.FreshStack(items[i].ItemId, items[i].Count);
+            }
+
+            if (delivery.GiveWhatFits(state, stacks, left) > 0)
+            {
+                characters.MarkDirty(state, inventoryChanged: true);
+            }
+
+            for (int i = 0; i < left.Length; i++)
+            {
+                if (!left[i].IsEmpty)
+                {
+                    rest.Add(new TowerHolding(left[i].ItemId, left[i].Quantity));
+                }
+            }
         }
 
-        Span<ItemSlot> prizes = stackalloc ItemSlot[band.Items.Count];
-        for (int i = 0; i < band.Items.Count; i++)
-        {
-            prizes[i] = tables.ItemRules.FreshStack(band.Items[i].ItemId, band.Items[i].Count);
-        }
-
-        if (!commit)
-        {
-            return delivery.CanTakeAll(state, prizes) ? TowerError.None : TowerError.InventoryFull;
-        }
-
-        if (!delivery.TryGiveAll(state, prizes))
-        {
-            return TowerError.InventoryFull;
-        }
-
-        characters.MarkDirty(state, inventoryChanged: band.Items.Count > 0);
-
-        // The purse was asked above, so this pays.
-        if (band.Gold > 0L && delivery.TryPay(state, band.Gold, 0L, CurrencyReason.Tower))
+        long gold = owed.WaitingGold;
+        if (gold > 0L && delivery.TryPay(state, gold, 0L, CurrencyReason.Tower))
         {
             state.IsPersistenceDirty = true;
+            gold = 0L;
         }
 
-        return TowerError.None;
+        return new TowerProgressRecord(owed.HighestFloor, gold, rest);
     }
 }

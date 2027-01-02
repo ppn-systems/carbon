@@ -15,7 +15,7 @@ using Nalix.Codec.Pooling;
 
 namespace Carbon.Handlers.Adventures;
 
-/// <summary>Challenge tower packets (ADR-095).</summary>
+/// <summary>Challenge tower packets (ADR-225).</summary>
 [PacketHandler("Carbon.Tower")]
 public sealed class TowerHandlers
 {
@@ -31,7 +31,7 @@ public sealed class TowerHandlers
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
-    /// <summary>Answers with progress and rewards (ADR-095).</summary>
+    /// <summary>Answers with progress and rewards (ADR-225).</summary>
     [PacketOpcode(AdventureOpCode.ViewTower)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5, PolicyId = Budget)]
@@ -70,7 +70,7 @@ public sealed class TowerHandlers
         return ReplyAsync(context.Sender, _tower.LeaveTowerAsync(connectionId), context.CancellationToken);
     }
 
-    /// <summary>Claims a milestone reward.</summary>
+    /// <summary>Takes what waits at the keeper.</summary>
     [PacketOpcode(AdventureOpCode.ClaimTowerReward)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(5, 5, PolicyId = Budget)]
@@ -80,7 +80,20 @@ public sealed class TowerHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        return ReplyAsync(context.Sender, _tower.ClaimTowerRewardAsync(connectionId, context.Packet.NpcNetworkId, context.Packet.Floor), context.CancellationToken);
+        return ReplyAsync(context.Sender, _tower.ClaimTowerRewardAsync(connectionId, context.Packet.NpcNetworkId), context.CancellationToken);
+    }
+
+    /// <summary>Ends the rest before the next floor.</summary>
+    [PacketOpcode(AdventureOpCode.StartNextTowerFloor)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5, PolicyId = Budget)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleStartNextTowerFloorAsync(IPacketContext<StartNextTowerFloor> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        return ReplyAsync(context.Sender, _tower.StartNextTowerFloorAsync(connectionId), context.CancellationToken);
     }
 
     private static async ValueTask ReplyAsync(IPacketSender sender, ValueTask<TowerStatusSnapshot> asked, CancellationToken ct)

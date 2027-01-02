@@ -109,15 +109,15 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
-        Line(md, $"## Challenge tower: a week of rewards vs {TowerRewardModel.HuntingHours:0} h of hunting (ADR-095)");
+        Line(md, $"## Challenge tower: every floor pays once (ADR-225)");
         Line(md, $"");
-        Line(md, $"Rewards add up to the milestone, each paid once a week. Items count at vendor sell value; hunting counts kill gold only. Boss floor time is the run's hero of that stage against the boss and its escort.");
+        Line(md, $"Gold and mean item value of every floor up to the one named, against the kill gold of the time the climb takes; the share must lie between {TowerRewardModel.LeastShare:0.##} and {TowerRewardModel.MostShare:0}. Items count at vendor sell value, a gem at the rough gems it takes and a ticket at a spin of the wheel. The boss floor is the hero of that level against boss, escort and what it calls, and may take {TowerRewardModel.BossShare:P0} of the limit. The table ends at the first floor the run's last hero cannot clear.");
         Line(md, $"");
-        Line(md, $"| Floor | Level | Gold | Item value | Weekly total | Hunting value | Share | Boss floor (s) | Limit (s) |");
-        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        Line(md, $"| Floor | Level | Gold | Item value | Total | Climb (min) | Hunting value | Share | Boss floor (s) | Limit (s) |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
         foreach (TowerRow t in data.Tower)
         {
-            Line(md, $"| {t.Floor} | {t.Level} | {t.Gold:N0} | {t.ItemValue:N0} | {t.Total:N0} | {t.HuntingValue:N0} | {t.Share:P0} | {t.BossFloorSeconds:0} | {t.LimitSeconds} |");
+            Line(md, $"| {t.Floor} | {t.Level} | {t.Gold:N0} | {t.ItemValue:N0} | {t.Total:N0} | {t.ClimbSeconds / 60d:0} | {t.HuntingValue:N0} | {t.Share:P0} | {t.BossFloorSeconds:0} | {t.LimitSeconds} |");
         }
 
         Line(md, $"");

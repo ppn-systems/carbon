@@ -3,62 +3,76 @@
   "floorSeconds": 180,
   "breakSeconds": 10,
   "reconnectSeconds": 60,
-  "firstFloorLevel": 5,
-  "lastFloorLevel": 100,
+  "topLevel": 100,
+  "growth": 0.012,
+  "monster": {"health": 110, "damage": 18},
+  "boss": {"health": 600, "damage": 30},
   "bands": [
+    { "monsters": ["wild_slime", "sand_crawler_hatchling", "blood_bat"], "boss": "slime_king" },
+    { "monsters": ["frost_wolf", "rock_golem", "skeleton_archer"], "boss": "orc_warlord" },
+    { "monsters": ["orc_shaman", "bone_stalker", "bog_lurker"], "boss": "tidecaller_hydra" },
+    { "monsters": ["ash_wraith", "shade_panther", "abyss_gazer"], "boss": "mire_matriarch" },
+    { "monsters": ["storm_harpy", "sand_wyrm", "cinder_salamander"], "boss": "tempest_roc" },
+    { "monsters": ["crimson_demon", "sand_wyrm", "storm_harpy"], "boss": "crypt_warden" }
+  ],
+  "heights": [
     {
-      "monsters": ["wild_slime", "sand_crawler_hatchling", "blood_bat"],
-      "count": 4,
-      "boss": "slime_king",
-      "healthScale": 1.0,
-      "bossEscort": 1,
-      "gold": 1600,
-      "items": [{ "item": "enchant_scroll_minor", "count": 1 }, { "item": "iron_ingot", "count": 3 }]
+      "fromFloor": 1, "monsters": 4, "escort": 1, "gold": 2, "chestGold": 12, "picks": 1,
+      "gemKinds": ["ruby", "topaz", "garnet", "emerald"], "sureGemLevel": 1,
+      "chest": [
+        { "item": "iron_ingot", "min": 1, "max": 3, "weight": 50 },
+        { "item": "rough_gem", "min": 1, "max": 1, "weight": 10 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
+        { "gem": 1, "weight": 10 }
+      ]
     },
     {
-      "monsters": ["frost_wolf", "rock_golem", "skeleton_archer"],
-      "count": 4,
-      "boss": "orc_warlord",
-      "healthScale": 1.0,
-      "bossEscort": 1,
-      "gold": 850,
-      "items": [{ "item": "enchant_scroll_minor", "count": 2 }, { "item": "steel_ingot", "count": 3 }]
+      "fromFloor": 11, "monsters": 4, "escort": 1, "gold": 16, "chestGold": 36, "picks": 2,
+      "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"], "sureGemLevel": 1,
+      "chest": [
+        { "item": "enchant_scroll_minor", "min": 1, "max": 1, "weight": 30 },
+        { "item": "steel_ingot", "min": 1, "max": 3, "weight": 30 },
+        { "item": "rough_gem", "min": 1, "max": 1, "weight": 8 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 6 },
+        { "gem": 1, "weight": 10 }
+      ]
     },
     {
-      "monsters": ["orc_shaman", "bone_stalker", "bog_lurker"],
-      "count": 5,
-      "boss": "tidecaller_hydra",
-      "healthScale": 0.25,
-      "bossEscort": 2,
-      "gold": 950,
-      "items": [{ "item": "enchant_scroll_greater", "count": 1 }, { "item": "silverthorn_ingot", "count": 3 }]
+      "fromFloor": 31, "monsters": 5, "escort": 1, "gold": 30, "chestGold": 80, "picks": 2,
+      "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"], "sureGemLevel": 2,
+      "chest": [
+        { "item": "enchant_scroll_minor", "min": 1, "max": 2, "weight": 24 },
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 6 },
+        { "item": "silverthorn_ingot", "min": 2, "max": 4, "weight": 28 },
+        { "item": "rough_gem", "min": 1, "max": 1, "weight": 14 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
+        { "gem": 1, "weight": 14 },
+        { "gem": 2, "weight": 4 }
+      ]
     },
     {
-      "monsters": ["ash_wraith", "shade_panther", "abyss_gazer"],
-      "count": 5,
-      "boss": "mire_matriarch",
-      "healthScale": 0.55,
-      "bossEscort": 1,
-      "gold": 500,
-      "items": [{ "item": "enchant_scroll_greater", "count": 2 }, { "item": "emberite_ingot", "count": 3 }]
+      "fromFloor": 71, "monsters": 5, "escort": 2, "gold": 42, "chestGold": 110, "picks": 3,
+      "gemKinds": ["ruby", "topaz", "garnet", "emerald"], "sureGemLevel": 3,
+      "chest": [
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
+        { "item": "emberite_ingot", "min": 1, "max": 3, "weight": 30 },
+        { "item": "rough_gem", "min": 1, "max": 2, "weight": 18 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 10 },
+        { "gem": 2, "weight": 14 }
+      ]
     },
     {
-      "monsters": ["storm_harpy", "sand_wyrm", "cinder_salamander"],
-      "count": 5,
-      "boss": "tempest_roc",
-      "healthScale": 0.65,
-      "bossEscort": 2,
-      "gold": 500,
-      "items": [{ "item": "enchant_scroll_ancient", "count": 1 }, { "item": "starfall_ingot", "count": 2 }]
-    },
-    {
-      "monsters": ["crimson_demon", "sand_wyrm", "storm_harpy"],
-      "count": 6,
-      "boss": "crypt_warden",
-      "healthScale": 0.9,
-      "bossEscort": 3,
-      "gold": 300,
-      "items": [{ "item": "enchant_scroll_ancient", "count": 1 }, { "item": "starfall_ingot", "count": 2 }]
+      "fromFloor": 131, "monsters": 6, "escort": 2, "gold": 14, "chestGold": 28, "picks": 2,
+      "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"], "sureGemLevel": 3,
+      "chest": [
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
+        { "item": "enchant_scroll_ancient", "min": 1, "max": 1, "weight": 3 },
+        { "item": "starfall_ingot", "min": 1, "max": 2, "weight": 30 },
+        { "item": "rough_gem", "min": 1, "max": 2, "weight": 18 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 10 },
+        { "gem": 2, "weight": 12 },
+        { "gem": 3, "weight": 3 }
+      ]
     }
   ]
 }

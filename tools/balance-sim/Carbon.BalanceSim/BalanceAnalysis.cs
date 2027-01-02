@@ -52,8 +52,6 @@ internal static class BalanceAnalysis
         IReadOnlyList<OutlierRow> outliers = OutlierModel.Measure(content, simulator.Combat, run, ladder);
         IReadOnlyList<MaterialRow> materials = MaterialUseModel.Measure(content, run);
         List<Violation> violations = [];
-        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, new TowerFloorClock(content, simulator.Combat), search, ladder, run);
-        TowerRewardModel.Check(tower, violations);
         IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
         WorldBossRewardModel.Check(worldBoss, violations);
         IReadOnlyList<RiftRow> rifts = RiftRewardModel.Measure(content, simulator.Combat, search, ladder, run);
@@ -84,6 +82,9 @@ internal static class BalanceAnalysis
         SeasonShopModel.Check(seasons, violations);
         IReadOnlyList<LuckyWheelRow> wheel = LuckyWheelRewardModel.Measure(content.Economy, run);
         LuckyWheelRewardModel.Check(wheel, violations);
+        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(
+            content, new TowerFloorClock(content, simulator.Combat), search, ladder, run, wheel.Count > 0 ? wheel[0].ExpectedValue : 0d);
+        TowerRewardModel.Check(tower, violations);
         IReadOnlyList<IncomeSourceRow> income =
         [
             .. QuestRewardModel.Measure(content.Economy, content.Quests, run),

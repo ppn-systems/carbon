@@ -44,7 +44,7 @@ internal sealed class TowerRunEnds(
     {
         if (run.ConnectionId != 0UL)
         {
-            reports.Ended(run, run.LeaveReason);
+            reports.Ended(run, TowerEndReason.Left);
         }
 
         this.Release(run);
