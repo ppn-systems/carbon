@@ -71,8 +71,9 @@ public sealed class CreatureRedrawTests
     [Fact]
     public void EveryBoss_ChangesItsOwnBodyInPhaseTwoAndInRage()
     {
-        string[] bosses = BossRigFiles();
-        bosses.Should().HaveCountGreaterThanOrEqualTo(10);
+        // The keeper of the Root Fire is drawn ahead of its entry in monsters.json.
+        string[] bosses = [.. BossRigFiles().Append(Path.Combine(s_artRoot.Value, "monsters", "root_fire_keeper.cvg.json")).Distinct()];
+        bosses.Should().HaveCountGreaterThanOrEqualTo(11);
 
         foreach (string file in bosses)
         {
@@ -86,6 +87,16 @@ public sealed class CreatureRedrawTests
             rig.RageArt.Shapes.Length.Should().BeGreaterThan(rig.Shapes.Length, $"cracks and spines appear on {name}");
             rig.RageArt.LowShapes.Should().HaveCount(rig.Shapes.Length, $"Low swaps the palette of {name} and adds no shapes");
         }
+    }
+
+    [Fact]
+    public void TheKeeperOfTheRootFire_StandsAtLeastTwiceAsHighAsTheHero()
+    {
+        using JsonDocument keeper = Read("monsters/root_fire_keeper.cvg.json");
+        using JsonDocument hero = Read("characters/base_hero.cvg.json");
+
+        keeper.RootElement.GetProperty("worldHeight").GetDouble()
+            .Should().BeGreaterThanOrEqualTo(2 * hero.RootElement.GetProperty("worldHeight").GetDouble());
     }
 
     [Theory]

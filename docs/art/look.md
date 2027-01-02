@@ -99,6 +99,24 @@ Dark is a colour with an edge: the walls, the floor and the landmark of a place 
 
 With reduced motion the drops, wisps and sparks are half as many and half as fast, bubbles and the fall of water stand still and torches burn from the start. With reduced flashes flames hold their light, no spark carries one, and arriving fades once (`ArrivalCurve.CalmFade`). Low keeps the walls, floors, seals and landmarks, a third of the air, no puddles and no wisps.
 
+## Beasts of the underworld
+
+Eight species and a boss (archetypes 146 to 154) are drawn for the four underworld regions and are in the art catalog ahead of `monsters.json`. Each is told apart by its outline first, and what gives light in it declares `lights`. The gloom snapper lies in the silt in its `hidden` clip, with only its fin above, and comes out with `emerge`. The generators are `tools/assets/beast_*.py`.
+
+The wader, the snapper and others draw a neck or a jaw on a limb's bone. In a fall seen from the side a limb's bone is not slid forward (`ProfileLimbs`), so a part carried on one may only turn and drop.
+
+![The nine beside their nearest neighbours, filled black at game size](../screenshots/463-beasts-of-the-deep/silhouettes.png)
+![First drafts beside what was delivered](../screenshots/463-beasts-of-the-deep/first-and-last.png)
+![Glowcap brute: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/146-glowcap_brute.png)
+![Spore drifter: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/147-spore_drifter.png)
+![Gloom snapper: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/148-gloom_snapper.png)
+![Pale wader: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/149-pale_wader.png)
+![Shard stag: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/150-shard_stag.png)
+![Prism weaver: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/151-prism_weaver.png)
+![Magma tortoise: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/152-magma_tortoise.png)
+![Kiln hound: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/153-kiln_hound.png)
+![Keeper of the Root Fire: four views, walk, blows and death](../screenshots/463-beasts-of-the-deep/154-root_fire_keeper.png)
+
 ## Shores and seams
 
 Where two grounds or ground and water meet, the drawn line is not the tile edge. Both are drawn in art pixels on a grid fixed to the world, so a line is the same across chunks, after a rebake and in any order of baking. All of it is cosmetic: walking and wading follow the tiles. Code is in `app/Carbon.App.Rendering/World/Terrain/Shores` and `Seams`.
