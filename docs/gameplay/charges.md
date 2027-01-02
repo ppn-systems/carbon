@@ -4,7 +4,7 @@ A charge is set down, burns and goes off: it opens rock and ore without a pickax
 ([ADR-228](../adr/ADR-228-rocks-that-keep-a-secret-and-charges-that-open-them.md),
 [ADR-229](../adr/ADR-229-charges-are-set-down.md)).
 
-Charges are crafted at the alchemy table (`recipes.json`); nobody sells them. What each one does stands in
+Charges are crafted at the alchemy table (`recipes.json`); no merchant stocks them, and the ore broker buys them back. What each one does stands in
 `items.json` under `charge`: how long it burns, how far from the hero it can be set down, how wide it blasts, the durability it takes from
 rock, the harvest tier it breaks, its blow on a monster and the share of full health it takes from the one who set it.
 
