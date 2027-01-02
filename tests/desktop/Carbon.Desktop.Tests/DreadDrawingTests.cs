@@ -94,8 +94,8 @@ public sealed class DreadDrawingTests
         lights[0].Should().Be(glow);
         Sign opening = Running(SignKind.Eyes, 0.1f).Sign;
         Sign open = Running(SignKind.Eyes, 3f).Sign;
-        VertexColor[] first = [.. capture.Draw(batch => EyesSign.Draw(batch, in opening, 2f, still: true))];
-        capture.Draw(batch => EyesSign.Draw(batch, in open, 2f, still: true)).Should().Equal(first);
+        VertexColor[] first = [.. capture.Draw(batch => EyesSign.Draw(batch, in opening, 2f, still: true, 1f))];
+        capture.Draw(batch => EyesSign.Draw(batch, in open, 2f, still: true, 1f)).Should().Equal(first);
     }
 
     [Fact]

@@ -34,6 +34,20 @@ public sealed class DreadVoiceTests
     }
 
     [Fact]
+    public void A_fainter_sound_at_a_place_is_quieter_from_the_same_side()
+    {
+        DreadVoice voice = new(_stage.Audio);
+
+        voice.Sound(SignKind.Breath, new Vector2(200f, 0f), Vector2.Zero, 1f);
+        voice.Sound(SignKind.Breath, new Vector2(200f, 0f), Vector2.Zero, 0.4f);
+        voice.Sound(SignKind.Breath, new Vector2(200f, 0f), Vector2.Zero, 0f);
+
+        _stage.Sound.Count("dread_breath").Should().Be(2);
+        _stage.Sound.Gains[1].Should().BeLessThan(_stage.Sound.Gains[0]);
+        _stage.Sound.Pans[1].Should().BePositive();
+    }
+
+    [Fact]
     public void A_creature_that_lies_hidden_is_heard_again_and_again()
     {
         DreadVoice voice = new(_stage.Audio);

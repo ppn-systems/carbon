@@ -74,7 +74,7 @@ internal static class DreadPainter
         batch.Begin(frame.ViewProj);
         if (eyes)
         {
-            EyesSign.Draw(batch, in sign, WildPixels.Of(batch), frame.Feel.ReduceMotion || frame.Feel.ReduceFlashes);
+            EyesSign.Draw(batch, in sign, WildPixels.Of(batch), frame.Feel.ReduceMotion || frame.Feel.ReduceFlashes, 1f);
         }
         else
         {
