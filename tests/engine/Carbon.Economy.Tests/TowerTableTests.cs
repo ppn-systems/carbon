@@ -1,7 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Carbon.Economy.Bags;
 using Carbon.Economy.Tower;
+using Carbon.Items.Definitions;
+using Carbon.Items.Sockets;
 using Carbon.Items.Tower;
 using FluentAssertions;
 using Xunit;
@@ -78,6 +84,42 @@ public sealed class TowerTableTests
             heights[i].Gold.Should().BeGreaterThanOrEqualTo(heights[i - 1].Gold);
             heights[i].ChestGold.Should().BeGreaterThanOrEqualTo(heights[i - 1].ChestGold);
         }
+    }
+
+    [Fact]
+    public void HigherHeights_BringABagThatDrawsNoFewerThingsAndIsWorthNoLess()
+    {
+        ItemBagTable bags = ItemBagTable.LoadFromJson(ShippedConfig.Read(ItemBagTable.FileName), ShippedConfig.Items);
+        GemCatalog gems = GemCatalog.LoadFromJson(ShippedConfig.Read("gems.json"), ShippedConfig.Items);
+        foreach (Func<TowerHeight, uint> which in new Func<TowerHeight, uint>[] { h => h.Bag, h => h.GemBag })
+        {
+            int picks = 0;
+            double worth = 0d;
+            foreach (TowerHeight height in s_tower.Heights)
+            {
+                bags.TryGet(which(height), out ItemBag? bag).Should().BeTrue();
+                double mean = MeanWorth(bag!, gems);
+                bag!.Picks.Should().BeGreaterThanOrEqualTo(picks, $"from floor {height.FromFloor}");
+                mean.Should().BeGreaterThanOrEqualTo(worth, $"from floor {height.FromFloor}");
+                (picks, worth) = (bag.Picks, mean);
+            }
+        }
+    }
+
+    // A thing is worth its base price, a gem the rough gems it takes to cut and combine one, and anything else nothing.
+    private static double MeanWorth(ItemBag bag, GemCatalog gems)
+    {
+        double rough = ShippedConfig.Items.TryGet(gems.RoughGemItemId, out ItemCatalogEntry? stone) ? stone.BasePrice : 0L;
+        double Worth(uint item)
+        {
+            ShippedConfig.Items.TryGet(item, out ItemCatalogEntry? entry).Should().BeTrue();
+            return gems.GemOf(item).IsValid
+                ? rough / gems.CutCount * Math.Pow(gems.CombineCount, int.Parse(entry!.Code[(entry.Code.LastIndexOf('_') + 1)..], CultureInfo.InvariantCulture) - 1)
+                : entry!.BasePrice;
+        }
+
+        return bag.Picks * bag.Contents.Sum(line => line.Weight * line.Items.Average(Worth) * (line.Min + line.Max) / 2d) /
+            bag.Contents.Sum(static line => line.Weight);
     }
 
     [Theory]

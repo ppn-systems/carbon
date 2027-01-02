@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Progression;
@@ -10,7 +9,6 @@ using Carbon.Application.Persistence;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Tower;
@@ -27,8 +25,8 @@ internal sealed class TowerKeeperService(
     TowerKeeperReach reach,
     TowerPayout payout,
     TowerLedger ledger,
-    PlayerRegistry players,
-    OutboundTickBuffer outbound,
+    TowerPayNews news,
+    TowerHolds holds,
     ILogger logger) : IClosesWithWorld
 {
     private readonly AnsweredQueue<Payment, Paid> _payments = new();
@@ -124,9 +122,9 @@ internal sealed class TowerKeeperService(
         // ADR-017: the wallet and the bag change on the tick.
         Paid paid = await _payments.SubmitAsync(new Payment(connectionId, npcNetworkId, characterId, taken)).ConfigureAwait(false);
         TowerProgressRecord rest = paid.Ran ? paid.Rest : taken;
-        await this.HoldAsync(characterId, rest).ConfigureAwait(false);
+        bool held = await holds.TryHoldAsync(characterId, 0, rest).ConfigureAwait(false);
         TowerError refused = TowerError.None;
-        if (!paid.Ran)
+        if (!paid.Ran || !held)
         {
             refused = TowerError.Unavailable;
         }
@@ -155,11 +153,16 @@ internal sealed class TowerKeeperService(
             }
 
             Paid paid = await _payments.SubmitAsync(new Payment(0UL, 0UL, characterId, taken)).ConfigureAwait(false);
-            await this.HoldAsync(characterId, paid.Ran ? paid.Rest : taken).ConfigureAwait(false);
-            if (paid.Handed)
+            bool held = await holds.TryHoldAsync(characterId, floor.Floor, paid.Ran ? paid.Rest : taken).ConfigureAwait(false);
+
+            // Without the write there is nothing true to say of what waits.
+            if (paid.Handed && held)
             {
                 // Told only now: what the climber hears waits at the keeper is there to be taken.
-                this.Announce(characterId, floor, paid.Rest.HasWaiting);
+                lock (gate)
+                {
+                    news.TellLocked(characterId, floor, paid.Rest.HasWaiting);
+                }
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -179,50 +182,6 @@ internal sealed class TowerKeeperService(
     {
     }
 
-    private async Task HoldAsync(Guid characterId, TowerProgressRecord rest)
-    {
-        if (!rest.HasWaiting)
-        {
-            return;
-        }
-
-        try
-        {
-            await ledger.HoldAsync(characterId, rest).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // What was taken is lost rather than paid twice.
-            logger.StoreFailed(ex, "Tower progress");
-        }
-    }
-
-    private void Announce(Guid characterId, TowerPaidFloor floor, bool held)
-    {
-        lock (gate)
-        {
-            if (this.TryFindClimber(characterId, out ulong connectionId, out _))
-            {
-                outbound.Pending.TowerStatuses.Add((connectionId, Notice(floor.Floor, floor.Pay, held)));
-            }
-        }
-    }
-
-    private bool TryFindClimber(Guid characterId, out ulong connectionId, out PlayerState state)
-    {
-        foreach (KeyValuePair<ulong, PlayerState> climber in players)
-        {
-            if (climber.Value.SourceCharacter.Id == characterId)
-            {
-                (connectionId, state) = (climber.Key, climber.Value);
-                return true;
-            }
-        }
-
-        (connectionId, state) = (0UL, null!);
-        return false;
-    }
-
     private Paid PayLocked(Payment payment)
     {
         if (payment.NpcNetworkId != 0UL)
@@ -238,35 +197,9 @@ internal sealed class TowerKeeperService(
                 : new Paid(true, error, payment.Owed);
         }
 
-        return this.TryFindClimber(payment.CharacterId, out ulong connectionId, out PlayerState climber)
+        return news.TryFindClimber(payment.CharacterId, out ulong connectionId, out PlayerState climber)
             ? new Paid(true, TowerError.None, payout.Pay(connectionId, climber, payment.Owed), Handed: true)
             : new Paid(true, TowerError.None, payment.Owed);
-    }
-
-    private static TowerStatusSnapshot Notice(int floor, TowerProgressRecord rolled, bool held) =>
-        new(
-            OpStatus.Ok,
-            TowerError.None,
-            IsReply: false,
-            TowerPhase.None,
-            TowerEndReason.None,
-            0,
-            0,
-            0,
-            PaidFloor: (ushort)floor,
-            Gold: (int)Math.Min(rolled.WaitingGold, int.MaxValue),
-            IsHeld: held,
-            Items: Wire(rolled.WaitingItems));
-
-    private static TowerStackWire[] Wire(IReadOnlyList<TowerHolding>? items)
-    {
-        TowerStackWire[] wired = new TowerStackWire[items?.Count ?? 0];
-        for (int i = 0; i < wired.Length; i++)
-        {
-            wired[i] = new TowerStackWire { ItemId = (ushort)items![i].ItemId, Count = (ushort)Math.Min(items[i].Count, ushort.MaxValue) };
-        }
-
-        return wired;
     }
 
     private static TowerStatusSnapshot Progress(TowerTable table, TowerProgressRecord row)
@@ -283,7 +216,7 @@ internal sealed class TowerKeeperService(
             LimitSeconds: (ushort)Math.Min(table.FloorSeconds, ushort.MaxValue),
             HighestFloor: (ushort)Math.Clamp(row.HighestFloor, 0, ushort.MaxValue),
             Gold: (int)Math.Min(row.WaitingGold, int.MaxValue),
-            Items: Wire(row.WaitingItems),
+            Items: TowerPayNews.Wire(row.WaitingItems),
             Heights: Heights(table));
     }
 

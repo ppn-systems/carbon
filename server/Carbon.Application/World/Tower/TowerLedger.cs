@@ -29,10 +29,14 @@ internal sealed class TowerLedger
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         _unsaved = new ChangedRows<int>(_gate);
+        this.Write = (characterId, held) => _store.HoldAsync(characterId, held);
     }
 
     /// <summary>Gets or sets who hands a floor's pay to the climber, once it is stored. Only the tower world has one.</summary>
     public Func<Guid, TowerPaidFloor, Task>? Paid { get; set; }
+
+    /// <summary>Gets or sets how what waits is written back; a test holds or fails the write here.</summary>
+    public Func<Guid, TowerProgressRecord, Task> Write { get; set; }
 
     /// <summary>Gives the ledger the tower its floors pay from.</summary>
     public void Use(TowerTable? table) => _table = table;
@@ -70,7 +74,7 @@ internal sealed class TowerLedger
         _store.TakeWaitingAsync(characterId, most);
 
     /// <summary>Puts back what could not be handed over.</summary>
-    public Task HoldAsync(Guid characterId, TowerProgressRecord held) => _store.HoldAsync(characterId, held);
+    public Task HoldAsync(Guid characterId, TowerProgressRecord held) => this.Write(characterId, held);
 
     private async Task StoreAsync(Guid characterId, int floor, CancellationToken ct)
     {

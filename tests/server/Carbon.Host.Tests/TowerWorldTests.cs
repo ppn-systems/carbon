@@ -23,6 +23,7 @@ using Carbon.Maps.Tower;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -380,37 +381,79 @@ public sealed class TowerWorldTests
         (await f.ClaimAsync(hero)).Error.Should().Be(TowerError.NothingWaiting);
     }
 
-    // The climber is told only after what did not fit is written back, so a stop right after the news loses nothing.
+    // The climber is told only after what did not fit is written back: the test holds that write.
     [Fact]
     public async Task APayThatDoesNotFit_IsToldOnlyAfterItWaitsInTheStore()
     {
         using TowerWorldFixture f = new();
         TowerWorldFixture.Climber hero = f.Join();
-        await f.PassedAsync(hero, 4);
-        await f.EnterAsync(hero, 1);
-        for (int floor = 1; floor <= 4; floor++)
+        await ClimbedToTheBossWithAFullBagAsync(f, hero);
+        TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource open = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Func<Guid, TowerProgressRecord, Task> write = f.TowerLedger.Write;
+        f.TowerLedger.Write = async (characterId, held) =>
         {
-            f.ClimbOneFloor();
+            _ = reached.TrySetResult();
+            await open.Task.ConfigureAwait(false);
+            await write(characterId, held).ConfigureAwait(false);
+        };
+
+        f.ClearWave();
+        while (!reached.Task.IsCompleted)
+        {
+            f.Step(1);
+            await Task.Yield();
         }
 
-        PlayerState state = f.State(hero);
-        PaymentPicture.LeaveFree(state, 0);
-        long before = state.Wallet.Gold;
+        // A tick sends whatever was said before the write.
+        f.Step(1);
+        f.Pays(hero).Should().BeEmpty();
+
+        open.SetResult();
+        (await f.PaidAsync(hero, 5)).IsHeld.Should().BeTrue();
+        (await f.Store.LoadAsync(hero.Record.Id)).WaitingItems.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task APayTheStoreRefusesOnce_IsWrittenAtTheNextTry()
+    {
+        RecordingLogger log = new();
+        using TowerWorldFixture f = new(log: log);
+        TowerWorldFixture.Climber hero = f.Join();
+        await ClimbedToTheBossWithAFullBagAsync(f, hero);
+        int writes = 0;
+        Func<Guid, TowerProgressRecord, Task> write = f.TowerLedger.Write;
+        f.TowerLedger.Write = (characterId, held) => ++writes == 1
+            ? Task.FromException(new InvalidOperationException("store down"))
+            : write(characterId, held);
+
         f.ClearWave();
-        for (int tick = 0; tick < 500 && state.Wallet.Gold == before; tick++)
+
+        (await f.PaidAsync(hero, 5)).IsHeld.Should().BeTrue();
+        writes.Should().Be(2);
+        (await f.Store.LoadAsync(hero.Record.Id)).WaitingItems.Should().NotBeEmpty();
+        log.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task APayTheStoreNeverTakes_IsLoggedForAnOperator()
+    {
+        RecordingLogger log = new();
+        using TowerWorldFixture f = new(log: log);
+        TowerWorldFixture.Climber hero = f.Join();
+        await ClimbedToTheBossWithAFullBagAsync(f, hero);
+        f.TowerLedger.Write = static (_, _) => Task.FromException(new InvalidOperationException("store down"));
+
+        f.ClearWave();
+        for (int tick = 0; tick < 2000 && !log.Entries.Any(entry => entry.Level == LogLevel.Error); tick++)
         {
-            f.Tower.StepFixedTick();
+            f.Step(1);
             await Task.Delay(2);
         }
 
-        // The tick that handed the gold over: the bag that did not fit is not back in the store yet, so no word of it.
-        state.Wallet.Gold.Should().BeGreaterThan(before);
+        log.Entries.Where(entry => entry.Level == LogLevel.Error).Select(entry => entry.Line).Should().ContainSingle()
+            .Which.Should().Contain(hero.Record.Id.ToString()).And.Contain("floor 5").And.Contain("x1");
         f.Pays(hero).Should().BeEmpty();
-
-        TowerStatusSnapshot paid = await f.PaidAsync(hero, 5);
-
-        paid.IsHeld.Should().BeTrue();
-        (await f.Store.LoadAsync(hero.Record.Id)).WaitingItems.Should().NotBeEmpty();
     }
 
     [Theory]
@@ -678,5 +721,18 @@ public sealed class TowerWorldTests
         f.WorldOf(hero).Should().BeSameAs(f.Town, "the player is returned");
         f.State(hero).IsDead.Should().BeFalse();
         f.Health(hero).Current.Should().Be(f.Health(hero).Max);
+    }
+
+    // At the end of the fourth floor with no free slot: the boss floor's bag cannot be held.
+    private static async Task ClimbedToTheBossWithAFullBagAsync(TowerWorldFixture f, TowerWorldFixture.Climber hero)
+    {
+        await f.PassedAsync(hero, 4).ConfigureAwait(false);
+        await f.EnterAsync(hero, 1).ConfigureAwait(false);
+        for (int floor = 1; floor <= 4; floor++)
+        {
+            f.ClimbOneFloor();
+        }
+
+        PaymentPicture.LeaveFree(f.State(hero), 0);
     }
 }
