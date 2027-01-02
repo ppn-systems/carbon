@@ -21,7 +21,7 @@ Review only `origin/master...<PR head sha>`:
 7. **Hot paths and pooling**: allocations, use after return, fields not set on every send.
 8. **Honesty**: unjustified suppressions, invented facts, claims that CI or the environment contradicts.
 
-You may run scoped tests, one at a time. Say what you ran and what you could not.
+CI runs the suites: do not repeat them. Run single test classes, one at a time, for point 4 or a doubt. Say what you ran and what you could not.
 
 A finding is a real defect, not taste. Mark it **blocking**, or **note** when the PR can merge without it.
 

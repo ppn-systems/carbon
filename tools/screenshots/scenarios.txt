@@ -588,6 +588,10 @@ quest_land         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 quest_done         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=quest-done:kill CARBON_CAPTURE_FRAMES=24
 quest_done_still   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=quest-done:kill CARBON_CAPTURE_REDUCE_MOTION=1 CARBON_CAPTURE_FRAMES=12
 quest_elder        | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=elder
+quest_story_letter | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=quest-story:letter
+quest_story_scene  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=quest-story:scene
+quest_story_choice | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=quest-story:choice
+quest_story_pick    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=quest-story:confirm
 # --- achievements and titles (ADR-108): the codex tab, the earned banner, and another player's title ---
 achievements_tab   | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=100 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=achievements
 achievement_banner | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=achievement-banner

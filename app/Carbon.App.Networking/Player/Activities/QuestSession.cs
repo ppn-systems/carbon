@@ -110,14 +110,14 @@ internal sealed class QuestSession(
     public bool TryAccept() => this.Ask<AcceptQuest>(static _ => { }, MutationReplies.AcceptQuest);
 
     /// <inheritdoc/>
-    public bool TryTurnIn(ulong npcNetworkId) => this.Ask<TurnInQuest>(
+    public bool TryTurnIn(ulong npcNetworkId, byte answer) => this.Ask<TurnInQuest>(
         p =>
         {
             p.NpcNetworkId = npcNetworkId;
-            // No shipped quest asks for a choice; the quest window that asks for one sends it.
-            p.Answer = QuestAnswers.NotAnswered;
+            p.Answer = answer;
         },
-        MutationReplies.TurnInQuest);
+        MutationReplies.TurnInQuest,
+        refused: "quest.error_refused");
 
     /// <inheritdoc/>
     public bool TryTrack(bool tracked) => this.Ask<TrackQuest>(p => p.Tracked = tracked, MutationReplies.TrackQuest);
@@ -125,7 +125,8 @@ internal sealed class QuestSession(
     /// <inheritdoc/>
     public bool TrySkip() => this.Ask<SkipQuest>(static _ => { }, MutationReplies.SkipQuest);
 
-    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill, Func<MutationResult, bool> reply)
+    private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        Action<TPacket> fill, Func<MutationResult, bool> reply, string? refused = null)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         if (_outbox.Ready is not TcpSession { IsConnected: true } tcp)
@@ -133,7 +134,7 @@ internal sealed class QuestSession(
             return false;
         }
 
-        _ = this.SendAsync<TPacket>(tcp, fill, reply);
+        _ = this.SendAsync<TPacket>(tcp, fill, reply, refused);
         return true;
     }
 
@@ -160,7 +161,8 @@ internal sealed class QuestSession(
             _npcs.Current.TryGetByCode(quest.Target, out npc);
     }
 
-    private async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession tcp, Action<TPacket> fill, Func<MutationResult, bool> reply)
+    private async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        TcpSession tcp, Action<TPacket> fill, Func<MutationResult, bool> reply, string? refused)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         try
@@ -169,14 +171,7 @@ internal sealed class QuestSession(
             fill(lease.Value);
             RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, reply, CancellationToken.None).ConfigureAwait(false);
-            string? key = answer.Status switch
-            {
-                OpStatus.InventoryFull => "quest.error_full",
-                OpStatus.OutOfRange => "quest.talk_hint",
-                OpStatus.Forbidden => "quest.error_forbidden",
-                OpStatus.Ok or OpStatus.NotFound or OpStatus.Invalid or OpStatus.Conflict or OpStatus.RateLimited or
-                OpStatus.EnhancementFailed or _ => null,
-            };
+            string? key = RefusalKey(answer.Status, refused);
             if (key is not null)
             {
                 _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
@@ -187,6 +182,20 @@ internal sealed class QuestSession(
             // Nothing changed, or the status push will say what did.
         }
     }
+
+    /// <summary>
+    /// The key of what a refusal says, or <see langword="null"/> when there is nothing to say.
+    /// </summary>
+    /// <param name="status">The server's answer.</param>
+    /// <param name="refused">What to say of a request that was found wrong, where the player has to be told.</param>
+    internal static string? RefusalKey(OpStatus status, string? refused) => status switch
+    {
+        OpStatus.InventoryFull => "quest.error_full",
+        OpStatus.OutOfRange => "quest.talk_hint",
+        OpStatus.Forbidden => "quest.error_forbidden",
+        OpStatus.Invalid or OpStatus.Conflict or OpStatus.NotFound => refused,
+        OpStatus.Ok or OpStatus.RateLimited or OpStatus.EnhancementFailed or _ => null,
+    };
 
     private sealed record Snapshot(QuestView View);
 
