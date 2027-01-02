@@ -95,7 +95,7 @@ internal sealed class CharacterParts
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
         this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);
         QuestJournal questJournal = new(built.Ground.Outbound, this.Chat, quests);
-        this.QuestGoals = new Quests.QuestGoals(quests, questJournal, this.DerivedStats, built.Ground.Traits.IsRift);
+        this.QuestGoals = new Quests.QuestGoals(quests, questJournal, built.Ground.Traits.IsRift);
         // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
         this.Changes = new Persistence.Characters.CharacterChanges(this.Exchanges, this.Codex, this.QuestGoals);
         this.QuestBest = new Quests.QuestStoredBest(built.Gate, built.Ground.Players, quests, this.QuestGoals, this.StoredBests);

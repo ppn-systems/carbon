@@ -63,6 +63,35 @@ public sealed partial class WorldGameplaySceneInputTests
     }
 
     [Fact]
+    public void HeldBlow_AFallLetsGoOfIt_AndItDoesNotResumeWhenTheHeroStands()
+    {
+        this.Hold(s_ground, wasDown: false);
+        this.Hold(s_ground);
+        this.Strikes().Should().Be(2);
+        _session.ClearReceivedCalls();
+
+        _session.Death.IsDown.Returns(true);
+        this.Hold(s_ground);
+        this.Hold(s_ground);
+        _session.Death.IsDown.Returns(false);
+        this.Hold(s_ground);
+
+        this.Strikes().Should().Be(0);
+    }
+
+    [Fact]
+    public void Down_ANewPressAndTheWorldKeys_DoNothing()
+    {
+        _session.Death.IsDown.Returns(true);
+
+        this.Hold(s_ground, wasDown: false);
+        this.Hold(s_ground, key: Key.F);
+
+        this.Strikes().Should().Be(0);
+        _session.DidNotReceiveWithAnyArgs().TryHarvestNearbyProp();
+    }
+
+    [Fact]
     public void HeldPress_FromTheWorld_GoesOnAfterAWindowOpenedAndClosed()
     {
         this.Hold(s_ground, wasDown: false);

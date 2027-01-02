@@ -31,7 +31,11 @@ public sealed class QuestGoalRulesTests
         QuestGoalKind.Socket => PlayerDeed.Socket,
         QuestGoalKind.Harvest => PlayerDeed.Harvest,
         QuestGoalKind.Tame => PlayerDeed.Tame,
-        QuestGoalKind.None or QuestGoalKind.Gather or QuestGoalKind.Talk or QuestGoalKind.Realm or _ => null,
+        QuestGoalKind.Outpost => PlayerDeed.Outpost,
+        QuestGoalKind.Treasure => PlayerDeed.Treasure,
+        QuestGoalKind.Bounty => PlayerDeed.Bounty,
+        QuestGoalKind.SeaChest => PlayerDeed.SeaChest,
+        QuestGoalKind.None or QuestGoalKind.Gather or QuestGoalKind.Talk or _ => null,
     };
 
     [Fact]
@@ -62,6 +66,14 @@ public sealed class QuestGoalRulesTests
     public void Counts_ABossGoalWithoutTarget_TakesAnyBossAndNothingElse(bool boss) =>
         QuestGoalRules.Counts(QuestGoalKind.Boss, PlayerDeed.Kill, 3U, wanted: 0U, targetIsBoss: boss).Should().Be(boss);
 
+    [Theory]
+    [InlineData(0U, 0U, true)]
+    [InlineData(QuestGoalRules.InnBed, 0U, true)]
+    [InlineData(0U, QuestGoalRules.InnBed, false)]
+    [InlineData(QuestGoalRules.InnBed, QuestGoalRules.InnBed, true)]
+    public void Counts_ASleep_TakesOnlyAnInnBedWhereTheGoalAsksForOne(uint bed, uint wanted, bool counts) =>
+        QuestGoalRules.Counts(QuestGoalKind.Sleep, PlayerDeed.Sleep, bed, wanted, targetIsBoss: false).Should().Be(counts);
+
     [Fact]
     public void SourceOf_EveryKind_IsCoveredAndAgreesWithTheDeeds()
     {
@@ -72,7 +84,6 @@ public sealed class QuestGoalRulesTests
         }
 
         QuestGoalRules.SourceOf(QuestGoalKind.Gather).Should().Be(QuestGoalSource.Items);
-        QuestGoalRules.SourceOf(QuestGoalKind.Realm).Should().Be(QuestGoalSource.Level);
         QuestGoalRules.SourceOf(QuestGoalKind.Talk).Should().Be(QuestGoalSource.HandIn);
     }
 

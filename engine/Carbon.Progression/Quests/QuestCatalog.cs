@@ -66,6 +66,8 @@ public sealed class QuestCatalog
 
         QuestDefinition[] quests = new QuestDefinition[document.Quests.Count];
         HashSet<string> ids = new(StringComparer.Ordinal);
+        HashSet<QuestChoice> choices = [];
+        int level = 1;
         for (int i = 0; i < quests.Length; i++)
         {
             QuestDefinition quest = document.Quests[i];
@@ -84,6 +86,22 @@ public sealed class QuestCatalog
                 throw Fail($"'{quest.Id}' needs a positive count and chapter, and a reward of 0 or more");
             }
 
+            if (quest.RecommendedLevel < level)
+            {
+                throw Fail($"'{quest.Id}' needs a recommended level of {level} or more, as the quests before it");
+            }
+
+            level = quest.RecommendedLevel;
+            if (quest.Scene.Length > 0 && !IsLowerSnake(quest.Scene))
+            {
+                throw Fail($"'{quest.Id}' needs a lower_snake scene id");
+            }
+
+            if (!Enum.IsDefined(quest.Choice) || (quest.Choice != QuestChoice.None && (!choices.Add(quest.Choice) || quest.CanSkip)))
+            {
+                throw Fail($"'{quest.Id}' needs a known choice that no other quest asks, and may then not be one that is skipped");
+            }
+
             foreach (QuestRewardItem item in quest.Items)
             {
                 if (string.IsNullOrWhiteSpace(item.Item) || item.Count < 1)
@@ -96,6 +114,19 @@ public sealed class QuestCatalog
         }
 
         return new QuestCatalog(quests);
+    }
+
+    private static bool IsLowerSnake(string id)
+    {
+        foreach (char c in id)
+        {
+            if (c != '_' && !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static InvalidDataException Fail(string message) => new($"quests.json: {message}.");

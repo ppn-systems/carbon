@@ -68,7 +68,7 @@ internal sealed class RestPromptBuilder(
     {
         offer = default;
         bed = default;
-        if (!_terrain.IsReady || _combat.Death.View is not null || _combat.Death.IsLookingOn || _economy.Travel.Journey.Preparing)
+        if (!_terrain.IsReady || _combat.Death.IsDown || _combat.Death.IsLookingOn || _economy.Travel.Journey.Preparing)
         {
             return false;
         }
