@@ -43,4 +43,10 @@ public enum AmbientParticleKind : byte
 
     /// <summary>Dust turning in the torch light of a tower floor.</summary>
     TorchDust = 12,
+
+    /// <summary>A mote of pale light off the crystals, winking slowly.</summary>
+    Glimmer = 13,
+
+    /// <summary>A shred of cold mist lying low over the black water.</summary>
+    Mist = 14,
 }

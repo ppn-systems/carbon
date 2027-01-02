@@ -6,6 +6,7 @@ using Carbon.App.Rendering.Common.Mines;
 using Carbon.App.Rendering.World.Terrain.Baking;
 using Carbon.App.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -69,8 +70,10 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         {
             if (around.Rock(0, 0))
             {
-                WallStyle rock = DeepLooks.Of(tiles.Deep?.Mixed(tileX, tileY) ?? spot.Region).Wall;
+                BiomeKind land = tiles.Deep?.Mixed(tileX, tileY) ?? spot.Region;
+                WallStyle rock = DeepLooks.Of(land).Wall;
                 RockPainter.Paint(in canvas, in around, in rock);
+                FarRockPainter.Paint(in canvas, in around, land);
             }
             else
             {
