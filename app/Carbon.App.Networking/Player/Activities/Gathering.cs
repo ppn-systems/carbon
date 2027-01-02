@@ -7,6 +7,7 @@ using Carbon.App.Networking.Core;
 using Carbon.App.Networking.Core.Transport;
 using Carbon.App.Networking.Player.Combat;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 
 namespace Carbon.App.Networking.Player.Activities;
@@ -93,7 +94,9 @@ internal sealed class Gathering
             {
                 int x = centreX + dx;
                 int y = centreY + dy;
-                if (!_world.ChunkWorld!.Props.TryGetPropAt(x, y, out MapProp prop) || prop.Destructibility.IsDestroyed)
+                // Nothing behind a standing cracked wall is near enough to swing at (ADR-228 D11).
+                if (HiddenChambers.Hides(_world.ChunkWorld!, x, y) ||
+                    !_world.ChunkWorld!.Props.TryGetPropAt(x, y, out MapProp prop) || prop.Destructibility.IsDestroyed)
                 {
                     continue;
                 }

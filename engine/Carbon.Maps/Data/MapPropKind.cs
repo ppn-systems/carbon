@@ -316,4 +316,9 @@ public enum MapPropKind : byte
     /// A large rock of a mine: nobody knows what is in it before it breaks (ADR-228 D1, D2).
     /// </summary>
     GreatRock = 67,
+
+    /// <summary>
+    /// A cracked wall in the mouth of a side chamber; only a strong charge brings it down (ADR-228 D11).
+    /// </summary>
+    CrackedWall = 68,
 }

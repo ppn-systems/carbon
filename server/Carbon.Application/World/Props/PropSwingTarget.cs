@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -41,12 +42,18 @@ internal sealed class PropSwingTarget
         ToolReach.CollectSwingTiles(state.PendingAttackAim, attackerPos, aimDir, _tileSize, tiles);
     }
 
-    /// <summary>Gets the prop on the tile when it stands and can be destroyed.</summary>
-    public bool TryGetStandingProp(int tileX, int tileY, out MapProp prop) =>
-        _chunkWorld.Props.TryGetPropAt(tileX, tileY, out prop) &&
-        prop.Type != MapPropKind.None &&
-        !prop.Destructibility.IsDestroyed &&
-        prop.Destructibility.IsDestructible;
+    /// <summary>
+    /// Gets the prop on the tile when it stands, can be destroyed and is not behind a standing cracked wall (ADR-228 D11).
+    /// </summary>
+    public bool TryGetStandingProp(int tileX, int tileY, out MapProp prop)
+    {
+        prop = default;
+        return !HiddenChambers.Hides(_chunkWorld, tileX, tileY) &&
+            _chunkWorld.Props.TryGetPropAt(tileX, tileY, out prop) &&
+            prop.Type != MapPropKind.None &&
+            !prop.Destructibility.IsDestroyed &&
+            prop.Destructibility.IsDestructible;
+    }
 
     /// <summary>
     /// Finds what a swing at a tile strikes: the standing prop on it, or the motherlode that reaches over it (ADR-194 D7).

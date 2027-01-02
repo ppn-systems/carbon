@@ -27,6 +27,7 @@ internal static class MineCompiler
 
         List<MineBand> bands = Bands(document);
         Require(document.MotherlodeChancePercent is >= 0 and <= 100, "motherlodeChancePercent", "must be a percentage");
+        Require(document.ChamberCacheChancePercent is >= 0 and <= 100, "chamberCacheChancePercent", "must be a percentage");
         ImmutableArray<MineTrap> traps = Traps(document);
         ImmutableArray<MineRow> rows = Rows(document, bands, traps);
 
@@ -53,7 +54,8 @@ internal static class MineCompiler
             traps,
             (document.TrapDamageFirstLand, document.TrapDamageLastLand),
             document.TrapDensityLastLand,
-            document.MotherlodeChancePercent);
+            document.MotherlodeChancePercent,
+            document.ChamberCacheChancePercent);
     }
 
     /// <summary>Whether an entrance may stand on a land.</summary>
@@ -85,7 +87,10 @@ internal static class MineCompiler
 
             MapPropKind lode = band.Motherlode is null ? MapPropKind.None : Prop(band.Motherlode, "bands.motherlode");
             Require(lode == MapPropKind.None || ores.ContainsKey(lode), "bands.motherlode", $"{lode} is not an ore of its band");
-            bands.Add(new MineBand(band.MinTier, ores, lode));
+            Require(band.ChamberChancePercent is >= 0 and <= 100, "bands.chamberChancePercent", "must be a percentage");
+            MapPropKind chamberOre = Prop(band.ChamberOre, "bands.chamberOre");
+            Require(ores.ContainsKey(chamberOre), "bands.chamberOre", $"{chamberOre} is not an ore of its band");
+            bands.Add(new MineBand(band.MinTier, ores, lode, band.ChamberChancePercent, chamberOre));
         }
 
         return bands;
