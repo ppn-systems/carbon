@@ -4,6 +4,7 @@
 - **Status**: Accepted
 - **Amends**: [ADR-050](ADR-050-multi-world-zones-skyhaven-and-portals.md) (`WorldKind.Dungeon = 2`), [ADR-062](ADR-062-worldgen-climate-ecotones-and-spaced-landmarks.md)
 - **Scope**: `engine/Carbon.Maps`, `engine/Carbon.Creatures`, `server/Carbon.Application`, `server/Carbon.Host`, `desktop/`, `resources/`, `tests/`
+- **Amended by**: [ADR-227](ADR-227-a-world-under-the-mines.md) (2027-01-02: a deep shaft in each mine leads to a second world below)
 
 ## Context
 
