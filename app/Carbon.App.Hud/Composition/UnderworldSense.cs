@@ -55,7 +55,8 @@ internal sealed class UnderworldSense
             _depth = below
                 ? MathF.Min(1f, _depth + (dt / SetInSeconds))
                 : MathF.Max(0f, _depth - (dt / LetGoSeconds));
-            _dread = below ? dread : MathF.Max(0f, _dread - (dt / LetGoSeconds));
+            // It rises as the dread does and falls no faster than the mood lets go: a death ends the dread in one frame.
+            _dread = MathF.Max(below ? dread : 0f, _dread - (dt / LetGoSeconds));
         }
 
         this.Mood = new UnderworldMood(_depth, _dread, _seconds, display.ReduceMotion, display.ReduceFlashes);

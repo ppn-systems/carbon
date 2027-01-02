@@ -36,8 +36,8 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_SETTLE</c>, the frames the shot waits after it is due, for what eases in.</summary>
     public int Settle { get; init; }
 
-    /// <summary>Gets <c>CARBON_CAPTURE_DREAD</c>, the dread (0 to 1) the picture shows under the ground.</summary>
-    public float? Dread { get; init; }
+    /// <summary>Gets <c>CARBON_CAPTURE_DREAD_LEVEL</c>, the dread (0 to 1) the picture shows under the ground.</summary>
+    public float? DreadLevel { get; init; }
 
     /// <summary>Gets <c>CARBON_CAPTURE_DEEP_ARRIVAL</c>, seconds into the naming of the land under the hero.</summary>
     public float? DeepArrivalAge { get; init; }
@@ -132,7 +132,7 @@ internal sealed class ToolWords
             Travel = get("CARBON_CAPTURE_TRAVEL"),
             Tower = get("CARBON_CAPTURE_TOWER"),
             Settle = int.TryParse(get("CARBON_CAPTURE_SETTLE"), CultureInfo.InvariantCulture, out int settle) ? settle : 0,
-            Dread = float.TryParse(get("CARBON_CAPTURE_DREAD"), CultureInfo.InvariantCulture, out float dread) ? dread : null,
+            DreadLevel = float.TryParse(get("CARBON_CAPTURE_DREAD_LEVEL"), CultureInfo.InvariantCulture, out float dread) ? dread : null,
             DeepArrivalAge = float.TryParse(get("CARBON_CAPTURE_DEEP_ARRIVAL"), CultureInfo.InvariantCulture, out float age) ? age : null,
             Journey = get("CARBON_CAPTURE_JOURNEY"),
             FlightFrame = get("CARBON_CAPTURE_FLIGHT_FRAME"),
