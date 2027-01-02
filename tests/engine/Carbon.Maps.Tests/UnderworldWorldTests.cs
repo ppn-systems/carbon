@@ -130,6 +130,66 @@ public sealed class UnderworldWorldTests
     }
 
     [Fact]
+    public void Props_OfTheShore_GrowBesideItsWater()
+    {
+        UnderworldRig rig = new(Seed);
+        UnderworldWorldGenerator world = new(Seed);
+        int reeds = 0;
+        int beside = 0;
+        for (int chunkY = -12; chunkY < 12; chunkY++)
+        {
+            for (int chunkX = -12; chunkX < 12; chunkX++)
+            {
+                foreach (MapProp prop in world.GenerateChunk(chunkX, chunkY).Props)
+                {
+                    if (prop.Type != MapPropKind.LightReeds)
+                    {
+                        continue;
+                    }
+
+                    int x = (chunkX * Chunk2D.Size) + prop.LocalTileX;
+                    int y = (chunkY * Chunk2D.Size) + prop.LocalTileY;
+                    reeds++;
+                    (int X, int Y)[] sides = [(2, 0), (-2, 0), (0, 2), (0, -2)];
+                    if (sides.Any(side => rig.Ground.SampleTile(x + side.X, y + side.Y).Soil
+                            is UnderworldSoil.ShallowWater or UnderworldSoil.DeepWater))
+                    {
+                        beside++;
+                    }
+                }
+            }
+        }
+
+        reeds.Should().BeGreaterThan(20);
+        beside.Should().BeGreaterThan(reeds / 2, "reeds of light grow at the water");
+    }
+
+    [Fact]
+    public void Props_ThatGrowBesideWater_NeverStandOnAWay()
+    {
+        UnderworldRig rig = new(Seed);
+        int floor = 0;
+        int way = 0;
+        for (int y = -12 * Chunk2D.Size; y < 12 * Chunk2D.Size; y++)
+        {
+            for (int x = -12 * Chunk2D.Size; x < 12 * Chunk2D.Size; x++)
+            {
+                UnderworldTile tile = rig.Ground.SampleTile(x, y);
+                if (!UnderworldScatter.TryPlaceByWater(Seed, x, y, in tile, 32f, rig.Ground, out _))
+                {
+                    continue;
+                }
+
+                floor += tile.Soil == UnderworldSoil.Floor ? 1 : 0;
+                way += tile.Soil == UnderworldSoil.Way ? 1 : 0;
+            }
+        }
+
+        floor.Should().BeGreaterThan(20);
+        way.Should().Be(0);
+    }
+
+    [Fact]
     public void RegionAt_AWaterTile_StillNamesItsLand()
     {
         UnderworldWorldGenerator world = new(Seed);

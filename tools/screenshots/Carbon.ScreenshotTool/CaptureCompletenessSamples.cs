@@ -30,7 +30,7 @@ namespace Carbon.ScreenshotTool;
 /// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_balloon</c>, <c>codex_mine</c>, <c>codex_outpost</c>,
 /// <c>codex_unseen</c>, <c>codex_longest</c>, <c>codex_shaft</c>,
 /// <c>codex_underworld</c> and <c>codex_ascent</c> pages of the places, <c>codex_glowcap</c>, <c>codex_shore</c>,
-/// <c>codex_crystal</c> and <c>codex_fire</c> pages of the lands below, <c>codex_poisoned</c>, <c>codex_blessing</c> and <c>codex_hungry</c> of the effects, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
+/// <c>codex_crystal</c> and <c>codex_fire</c> pages of the lands below, <c>codex_deep_atlas</c> the atlas on a land below, <c>codex_poisoned</c>, <c>codex_blessing</c> and <c>codex_hungry</c> of the effects, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
 /// cannot pay, and <c>sealed_chest</c> what a crypt chest says while its warden lives.
 /// </summary>
 internal static class CaptureCompletenessSamples
@@ -76,6 +76,12 @@ internal static class CaptureCompletenessSamples
                 return true;
             case "codex_outpost":
                 OpenPlace(hud, world, "gnoll_camp");
+                return true;
+            case "codex_deep_atlas":
+                hud.Input.OpenCodexModal();
+                CaptureCodexSample.Fill(world, hud.CodexWindow.State, 0x000F_FFFFU);
+                hud.CodexWindow.State.ActiveTab = CodexModalTab.Biomes;
+                hud.CodexWindow.State.SelectedBiomeIndex = (int)BiomeKind.SeaOfFire;
                 return true;
             case "codex_glowcap":
                 OpenDeepLand(hud, world, BiomeKind.GlowcapForest);

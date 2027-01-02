@@ -98,18 +98,11 @@ internal static class BiomeParticles
     public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine, BiomeKind region = BiomeKind.Cavern) => place switch
     {
         UndergroundPlace.Cave => MineLooks.Of(mine).Sheds,
-        UndergroundPlace.Deep => ShedDeep(region),
+        UndergroundPlace.Deep => DeepParticles.ShedBy(region, s_ash, s_none),
         UndergroundPlace.Crypt => s_crypt,
         UndergroundPlace.TowerArena => s_tower,
         UndergroundPlace.None or UndergroundPlace.RiftRoom or _ => s_none,
     };
-
-    // Ash over the fire, spores under the caps, glints of dust among the crystals.
-    private static ParticleShed[] ShedDeep(BiomeKind region) =>
-        region == BiomeKind.SeaOfFire ? s_ash
-        : region == BiomeKind.GlowcapForest ? s_spores
-        : region == BiomeKind.CrystalForest ? s_tower
-        : s_none;
 
     /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>
     public static float CountFor(int perScreen, GraphicsQuality quality, bool reduceMotion)
@@ -221,6 +214,8 @@ internal static class BiomeParticles
         AmbientParticleKind.GraveDust => s_graveDust,
         AmbientParticleKind.Wisp => s_wisp,
         AmbientParticleKind.TorchDust => s_torchDust,
+        AmbientParticleKind.Glimmer => DeepParticles.Glimmer(time, phase),
+        AmbientParticleKind.Mist => DeepParticles.Mist,
         AmbientParticleKind.None or AmbientParticleKind.Sand or _ => default,
     };
 
@@ -248,6 +243,8 @@ internal static class BiomeParticles
         AmbientParticleKind.GraveDust => new(2f, 0f, 9f, 0.35f, 0.8f, 9f),
         AmbientParticleKind.Wisp => new(-6f, 0f, 26f, 0.5f, 0.7f, 9f),
         AmbientParticleKind.TorchDust => new(-4f, 0f, 10f, 0.6f, 0.9f, 6f),
+        AmbientParticleKind.Glimmer => new(-2f, 0f, 6f, 0.3f, 0.9f, 7f),
+        AmbientParticleKind.Mist => new(0f, 3f, 14f, 0.22f, 0.15f, 12f),
         AmbientParticleKind.None or AmbientParticleKind.Sand or AmbientParticleKind.CaveDrip or _ => new(0f, 0f, 0f, 0f, 0f, 1f),
     };
 

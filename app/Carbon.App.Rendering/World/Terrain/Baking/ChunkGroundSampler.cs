@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Carbon.App.Rendering.Common.Mines;
 using Carbon.App.Rendering.World.Terrain.Shores.Edges;
 using Carbon.App.VectorArt;
 using Carbon.App.VectorArt.Biomes;
@@ -11,6 +12,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
@@ -40,6 +42,19 @@ internal sealed class ChunkGroundSampler
     // Shore water is lifted towards the sandy shelf over about two tiles.
     private const float ShoreShelfBlend = 0.35f;
 
+    // How much of a region's own colour its water takes; the rest is the water of the world above.
+    private const float DeepWaterShare = 0.9f;
+
+    // The corner key of the ground of the underworld, where the four lands are one mix.
+    private const int DeepKind = 0x101;
+
+    private readonly DeepGround _deepGround = new();
+    private int _baseX;
+    private int _baseY;
+
+    /// <summary>Gets the lands of the underworld round the chunk; <see langword="null"/> for any other world.</summary>
+    public DeepGround? Deep { get; private set; }
+
     /// <summary>Gets the tile at local coordinates of the chunk, up to four tiles outside it.</summary>
     public ref readonly MapTile Tile(int lx, int ly) => ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];
 
@@ -49,6 +64,14 @@ internal sealed class ChunkGroundSampler
     {
         int x0 = chunk.ChunkX * Chunk2D.Size;
         int y0 = chunk.ChunkY * Chunk2D.Size;
+        _baseX = x0;
+        _baseY = y0;
+        this.Deep = world.Generator is UnderworldWorldGenerator ? _deepGround : null;
+        if (world.Generator is UnderworldWorldGenerator under)
+        {
+            _deepGround.Begin(under, x0, y0);
+        }
+
         for (int ly = -BakeBorder; ly < Chunk2D.Size + BakeBorder; ly++)
         {
             for (int lx = -BakeBorder; lx < Chunk2D.Size + BakeBorder; lx++)
@@ -126,7 +149,7 @@ internal sealed class ChunkGroundSampler
     {
         bool selfWater = WaterWading.IsWater(self.Biome);
         // Water of both depths blends; land only with its own biome.
-        int kind = selfWater ? 0x100 : (int)self.Biome;
+        int kind = selfWater ? 0x100 : this.Deep is not null && DeepGround.IsLand(self.Biome) ? DeepKind : (int)self.Biome;
         int key = (((kind << 8) | self.HeightLevel) << 1) + 1;
         int index = CornerIndex(cx, cy);
         ref CornerSlot a = ref _cornerSlotsA[index];
@@ -151,6 +174,18 @@ internal sealed class ChunkGroundSampler
     private Vector3 ComputeCornerGround(int cx, int cy, in MapTile self, bool selfWater, IVectorArtLibrary? art)
     {
         ref readonly TerrainSurface.Field field = ref _cornerFields[CornerIndex(cx, cy)];
+        if (!selfWater && this.Deep is { } lands && DeepGround.IsLand(self.Biome))
+        {
+            Vector3 mixed = Vector3.Zero;
+            for (int i = 0; i < DeepGround.Samples; i++)
+            {
+                mixed += TerrainSurface.Ground(
+                    this.StyleOf(lands.Sample(_baseX + cx, _baseY + cy, i), art), self.HeightLevel, in field);
+            }
+
+            return mixed / DeepGround.Samples;
+        }
+
         Vector3 sum = Vector3.Zero;
         float depthSum = 0f;
         int count = 0;
@@ -176,6 +211,27 @@ internal sealed class ChunkGroundSampler
             return c;
         }
 
+        Vector3 shelf = ShoreShelf.Color;
+        float shelfBlend = ShoreShelfBlend;
+        if (this.Deep is { } under)
+        {
+            Vector3 water = Vector3.Zero;
+            shelf = Vector3.Zero;
+            shelfBlend = 0f;
+            for (int i = 0; i < DeepGround.Samples; i++)
+            {
+                DeepLook look = DeepLooks.Of(under.Sample(_baseX + cx, _baseY + cy, i));
+                water += look.Water;
+                shelf += look.Shelf;
+                shelfBlend += look.ShelfBlend;
+            }
+
+            float deepness = TerrainSurface.WaterDepthShade(count > 0 ? depthSum / count : WaterDepth.Of(self));
+            c = Vector3.Lerp(c, water * (deepness / DeepGround.Samples), DeepWaterShare);
+            shelf /= DeepGround.Samples;
+            shelfBlend /= DeepGround.Samples;
+        }
+
         int land = 0;
         for (int dy = -2; dy < 2; dy++)
         {
@@ -187,7 +243,7 @@ internal sealed class ChunkGroundSampler
 
         // A straight shore puts 8 of the 16 tiles on the land side at the waterline, 4 one tile away.
         float shore = Math.Clamp(land / 7f, 0f, 1f);
-        return Vector3.Lerp(c, ShoreShelf.Color, shore * shore * ShoreShelfBlend);
+        return Vector3.Lerp(c, shelf, shore * shore * shelfBlend);
     }
 
     private readonly record struct CornerSlot(int Key, Vector3 Value);

@@ -116,6 +116,19 @@ public sealed class UndergroundLightTests
     }
 
     [Fact]
+    public void Arrival_starts_anew_on_climbing_between_a_cave_and_the_underworld()
+    {
+        UndergroundArrival arrival = new();
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Cave, 0), 0.1f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Cave, 0), 5f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Deep, 0), 0.1f);
+        arrival.Age.Should().Be(0f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Deep, 0), 5f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Cave, 0), 0.1f);
+        arrival.Age.Should().Be(0f);
+    }
+
+    [Fact]
     public void A_cave_is_darker_than_an_arena_which_is_darker_than_night_vision()
     {
         Vector3 cave = SkyLightRule.For(Under(12f, arena: false)).Ambient;

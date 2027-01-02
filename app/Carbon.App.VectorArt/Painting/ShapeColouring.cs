@@ -15,6 +15,7 @@ internal readonly struct ShapeColouring
 {
     private const float FarSideMix = 0.25f;
 
+
     private readonly float _hitFlash;
     private readonly byte _alpha;
 
@@ -40,6 +41,9 @@ internal readonly struct ShapeColouring
     /// <summary>Gets the brightness of the authored colours, such as a tree crown's; zero stands for unchanged.</summary>
     public float Brightness { get; init; }
 
+    /// <summary>Gets the one colour every shape and outline takes instead of its own; none where it has no alpha.</summary>
+    public ColorRgba Flat { get; init; }
+
     /// <summary>A colour on the far side of a profile: a quarter of the way to the ink.</summary>
     public static ColorRgba FarSide(ColorRgba c) => ColorRgba.MixKeepingAlpha(c, RigInk.Outline, FarSideMix);
 
@@ -63,6 +67,11 @@ internal readonly struct ShapeColouring
     /// <param name="farSide">Whether it is on the far side of a profile.</param>
     public ShapeInk Of(in CompiledVectorShape s, bool farSide = false)
     {
+        if (this.Flat.A > 0)
+        {
+            return new ShapeInk(this.Flat, this.Flat, true);
+        }
+
         ColorRgba baseCol = this.Brighten(this.Palette.ColorOf(in s, this.SupportsModularHuman));
         if (farSide)
         {

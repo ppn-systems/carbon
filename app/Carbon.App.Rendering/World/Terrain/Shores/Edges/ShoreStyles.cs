@@ -87,15 +87,52 @@ internal static class ShoreStyles
         ShoreDecor.Basalt,
         ShoreFoam.Grey);
 
+    // The caps' shore: a cold light lies all along the rim of the water.
+    private static readonly ShoreStyle s_caps = new(
+        Land: [new(2, 6, 0x71u, Rgb(0x12302E))],
+        Water:
+        [
+            new(5, 10, 0x72u, Rgb(0x2FD0BC), Cover: 0.46f),
+            new(2, 3, 0x73u, Rgb(0xA8FFEC)),
+        ],
+        ShoreDecor.Reeds,
+        ShoreFoam.None);
+
+    // The sunless shore: black wet sand into black water, and nothing moves.
+    private static readonly ShoreStyle s_black = new(
+        Land:
+        [
+            new(5, 11, 0x81u, Rgb(0x2C303A), Beyond: 1),
+            new(2, 5, 0x82u, Rgb(0x14161E)),
+        ],
+        Water: [new(1, 1, 0x83u, Rgb(0x7C8CAC), Cover: 0.85f)],
+        ShoreDecor.Stones,
+        ShoreFoam.None);
+
+    // Over crystal the water is clear: the bed shows pale by the edge.
+    private static readonly ShoreStyle s_clear = new(
+        Land: [new(1, 3, 0x91u, Rgb(0x8C7CC8))],
+        Water:
+        [
+            new(6, 14, 0x92u, Rgb(0x9C90E8), Cover: 0.28f),
+            new(2, 5, 0x93u, Rgb(0xC8C0FF), Cover: 0.38f),
+            new(1, 1, 0x94u, Rgb(0xF0ECFF), Cover: 0.8f),
+        ],
+        ShoreDecor.Stones,
+        ShoreFoam.None);
+
     /// <summary>Gets the shore of a land biome, or <c>null</c> where there is none (water and the sky abyss).</summary>
     public static ShoreStyle? Of(BiomeKind biome) => biome switch
     {
-        BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.SunlessShore => s_sand,
+        BiomeKind.BeachSand or BiomeKind.DuneDesert => s_sand,
+        BiomeKind.SunlessShore => s_black,
+        BiomeKind.GlowcapForest => s_caps,
+        BiomeKind.CrystalForest => s_clear,
         BiomeKind.LushPlains or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.AncientForest or
             BiomeKind.TropicalJungle => s_grass,
-        BiomeKind.MistySwamp or BiomeKind.GlowcapForest => s_swamp,
+        BiomeKind.MistySwamp => s_swamp,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => s_snow,
-        BiomeKind.RedMesa or BiomeKind.Cavern or BiomeKind.CrystalForest => s_rock,
+        BiomeKind.RedMesa or BiomeKind.Cavern => s_rock,
         BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => s_volcanic,
         BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or _ => null,
     };

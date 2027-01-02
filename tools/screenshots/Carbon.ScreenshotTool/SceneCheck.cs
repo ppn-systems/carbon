@@ -114,7 +114,8 @@ internal static class SceneCheck
             or "codex_balloon" or "codex_mine" or "codex_outpost" or "codex_unseen" or "codex_longest"
             or "codex_shaft" or "codex_underworld" or "codex_ascent"
             or "codex_glowcap" or "codex_shore" or "codex_crystal" or "codex_fire"
-            or "codex_poisoned" or "codex_blessing" or "codex_hungry" => state.Windows.Current is CodexWindow,
+            or "codex_poisoned" or "codex_blessing" or "codex_hungry"
+            or "codex_deep_atlas" => state.Windows.Current is CodexWindow,
         "scroll_shop" => state.Windows.Current is TradeWindow,
         "bounty" => state.Windows.Current is BountyBoardWindow,
         "inn_board" => state.Windows.Current is InnBoardWindow,

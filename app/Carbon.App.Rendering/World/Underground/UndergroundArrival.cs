@@ -4,7 +4,8 @@ using Carbon.App.Rendering.Common.Mines;
 
 namespace Carbon.App.Rendering.World.Underground;
 
-/// <summary>How long the hero has been where they are: it starts anew on coming under the ground and in every new rift room.</summary>
+/// <summary>How long the hero has been where they are: it starts anew on coming under the ground, on climbing between
+/// a cave and the underworld, and in every new rift room.</summary>
 internal sealed class UndergroundArrival
 {
     private int _where;
@@ -22,7 +23,8 @@ internal sealed class UndergroundArrival
         {
             UndergroundPlace.None => 0,
             UndergroundPlace.RiftRoom => 1 + spot.Room,
-            UndergroundPlace.Cave or UndergroundPlace.Crypt or UndergroundPlace.TowerArena or UndergroundPlace.Deep or _ => 1,
+            UndergroundPlace.Deep => -1,
+            UndergroundPlace.Cave or UndergroundPlace.Crypt or UndergroundPlace.TowerArena or _ => 1,
         };
         this.Spot = spot;
         if (where != _where)

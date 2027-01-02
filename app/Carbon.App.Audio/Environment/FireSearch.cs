@@ -8,7 +8,7 @@ using Carbon.Maps.Building.Structures;
 
 namespace Carbon.App.Audio.Environment;
 
-/// <summary>Finds the nearest campfire and the nearest lit furnace around the hero.</summary>
+/// <summary>Finds the nearest campfire, lit furnace and deep ascent around the hero.</summary>
 public static class FireSearch
 {
     /// <summary>Tiles around the hero in which a fire is heard.</summary>
@@ -24,6 +24,8 @@ public static class FireSearch
         ArgumentNullException.ThrowIfNull(buildings);
         Vector2? furnace = null;
         Vector2? campfire = null;
+        Vector2? ascent = null;
+        int nearestAscent = int.MaxValue;
         int nearestCampfire = int.MaxValue;
         int nearestFurnace = int.MaxValue;
         for (int dy = -RadiusTiles; dy <= RadiusTiles; dy++)
@@ -48,9 +50,14 @@ public static class FireSearch
                     nearestFurnace = d2;
                     furnace = middle;
                 }
+                else if (st.Type == StructureKind.DeepAscent && d2 < nearestAscent)
+                {
+                    nearestAscent = d2;
+                    ascent = middle;
+                }
             }
         }
 
-        return new NearbyFires(furnace, campfire);
+        return new NearbyFires(furnace, campfire, Ascent: ascent);
     }
 }

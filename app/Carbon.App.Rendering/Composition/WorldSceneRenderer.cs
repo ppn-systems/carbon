@@ -30,12 +30,14 @@ using Carbon.App.Rendering.World.Sky;
 using Carbon.App.Rendering.World.Structures;
 using Carbon.App.Rendering.World.Structures.Lighting;
 using Carbon.App.Rendering.World.Terrain;
+using Carbon.App.Rendering.World.Underground;
 using Carbon.App.Rendering.World.Weathering;
 using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.App.Rendering.Composition;
@@ -53,6 +55,10 @@ public sealed class WorldSceneRenderer : IDisposable
     private ChunkTerrainRenderer _terrainRenderer = null!;
     private bool _gpuReady;
     private bool _disposed;
+
+    // The most lights the ground and the props of the underworld give at once, and over how far the last ones fade.
+    private const int DeepLightsKept = 24;
+    private const float DeepLightFade = 96f;
 
     private readonly WorldPreset _preset;
     private readonly WorldSky _sky;
@@ -129,7 +135,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _land = new LandPass(_sky, _townSky, _impact, _bound, _marks, new SeaPlaceRenderer(_art.Library));
         _shadows = new ShadowPass(_props, _art, _marks);
         _aim = new AimPass(_art);
-        _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art);
+        _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art, _sky.Arrival);
         _groundEffects = new GroundEffectsPass(this.DuelRing, this.WarFlags, _effects);
         _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
@@ -372,6 +378,10 @@ public sealed class WorldSceneRenderer : IDisposable
         DreadView dread = this.Dread;
         DreadPainter.DrawGround(in frame, _geometryBatch, in dread);
         _props.HandLightsTo(_lights);
+        if (frame.Chunks.Generator is UnderworldWorldGenerator)
+        {
+            NearestLights.Keep(_lights, frame.Hero, DeepLightsKept, DeepLightFade);
+        }
         _townSky.Advance(frame.Wind.Strength, frame.Dt); // after the sky below the town is drawn
         _shadows.Draw(in frame, _geometryBatch);
         _aim.Draw(in frame, _geometryBatch, in preview, aim.Palette, world, world);

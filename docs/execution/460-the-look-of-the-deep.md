@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `app/Carbon.App.Rendering`
-> **Depends on:** 459 and 464 merged. Runs beside 461 and 462: they own monsters, items, ruins and lava, this one the look of the land.
+> **Depends on:** 459 merged before the pull request opens (this branch holds it already). Runs beside the other prompts of the underworld.
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Maps/**`, `engine/Carbon.Maps/**`
 > - `app/Carbon.App.Abstractions/**`, `app/Carbon.App.Rendering/**`, `app/Carbon.App.Audio/**`, `app/Carbon.App.Hud/**`, `app/Carbon.App.VectorArt/**`
@@ -27,9 +27,10 @@ The underworld of 459 can be walked and looks plain. This prompt makes it a plac
 1. Each region: floor in at least three tones with its own marks, rock, colour of the air, particles, and the props that 464 drew, placed and lit so that near, middle and far can be told apart. Where two regions meet they mix over some tiles.
 2. Light: what glows lights the ground and the hero beside it. The number of lights is set by measurement, nearest first, without popping.
 3. Depth: a far wall or ceiling of rock in the dark, shafts of pale light at the ascents, drips and drifting spores. Quiet on Low and with ReduceMotion.
-4. Shaft and ascent get their final look and moment of climbing.
-5. Steps, ambience for each region and the wind at the shaft, from the sounds there are.
-6. Codex: the four biomes, the underworld, the shaft and the ascent, each with a picture and two sentences.
+
+## Numbers set aside
+
+Several prompts build on the underworld at once. Take numbers from your own range only: `MapPropKind` 90 to 99. Keep additions to shared lists (localization, enums, the codex, `WorldFeatures`, manifests) small and together, so that they merge.
 
 ## Constraints
 
@@ -40,23 +41,20 @@ The underworld of 459 can be walked and looks plain. This prompt makes it a plac
 
 ## Definition of done
 
-- [ ] Screenshots of each region by itself, at a border, with a torch and without, of shaft and ascent, and of the codex in both languages; a filmstrip of each region's motion. You have looked at them and improved each region at least twice; the PR shows first and last.
+- [ ] Screenshots of each region by itself, at a border, with a torch and without; a filmstrip of each region's motion. You have looked at them and improved each region at least twice; the PR shows first and last.
 - [ ] A frame in the brightest region is within the budget of the surface, held by a scene in `tools/screenshots/frame-budgets.json`.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [ ] CI is green with 0 warnings and 0 errors.
 
 ## Verification
 
-Run one `dotnet` command at a time.
+Locally only the test classes the change touches, and once before the pull request:
 
 ```bash
-dotnet test tests/Carbon.Engine.Tests.slnx -c Release
-dotnet test tests/Carbon.Contracts.Tests.slnx -c Release
-dotnet test tests/Carbon.Host.Tests.slnx -c Release
-dotnet test tests/Carbon.Desktop.Tests.slnx -c Release
 dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
-tools/ci/verify.sh --merge-master
 ```
+
+GitHub CI runs the full suites, the analyzers and Debug.
 
 ## Out of scope
 
-- Monsters, ores and materials (461). Burning lava, ruins and music (462).
+- Shaft, ascent, steps and codex (472). Monsters (461, 473), ores and materials (470). Burning lava and music (471), ruins (462).

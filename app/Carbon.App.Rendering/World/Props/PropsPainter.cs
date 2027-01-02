@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Common.Mines;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.App.Rendering.World.Underground.Motherlode;
 using Carbon.App.Rendering.World.Weathering;
@@ -11,6 +13,7 @@ using Carbon.App.VectorArt.Rendering.Props;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 
 namespace Carbon.App.Rendering.World.Props;
 
@@ -18,6 +21,8 @@ namespace Carbon.App.Rendering.World.Props;
 internal sealed class PropsPainter(
     IArtInUse art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
 {
+    private readonly PropRimShapes _edges = new();
+
     public void DrawStanding(in WorldFrame frame, GeometryBatch batch, int index)
     {
         ref readonly PropPayload standing = ref props.Standing[index];
@@ -47,6 +52,14 @@ internal sealed class PropsPainter(
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
+        if (standing.Prop.HasCollision && frame.Chunks.Generator is UnderworldWorldGenerator deep)
+        {
+            Vector2 foot = standing.Prop.WorldPosition / frame.TileSize;
+            VectorPropRenderer.DrawRim(
+                batch, in standing.Prop, art.Library, _edges, new PropMotion(standing.ShakeOffset, sway, standing.ScaleY),
+                DeepLooks.Of(deep.RegionAt((int)MathF.Floor(foot.X), (int)MathF.Floor(foot.Y))).Rim);
+        }
+
         VectorPropRenderer.DrawGround(
             batch, in standing.Prop, art.Library, standing.ShakeOffset, standing.HitFlash, sway,
             standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop), standing.Asleep ? SpentShrines.Brightness : 0f);

@@ -73,8 +73,11 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         {
             if (around.Rock(0, 0))
             {
-                WallStyle rock = DeepLooks.Of(spot.Region).Wall;
+                BiomeKind land = tiles.Deep?.Mixed(tileX, tileY) ?? spot.Region;
+                WallStyle rock = DeepLooks.Of(land).Wall;
                 RockPainter.Paint(in canvas, in around, in rock);
+                FarRockPainter.Paint(in canvas, in around, land);
+                DeepRimPainter.Paint(in canvas, in around, DeepLooks.Of(land).Rim);
             }
             else
             {

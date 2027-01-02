@@ -150,7 +150,7 @@
   play step_sand 0.10 0.00
   ambience amb_sunless
 ## biome CrystalForest
-  play step_stone 0.10 0.00
+  play step_snow 0.10 0.00
   ambience amb_crystal
 ## biome SeaOfFire
   play step_stone 0.10 0.00
