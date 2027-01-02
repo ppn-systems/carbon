@@ -9,45 +9,40 @@ using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Harvesting;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Props;
 
 /// <summary>
-/// One tool strike on one prop: wears the tool, damages the prop and, when it breaks, hands out what that brings and puts
-/// its yield on the ground. Called only under the world lock.
+/// One tool strike on one prop: wears the tool, damages the prop and, when it breaks, runs <see cref="PropBreaking"/>.
+/// Called only under the world lock.
 /// </summary>
 internal sealed class PropStrikeService
 {
     private readonly PropDamage _damage;
     private readonly WorldTables _tables;
     private readonly EquipmentWearService _wear;
-    private readonly PropHarvestReward _reward;
-    private readonly PropYieldOnGround _yield;
+    private readonly PropBreaking _breaking;
     private readonly IMotherlodeBlows _motherlodes;
 
     /// <summary>Initializes a new instance of the <see cref="PropStrikeService"/> class.</summary>
     /// <param name="damage">What a strike does to the tile.</param>
     /// <param name="tables">The tables as they are when read.</param>
     /// <param name="wear">Wears the held tool.</param>
-    /// <param name="reward">What breaking brings the striker.</param>
-    /// <param name="yield">Drops what the prop yields.</param>
+    /// <param name="breaking">What follows when the strike breaks the prop.</param>
     /// <param name="motherlodes">What a blow on a motherlode brings instead (ADR-194 D8).</param>
     public PropStrikeService(
         PropDamage damage,
         WorldTables tables,
         EquipmentWearService wear,
-        PropHarvestReward reward,
-        PropYieldOnGround yield,
+        PropBreaking breaking,
         IMotherlodeBlows motherlodes)
     {
         _motherlodes = motherlodes ?? throw new ArgumentNullException(nameof(motherlodes));
         _damage = damage ?? throw new ArgumentNullException(nameof(damage));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
-        _reward = reward ?? throw new ArgumentNullException(nameof(reward));
-        _yield = yield ?? throw new ArgumentNullException(nameof(yield));
+        _breaking = breaking ?? throw new ArgumentNullException(nameof(breaking));
     }
 
     /// <summary>
@@ -80,8 +75,7 @@ internal sealed class PropStrikeService
         PlayerState state, int tileX, int tileY, in MapProp existing, in ItemSlot heldSlot, out ItemSlot? toolWear)
     {
         ItemRules rules = _tables.ItemRules;
-        TreeGrowthRules trees = _tables.PropRegrowth.Trees;
-        PropStrikeEvaluation eval = PropToolRule.Evaluate(rules, trees, in heldSlot, in existing);
+        PropStrikeEvaluation eval = PropToolRule.Evaluate(rules, _tables.PropRegrowth.Trees, in heldSlot, in existing);
         float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(
             rules, in heldSlot, state.Progression, PropToolRule.TargetOf(existing.Category));
 
@@ -103,16 +97,8 @@ internal sealed class PropStrikeService
         }
         else if (updated.Destructibility.IsDestroyed)
         {
-            BrokenProp broken = new(existing.Type, existing.GrowthStage, tileX, tileY);
-            _reward.Broke(state, in broken);
-            if (MapProp.IsTree(existing.Type))
-            {
-                updated = _damage.LeaveWhatStands(tileX, tileY, in existing, in updated);
-                revision = _damage.ChunkRevision(tileX, tileY);
-            }
-
-            HarvestYield yield = _yield.Drop(state, trees, in broken);
-            _reward.Earn(state, yield.Experience);
+            updated = _breaking.Broke(state, tileX, tileY, in existing, in updated);
+            revision = _damage.ChunkRevision(tileX, tileY);
         }
 
         return new PropStrikeOutcome(true, updated, revision, eval);

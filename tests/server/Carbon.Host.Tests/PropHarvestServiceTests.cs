@@ -182,6 +182,19 @@ public sealed class PropHarvestServiceTests
         h.DroppedItemIds().Contains(coconut).Should().Be(expected, $"a felled {tree.Type} drops a coconut only when its harvest entry has that bonus");
     }
 
+    [Fact]
+    public void Broke_WithNobodyToCredit_StillDropsTheYield()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp prop) = h.FindDestructibleProp(minimumTier: 1, category: PropCategory.Mineral);
+        MapProp broken = prop with { Destructibility = prop.Destructibility.ApplyDamage(float.MaxValue) };
+
+        _ = h.Breaking.Broke(breaker: null, tx, ty, in prop, in broken);
+
+        h.DroppedItemIds().Should().NotBeEmpty("what falls out lies there for anyone");
+        h.ExperienceGrants.Should().BeEmpty("nobody broke it");
+    }
+
     private sealed class Harness
     {
         private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
@@ -193,12 +206,17 @@ public sealed class PropHarvestServiceTests
             this.Loot = loot.Book;
             BuildingRig building = new(this.Chunks, this.Simulation, _tables, TileSize, this.Outbound, this.DirtyChunks, loot);
             this.Reach = new PropSwingTarget(this.Chunks, TileSize, (_, _, _) => true);
+            PropDamage damage = new(this.Chunks, _tables, TestClock.At(100UL), 30, this.DirtyChunks);
+            this.Breaking = new PropBreaking(
+                damage,
+                _tables,
+                new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
+                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f));
             this.Strikes = new PropStrikeService(
-                new PropDamage(this.Chunks, _tables, TestClock.At(100UL), 30, this.DirtyChunks),
+                damage,
                 _tables,
                 new EquipmentWearService(_tables, this.Outbound, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), new NoWornGear()),
-                new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
-                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f),
+                this.Breaking,
                 this.Motherlodes);
             this.Swing = new PropSwing(
                 this.Simulation,
@@ -274,6 +292,8 @@ public sealed class PropHarvestServiceTests
         public List<uint> ExperienceGrants { get; } = [];
 
         public PropStrikeService Strikes { get; }
+
+        public PropBreaking Breaking { get; }
 
         public PropSwingTarget Reach { get; }
 
