@@ -58,7 +58,8 @@ internal sealed class PlayerFrameWidget
     /// <summary>Seconds without a blow or a locked target after which there is no fight.</summary>
     public const float QuietSeconds = 8f;
 
-    private const float GlanceEvery = 17f;
+    // A few times in an hour.
+    private const float GlanceEvery = 900f;
     private const float GlanceSeconds = 1.3f;
 
     private static readonly ColorRgba s_gauge = new(198, 168, 104, 255);

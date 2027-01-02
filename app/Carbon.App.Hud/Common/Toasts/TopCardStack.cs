@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common.Frames;
 
 namespace Carbon.App.Hud.Common.Toasts;
@@ -76,11 +77,12 @@ internal sealed class TopCardStack
         this.Target = this.Place(cards.Target, TopMargin);
         this.Instance = this.Place(cards.Instance, TopMargin);
         this.Defence = this.Place(cards.Defence, TopMargin);
-        this.PlaceBanners(in cards, viewportHeight * LowestShare, frameDt);
+        this.PlaceBanners(in cards, viewportHeight, frameDt);
     }
 
-    private void PlaceBanners(in TopCards cards, float lowest, float frameDt)
+    private void PlaceBanners(in TopCards cards, int viewportHeight, float frameDt)
     {
+        float lowest = viewportHeight * LowestShare;
         ReadOnlySpan<TopCard> banners = [cards.LevelUp, cards.WorldEvent, cards.Achievement, cards.Village, cards.Deep];
         Span<bool> present = stackalloc bool[5];
         for (int i = 0; i < banners.Length; i++)
@@ -99,14 +101,16 @@ internal sealed class TopCardStack
         {
             TopBanner banner = order[i];
             TopCard card = banners[(int)banner];
-            float top = MathF.Max(TopMargin, _cursor);
+            // The name of a land of the underworld stands lower than a banner: in the upper third.
+            float own = banner == TopBanner.Deep ? MathF.Floor(viewportHeight * DeepArrivalWidget.TopShare) : TopMargin;
+            float top = MathF.Max(own, _cursor);
             if (top + card.Height > lowest && !_banners.IgnoresRoom(banner))
             {
                 _banners.Hold(banner, frameDt);
                 continue;
             }
 
-            tops[(int)banner] = this.Place(card, TopMargin);
+            tops[(int)banner] = this.Place(card, own);
             _banners.Show(banner, frameDt);
         }
 

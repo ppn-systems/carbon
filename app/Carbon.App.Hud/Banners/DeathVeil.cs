@@ -29,8 +29,17 @@ internal static class DeathVeil
     /// <summary>The shade of a death under the ground.</summary>
     public const byte DeepAlpha = 215;
 
-    /// <summary>Seconds after the window stands in which the light of the hero goes out, under the ground.</summary>
-    public const float LightOutSeconds = 2.5f;
+    /// <summary>Seconds of the fall in which the light shrinks to the hero alone, under the ground.</summary>
+    public const float ShrinkSeconds = 1f;
+
+    /// <summary>Seconds it stays on them.</summary>
+    public const float LingerSeconds = 0.5f;
+
+    /// <summary>Seconds in which it then goes out.</summary>
+    public const float LightOutSeconds = 1.5f;
+
+    // The clearing about the hero alone, as a share of the clearing above ground.
+    private const float HeroAlone = 0.4f;
 
     // How much wider than the clearing the veil begins to close from.
     private const float ClosesFrom = 4f;
@@ -49,7 +58,7 @@ internal static class DeathVeil
         float opacity,
         bool final = false,
         UnderworldMood mood = default,
-        float lightOut = 0f)
+        float age = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (opacity <= 0f)
@@ -64,14 +73,11 @@ internal static class DeathVeil
         ColorRgba middle = clear;
         if (deep)
         {
-            // Under the ground it closes from the edges onto the body, and what light is left there goes out last.
-            if (!mood.StillMotion)
-            {
-                float left = 1f - opacity;
-                radius *= 1f + ((ClosesFrom - 1f) * left * left);
-            }
-
-            middle = shade.WithAlphaFactor(Math.Clamp(lightOut, 0f, 1f));
+            // Under the ground the light closes in on the hero alone, stays there a moment and goes out.
+            float closed = mood.StillMotion ? 1f : Math.Clamp(age / ShrinkSeconds, 0f, 1f);
+            float left = (1f - closed) * (1f - closed);
+            radius *= HeroAlone + ((ClosesFrom - HeroAlone) * left);
+            middle = shade.WithAlphaFactor(Math.Clamp((age - ShrinkSeconds - LingerSeconds) / LightOutSeconds, 0f, 1f));
         }
 
         // Far enough to cover every corner of the screen from anywhere inside it.

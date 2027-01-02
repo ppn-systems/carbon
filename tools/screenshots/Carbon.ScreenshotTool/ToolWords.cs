@@ -42,6 +42,9 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_DEEP_ARRIVAL</c>, seconds into the naming of the land under the hero.</summary>
     public float? DeepArrivalAge { get; init; }
 
+    /// <summary>Gets <c>CARBON_CAPTURE_DEATH_AGE</c>, the seconds since the fall the picture is held at.</summary>
+    public float? DeathAge { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_JOURNEY</c>, the journey to prepare.</summary>
     public string? Journey { get; init; }
 
@@ -134,6 +137,7 @@ internal sealed class ToolWords
             Settle = int.TryParse(get("CARBON_CAPTURE_SETTLE"), CultureInfo.InvariantCulture, out int settle) ? settle : 0,
             DreadLevel = float.TryParse(get("CARBON_CAPTURE_DREAD_LEVEL"), CultureInfo.InvariantCulture, out float dread) ? dread : null,
             DeepArrivalAge = float.TryParse(get("CARBON_CAPTURE_DEEP_ARRIVAL"), CultureInfo.InvariantCulture, out float age) ? age : null,
+            DeathAge = float.TryParse(get("CARBON_CAPTURE_DEATH_AGE"), CultureInfo.InvariantCulture, out float fallen) ? fallen : null,
             Journey = get("CARBON_CAPTURE_JOURNEY"),
             FlightFrame = get("CARBON_CAPTURE_FLIGHT_FRAME"),
             ReduceMotion = get("CARBON_CAPTURE_REDUCE_MOTION") == "1",

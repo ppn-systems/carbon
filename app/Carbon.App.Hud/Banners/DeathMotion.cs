@@ -42,6 +42,13 @@ internal sealed class DeathMotion
         ? 0f
         : MathF.Round(RisePixels * (1f - UiMotion.EaseOutBack((_age - FallSeconds) / RiseSeconds)));
 
+    /// <summary>Holds the fall at <paramref name="age"/> seconds (screenshot tool only).</summary>
+    internal void Hold(float age)
+    {
+        _down = true;
+        _age = age;
+    }
+
     /// <summary>Advances while <paramref name="down"/>; the frame that brings the fall counts for nothing.</summary>
     public void Step(float frameDt, bool down)
     {

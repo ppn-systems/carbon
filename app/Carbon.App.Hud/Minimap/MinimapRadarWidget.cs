@@ -216,7 +216,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         UnknownDark.DrawRim(batch, in map, in mood);
         _overlay.Seen = this.Explored?.Landmarks;
         _overlay.Draw(batch, in _view, npcs, terrain, pose, quests, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
-        MinimapBezelPainter.DrawGeometry(batch, in map);
+        MinimapBezelPainter.DrawGeometry(batch, in map, in mood);
     }
 
     /// <summary>Pass 3: the north letter on the top edge.</summary>

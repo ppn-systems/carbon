@@ -24,6 +24,16 @@ public readonly record struct UnderworldMood
     // The glass closes a little, so that what lies behind it brightens it less.
     private const float AlphaGained = 0.25f;
 
+    // What dread takes from a plate: its colour, and a part of what light it had.
+    private const float DreadDrains = 0.65f;
+    private const float DreadDarkens = 0.3f;
+
+    // The dread at which the coal starts to die, the span over which it does, and what is left of it.
+    private const float DyingFrom = 0.4f;
+    private const float DyingOver = 0.5f;
+    private const float DeadGlow = 0.12f;
+    private const float LiveCells = 0.13f;
+
     // How long one step of the coal's burning lasts, in seconds.
     private const float CoalSeconds = 0.7f;
 
@@ -79,11 +89,35 @@ public readonly record struct UnderworldMood
             return glass;
         }
 
-        return new ColorRgba(
+        ColorRgba cold = this.Drain(new ColorRgba(
             Kept(glass.R, RedKept, this.Depth),
             Kept(glass.G, GreenKept, this.Depth),
             Kept(glass.B, BlueKept, this.Depth),
-            (byte)MathF.Round(glass.A + ((255 - glass.A) * AlphaGained * this.Depth)));
+            (byte)MathF.Round(glass.A + ((255 - glass.A) * AlphaGained * this.Depth))));
+
+        // Dread only ever darkens, so that no text reads worse for it.
+        float kept = 1f - (DreadDarkens * this.Dread * this.Depth);
+        return new ColorRgba(
+            (byte)MathF.Round(cold.R * kept), (byte)MathF.Round(cold.G * kept), (byte)MathF.Round(cold.B * kept), cold.A);
+    }
+
+    /// <summary>
+    /// Gets a colour of a plate with the life gone out of it by dread: towards its own grey. Never for text, a bar or a mark.
+    /// </summary>
+    public ColorRgba Drain(ColorRgba color)
+    {
+        float gone = DreadDrains * this.Dread * this.Depth;
+        if (gone <= 0f)
+        {
+            return color;
+        }
+
+        float grey = (0.2126f * color.R) + (0.7152f * color.G) + (0.0722f * color.B);
+        return new ColorRgba(
+            (byte)MathF.Round(color.R + ((grey - color.R) * gone)),
+            (byte)MathF.Round(color.G + ((grey - color.G) * gone)),
+            (byte)MathF.Round(color.B + ((grey - color.B) * gone)),
+            color.A);
     }
 
     /// <summary>
@@ -109,8 +143,16 @@ public readonly record struct UnderworldMood
             burn = (Noise(cell, step) * (1f - along)) + (Noise(cell, step + 1) * along);
         }
 
-        // The hotter a cell the nearer its own colour; dread lets the whole coal sink further.
+        // The hotter a cell the nearer its own colour. With high dread the coal is nearly out, and here and there one cell
+        // still glows; under Reduce Flashes it sinks evenly instead.
         float glow = (0.22f + (0.68f * burn)) * (1f - (0.3f * this.Dread));
+        float dying = Math.Clamp((this.Dread - DyingFrom) / DyingOver, 0f, 1f);
+        if (dying > 0f)
+        {
+            float low = !this.SteadyLight && Noise(cell, -1) < LiveCells ? 0.75f + (0.25f * burn) : DeadGlow;
+            glow += (low - glow) * dying;
+        }
+
         glow = 1f + ((glow - 1f) * this.Depth);
         return new ColorRgba(
             (byte)MathF.Round(ember.R * glow),

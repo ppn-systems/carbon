@@ -6,6 +6,7 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
@@ -15,7 +16,8 @@ namespace Carbon.App.Hud.Banners;
 
 /// <summary>
 /// The name of a land of the underworld as the hero comes into it: letter after letter out of the dark, out of order, a
-/// short line under it, and then out like a flame. No plate and no sound.
+/// short line under it, and then out like a flame. Pale letters that stand not quite level and not equally bright, in the
+/// upper third over a smear of dark. No plate and no sound.
 /// </summary>
 internal sealed class DeepArrivalWidget
 {
@@ -34,6 +36,19 @@ internal sealed class DeepArrivalWidget
     public const int Lines = 3;
 
     internal const float Height = 58f;
+
+    /// <summary>How far down the screen the name stands, as a share of its height.</summary>
+    internal const float TopShare = 0.22f;
+
+    // The smear behind the words: rows of cells, ragged at both ends.
+    private const float SmearCell = 8f;
+    private const int SmearRows = 10;
+    private const float SmearBleed = 40f;
+
+    // Bone, not brass; three flat brightnesses, as if one small flame lit the row.
+    private static readonly ColorRgba s_bone = new(214, 208, 190, 255);
+    private static readonly ColorRgba s_smear = new(7, 8, 22, 255);
+    private static readonly float[] s_light = [1f, 0.86f, 0.72f];
 
     private const float NameScale = 1.75f;
     private const float NameHeight = 36f;
@@ -135,6 +150,38 @@ internal sealed class DeepArrivalWidget
         return come * (1f - gone);
     }
 
+    /// <summary>Gets how far letter <paramref name="letter"/> stands above or below the line, in layout units.</summary>
+    internal static float Level(int letter) => (int)((Shuffled(letter) >> 11) % 5u) - 2;
+
+    /// <summary>Gets how bright letter <paramref name="letter"/> is lit, as a share of the bone.</summary>
+    internal static float Light(int letter) => s_light[(Shuffled(letter) >> 19) % (uint)s_light.Length];
+
+    /// <summary>Draws the smear of dark the words lie on; it comes and goes with them.</summary>
+    public void DrawSmear(GeometryBatch batch, BitmapFont font, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (!this.IsVisible)
+        {
+            return;
+        }
+
+        this.Write(font);
+        float leaving = _age - GatherSeconds - StandSeconds;
+        float here = Math.Clamp(_age / GatherSeconds, 0f, 1f) * (1f - Math.Clamp(leaving / GoOutSeconds, 0f, 1f));
+        float half = (_width * 0.5f) + SmearBleed;
+        float middle = viewportWidth * 0.5f;
+        for (int row = 0; row < SmearRows; row++)
+        {
+            // Widest in the middle rows, and each end of each row stops where it stops.
+            float reach = half * (row is 0 or SmearRows - 1 ? 0.55f : row is 1 or SmearRows - 2 ? 0.8f : 1f);
+            float left = MathF.Floor((middle - reach + (Shuffled(row) % 5u * SmearCell)) / SmearCell) * SmearCell;
+            float right = MathF.Floor((middle + reach - (Shuffled(row + 31) % 5u * SmearCell)) / SmearCell) * SmearCell;
+            float y = this.Top - SmearCell + (row * SmearCell);
+            bool rim = row is 0 or SmearRows - 1;
+            batch.FillRectangle(new RectangleF(left, y, right - left, SmearCell), s_smear.WithAlphaFactor(here * (rim ? 0.4f : 0.62f)));
+        }
+    }
+
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -155,9 +202,12 @@ internal sealed class DeepArrivalWidget
             }
 
             // A letter about to go out flares, as a flame does.
-            ColorRgba ink = !this.ReduceFlashes && leaving > 0f && alpha < 1f ? UiPalette.EmberLight : UiPalette.TextWarm;
+            float light = Light(i);
+            ColorRgba ink = !this.ReduceFlashes && leaving > 0f && alpha < 1f
+                ? UiPalette.EmberLight
+                : new ColorRgba((byte)(s_bone.R * light), (byte)(s_bone.G * light), (byte)(s_bone.B * light), 255);
             spriteBatch.DrawOutlinedString(
-                font, _name.AsSpan(i, 1), new Vector2(x + _lefts[i], this.Top), ink.WithAlphaFactor(alpha),
+                font, _name.AsSpan(i, 1), new Vector2(x + _lefts[i], this.Top + Level(i)), ink.WithAlphaFactor(alpha),
                 UiPalette.TextOutline.WithAlphaFactor(alpha), NameScale);
         }
 

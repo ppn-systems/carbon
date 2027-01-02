@@ -54,13 +54,19 @@ internal sealed class WorldMapAtlasCache : IMinimapTextureSink, IDisposable
         {
             for (int cx = minX; cx <= maxX; cx++)
             {
-                if (_slots.Holds(cx, cy, out int slotX, out int slotY))
+                int slot = this.SlotOf(cx, cy);
+                if (slot >= 0)
                 {
-                    _edges.Draw(spriteBatch, skin, (slotY * WorldMapAtlasSlots.RingSize) + slotX, cx, cy, in view, in clip);
+                    UnknownDark.Chunk chunk = new(
+                        cx, cy, slot, this.SlotOf(cx - 1, cy), this.SlotOf(cx + 1, cy), this.SlotOf(cx, cy - 1), this.SlotOf(cx, cy + 1));
+                    _edges.Draw(spriteBatch, skin, in chunk, in view, in clip);
                 }
             }
         }
     }
+
+    private int SlotOf(int chunkX, int chunkY) =>
+        _slots.Holds(chunkX, chunkY, out int slotX, out int slotY) ? (slotY * WorldMapAtlasSlots.RingSize) + slotX : -1;
 
     public void Draw(SpriteBatch spriteBatch, in WorldMapView view, ColorRgba tint)
     {

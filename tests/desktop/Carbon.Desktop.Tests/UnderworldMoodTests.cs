@@ -2,14 +2,18 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Minimap.Land;
 using Carbon.App.Ui.Menu;
 using Carbon.App.Ui.Skin;
+using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
@@ -213,6 +217,88 @@ public sealed class UnderworldMoodTests
                 text.Should().NotBeNullOrWhiteSpace();
             }
         }
+    }
+
+    [Fact]
+    public void Finger_AtHighDread_ReachesFarInButNoFurtherThanItsShare()
+    {
+        UnderworldMood calm = new(1f, 0.15f, stillMotion: true);
+        UnderworldMood afraid = new(1f, 1f, stillMotion: true);
+        const int Most = (int)(720 * DreadEdge.FingerShare / DreadEdge.Cell);
+        int longest = 0;
+
+        for (int column = 0; column < 80; column++)
+        {
+            DreadEdge.Finger(in calm, 0, column, Most).Should().Be(0);
+            int reach = DreadEdge.Depth(in afraid, 0, column) + DreadEdge.Finger(in afraid, 0, column, Most);
+            reach.Should().BeLessThanOrEqualTo(Most);
+            longest = Math.Max(longest, reach);
+        }
+
+        longest.Should().BeGreaterThan(Most * 3 / 4);
+    }
+
+    [Fact]
+    public void Sides_WhereTheAtlasHoldsNoNeighbour_IsTheUnexplored()
+    {
+        UnknownDark dark = new(2);
+        byte[] explored = new byte[Carbon.Maps.Data.Chunk2D.Size * Carbon.Maps.Data.Chunk2D.Size * 4];
+        explored.AsSpan().Fill(255);
+        dark.Read(0, explored);
+        dark.Read(1, explored);
+        int last = (Carbon.Maps.Data.Chunk2D.Size / UnknownDark.CellTiles) - 1;
+
+        // Slot 1 lies to the east; nothing was explored to the west, the north or the south.
+        UnknownDark.Chunk chunk = new(0, 0, 0, -1, 1, -1, -1);
+
+        dark.Sides(in chunk, 0, 5).Should().Be(1);
+        dark.Sides(in chunk, last, 5).Should().Be(0);
+        dark.Sides(in chunk, 5, 0).Should().Be(4);
+        dark.Sides(in chunk, 5, 5).Should().Be(0);
+    }
+
+    [Fact]
+    public void GetText_UnderTheGround_PutsATitleOverTheSameCause()
+    {
+        ILocalizer previous = GameText.Current;
+        GameText.Current = EnglishText.Create();
+        try
+        {
+            DeathScreenWidget widget = new();
+            DeathView death = new(DeathCause.Drowning, 0);
+
+            DeathScreenText above = widget.GetText(in death, pending: false);
+            DeathScreenText below = widget.GetText(in death, pending: false, below: true);
+
+            above.Title.Should().BeEmpty();
+            below.Title.Should().Be(GameText.Get("underworld.death.title"));
+            below.Cause.Should().Be(above.Cause);
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+
+    [Fact]
+    public void Arrange_TheNameOfALand_StandsInTheUpperThird()
+    {
+        TopCardStack stack = new();
+
+        stack.Arrange(new TopCards { Deep = new TopCard(300f, DeepArrivalWidget.Height) }, sideReach: 400f, viewportHeight: 720, frameDt: Step);
+
+        stack.Deep.Should().BeInRange(720f * 0.2f, 720f / 3f);
+    }
+
+    [Fact]
+    public void Light_OfTheLettersOfAName_IsNotAllTheSameNorTheLevel()
+    {
+        float[] lights = [.. Enumerable.Range(0, 12).Select(DeepArrivalWidget.Light)];
+        float[] levels = [.. Enumerable.Range(0, 12).Select(DeepArrivalWidget.Level)];
+
+        lights.Distinct().Should().HaveCountGreaterThan(1);
+        levels.Distinct().Should().HaveCountGreaterThan(1);
+        lights.Should().OnlyContain(light => light >= 0.7f, "a letter is read before it is a flame");
     }
 
     private static ColorRgba Opaque(ColorRgba color) => new(color.R, color.G, color.B, 255);
