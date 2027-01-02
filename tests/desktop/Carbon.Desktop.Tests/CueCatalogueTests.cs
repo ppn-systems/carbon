@@ -30,7 +30,7 @@ public sealed partial class CueCatalogueTests
     [Theory]
     [InlineData(BiomeKind.GlowcapForest, "step_grass")]
     [InlineData(BiomeKind.SunlessShore, "step_sand")]
-    [InlineData(BiomeKind.CrystalForest, "step_stone")]
+    [InlineData(BiomeKind.CrystalForest, "step_snow")]
     [InlineData(BiomeKind.SeaOfFire, "step_stone")]
     public void EveryRegionBelow_HasTheStepOfItsFloor(BiomeKind region, string cue) =>
         WorldSoundCues.StepCue(region, StructureKind.None, SwimState.Walking).Should().Be(cue);

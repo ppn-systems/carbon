@@ -50,16 +50,16 @@ internal sealed class PropsPainter(
             return;
         }
 
+        // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
+        float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         if (standing.Prop.HasCollision && frame.Chunks.Generator is UnderworldWorldGenerator deep)
         {
             Vector2 foot = standing.Prop.WorldPosition / frame.TileSize;
             VectorPropRenderer.DrawRim(
-                batch, in standing.Prop, art.Library, _edges, standing.ShakeOffset,
+                batch, in standing.Prop, art.Library, _edges, new PropMotion(standing.ShakeOffset, sway, standing.ScaleY),
                 DeepLooks.Of(deep.RegionAt((int)MathF.Floor(foot.X), (int)MathF.Floor(foot.Y))).Rim);
         }
 
-        // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
-        float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         VectorPropRenderer.DrawGround(
             batch, in standing.Prop, art.Library, standing.ShakeOffset, standing.HitFlash, sway,
             standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop), standing.Asleep ? SpentShrines.Brightness : 0f);

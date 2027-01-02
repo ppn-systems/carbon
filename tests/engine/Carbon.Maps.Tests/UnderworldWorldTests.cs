@@ -165,6 +165,31 @@ public sealed class UnderworldWorldTests
     }
 
     [Fact]
+    public void Props_ThatGrowBesideWater_NeverStandOnAWay()
+    {
+        UnderworldRig rig = new(Seed);
+        int floor = 0;
+        int way = 0;
+        for (int y = -12 * Chunk2D.Size; y < 12 * Chunk2D.Size; y++)
+        {
+            for (int x = -12 * Chunk2D.Size; x < 12 * Chunk2D.Size; x++)
+            {
+                UnderworldTile tile = rig.Ground.SampleTile(x, y);
+                if (!UnderworldScatter.TryPlaceByWater(Seed, x, y, in tile, 32f, rig.Ground, out _))
+                {
+                    continue;
+                }
+
+                floor += tile.Soil == UnderworldSoil.Floor ? 1 : 0;
+                way += tile.Soil == UnderworldSoil.Way ? 1 : 0;
+            }
+        }
+
+        floor.Should().BeGreaterThan(20);
+        way.Should().Be(0);
+    }
+
+    [Fact]
     public void RegionAt_AWaterTile_StillNamesItsLand()
     {
         UnderworldWorldGenerator world = new(Seed);

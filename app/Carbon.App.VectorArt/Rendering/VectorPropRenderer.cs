@@ -58,14 +58,7 @@ internal static class VectorPropRenderer
         }
 
         PropStance stance = PropStance.Of(in prop, propArt);
-        float leanRad = (VectorArtHash.Hash01(stance.Seed, 1) - 0.5f) * 0.08f;
-
-        // Trampled low vegetation (FoliageTrample) leans about its base: the top moves by swayX, the roots stay put.
-        // Trees, rocks and structures ignore swayX (caller passes 0); with swayX == 0 the lean is bit-identical to the untrampled draw.
-        if (swayX != 0f)
-        {
-            leanRad += swayX / MathF.Max(prop.Radius * 2f, 4f);
-        }
+        float leanRad = LeanOfBody(in prop, stance.Seed, swayX);
 
         BonePose pose = BonePose.Identity;
         pose.RotRad = leanRad;
@@ -92,10 +85,10 @@ internal static class VectorPropRenderer
 
     /// <summary>
     /// Draws the edge round a standing prop's head and sides in one colour, to be laid under the prop itself, by which it is
-    /// seen where no light reaches.
+    /// seen where no light reaches. It is moved as <see cref="DrawGround"/> moves the body.
     /// </summary>
     public static void DrawRim(
-        GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, PropRimShapes edges, Vector2 shakeOffset, ColorRgba colour)
+        GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, PropRimShapes edges, in PropMotion motion, ColorRgba colour)
     {
         if (art is null || !prop.IsFullStage || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
         {
@@ -104,10 +97,10 @@ internal static class VectorPropRenderer
 
         PropStance stance = PropStance.Of(in prop, propArt);
         BonePose pose = BonePose.Identity;
-        pose.RotRad = (VectorArtHash.Hash01(stance.Seed, 1) - 0.5f) * 0.08f;
+        pose.RotRad = LeanOfBody(in prop, stance.Seed, motion.SwayX);
         pose.TiltRadians = stance.Lean;
-        Vector2 origin = stance.AboutFoot(prop.WorldPosition, stance.Lean, 1f) + shakeOffset;
-        ShapePlacement at = new(Vector2.Zero, in pose, origin, stance.ScaleX, stance.Scale);
+        Vector2 origin = stance.AboutFoot(prop.WorldPosition, stance.Lean, motion.ScaleY) + motion.Shake;
+        ShapePlacement at = new(Vector2.Zero, in pose, origin, stance.ScaleX, stance.Scale * motion.ScaleY);
         ShapeColouring colouring = new(0f, byte.MaxValue) { Flat = colour };
 
         // The shadow under it gets no edge.
@@ -186,6 +179,14 @@ internal static class VectorPropRenderer
         }
 
         DrawRemnant(batch, in prop, art, Vector2.Zero, 0f);
+    }
+
+    // The lean a standing body is drawn with. Trampled low vegetation (FoliageTrample) leans about its base: the top moves by
+    // swayX, the roots stay put. Trees, rocks and structures ignore swayX (caller passes 0), which leaves their own lean.
+    private static float LeanOfBody(in MapProp prop, uint seed, float swayX)
+    {
+        float lean = (VectorArtHash.Hash01(seed, 1) - 0.5f) * 0.08f;
+        return swayX == 0f ? lean : lean + (swayX / MathF.Max(prop.Radius * 2f, 4f));
     }
 
     /// <summary>Snaps a world position to the art pixel grid; a zero pixel (no grid) leaves it.</summary>

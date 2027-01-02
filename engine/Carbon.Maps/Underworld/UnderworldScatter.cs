@@ -92,7 +92,7 @@ internal static class UnderworldScatter
         }
 
         ulong hash = SpatialHash.Hash(seed ^ Salt, tileX, tileY);
-        if (TryPlaceByWater(seed, tileX, tileY, tile.Region, tileSize, ground, out prop))
+        if (TryPlaceByWater(seed, tileX, tileY, in tile, tileSize, ground, out prop))
         {
             return true;
         }
@@ -129,12 +129,15 @@ internal static class UnderworldScatter
         return CavernPropLook.Of(kind).Put(tileX, tileY, kind, at.X, at.Y, scale, solid).Prop;
     }
 
-    // Reeds of light and heaps of shell along the water of the shore, pods and caps along the lakes of the forest.
-    private static bool TryPlaceByWater(
-        ulong seed, int tileX, int tileY, UnderworldRegion region, float tileSize, UnderworldGround ground, out MapProp prop)
+    // Reeds of light and heaps of shell along the water of the shore, pods and caps along the lakes of the forest. None of
+    // them on a way or a landing.
+    internal static bool TryPlaceByWater(
+        ulong seed, int tileX, int tileY, in UnderworldTile tile, float tileSize, UnderworldGround ground, out MapProp prop)
     {
         prop = default;
-        if (region is not (UnderworldRegion.SunlessShore or UnderworldRegion.GlowcapForest) ||
+        UnderworldRegion region = tile.Region;
+        if (tile.Soil != UnderworldSoil.Floor ||
+            region is not (UnderworldRegion.SunlessShore or UnderworldRegion.GlowcapForest) ||
             SpatialHash.Hash(seed ^ BankSalt, tileX, tileY) % 10000UL >= BankChance ||
             !IsByWater(ground, tileX, tileY))
         {
