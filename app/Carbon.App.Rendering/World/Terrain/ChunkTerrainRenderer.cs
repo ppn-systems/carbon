@@ -37,6 +37,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
     private readonly ChunkMeshStore _meshes = new();
     private readonly ChunkBakeStatistics _statistics = new();
     private readonly ChunkBakeQueue _queue;
+    private readonly Func<bool> _hasTime;
     private ChunkWorld2D? _world;
     private ChunkRange _seen;
     private ChunkRange _reaching;
@@ -54,6 +55,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
         _baker = new ChunkMeshBaker(device, art);
         _pass = new TerrainPass(device);
         _queue = new ChunkBakeQueue(clock ?? TimeProvider.System, _meshes.Contains, this.IsLoaded);
+        _hasTime = () => _queue.HasTime;
     }
 
     /// <summary>Gets the baked chunks, for the animated overlays.</summary>
@@ -106,6 +108,12 @@ public sealed class ChunkTerrainRenderer : IDisposable
             if (!world.Chunks.TryGet(x, y, out Chunk2D? chunk))
             {
                 continue;
+            }
+
+            // A chunk that can wait has its lava painted over as many frames as it needs, and is baked when whole.
+            if (_queue.CanWait && !_baker.Prepare(chunk!, world, _hasTime))
+            {
+                break;
             }
 
             long start = Stopwatch.GetTimestamp();

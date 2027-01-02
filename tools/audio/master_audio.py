@@ -40,13 +40,15 @@ ENCODE_HEADROOM = 0.3  # lossy encoding lifts peaks a little above what the limi
 # A second crossfade would cut 150 ms out of the bar, so only the other music files get one.
 LOOP_READY = tuple(f"music/{name}.ogg" for name in (
     "menu", "town", "temperate_day", "temperate_night", "arid_day", "arid_night", "cold_day", "cold_night", "volcanic",
-    "calm_night", "combat", "boss", "underworld_thin"))
+    "calm_night", "combat", "boss", "underworld",
+    "underworld_thin"))
 SFX_TP = -3.0
 SEAM_SECONDS = 0.15
 MAX_BOOST_DB = 6.0  # one-shots that were deliberately quiet (soft landings) are not pushed up to the category level
 
 # Loop targets (integrated LUFS). Spatial loops sit lower than the beds.
-LOOP_LUFS = {"ambience/": -21.0, "sfx/world/rain_loop.ogg": -21.0, "sfx/world/campfire_loop.ogg": -24.0, "sfx/systems/furnace_loop.ogg": -22.0, "sfx/world/dread_layer.ogg": -26.0, "sfx/world/shaft_wind_loop.ogg": -23.0}
+LOOP_LUFS = {"ambience/": -21.0, "sfx/world/rain_loop.ogg": -21.0, "sfx/world/campfire_loop.ogg": -24.0, "sfx/systems/furnace_loop.ogg": -22.0, "sfx/world/lava_loop.ogg": -22.0,
+    "sfx/world/dread_layer.ogg": -26.0, "sfx/world/shaft_wind_loop.ogg": -23.0}
 
 # One-shot targets: loudest 100 ms RMS window, dBFS. First match wins.
 ONE_SHOT_TARGETS = [

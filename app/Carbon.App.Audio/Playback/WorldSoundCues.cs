@@ -185,7 +185,10 @@ internal static class WorldSoundCues
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
         BiomeKind.VolcanicAshland => AudioCueIds.AmbienceVolcanic,
         BiomeKind.Cavern => AudioCueIds.AmbienceCave,
-        BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.AmbienceUnderworld,
+        BiomeKind.GlowcapForest => AudioCueIds.AmbienceGlowcap,
+        BiomeKind.SunlessShore => AudioCueIds.AmbienceSunless,
+        BiomeKind.CrystalForest => AudioCueIds.AmbienceCrystal,
+        BiomeKind.SeaOfFire => AudioCueIds.AmbienceFireSea,
         BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };
@@ -209,8 +212,8 @@ internal static class WorldSoundCues
     };
 
     /// <summary>
-    /// Exploration music: Skyhaven town theme, dungeon theme, or the overworld set of the biome group. An arena has the
-    /// dungeons' theme, whatever its kind.
+    /// Exploration music: Skyhaven town theme, the underworld's piece, dungeon theme, or the overworld set of the biome
+    /// group. An arena has the dungeons' theme, whatever its kind.
     /// </summary>
     public static string ExplorationMusic(WorldKind kind, bool arena, BiomeKind biome, bool night)
     {
@@ -222,6 +225,12 @@ internal static class WorldSoundCues
         if (kind == WorldKind.TownHub)
         {
             return AudioCueIds.MusicTown;
+        }
+
+        // The underworld is a dungeon to the server; its regions tell it apart.
+        if (BiomeLand.IsUnderworld(biome))
+        {
+            return AudioCueIds.MusicUnderworld;
         }
 
         if (kind == WorldKind.Dungeon)

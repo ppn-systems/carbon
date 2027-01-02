@@ -2,8 +2,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Streaming;
 using Carbon.Maps.Underworld;
 using Carbon.Testing;
 using FluentAssertions;
@@ -56,6 +60,9 @@ public sealed class UnderworldGroundTests
     [InlineData(1337UL)]
     [InlineData(4242UL)]
     [InlineData(987654321UL)]
+    [InlineData(7UL)]
+    [InlineData(99UL)]
+    [InlineData(20260101UL)]
     public void Ways_AcrossSeveralCells_LeadFromOneHubToEveryOther(ulong seed)
     {
         UnderworldRig rig = new(seed);
@@ -82,6 +89,82 @@ public sealed class UnderworldGroundTests
         }
 
         static int At(in UnderworldCell cell) => ((cell.HubY - (First * Size)) * Span) + cell.HubX - (First * Size);
+    }
+
+    // The generator promises the floor within a way's half width and on every landing, and nothing past it: the ragged
+    // widening comes and goes, so a lake may begin at the very next tile.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(987654321UL)]
+    [InlineData(7UL)]
+    [InlineData(99UL)]
+    [InlineData(20260101UL)]
+    public void Ways_AndTheLandingsUnderTheAscents_HoldNoLavaThoughItMayLieRightBesideThem(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        List<(int X, int Y)> lava = [];
+        int walked = 0;
+        for (int cy = -2; cy <= 2; cy++)
+        {
+            for (int cx = -2; cx <= 2; cx++)
+            {
+                UnderworldCell cell = rig.Cells.GetCell(cx, cy);
+                for (int y = cy * Size; y < (cy + 1) * Size; y++)
+                {
+                    for (int x = cx * Size; x < (cx + 1) * Size; x++)
+                    {
+                        Vector2 middle = new(x + 0.5f, y + 0.5f);
+                        bool promised = rig.Ground.IsLanding(x, y) ||
+                            cell.Ways.Any(way => way.Passes(middle, UnderworldGround.WayHalfWidth));
+                        if (!promised)
+                        {
+                            continue;
+                        }
+
+                        walked++;
+                        if (rig.Ground.SampleTile(x, y).Soil == UnderworldSoil.Lava)
+                        {
+                            lava.Add((x, y));
+                        }
+                    }
+                }
+            }
+        }
+
+        walked.Should().BeGreaterThan(5000);
+        lava.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(7UL)]
+    public void LavaShore_FromAnyLavaTile_FindsAnEdgeWithinReach(ulong seed)
+    {
+        ChunkWorld2D world = new(new UnderworldWorldGenerator(seed), tileSize: 32f);
+        int sampled = 0;
+        List<(int X, int Y)> stranded = [];
+        for (int y = -600; y < 600; y += 5)
+        {
+            for (int x = -600; x < 600; x += 5)
+            {
+                if (!world.Ground.PeekTile(x, y).IsLava)
+                {
+                    continue;
+                }
+
+                sampled++;
+                Vector2 middle = TileSpace.Middle(x, y, world.TileSize);
+                if (LavaShore.IsInLava(world, LavaShore.Ashore(world, middle)))
+                {
+                    stranded.Add((x, y));
+                }
+            }
+        }
+
+        sampled.Should().BeGreaterThan(200);
+        stranded.Should().BeEmpty();
     }
 
     [Fact]
@@ -188,6 +271,68 @@ public sealed class UnderworldGroundTests
 
         shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.GlowcapForest), "the largest lakes lie there");
         shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.CrystalForest));
+    }
+
+    // A circle's rim, counted in tile sides, is 4.5 times the root of its area; bays, spits and islands make it longer.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(7UL)]
+    public void Lakes_OfTheUnderworld_AreUnevenInShape(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        const int Span = 900;
+        bool[] water = new bool[Span * Span];
+        for (int y = 0; y < Span; y++)
+        {
+            for (int x = 0; x < Span; x++)
+            {
+                water[(y * Span) + x] = rig.Ground.SampleTile(x - (Span / 2), y - (Span / 2)).Soil
+                    is UnderworldSoil.ShallowWater or UnderworldSoil.DeepWater;
+            }
+        }
+
+        bool[] seen = new bool[water.Length];
+        List<double> unevenness = [];
+        for (int at = 0; at < water.Length; at++)
+        {
+            if (!water[at] || seen[at])
+            {
+                continue;
+            }
+
+            bool[] body = Flood(water, Span, at);
+            int area = 0;
+            int rim = 0;
+            bool whole = true;
+            for (int i = 0; i < body.Length; i++)
+            {
+                if (!body[i])
+                {
+                    continue;
+                }
+
+                seen[i] = true;
+                area++;
+                int x = i % Span;
+                int y = i / Span;
+                if (x == 0 || y == 0 || x == Span - 1 || y == Span - 1)
+                {
+                    whole = false;
+                    continue;
+                }
+
+                rim += (water[i - 1] ? 0 : 1) + (water[i + 1] ? 0 : 1) + (water[i - Span] ? 0 : 1) + (water[i + Span] ? 0 : 1);
+            }
+
+            if (whole && area >= 300)
+            {
+                unevenness.Add(rim / Math.Sqrt(area));
+            }
+        }
+
+        unevenness.Should().NotBeEmpty();
+        unevenness.Average().Should().BeGreaterThan(5.4);
     }
 
     // A lake cut off by the border would put deep water right against the Sea of Fire.

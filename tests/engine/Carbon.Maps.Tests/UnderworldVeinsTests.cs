@@ -60,6 +60,50 @@ public sealed class UnderworldVeinsTests
         veins.Should().NotContain(v => rig.Ground.SampleTile(v.X, v.Y).Soil != UnderworldSoil.Floor);
     }
 
+    // Everything the chunks hold is asked, so a vein, a rock and a great rock alike.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(7UL)]
+    public void Props_VeinsAndRocksAlike_NeverStandInAPoolOfLava(ulong seed)
+    {
+        UnderworldWorldGenerator generator = new(seed);
+        float tileSize = generator.Settings.TileSize;
+        Chunk2D chunk = new(0, 0);
+        int lava = 0;
+        int stood = 0;
+        List<MapProp> inLava = [];
+        for (int cy = -14; cy <= 14; cy++)
+        {
+            for (int cx = -14; cx <= 14; cx++)
+            {
+                generator.PopulateChunk(chunk, cx, cy);
+                for (int ly = 0; ly < Chunk2D.Size; ly++)
+                {
+                    for (int lx = 0; lx < Chunk2D.Size; lx++)
+                    {
+                        lava += chunk.GetTile(lx, ly).IsLava ? 1 : 0;
+                    }
+                }
+
+                foreach (MapProp prop in chunk.Props)
+                {
+                    stood++;
+                    int x = (int)Math.Floor(prop.WorldPosition.X / tileSize) - (cx * Chunk2D.Size);
+                    int y = (int)Math.Floor(prop.WorldPosition.Y / tileSize) - (cy * Chunk2D.Size);
+                    if (chunk.GetTile(x, y).IsLava)
+                    {
+                        inLava.Add(prop);
+                    }
+                }
+            }
+        }
+
+        lava.Should().BeGreaterThan(1000);
+        stood.Should().BeGreaterThan(1000);
+        inLava.Should().BeEmpty();
+    }
+
     [Fact]
     public void Veins_NearTheStart_HoldNoOreOfFurtherOnAndNoGem()
     {
