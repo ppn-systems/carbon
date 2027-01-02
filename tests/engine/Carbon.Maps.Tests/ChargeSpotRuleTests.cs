@@ -21,7 +21,7 @@ public sealed class ChargeSpotRuleTests
     [Fact]
     public void AServerAndItsClient_GiveTheSameAnswer_OverAStretchOfAMine()
     {
-        // The server has the ground loaded around its players, the client what it was told to load; here not the same chunks.
+        // A server and its client each build the world from the one seed; both load the nine chunks around the spawn.
         ChunkWorld2D server = new(new CavernWorldGenerator(42UL));
         ChunkWorld2D client = new(new CavernWorldGenerator(42UL));
         (int spawnX, int spawnY) = server.SpawnTile;
@@ -75,6 +75,17 @@ public sealed class ChargeSpotRuleTests
         Vector2 hero = TileSpace.Middle(0, 0, world.TileSize);
 
         ChargeSpotRule.Judge(world, hero, x, y, Reach).Should().Be(expected);
+    }
+
+    [Fact]
+    public void ACornerOfTwoClosedTiles_HidesTheTileBeyondIt()
+    {
+        ChunkWorld2D world = OpenGround();
+        MapTile rock = new(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, true, 0);
+        world.LayTile(1, 0, rock);
+        world.LayTile(0, 1, rock);
+
+        ChargeSpotRule.Judge(world, TileSpace.Middle(0, 0, world.TileSize), 1, 1, Reach).Should().Be(ChargeSpot.Hidden);
     }
 
     private static ChunkWorld2D OpenGround()

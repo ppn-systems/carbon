@@ -139,6 +139,14 @@ public sealed class ChargeAimingTests : IDisposable
         this.Look(s_hero).IsShown.Should().BeFalse();
     }
 
+    [Fact]
+    public void NothingIsShown_WhileTheHeroIsDown()
+    {
+        _session.Death.IsDown.Returns(true);
+
+        this.Look(s_hero).IsShown.Should().BeFalse();
+    }
+
     private ChargeAim Look(Vector2 aim) => _input.ChargeAimAt(new Vector2(640f, 360f), aim, Width, Height);
 
     private void Press(Vector2 aim)

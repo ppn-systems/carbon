@@ -12,7 +12,8 @@ rock, the harvest tier it breaks, its blow on a monster and the share of full he
 
 Use the charge in the hand on a tile, as a seed is sown. The tile may be at most `setDownTiles` from the hero (two, for
 all three), must be ground a hero can stand on, and nothing solid may lie between; `ChargeSpotRule` judges it for the
-client and the server alike. Shallow water counts as ground, and a monster, a hero or a villager on the tile does not
+client and the server alike. The server allows half a tile more (`StepSlackTiles`), so that a step between the press and
+the tick that takes it does not refuse a tile shown as free. Shallow water counts as ground, and a monster, a hero or a villager on the tile does not
 take it. While the charge is in the hand, the aimed tile shows it faintly with the circle it will blast, in the other
 colours where it cannot be set. A press there says why and sends nothing.
 

@@ -46,7 +46,7 @@ internal sealed class ChargeSetDown(
 
         (int x, int y) = TileSpace.TileOf(state.PendingAttackAim, ground.TileSize);
         Vector2 hero = simulation.Entities.GetTransform(state.Entity).Position;
-        if (ChargeSpotRule.Judge(ground, hero, x, y, charge.SetDownTiles) != ChargeSpot.Free || !held.TryTakeOne(state))
+        if (ChargeSpotRule.Judge(ground, hero, x, y, charge.SetDownTiles + ChargeSpotRule.StepSlackTiles) != ChargeSpot.Free || !held.TryTakeOne(state))
         {
             return;
         }

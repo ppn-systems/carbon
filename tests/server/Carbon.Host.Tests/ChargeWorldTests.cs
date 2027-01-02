@@ -75,6 +75,23 @@ public sealed class ChargeWorldTests
         f.H.Sinks.ChargesLit.Should().BeEmpty();
     }
 
+    // The tile two east of the hero is at the very edge of the reach; the hero then steps west before the tick takes the press.
+    [Theory]
+    [InlineData(0.4f, true)]
+    [InlineData(0.6f, false)]
+    public void AStepAwayFromATileAtTheEdge_IsForgivenUpToHalfATile(float tiles, bool setDown)
+    {
+        Fixture f = new("small_charge");
+        Transform2D stood = f.H.Simulation.Entities.GetTransform(f.H.Player.Entity);
+        f.H.Simulation.Entities.SetTransform(f.H.Player.Entity, stood with { Position = stood.Position - new Vector2(tiles * Tile, 0f) });
+
+        f.SetAt(2, 0);
+        f.H.Step(1);
+
+        f.Left().Should().Be(setDown ? 4 : 5);
+        f.H.Sinks.ChargesLit.Should().HaveCount(setDown ? 1 : 0);
+    }
+
     [Theory]
     [InlineData("wall")]
     [InlineData("water")]

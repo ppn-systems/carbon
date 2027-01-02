@@ -41,12 +41,13 @@ internal sealed class ChargeAiming(IWorldInventoryView inventory, IWorldTerrainV
     public HudNotice? Refusal(in ItemSlot held) => ItemUseRules.Refusal(inventory, terrain, combat, in held, duels.Current);
 
     /// <summary>
-    /// Gets what to show for a pointer on the open world: nothing without a charge in hand or while the own one burns.
+    /// Gets what to show for a pointer on the open world: nothing without a charge in hand, while the own one burns or
+    /// while the hero is down.
     /// </summary>
     public ChargeAim Look(Vector2 cursor)
     {
         if (!this.TryGetHeld(out ItemChargeConfig? charge) || terrain.TryGetChunkWorld() is not { } world ||
-            terrain.Hazards.Charges.IsOwnBurning)
+            terrain.Hazards.Charges.IsOwnBurning || combat.Death.IsDown)
         {
             return default;
         }
