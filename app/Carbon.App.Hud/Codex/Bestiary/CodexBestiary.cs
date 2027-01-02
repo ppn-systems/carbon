@@ -49,8 +49,8 @@ internal sealed class CodexBestiary
         bool surface = false;
         for (int b = 0; b < monster.PreferredBiomes.Count; b++)
         {
-            cavern |= monster.PreferredBiomes[b] == BiomeKind.Cavern;
-            surface |= monster.PreferredBiomes[b] != BiomeKind.Cavern;
+            cavern |= BiomeLand.IsUnderground(monster.PreferredBiomes[b]);
+            surface |= !BiomeLand.IsUnderground(monster.PreferredBiomes[b]);
         }
 
         return filter switch

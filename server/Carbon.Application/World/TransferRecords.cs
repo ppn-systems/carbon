@@ -55,11 +55,19 @@ internal static class TransferRecords
     private static CharacterRecord ThroughCave(
         AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, in CaveEntranceSite site)
     {
-        if (target.WorldKind == WorldKind.Dungeon)
+        if (target.IsUnderground)
         {
-            (float surfaceX, float surfaceY) = site.GetSurfaceReturnPosition(source.TileSize);
             (float cavernX, float cavernY) = site.GetUndergroundLandingPosition(target.TileSize);
-            return At(snapshot, target, new Vector2(cavernX, cavernY)) with
+            CharacterRecord below = At(snapshot, target, new Vector2(cavernX, cavernY));
+
+            // ADR-227 D4: the way home is written on entering from the surface, and kept on the way further down.
+            if (source.WorldKind != WorldKind.Overworld)
+            {
+                return below;
+            }
+
+            (float surfaceX, float surfaceY) = site.GetSurfaceReturnPosition(source.TileSize);
+            return below with
             {
                 ReturnWorldId = source.WorldId,
                 ReturnPositionX = surfaceX,
@@ -75,7 +83,7 @@ internal static class TransferRecords
     private static CharacterRecord ByDefault(
         AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, Vector2 left, WorldTransferPurpose purpose)
     {
-        if (target.WorldKind == WorldKind.Dungeon)
+        if (target.IsUnderground)
         {
             (int fromX, int fromY) = TileSpace.TileOf(left, MathF.Max(1f, source.TileSize));
             if (target.TryFindNearestCaveSite(fromX, fromY, out CaveEntranceSite nearest))

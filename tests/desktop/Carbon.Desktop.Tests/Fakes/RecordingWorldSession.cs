@@ -573,6 +573,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryCutGem(ushort slotIndex) => false;
 
         public bool TryCombineGems(ushort slotIndex) => false;
+
+        public bool TryCombineAllGems(Carbon.Items.Containers.GemKind kind) => false;
     }
 
 }

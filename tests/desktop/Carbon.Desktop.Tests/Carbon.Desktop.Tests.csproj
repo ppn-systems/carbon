@@ -34,6 +34,12 @@
         <Compile Include="..\..\server\Carbon.Host.Tests\WorldAsks.cs" Link="Doubles\WorldAsks.cs" />
         <Compile Include="..\..\server\Carbon.Host.Tests\WorldSeams.cs" Link="Doubles\WorldSeams.cs" />
         <Compile Include="..\..\server\Carbon.Host.Tests\TestAccounts.cs" Link="Doubles\TestAccounts.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\QuestWorldFixture.cs" Link="Doubles\QuestWorldFixture.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\QuestScript.cs" Link="Doubles\QuestScript.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\RecordingSink.cs" Link="Doubles\RecordingSink.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\WorldProbe.cs" Link="Doubles\WorldProbe.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\TestGameplayEntropy.cs" Link="Doubles\TestGameplayEntropy.cs" />
+        <Compile Include="..\..\server\Carbon.Host.Tests\LootRig.cs" Link="Doubles\LootRig.cs" />
     </ItemGroup>
 
     <ItemGroup>

@@ -23,7 +23,7 @@ public sealed class QuestChoiceWorldTests
     private static readonly GameEconomy s_economy =
         GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
-    // No shipped quest asks for a choice yet.
+    // A chain of its own, so the rules are tested apart from where the story asks.
     private static readonly QuestCatalog s_chain = QuestCatalog.LoadFromJson(
         """
         {"version":1,"quests":[

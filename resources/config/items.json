@@ -6481,6 +6481,390 @@
       "actionHint": "Bait | A larger net"
     },
     {
+      "id": 554,
+      "code": "ruby_4",
+      "name": "Ruby IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 555,
+      "code": "ruby_5",
+      "name": "Ruby V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 556,
+      "code": "sapphire_4",
+      "name": "Sapphire IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 557,
+      "code": "sapphire_5",
+      "name": "Sapphire V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 558,
+      "code": "emerald_4",
+      "name": "Emerald IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 559,
+      "code": "emerald_5",
+      "name": "Emerald V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 560,
+      "code": "topaz_4",
+      "name": "Topaz IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 561,
+      "code": "topaz_5",
+      "name": "Topaz V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 562,
+      "code": "amethyst_4",
+      "name": "Amethyst IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 563,
+      "code": "amethyst_5",
+      "name": "Amethyst V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 564,
+      "code": "citrine_4",
+      "name": "Citrine IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 565,
+      "code": "citrine_5",
+      "name": "Citrine V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 566,
+      "code": "aquamarine_4",
+      "name": "Aquamarine IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 567,
+      "code": "aquamarine_5",
+      "name": "Aquamarine V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 568,
+      "code": "pearl_4",
+      "name": "Pearl IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 569,
+      "code": "pearl_5",
+      "name": "Pearl V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 570,
+      "code": "garnet_4",
+      "name": "Garnet IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 571,
+      "code": "garnet_5",
+      "name": "Garnet V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 572,
+      "code": "turquoise_4",
+      "name": "Turquoise IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 573,
+      "code": "turquoise_5",
+      "name": "Turquoise V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 574,
+      "code": "jade_4",
+      "name": "Jade IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 575,
+      "code": "jade_5",
+      "name": "Jade V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 576,
+      "code": "onyx_4",
+      "name": "Onyx IV",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 577,
+      "code": "onyx_5",
+      "name": "Onyx V",
+      "category": "resource",
+      "rarity": "legendary",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
       "id": 578,
       "code": "small_charge",
       "name": "Small Charge",

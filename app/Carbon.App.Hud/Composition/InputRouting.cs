@@ -71,6 +71,11 @@ public sealed class InputRouting
             _focusIndex = -1;
         }
 
+        if (this.FollowCodexWall(death, backwards, windowWidth, windowHeight))
+        {
+            return;
+        }
+
         int count = this.CollectFocusTargets(death, windowWidth, windowHeight);
         if (count == 0)
         {
@@ -85,6 +90,37 @@ public sealed class InputRouting
         _focusFixed = _focusTargets.IsFixed(_focusIndex);
         _pointerAtFocus = null;
         _pointerTookOver = false;
+    }
+
+    // A wall of the codex holds more rows than show: the focus takes the wall along instead of leaving it.
+    private bool FollowCodexWall(IDeathSession death, bool backwards, int windowWidth, int windowHeight)
+    {
+        if (_focusIndex < 0 || death.View is not null || !ReferenceEquals(_windows.Current, _codex))
+        {
+            return false;
+        }
+
+        (_, int width, int height) = _surface.ToCanvas(Vector2.Zero, windowWidth, windowHeight);
+        if (!_codex.TryFollowFocus(in _focusRect, backwards, width, height, out RectangleF next))
+        {
+            return false;
+        }
+
+        int count = this.CollectFocusTargets(death, windowWidth, windowHeight);
+        for (int i = 0; i < count; i++)
+        {
+            if (_focusTargets[i].Equals(next))
+            {
+                _focusIndex = i;
+                _focusRect = next;
+                _focusFixed = false;
+                _pointerAtFocus = null;
+                _pointerTookOver = false;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether the focus is on a slider, which Enter does not press.</summary>

@@ -14,6 +14,9 @@ namespace Carbon.App.Hud.Crafting.Forge;
 /// </summary>
 internal interface IForgeTab
 {
+    /// <summary>Gets whether the tab takes the whole window under the tabs, so that no piece is listed or shown.</summary>
+    bool WholeWidth => false;
+
     /// <summary>Takes a change of the piece, the tab or the window: what was picked or playing belongs to before.</summary>
     void Forget();
 

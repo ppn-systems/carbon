@@ -161,7 +161,11 @@ public sealed class QuestChapterTests
 
         quests.Select(q => q.Id).Should().NotContain(
             ["bat_wings", "stronger", "supplies", "mastery_level", "tower_forge", "tower_level", "together_hunt", "far_boots", "far_level", "storm_ready", "storm_level"]);
-        quests.Should().OnlyContain(q => q.Choice == QuestChoice.None && q.Scene.Length == 0);
+        // ADR-223 D5, D9: where the first half stops for a scene, and the one choice it asks.
+        quests.Where(q => q.Chapter <= 5 && q.Scene.Length > 0).Select(q => (q.Id, q.Scene)).Should().Equal(
+            ("first_bed", "warmth"), ("sharpen", "winters"), ("boar_trouble", "sinking"), ("alchemist", "badges"), ("first_boss", "first_ember"));
+        quests.Where(q => q.Chapter <= 5 && q.Choice != QuestChoice.None).Select(q => (q.Id, q.Choice))
+            .Should().Equal(("first_boss", QuestChoice.FirstEmber));
         quests.Select(q => q.RecommendedLevel).Should().BeInAscendingOrder();
         quests[^1].Id.Should().Be("storm_elder");
     }

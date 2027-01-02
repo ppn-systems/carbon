@@ -89,6 +89,7 @@ internal static class SpectatorCommands
         ItemOpCode.RemoveGem,
         ItemOpCode.CutGem,
         ItemOpCode.CombineGems,
+        ItemOpCode.CombineAllGems,
         ItemOpCode.SelectHotbarSlot,
         ItemOpCode.CraftItem,
         ItemOpCode.MoveInventorySlot,

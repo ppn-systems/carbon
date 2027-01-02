@@ -6,19 +6,20 @@
   "roughGem": "rough_gem",
   "cutCount": 2,
   "combineCount": 3,
+  "combineGold": [20, 60, 200, 600],
   "drill": { "bit": "socket_drill", "chances": [0.5, 0.2], "goldByTier": [0, 0, 250, 1100, 3700, 7500] },
   "gems": [
-    { "kind": "ruby", "items": ["ruby_1", "ruby_2", "ruby_3"], "weapon": { "stat": "damagePercent", "values": [1, 1.75, 2.5] }, "armor": { "stat": "maxHealthPercent", "values": [0.3, 0.6, 0.9] } },
-    { "kind": "sapphire", "items": ["sapphire_1", "sapphire_2", "sapphire_3"], "weapon": { "stat": "maxManaPercent", "values": [2, 3, 4] }, "armor": { "stat": "maxManaPercent", "values": [1, 2, 3] } },
-    { "kind": "emerald", "items": ["emerald_1", "emerald_2", "emerald_3"], "weapon": { "stat": "attackSpeedPercent", "values": [1, 1.5, 2] }, "armor": { "stat": "staminaRegenPercent", "values": [1, 2, 3] } },
-    { "kind": "topaz", "items": ["topaz_1", "topaz_2", "topaz_3"], "weapon": { "stat": "critChancePercent", "values": [0.5, 1, 1.5] }, "armor": { "stat": "armorPercent", "values": [0.5, 1, 1.5] } },
-    { "kind": "amethyst", "items": ["amethyst_1", "amethyst_2", "amethyst_3"], "weapon": { "stat": "executeDamagePercent", "values": [2, 3, 4] }, "armor": { "stat": "thornsPercent", "values": [0.5, 0.75, 1] } },
-    { "kind": "citrine", "items": ["citrine_1", "citrine_2", "citrine_3"], "weapon": { "stat": "powerGainPercent", "values": [3, 4.5, 6] }, "armor": { "stat": "powerGainPercent", "values": [1, 1.5, 2.5] } },
-    { "kind": "aquamarine", "items": ["aquamarine_1", "aquamarine_2", "aquamarine_3"], "weapon": { "stat": "potentialGainPercent", "values": [4, 6, 8] }, "armor": { "stat": "potentialGainPercent", "values": [1.5, 2.5, 3.5] } },
-    { "kind": "pearl", "items": ["pearl_1", "pearl_2", "pearl_3"], "weapon": { "stat": "goldGainPercent", "values": [3, 4.5, 6] }, "armor": { "stat": "goldGainPercent", "values": [1, 1.5, 2.5] } },
-    { "kind": "garnet", "items": ["garnet_1", "garnet_2", "garnet_3"], "weapon": { "stat": "critDamagePercent", "values": [4, 6, 8] }, "armor": { "stat": "burnWardPercent", "values": [2, 3, 4] } },
-    { "kind": "turquoise", "items": ["turquoise_1", "turquoise_2", "turquoise_3"], "weapon": { "stat": "staminaCostPercent", "values": [1, 1.5, 2] }, "armor": { "stat": "moveSpeedPercent", "values": [0.3, 0.5, 0.7] } },
-    { "kind": "jade", "items": ["jade_1", "jade_2", "jade_3"], "weapon": { "stat": "healthRegenPercent", "values": [2, 3, 4] }, "armor": { "stat": "poisonWardPercent", "values": [2, 3, 4] } },
-    { "kind": "onyx", "items": ["onyx_1", "onyx_2", "onyx_3"], "weapon": { "stat": "durabilityLossPercent", "values": [3, 4.5, 6] }, "armor": { "stat": "frostWardPercent", "values": [2, 3, 4] } }
+    { "kind": "ruby", "items": ["ruby_1", "ruby_2", "ruby_3", "ruby_4", "ruby_5"], "weapon": { "stat": "damagePercent", "values": [1, 1.75, 2.5, 3.5, 4.5] }, "armor": { "stat": "maxHealthPercent", "values": [0.3, 0.6, 0.9, 1.3, 1.6] } },
+    { "kind": "sapphire", "items": ["sapphire_1", "sapphire_2", "sapphire_3", "sapphire_4", "sapphire_5"], "weapon": { "stat": "maxManaPercent", "values": [2, 3, 4, 5.5, 7] }, "armor": { "stat": "maxManaPercent", "values": [1, 2, 3, 4, 5.5] } },
+    { "kind": "emerald", "items": ["emerald_1", "emerald_2", "emerald_3", "emerald_4", "emerald_5"], "weapon": { "stat": "attackSpeedPercent", "values": [1, 1.5, 2, 3, 3.5] }, "armor": { "stat": "staminaRegenPercent", "values": [1, 2, 3, 4, 5.5] } },
+    { "kind": "topaz", "items": ["topaz_1", "topaz_2", "topaz_3", "topaz_4", "topaz_5"], "weapon": { "stat": "critChancePercent", "values": [0.5, 1, 1.5, 2, 2.5] }, "armor": { "stat": "armorPercent", "values": [0.5, 1, 1.5, 2, 2.5] } },
+    { "kind": "amethyst", "items": ["amethyst_1", "amethyst_2", "amethyst_3", "amethyst_4", "amethyst_5"], "weapon": { "stat": "executeDamagePercent", "values": [2, 3, 4, 5.5, 7] }, "armor": { "stat": "thornsPercent", "values": [0.5, 0.75, 1, 1.4, 1.8] } },
+    { "kind": "citrine", "items": ["citrine_1", "citrine_2", "citrine_3", "citrine_4", "citrine_5"], "weapon": { "stat": "powerGainPercent", "values": [3, 4.5, 6, 8.5, 11] }, "armor": { "stat": "powerGainPercent", "values": [1, 1.5, 2.5, 3.5, 4.5] } },
+    { "kind": "aquamarine", "items": ["aquamarine_1", "aquamarine_2", "aquamarine_3", "aquamarine_4", "aquamarine_5"], "weapon": { "stat": "potentialGainPercent", "values": [4, 6, 8, 11, 14] }, "armor": { "stat": "potentialGainPercent", "values": [1.5, 2.5, 3.5, 5, 6.5] } },
+    { "kind": "pearl", "items": ["pearl_1", "pearl_2", "pearl_3", "pearl_4", "pearl_5"], "weapon": { "stat": "goldGainPercent", "values": [3, 4.5, 6, 8.5, 11] }, "armor": { "stat": "goldGainPercent", "values": [1, 1.5, 2.5, 3.5, 4.5] } },
+    { "kind": "garnet", "items": ["garnet_1", "garnet_2", "garnet_3", "garnet_4", "garnet_5"], "weapon": { "stat": "critDamagePercent", "values": [4, 6, 8, 11, 14] }, "armor": { "stat": "burnWardPercent", "values": [2, 3, 4, 5.5, 7] } },
+    { "kind": "turquoise", "items": ["turquoise_1", "turquoise_2", "turquoise_3", "turquoise_4", "turquoise_5"], "weapon": { "stat": "staminaCostPercent", "values": [1, 1.5, 2, 3, 3.5] }, "armor": { "stat": "moveSpeedPercent", "values": [0.3, 0.5, 0.7, 1, 1.3] } },
+    { "kind": "jade", "items": ["jade_1", "jade_2", "jade_3", "jade_4", "jade_5"], "weapon": { "stat": "healthRegenPercent", "values": [2, 3, 4, 5.5, 7] }, "armor": { "stat": "poisonWardPercent", "values": [2, 3, 4, 5.5, 7] } },
+    { "kind": "onyx", "items": ["onyx_1", "onyx_2", "onyx_3", "onyx_4", "onyx_5"], "weapon": { "stat": "durabilityLossPercent", "values": [3, 4.5, 6, 8.5, 11] }, "armor": { "stat": "frostWardPercent", "values": [2, 3, 4, 5.5, 7] } }
   ]
 }

@@ -38,6 +38,7 @@ internal static class MutationReplies
     public static readonly Func<MutationResult, bool> RemoveGem = static r => r.RequestOpCode == ItemOpCode.RemoveGem;
     public static readonly Func<MutationResult, bool> CutGem = static r => r.RequestOpCode == ItemOpCode.CutGem;
     public static readonly Func<MutationResult, bool> CombineGems = static r => r.RequestOpCode == ItemOpCode.CombineGems;
+    public static readonly Func<MutationResult, bool> CombineAllGems = static r => r.RequestOpCode == ItemOpCode.CombineAllGems;
 
     public static readonly Func<MutationResult, bool> PlantCrop = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.PlantCrop;
     public static readonly Func<MutationResult, bool> WaterPlot = static r => r.RequestOpCode == Carbon.Contracts.Maps.MapOpCode.WaterPlot;

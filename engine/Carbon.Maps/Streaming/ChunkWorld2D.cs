@@ -253,7 +253,7 @@ public sealed class ChunkWorld2D
             stream);
 
         // And resolve the landmark sites those chunks will ask for (ADR-114).
-        (_generator as ProceduralWorldGenerator)?.PrewarmSites(centerChunkX, centerChunkY, reach, stream);
+        (_generator as IAheadGenerator)?.PrewarmSites(centerChunkX, centerChunkY, reach, stream);
 
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.
@@ -273,6 +273,6 @@ public sealed class ChunkWorld2D
     public bool StopBackgroundBuilds(TimeSpan timeout)
     {
         this.Chunks.Ahead?.Stop();
-        return (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
+        return (_generator as IAheadGenerator)?.StopBackgroundBuilds(timeout) ?? true;
     }
 }

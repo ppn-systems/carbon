@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "biomeId": 16,
+  "id": "glowcap_forest",
+  "displayName": "Glowcap Forest",
+  "groundColor": "#1C3B3B",
+  "minimapColor": "#2F7A74",
+  "cliffBase": "#30545A",
+  "cliffStrata": "#223E45",
+  "cliffShadow": "#0B191E",
+  "detailChancePercent": 16,
+  "palette": {},
+  "detailVariants": [
+    {
+      "shapes": [
+        {"kind": "ellipse", "x": 14.0, "y": 18.0, "rx": 5.72, "ry": 3.64, "color": "#4FE8D622", "shade": 0},
+        {"kind": "ellipse", "x": 14.0, "y": 18.0, "rx": 2.6, "ry": 1.92, "color": "#2FA8A2", "shade": 0, "outlineColor": "#0A1F22", "outlineThickness": 0.7},
+        {"kind": "ellipse", "x": 13.35, "y": 17.48, "rx": 0.83, "ry": 0.83, "color": "#D6FFF6", "shade": 0},
+        {"kind": "ellipse", "x": 19.0, "y": 16.0, "rx": 3.96, "ry": 2.52, "color": "#4FE8D622", "shade": 0},
+        {"kind": "ellipse", "x": 19.0, "y": 16.0, "rx": 1.8, "ry": 1.33, "color": "#2F8FB0", "shade": 0, "outlineColor": "#0A1F22", "outlineThickness": 0.7},
+        {"kind": "ellipse", "x": 18.55, "y": 15.64, "rx": 0.58, "ry": 0.58, "color": "#D6F2FF", "shade": 0},
+        {"kind": "ellipse", "x": 17.5, "y": 20.5, "rx": 2.86, "ry": 1.82, "color": "#4FE8D622", "shade": 0},
+        {"kind": "ellipse", "x": 17.5, "y": 20.5, "rx": 1.3, "ry": 0.96, "color": "#2FA8A2", "shade": 0, "outlineColor": "#0A1F22", "outlineThickness": 0.7},
+        {"kind": "ellipse", "x": 17.18, "y": 20.24, "rx": 0.42, "ry": 0.42, "color": "#D6FFF6", "shade": 0}
+      ]
+    },
+    {
+      "shapes": [
+        {"kind": "line", "x": 12.0, "y": 20.0, "x2": 8.8, "y2": 15.8, "thickness": 1.1, "color": "#2E6A66", "shade": 0, "bend": true},
+        {"kind": "line", "x": 13.0, "y": 20.0, "x2": 13.4, "y2": 14.4, "thickness": 1.2, "color": "#3F8C82", "shade": 0, "bend": true},
+        {"kind": "line", "x": 14.0, "y": 20.0, "x2": 17.0, "y2": 16.4, "thickness": 1.1, "color": "#2E6A66", "shade": 0, "bend": true},
+        {"kind": "line", "x": 18.0, "y": 18.0, "x2": 14.8, "y2": 13.8, "thickness": 1.1, "color": "#2A5C60", "shade": 0, "bend": true},
+        {"kind": "line", "x": 19.0, "y": 18.0, "x2": 19.4, "y2": 12.4, "thickness": 1.2, "color": "#4AA092", "shade": 0, "bend": true},
+        {"kind": "line", "x": 20.0, "y": 18.0, "x2": 23.0, "y2": 14.4, "thickness": 1.1, "color": "#2A5C60", "shade": 0, "bend": true}
+      ]
+    },
+    {
+      "shapes": [
+        {"kind": "ellipse", "x": 15.0, "y": 17.0, "rx": 6.5, "ry": 3.6, "color": "#2E5F52A0", "shade": 0},
+        {"kind": "ellipse", "x": 18.0, "y": 18.5, "rx": 4.0, "ry": 2.4, "color": "#3B7562A0", "shade": 0},
+        {"kind": "ellipse", "x": 13.0, "y": 16.0, "rx": 0.8, "ry": 0.8, "color": "#8FF5E4A0", "shade": 0},
+        {"kind": "ellipse", "x": 19.0, "y": 17.5, "rx": 0.6, "ry": 0.6, "color": "#8FF5E4A0", "shade": 0}
+      ]
+    },
+    {
+      "shapes": [
+        {"kind": "polygon", "points": [[10.0, 19.0], [12.5, 16.0], [16.0, 16.5], [16.5, 19.5], [12.0, 20.5]], "color": "#3A4A52", "shade": 0, "outlineColor": "#101C22", "outlineThickness": 0.8},
+        {"kind": "ellipse", "x": 13.0, "y": 16.8, "rx": 2.4, "ry": 1.0, "color": "#3F8C72C0", "shade": 0}
+      ]
+    }
+  ],
+  "surface": {
+    "pattern": "patches",
+    "colors": ["#142B2E", "#1C3B3B", "#244A45", "#1A3640"],
+    "scale": 0.8,
+    "variation": 0.08,
+    "grain": 0.05
+  },
+  "decals": [
+    {
+      "id": "moss",
+      "chance": 0.34,
+      "maxCount": 2,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            {"kind": "ellipse", "x": 13.0, "y": 16.0, "rx": 7.0, "ry": 4.0, "color": "#2A5E5266", "shade": 0},
+            {"kind": "ellipse", "x": 19.0, "y": 18.0, "rx": 5.0, "ry": 3.0, "color": "#35705C66", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "ellipse", "x": 17.0, "y": 15.0, "rx": 8.0, "ry": 4.5, "color": "#123033A0", "shade": 0},
+            {"kind": "ellipse", "x": 11.0, "y": 18.0, "rx": 4.0, "ry": 2.6, "color": "#1C454466", "shade": 0}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "threads",
+      "chance": 0.17,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            {"kind": "line", "x": 2.0, "y": 19.0, "x2": 3.59, "y2": 18.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 3.59, "y": 18.0, "x2": 5.29, "y2": 17.34, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 5.29, "y": 17.34, "x2": 7.0, "y2": 16.5, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 7.0, "y": 16.5, "x2": 8.7, "y2": 15.73, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 8.7, "y": 15.73, "x2": 9.89, "y2": 17.06, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 9.89, "y": 17.06, "x2": 11.0, "y2": 17.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 11.0, "y": 17.0, "x2": 11.88, "y2": 18.41, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 11.88, "y": 18.41, "x2": 13.87, "y2": 18.84, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 13.87, "y": 18.84, "x2": 15.0, "y2": 20.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 15.0, "y": 20.0, "x2": 17.21, "y2": 20.58, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 17.21, "y": 20.58, "x2": 19.51, "y2": 20.59, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 19.51, "y": 20.59, "x2": 21.0, "y2": 21.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 21.0, "y": 21.0, "x2": 22.59, "y2": 20.2, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 22.59, "y": 20.2, "x2": 23.95, "y2": 18.34, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 23.95, "y": 18.34, "x2": 25.0, "y2": 18.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 25.0, "y": 18.0, "x2": 26.67, "y2": 17.83, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 26.67, "y": 17.83, "x2": 28.34, "y2": 18.06, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 28.34, "y": 18.06, "x2": 30.0, "y2": 18.5, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 2.0, "y": 19.0, "x2": 3.59, "y2": 18.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 3.59, "y": 18.0, "x2": 5.29, "y2": 17.34, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 5.29, "y": 17.34, "x2": 7.0, "y2": 16.5, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 7.0, "y": 16.5, "x2": 8.7, "y2": 15.73, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 8.7, "y": 15.73, "x2": 9.89, "y2": 17.06, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 9.89, "y": 17.06, "x2": 11.0, "y2": 17.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 11.0, "y": 17.0, "x2": 11.88, "y2": 18.41, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 11.88, "y": 18.41, "x2": 13.87, "y2": 18.84, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 13.87, "y": 18.84, "x2": 15.0, "y2": 20.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.0, "y": 20.0, "x2": 17.21, "y2": 20.58, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 17.21, "y": 20.58, "x2": 19.51, "y2": 20.59, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 19.51, "y": 20.59, "x2": 21.0, "y2": 21.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 21.0, "y": 21.0, "x2": 22.59, "y2": 20.2, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 22.59, "y": 20.2, "x2": 23.95, "y2": 18.34, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 23.95, "y": 18.34, "x2": 25.0, "y2": 18.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 25.0, "y": 18.0, "x2": 26.67, "y2": 17.83, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 26.67, "y": 17.83, "x2": 28.34, "y2": 18.06, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 28.34, "y": 18.06, "x2": 30.0, "y2": 18.5, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.0, "y": 20.0, "x2": 16.8, "y2": 17.4, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 16.8, "y": 17.4, "x2": 19.2, "y2": 16.6, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "line", "x": 9.0, "y": 3.0, "x2": 9.95, "y2": 5.18, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 9.95, "y": 5.18, "x2": 10.37, "y2": 7.34, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 10.37, "y": 7.34, "x2": 11.0, "y2": 9.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 11.0, "y": 9.0, "x2": 13.67, "y2": 9.55, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 13.67, "y": 9.55, "x2": 14.75, "y2": 11.41, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 14.75, "y": 11.41, "x2": 16.0, "y2": 12.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 16.0, "y": 12.0, "x2": 15.51, "y2": 14.77, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 15.51, "y": 14.77, "x2": 17.37, "y2": 15.84, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 17.37, "y": 15.84, "x2": 17.0, "y2": 18.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 17.0, "y": 18.0, "x2": 15.64, "y2": 19.88, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 15.64, "y": 19.88, "x2": 14.55, "y2": 21.03, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 14.55, "y": 21.03, "x2": 14.0, "y2": 23.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 14.0, "y": 23.0, "x2": 15.56, "y2": 25.59, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 15.56, "y": 25.59, "x2": 16.96, "y2": 27.65, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 16.96, "y": 27.65, "x2": 17.0, "y2": 30.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 9.0, "y": 3.0, "x2": 9.95, "y2": 5.18, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 9.95, "y": 5.18, "x2": 10.37, "y2": 7.34, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 10.37, "y": 7.34, "x2": 11.0, "y2": 9.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 11.0, "y": 9.0, "x2": 13.67, "y2": 9.55, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 13.67, "y": 9.55, "x2": 14.75, "y2": 11.41, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 14.75, "y": 11.41, "x2": 16.0, "y2": 12.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 16.0, "y": 12.0, "x2": 15.51, "y2": 14.77, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.51, "y": 14.77, "x2": 17.37, "y2": 15.84, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 17.37, "y": 15.84, "x2": 17.0, "y2": 18.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 17.0, "y": 18.0, "x2": 15.64, "y2": 19.88, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.64, "y": 19.88, "x2": 14.55, "y2": 21.03, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 14.55, "y": 21.03, "x2": 14.0, "y2": 23.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 14.0, "y": 23.0, "x2": 15.56, "y2": 25.59, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.56, "y": 25.59, "x2": 16.96, "y2": 27.65, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 16.96, "y": 27.65, "x2": 17.0, "y2": 30.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 17.37, "y": 15.84, "x2": 19.17, "y2": 13.24, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 19.17, "y": 13.24, "x2": 21.57, "y2": 12.44, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "ellipse", "x": 17.0, "y": 30.0, "rx": 1.0, "ry": 1.0, "color": "#7FE8DA80", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "line", "x": 3.0, "y": 6.0, "x2": 4.04, "y2": 8.56, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 4.04, "y": 8.56, "x2": 7.57, "y2": 10.01, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 7.57, "y": 10.01, "x2": 8.0, "y2": 12.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 8.0, "y": 12.0, "x2": 10.66, "y2": 12.34, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 10.66, "y": 12.34, "x2": 12.52, "y2": 13.42, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 12.52, "y": 13.42, "x2": 14.0, "y2": 13.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 14.0, "y": 13.0, "x2": 15.46, "y2": 14.8, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 15.46, "y": 14.8, "x2": 18.42, "y2": 15.55, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 18.42, "y": 15.55, "x2": 20.0, "y2": 17.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 20.0, "y": 17.0, "x2": 20.79, "y2": 19.59, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 20.79, "y": 19.59, "x2": 22.41, "y2": 21.16, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 22.41, "y": 21.16, "x2": 22.0, "y2": 23.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 22.0, "y": 23.0, "x2": 24.04, "y2": 25.13, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 24.04, "y": 25.13, "x2": 27.14, "y2": 25.68, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 27.14, "y": 25.68, "x2": 29.0, "y2": 27.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 3.0, "y": 6.0, "x2": 4.04, "y2": 8.56, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 4.04, "y": 8.56, "x2": 7.57, "y2": 10.01, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 7.57, "y": 10.01, "x2": 8.0, "y2": 12.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 8.0, "y": 12.0, "x2": 10.66, "y2": 12.34, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 10.66, "y": 12.34, "x2": 12.52, "y2": 13.42, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 12.52, "y": 13.42, "x2": 14.0, "y2": 13.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 14.0, "y": 13.0, "x2": 15.46, "y2": 14.8, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.46, "y": 14.8, "x2": 18.42, "y2": 15.55, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 18.42, "y": 15.55, "x2": 20.0, "y2": 17.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 20.0, "y": 17.0, "x2": 20.79, "y2": 19.59, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 20.79, "y": 19.59, "x2": 22.41, "y2": 21.16, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 22.41, "y": 21.16, "x2": 22.0, "y2": 23.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 22.0, "y": 23.0, "x2": 24.04, "y2": 25.13, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 24.04, "y": 25.13, "x2": 27.14, "y2": 25.68, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 27.14, "y": 25.68, "x2": 29.0, "y2": 27.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 18.42, "y": 15.55, "x2": 20.22, "y2": 12.95, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 20.22, "y": 12.95, "x2": 22.62, "y2": 12.15, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "line", "x": 29.0, "y": 7.0, "x2": 26.98, "y2": 7.16, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 26.98, "y": 7.16, "x2": 24.3, "y2": 8.86, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 24.3, "y": 8.86, "x2": 23.0, "y2": 9.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 23.0, "y": 9.0, "x2": 21.01, "y2": 10.77, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 21.01, "y": 10.77, "x2": 20.7, "y2": 12.73, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 20.7, "y": 12.73, "x2": 20.0, "y2": 14.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 20.0, "y": 14.0, "x2": 17.7, "y2": 14.64, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 17.7, "y": 14.64, "x2": 15.44, "y2": 16.38, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 15.44, "y": 16.38, "x2": 13.0, "y2": 16.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 13.0, "y": 16.0, "x2": 11.84, "y2": 18.06, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 11.84, "y": 18.06, "x2": 10.99, "y2": 20.81, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 10.99, "y": 20.81, "x2": 10.0, "y2": 22.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 10.0, "y": 22.0, "x2": 6.86, "y2": 22.9, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 6.86, "y": 22.9, "x2": 5.09, "y2": 24.07, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 5.09, "y": 24.07, "x2": 3.0, "y2": 25.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 29.0, "y": 7.0, "x2": 26.98, "y2": 7.16, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 26.98, "y": 7.16, "x2": 24.3, "y2": 8.86, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 24.3, "y": 8.86, "x2": 23.0, "y2": 9.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 23.0, "y": 9.0, "x2": 21.01, "y2": 10.77, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 21.01, "y": 10.77, "x2": 20.7, "y2": 12.73, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 20.7, "y": 12.73, "x2": 20.0, "y2": 14.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 20.0, "y": 14.0, "x2": 17.7, "y2": 14.64, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 17.7, "y": 14.64, "x2": 15.44, "y2": 16.38, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.44, "y": 16.38, "x2": 13.0, "y2": 16.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 13.0, "y": 16.0, "x2": 11.84, "y2": 18.06, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 11.84, "y": 18.06, "x2": 10.99, "y2": 20.81, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 10.99, "y": 20.81, "x2": 10.0, "y2": 22.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 10.0, "y": 22.0, "x2": 6.86, "y2": 22.9, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 6.86, "y": 22.9, "x2": 5.09, "y2": 24.07, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 5.09, "y": 24.07, "x2": 3.0, "y2": 25.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 15.44, "y": 16.38, "x2": 17.24, "y2": 13.78, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 17.24, "y": 13.78, "x2": 19.64, "y2": 12.98, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "ellipse", "x": 29.0, "y": 7.0, "rx": 1.0, "ry": 1.0, "color": "#7FE8DA80", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "line", "x": 5.0, "y": 15.0, "x2": 7.61, "y2": 14.3, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 7.61, "y": 14.3, "x2": 10.25, "y2": 11.85, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 10.25, "y": 11.85, "x2": 12.0, "y2": 11.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 12.0, "y": 11.0, "x2": 14.19, "y2": 12.32, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 14.19, "y": 12.32, "x2": 16.54, "y2": 12.2, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 16.54, "y": 12.2, "x2": 18.0, "y2": 12.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 18.0, "y": 12.0, "x2": 20.34, "y2": 10.08, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 20.34, "y": 10.08, "x2": 23.54, "y2": 9.47, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 23.54, "y": 9.47, "x2": 26.0, "y2": 8.0, "thickness": 2.6, "color": "#3FE0D020", "shade": 0},
+            {"kind": "line", "x": 5.0, "y": 15.0, "x2": 7.61, "y2": 14.3, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 7.61, "y": 14.3, "x2": 10.25, "y2": 11.85, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 10.25, "y": 11.85, "x2": 12.0, "y2": 11.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 12.0, "y": 11.0, "x2": 14.19, "y2": 12.32, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 14.19, "y": 12.32, "x2": 16.54, "y2": 12.2, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 16.54, "y": 12.2, "x2": 18.0, "y2": 12.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 18.0, "y": 12.0, "x2": 20.34, "y2": 10.08, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 20.34, "y": 10.08, "x2": 23.54, "y2": 9.47, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 23.54, "y": 9.47, "x2": 26.0, "y2": 8.0, "thickness": 0.8, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 16.54, "y": 12.2, "x2": 18.34, "y2": 9.6, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0},
+            {"kind": "line", "x": 18.34, "y": 9.6, "x2": 20.74, "y2": 8.8, "thickness": 0.6, "color": "#7FE8DA80", "shade": 0}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tufts",
+      "field": "flora",
+      "chance": 0.2,
+      "maxCount": 2,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            {"kind": "line", "x": 14.0, "y": 20.0, "x2": 10.8, "y2": 15.8, "thickness": 1.1, "color": "#2E6A66", "shade": 0, "bend": true},
+            {"kind": "line", "x": 15.0, "y": 20.0, "x2": 15.4, "y2": 14.4, "thickness": 1.2, "color": "#47A394", "shade": 0, "bend": true},
+            {"kind": "line", "x": 16.0, "y": 20.0, "x2": 19.0, "y2": 16.4, "thickness": 1.1, "color": "#2E6A66", "shade": 0, "bend": true}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "line", "x": 17.0, "y": 22.0, "x2": 13.8, "y2": 17.8, "thickness": 1.1, "color": "#285A62", "shade": 0, "bend": true},
+            {"kind": "line", "x": 18.0, "y": 22.0, "x2": 18.4, "y2": 16.4, "thickness": 1.2, "color": "#3B8AA0", "shade": 0, "bend": true},
+            {"kind": "line", "x": 19.0, "y": 22.0, "x2": 22.0, "y2": 18.4, "thickness": 1.1, "color": "#285A62", "shade": 0, "bend": true}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "motes",
+      "chance": 0.16,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            {"kind": "ellipse", "x": 12.0, "y": 14.0, "rx": 0.8, "ry": 0.8, "color": "#BFFFF0C0", "shade": 0},
+            {"kind": "ellipse", "x": 12.0, "y": 14.0, "rx": 2.2, "ry": 2.2, "color": "#4FE8D62A", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "ellipse", "x": 20.0, "y": 19.0, "rx": 0.6, "ry": 0.6, "color": "#BFE8FFC0", "shade": 0},
+            {"kind": "ellipse", "x": 9.0, "y": 22.0, "rx": 0.5, "ry": 0.5, "color": "#BFFFF090", "shade": 0}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "buttons",
+      "field": "flora",
+      "chance": 0.07,
+      "maxCount": 1,
+      "placement": "any",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            {"kind": "ellipse", "x": 13.0, "y": 18.0, "rx": 5.28, "ry": 3.36, "color": "#4FE8D622", "shade": 0},
+            {"kind": "ellipse", "x": 13.0, "y": 18.0, "rx": 2.4, "ry": 1.78, "color": "#27A0A0", "shade": 0, "outlineColor": "#0A1F22", "outlineThickness": 0.7},
+            {"kind": "ellipse", "x": 12.4, "y": 17.52, "rx": 0.77, "ry": 0.77, "color": "#D6FFF6", "shade": 0},
+            {"kind": "ellipse", "x": 18.0, "y": 20.0, "rx": 3.52, "ry": 2.24, "color": "#4FE8D622", "shade": 0},
+            {"kind": "ellipse", "x": 18.0, "y": 20.0, "rx": 1.6, "ry": 1.18, "color": "#2F86B8", "shade": 0, "outlineColor": "#0A1F22", "outlineThickness": 0.7},
+            {"kind": "ellipse", "x": 17.6, "y": 19.68, "rx": 0.51, "ry": 0.51, "color": "#D6F2FF", "shade": 0}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "ellipse", "x": 17.0, "y": 16.0, "rx": 4.4, "ry": 2.8, "color": "#4FE8D622", "shade": 0},
+            {"kind": "ellipse", "x": 17.0, "y": 16.0, "rx": 2.0, "ry": 1.48, "color": "#2FAE8A", "shade": 0, "outlineColor": "#0A1F22", "outlineThickness": 0.7},
+            {"kind": "ellipse", "x": 16.5, "y": 15.6, "rx": 0.64, "ry": 0.64, "color": "#E2FFF0", "shade": 0}
+          ]
+        }
+      ]
+    }
+  ]
+}

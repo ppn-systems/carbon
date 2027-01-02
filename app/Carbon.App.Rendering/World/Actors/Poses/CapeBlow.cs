@@ -27,7 +27,7 @@ internal static class CapeBlow
         ArgumentNullException.ThrowIfNull(world);
         int tx = (int)MathF.Floor(feet.X / world.TileSize);
         int ty = (int)MathF.Floor(feet.Y / world.TileSize);
-        if (inWater || world.Buildings.Roofs.IsRoofedAt(tx, ty) || world.Ground.PeekTile(tx, ty).Biome == BiomeKind.Cavern)
+        if (inWater || world.Buildings.Roofs.IsRoofedAt(tx, ty) || BiomeLand.IsUnderground(world.Ground.PeekTile(tx, ty).Biome))
         {
             return 0f;
         }

@@ -14,6 +14,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Economy.Enchanting;
+using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -127,6 +128,13 @@ internal sealed class AnvilRequests(
     {
         ushort seq = this.Start();
         _ = this.SocketAsync<CombineGems>(MutationReplies.CombineGems, p => (p.SlotIndex, p.SequenceId) = (slotIndex, seq));
+    }
+
+    /// <summary>Sends the combining of every gem of one kind.</summary>
+    public void SendCombineAllGems(GemKind kind)
+    {
+        ushort seq = this.Start();
+        _ = this.SocketAsync<CombineAllGems>(MutationReplies.CombineAllGems, p => (p.Kind, p.SequenceId) = ((byte)kind, seq));
     }
 
     // The player reaches to the anvil, and the request gets its number.

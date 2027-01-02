@@ -104,7 +104,7 @@ public sealed class WorldWayfindingTests
             _ = localizer.SetLanguage(language);
             GameText.Current = localizer;
 
-            GameText.Format("quest.first_wood.text", new TextArg("key", "F")).Should().Contain(" F ").And.NotContain("{key}");
+            GameText.Format("quest.first_wood.hint", new TextArg("key", "F")).Should().Contain(" F ").And.NotContain("{key}");
         }
         finally
         {

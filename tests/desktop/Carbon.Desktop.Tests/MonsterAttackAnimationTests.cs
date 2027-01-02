@@ -34,6 +34,31 @@ public sealed class MonsterAttackAnimationTests
     private const ushort MireMatriarch = 127;
     private const ushort TempestRoc = 128;
 
+    // Prompt #463's underworld species.
+    private const ushort GlowcapBrute = 146;
+    private const ushort SporeDrifter = 147;
+    private const ushort GloomSnapper = 148;
+    private const ushort PaleWader = 149;
+    private const ushort ShardStag = 150;
+    private const ushort PrismWeaver = 151;
+    private const ushort MagmaTortoise = 152;
+    private const ushort KilnHound = 153;
+    private const ushort RootFireKeeper = 154;
+
+    // The ways they were drawn for; they are not in monsters.json yet.
+    private static readonly (ushort Archetype, BlowWay[] Ways)[] s_underworld =
+    [
+        (GlowcapBrute, [BlowWay.Swing, BlowWay.Slam]),
+        (SporeDrifter, [BlowWay.Swing, BlowWay.Shot]),
+        (GloomSnapper, [BlowWay.Swing]),
+        (PaleWader, [BlowWay.Swing]),
+        (ShardStag, [BlowWay.Swing, BlowWay.Leap]),
+        (PrismWeaver, [BlowWay.Swing, BlowWay.Shot]),
+        (MagmaTortoise, [BlowWay.Swing, BlowWay.Slam]),
+        (KilnHound, [BlowWay.Swing, BlowWay.Leap]),
+        (RootFireKeeper, [BlowWay.Swing, BlowWay.Slam, BlowWay.Spell]),
+    ];
+
     private static readonly ushort[] s_monsters =
     [
         WorldActorCatalog.WildSlime,
@@ -98,6 +123,15 @@ public sealed class MonsterAttackAnimationTests
     [InlineData(TempestRoc, BlowWay.Spell, "attack_spell")]
     [InlineData(TempestRoc, BlowWay.Shot, "attack_cast")]
     [InlineData(TempestRoc, BlowWay.Leap, "attack_leap")]
+    [InlineData(GlowcapBrute, BlowWay.Slam, "attack_slam")]
+    [InlineData(SporeDrifter, BlowWay.Shot, "attack_cast")]
+    [InlineData(ShardStag, BlowWay.Leap, "attack_leap")]
+    [InlineData(PrismWeaver, BlowWay.Shot, "attack_cast")]
+    [InlineData(MagmaTortoise, BlowWay.Slam, "attack_slam")]
+    [InlineData(KilnHound, BlowWay.Leap, "attack_leap")]
+    [InlineData(RootFireKeeper, BlowWay.Swing, "attack")]
+    [InlineData(RootFireKeeper, BlowWay.Slam, "attack_slam")]
+    [InlineData(RootFireKeeper, BlowWay.Spell, "attack_spell")]
     public void ResolveClip_ShippedRigs_UseTheClipOfTheWay(ushort archetype, BlowWay way, string expected)
     {
         CompiledVectorRig rig = LoadRig(archetype);
@@ -165,7 +199,37 @@ public sealed class MonsterAttackAnimationTests
         return false;
     }
 
-    // Every monster of monsters.json with the ways its attacks are announced as.
+    [Fact]
+    public void GloomSnapper_LiesHiddenWithNothingButItsFinShowing_ThenComesOut()
+    {
+        CompiledVectorRig rig = LoadRig(GloomSnapper);
+        Span<BonePose> pose = stackalloc BonePose[(int)VectorBoneId.Count];
+
+        rig.TryGetAnimation("hidden", out CompiledVectorAnimation? hidden).Should().BeTrue();
+        hidden!.Loop.Should().BeTrue("it waits as long as nothing comes near");
+        hidden.Sample(0.5f, isNormalized: true, pose);
+        pose[(int)VectorBoneId.Body].ScaleX.Should().Be(0f);
+        pose[(int)VectorBoneId.Head].ScaleX.Should().Be(0f);
+        pose[(int)VectorBoneId.Tail].ScaleX.Should().NotBe(0f, "the fin stays above the silt");
+
+        rig.TryGetAnimation("emerge", out CompiledVectorAnimation? emerge).Should().BeTrue();
+        emerge!.Loop.Should().BeFalse();
+        emerge.Sample(1f, isNormalized: true, pose);
+        pose[(int)VectorBoneId.Body].ScaleX.Should().Be(1f);
+        pose[(int)VectorBoneId.Head].ScaleX.Should().Be(1f);
+    }
+
+    [Fact]
+    public void UnderworldRigs_ThatGiveLight_AreSeenInTheDark()
+    {
+        foreach (ushort archetype in new ushort[] { GlowcapBrute, SporeDrifter, ShardStag, PrismWeaver, MagmaTortoise, KilnHound, RootFireKeeper })
+        {
+            CompiledVectorRig rig = LoadRig(archetype);
+            rig.Lights.Should().NotBeEmpty($"{rig.Id} gives light");
+        }
+    }
+
+    // Every monster of monsters.json with the ways its attacks are announced as, and the rigs drawn ahead of it.
     private static IEnumerable<(string Id, CompiledVectorRig Rig, BlowWay[] Ways)> ShippedBlows()
     {
         using JsonDocument monsters = JsonDocument.Parse(
@@ -183,6 +247,12 @@ public sealed class MonsterAttackAnimationTests
             }
 
             yield return (id, LoadRig(monster.GetProperty("archetypeId").GetUInt16()), [.. ways]);
+        }
+
+        foreach ((ushort archetype, BlowWay[] ways) in s_underworld)
+        {
+            CompiledVectorRig rig = LoadRig(archetype);
+            yield return (rig.Id, rig, ways);
         }
     }
 
@@ -230,6 +300,7 @@ public sealed class MonsterAttackAnimationTests
         string artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         lib.TryGetMonster(archetype, out CompiledVectorRig? rig).Should().BeTrue();
+        (rig!.Id == "wild_slime").Should().Be(archetype == WorldActorCatalog.WildSlime, $"archetype {archetype} has a rig of its own, not the stand-in");
         return rig!;
     }
 

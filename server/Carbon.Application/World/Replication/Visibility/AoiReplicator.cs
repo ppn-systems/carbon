@@ -92,6 +92,11 @@ internal sealed class AoiReplicator : IWorldViews
             if (_picture.TryBuildSpawnSnapshot(_view.Entered[i], out EntitySpawnSnapshot snap))
             {
                 this.StageSpawn(connectionId, in snap);
+                if (_simulation.TryGetEntityByNetworkId(snap.NetworkId, out Entity arrived))
+                {
+                    _changes.NoteArrival(connectionId, arrived);
+                }
+
                 this.Entered?.Invoke(connectionId, _view.Entered[i]);
             }
         }
@@ -105,7 +110,9 @@ internal sealed class AoiReplicator : IWorldViews
         for (int i = 0; i < _view.Visible.Count; i++)
         {
             VisibleBody body = _view.Visible[i];
-            if (_simulation.Entities.IsAlive(body.Entity) && _changes.TryGetRow(body.Entity, body.NetworkId, out EntityDeltaEntry row))
+            if (_simulation.Entities.IsAlive(body.Entity) &&
+                (_changes.TryGetRow(body.Entity, body.NetworkId, out EntityDeltaEntry row) ||
+                    _changes.TryGetArrivalRow(connectionId, body.Entity, body.NetworkId, out row)))
             {
                 pending.DeltaEntries.Add(row);
             }

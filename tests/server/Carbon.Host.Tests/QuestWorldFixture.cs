@@ -48,7 +48,7 @@ internal sealed class QuestWorldFixture
         TestSinks? sink = null,
         QuestCatalog? quests = null,
         CharacterStore? characters = null,
-        WorldRowsStore? worldRows = null,
+        Carbon.Application.Data.Stores.World.WorldRowsStore? worldRows = null,
         string worldId = "overworld",
         GameEconomy? economy = null,
         CharacterQuest quest = default)

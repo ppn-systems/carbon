@@ -50,6 +50,28 @@ internal readonly record struct CodexCellGrid(
         return true;
     }
 
+    /// <summary>
+    /// When the focus on <paramref name="focused"/> steps to a cell of a row that does not show, scrolls to that row and
+    /// says where the cell then stands. <see langword="false"/> where the next stop needs no scroll.
+    /// </summary>
+    public bool TryFollow(in RectangleF focused, bool backwards, int total, out RectangleF next)
+    {
+        this.Fit(total);
+        for (int i = 0; this.TryGet(i, total, out int index, out RectangleF cell); i++)
+        {
+            if (cell.Equals(focused))
+            {
+                int to = index + (backwards ? -1 : 1);
+                next = default;
+                return to >= 0 && to < total && this.Range.Reveal(to / this.Columns)
+                    && this.TryGet(to - (this.Range.First * this.Columns), total, out _, out next);
+            }
+        }
+
+        next = default;
+        return false;
+    }
+
     /// <summary>Finds the item of the drawn cell under <paramref name="point"/>.</summary>
     public bool TryHit(Vector2 point, int total, out int index)
     {

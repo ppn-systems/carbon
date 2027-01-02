@@ -6,6 +6,7 @@ using Carbon.App.Abstractions.Catalogs;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World.Activities.Runs;
 using Carbon.App.Hud.Activities.Quests.Presentation;
+using Carbon.App.Hud.Activities.Quests.Story;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.ItemCells.Stage;
@@ -33,15 +34,24 @@ internal sealed class QuestModalWidget
         _quests = quests;
         _terrain = terrain;
         _stage = new QuestStage(inventory);
-        _letter = new QuestLetter(quests, inventory);
+        QuestSpeaker speaker = new();
+        _letter = new QuestLetter(quests, inventory, this.Prose, speaker);
         _footer = new QuestFooter(quests, terrain, inventory, cards);
+        _story = new QuestStoryView(this.Story, this.Prose, speaker);
     }
+
+    /// <summary>Gets the scene or question on the card; while none runs the card is the letter.</summary>
+    public QuestStory Story { get; } = new();
+
+    /// <summary>Gets the words of the card that scroll.</summary>
+    public QuestProse Prose { get; } = new();
 
     private readonly CachedLabel<(int Archetype, int Version)> _heading = new();
     private readonly QuestLogPainter _list = new();
     private readonly QuestStage _stage;
     private readonly QuestLetter _letter;
     private readonly QuestFooter _footer;
+    private readonly QuestStoryView _story;
 
     /// <summary>Draws the book: the list, and the page that <paramref name="page"/> describes, or none before the server told.</summary>
     public void Render(in WindowFrame f, QuestLog log, ulong npcNetworkId, bool pointerDown, in QuestPage? page)
@@ -61,11 +71,23 @@ internal sealed class QuestModalWidget
             QuestLogPainter.DrawSkin(f.SpriteBatch, f.Skin, log, view.Completed, in panel, f.Mouse);
         }
 
+        bool telling = this.Story.Running;
         if (page is { } shown)
         {
-            QuestStage.DrawSkin(in f, in stage);
-            _letter.DrawSkin(in f, in shown, in panel);
-            _footer.DrawSkin(in f, in shown, in panel);
+            if (this.Story.Step != QuestStoryStep.Question)
+            {
+                QuestStage.DrawSkin(in f, in stage);
+            }
+
+            if (telling)
+            {
+                _story.DrawSkin(in f, in panel, shown.PointerDown);
+            }
+            else
+            {
+                _letter.DrawSkin(in f, in shown, in panel);
+                _footer.DrawSkin(in f, in shown, in panel);
+            }
         }
 
         f.SpriteBatch.End();
@@ -75,12 +97,24 @@ internal sealed class QuestModalWidget
         if (page is { } drawn)
         {
             ThingStageStyle style = drawn.Style;
-            _stage.DrawGeometry(in f, in drawn, in stage, in style);
-            _letter.DrawGeometry(in f, in drawn, in panel);
-            _footer.DrawGeometry(in f, in drawn);
-            if (drawn.FinishedSince is { } since)
+            if (telling)
             {
-                QuestStamp.DrawGeometry(in f, in stage, since, in style);
+                if (this.Story.Step == QuestStoryStep.Scene)
+                {
+                    _stage.DrawGeometry(in f, this.Story.Page.TextKey, _story.Subject, in stage, in style);
+                }
+
+                _story.DrawGeometry(in f, in panel);
+            }
+            else
+            {
+                _stage.DrawGeometry(in f, drawn.Quest.Id, drawn.Subject, in stage, in style);
+                _letter.DrawGeometry(in f, in drawn, in panel);
+                _footer.DrawGeometry(in f, in drawn);
+                if (drawn.FinishedSince is { } since)
+                {
+                    QuestStamp.DrawGeometry(in f, in stage, since, in style);
+                }
             }
         }
 
@@ -93,7 +127,11 @@ internal sealed class QuestModalWidget
             _list.DrawText(f.SpriteBatch, f.Font, log, System.Math.Min(view.Completed, quests.Count), quests.Count, in panel);
         }
 
-        if (page is { } written)
+        if (page is { } told && telling)
+        {
+            _story.DrawText(in f, in panel, told.PointerDown);
+        }
+        else if (page is { } written)
         {
             _letter.DrawText(in f, in written, in panel);
             _footer.DrawText(in f, in written, in panel);
@@ -109,7 +147,7 @@ internal sealed class QuestModalWidget
         }
 
         f.SpriteBatch.End();
-        if (page is not null)
+        if (page is not null && !telling)
         {
             _footer.DrawCard(in f);
         }

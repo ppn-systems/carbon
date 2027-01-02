@@ -26,11 +26,7 @@ internal sealed class WorldSet
             this.ById[all[i].WorldId] = all[i];
         }
 
-        this.Portals = new(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < catalog.All.Count; i++)
-        {
-            this.Portals[catalog.All[i].WorldId] = catalog.All[i].Portals;
-        }
+        this.Passages = WorldPassages.Of(catalog, all);
     }
 
     /// <summary>Gets every world, in the order of the catalogue.</summary>
@@ -38,7 +34,8 @@ internal sealed class WorldSet
 
     public Dictionary<string, AuthoritativeWorld> ById { get; }
 
-    public Dictionary<string, IReadOnlyList<WorldPortalLink>> Portals { get; }
+    /// <summary>Gets the ways out of every world.</summary>
+    public WorldPassages Passages { get; }
 
     /// <summary>Gets the starter default world's id.</summary>
     public string DefaultWorldId { get; }

@@ -18,7 +18,7 @@ internal static class SkyReachRule
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static SkyReach Of(in MapTile tile, bool roofed)
     {
-        if (roofed || WaterWading.IsWater(tile.Biome) || tile.Biome == BiomeKind.Cavern)
+        if (roofed || WaterWading.IsWater(tile.Biome) || BiomeLand.IsUnderground(tile.Biome))
         {
             return SkyReach.Sheltered;
         }
@@ -50,7 +50,7 @@ internal static class SkyReachRule
                     }
 
                     MapTile beside = world.Ground.PeekTile(tx + dx, ty + dy);
-                    if (!WaterWading.IsWater(beside.Biome) && beside.Biome != BiomeKind.Cavern)
+                    if (!WaterWading.IsWater(beside.Biome) && !BiomeLand.IsUnderground(beside.Biome))
                     {
                         return Of(in beside, roofed: false);
                     }
