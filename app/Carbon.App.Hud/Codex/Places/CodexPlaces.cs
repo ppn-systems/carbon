@@ -48,7 +48,7 @@ internal static class CodexPlaces
             BiomeKind.CrystalForest, CodexStamp.Of(StructureKind.DeepAscent, 1f, 0.4f), CodexStamp.Of(MapPropKind.CrystalFan, 0.4f, 1.9f),
             CodexStamp.Of(MapPropKind.StalagmiteSpire, 2.9f, 1.8f))),
         Seen("left_home", MapLandmarkKind.LeftHome, new(
-            BiomeKind.GlowcapForest, CodexStamp.Of(StructureKind.RuinedWall, 0f, 0f), CodexStamp.Of(StructureKind.HomeHearth, 1f, 0f),
+            BiomeKind.GlowcapForest, CodexStamp.BrokenWall(0f, 0f), CodexStamp.Of(StructureKind.HomeHearth, 1f, 0f),
             CodexStamp.Of(StructureKind.LeftThing, 4f, 0.8f))),
         Seen("miners_camp", MapLandmarkKind.MinersCamp, new(
             BiomeKind.CrystalForest, CodexStamp.Of(StructureKind.MinersShelter, 0f, 0f), CodexStamp.Of(StructureKind.Campfire, 3.2f, 0.8f),

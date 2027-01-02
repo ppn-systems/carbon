@@ -42,6 +42,7 @@ internal static class CodexScenePainter
     // the south edge of its tiles. A page paints its first look, once.
     private const float RuinCell = Tile / RuinPiecePainter.CellsPerTile;
     private static readonly RuinPicture?[] s_ruins = new RuinPicture?[RuinPictures.Kinds];
+    private static RuinPicture? s_brokenWall;
 
     // Where the ground's own details lie, in parts of the box.
     private static readonly Vector2[] s_details = [new(0.08f, 0.12f), new(0.62f, 0.06f), new(0.34f, 0.52f), new(0.78f, 0.6f), new(0.1f, 0.72f)];
@@ -100,7 +101,7 @@ internal static class CodexScenePainter
                 min = Vector2.Min(min, foot + (new Vector2(-LighthousePainter.HalfWidth, LighthousePainter.TopRow) * TowerCell));
                 max = Vector2.Max(max, foot + (new Vector2(LighthousePainter.HalfWidth, 0f) * TowerCell));
             }
-            else if (TryRuin(stamp.Structure, out RuinPicture? ruin, out Vector2 ruinFoot))
+            else if (TryRuin(stamp, out RuinPicture? ruin, out Vector2 ruinFoot))
             {
                 Vector2 corner = origin + ruinFoot - (new Vector2(ruin.AnchorX, ruin.Foot) * RuinCell);
                 min = Vector2.Min(min, corner);
@@ -111,11 +112,19 @@ internal static class CodexScenePainter
         return min.X <= max.X;
     }
 
-    private static bool TryRuin(StructureKind structure, [NotNullWhen(true)] out RuinPicture? picture, out Vector2 foot)
+    // What a page paints in cells: a tall piece, or a broken wall.
+    private static bool TryRuin(CodexStamp stamp, [NotNullWhen(true)] out RuinPicture? picture, out Vector2 foot)
     {
         picture = null;
         foot = default;
-        if (!RuinPiecePainter.TryKind(structure, out RuinPieceKind kind))
+        if (stamp.Laid)
+        {
+            picture = s_brokenWall ??= BrokenWallPainter.Compose();
+            foot = new Vector2(Tile * 0.5f, Tile);
+            return true;
+        }
+
+        if (!RuinPiecePainter.TryKind(stamp.Structure, out RuinPieceKind kind))
         {
             return false;
         }
@@ -140,6 +149,11 @@ internal static class CodexScenePainter
     private static CompiledVectorShape[] ShapesOf(IVectorArtLibrary art, CodexStamp stamp, out CompiledVectorShape[] crown)
     {
         crown = [];
+        if (stamp.Laid)
+        {
+            return [];
+        }
+
         if (stamp.Prop != MapPropKind.None)
         {
             if (!art.TryGetProp((byte)stamp.Prop, out CompiledPropArt? prop))
@@ -198,7 +212,7 @@ internal static class CodexScenePainter
                 cells.Origin = origin + (s_towerFoot * scale);
                 LighthousePainter.Paint(cells, lit: false);
             }
-            else if (cells is not null && TryRuin(stamp.Structure, out RuinPicture? ruin, out Vector2 ruinFoot))
+            else if (cells is not null && TryRuin(stamp, out RuinPicture? ruin, out Vector2 ruinFoot))
             {
                 cells.CellSize = RuinCell * scale;
                 cells.Origin = origin + ((ruinFoot - (new Vector2(ruin.AnchorX, ruin.Foot) * RuinCell)) * scale);
