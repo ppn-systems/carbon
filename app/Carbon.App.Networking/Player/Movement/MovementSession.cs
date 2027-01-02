@@ -24,7 +24,7 @@ internal sealed class MovementSession
 
     private uint _clientTick;
     private bool _pendingJumpThisTick;
-    private bool _wasDown;
+    private bool _wasStopped;
 
     /// <summary>Initializes a player at tick zero.</summary>
     /// <param name="world">The replicated world.</param>
@@ -33,7 +33,7 @@ internal sealed class MovementSession
     /// <param name="replay">The ticks the server has not acknowledged and its corrections.</param>
     /// <param name="forecast">What the next tick takes.</param>
     /// <param name="input">What the server hears of it.</param>
-    /// <param name="body">Whether the hero is down.</param>
+    /// <param name="body">Whether the hero is down or held by a war.</param>
     public MovementSession(
         ReplicatedWorld world,
         LocalAvatar avatar,
@@ -69,7 +69,7 @@ internal sealed class MovementSession
     {
         _replay.Clear();
         _pendingJumpThisTick = false;
-        _wasDown = false;
+        _wasStopped = false;
         _input.Halt();
     }
 
@@ -81,7 +81,7 @@ internal sealed class MovementSession
     {
         float fdt = (float)dt;
         _input.Elapse(fdt);
-        this.NoticeFallLocked();
+        this.NoticeStopLocked();
         _replay.ReplayLocked(fdt);
         Pace pace = _forecast.StepLocked(fdt, moveDir, sprint);
 
@@ -119,18 +119,18 @@ internal sealed class MovementSession
         _input.Offer(_clientTick, moveDir, pace.IsSprinting, jumpThisTick, pace.IsMoving);
     }
 
-    // At the moment of the fall, what was pressed and predicted goes: the act, the jump and the steps.
-    private void NoticeFallLocked()
+    // At the moment of a fall, or of a war's hold, what was pressed and predicted goes: the act, the jump and the steps.
+    private void NoticeStopLocked()
     {
-        bool down = _body.IsDown;
-        if (down && !_wasDown)
+        bool stopped = _body.IsDown || _body.IsHeldByWar;
+        if (stopped && !_wasStopped)
         {
             _pendingJumpThisTick = false;
             _action.DropAct();
             _replay.DiscardStepsLocked();
         }
 
-        _wasDown = down;
+        _wasStopped = stopped;
     }
 
     private void Face(Vector2 moveDir, bool isMoving)

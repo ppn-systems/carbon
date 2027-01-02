@@ -114,25 +114,50 @@ public sealed class OggAssetSource : IAudioAssetSource
 
         public int SampleRate => _reader.SampleRate;
 
-        public bool SeekToStart()
-        {
-            _reader.SeekTo(0);
-            return true;
-        }
-
         public int Read(Span<short> destination)
         {
-            int want = Math.Min(destination.Length, _scratch.Length);
-            int got = _reader.ReadSamples(_scratch, 0, want);
-            if (got <= 0)
+            // NVorbis decodes whole frames only, and the scratch is smaller than a stereo chunk: fill it in parts.
+            int channels = _reader.Channels;
+            int total = destination.Length - (destination.Length % channels);
+            int written = 0;
+            bool rewound = false;
+            while (written < total)
             {
-                return 0;
+                int got = _reader.ReadSamples(_scratch, 0, Math.Min(total - written, _scratch.Length));
+                if (got > 0)
+                {
+                    Convert(_scratch.AsSpan(0, got), destination[written..]);
+                    written += got;
+                    rewound = false;
+                }
+                else if (rewound || !this.TryRewind())
+                {
+                    // Nothing even from the start: an empty or broken file must not loop for ever.
+                    break;
+                }
+                else
+                {
+                    rewound = true;
+                }
             }
 
-            Convert(_scratch.AsSpan(0, got), destination);
-            return got;
+            return written;
         }
 
         public void Dispose() => _reader.Dispose();
+
+        private bool TryRewind()
+        {
+            try
+            {
+                _reader.SeekTo(0);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException)
+            {
+                // NVorbis throws, for one, on a file that has headers and no audio.
+                return false;
+            }
+        }
     }
 }
