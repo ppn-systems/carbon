@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "itemId": 640,
+  "id": "tower_bag_1",
+  "displayName": "Tower bag I",
+  "tier": 1,
+  "categoryLabel": "Consumable",
+  "accentColor": "#CA8A04",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.31,
+          -4.13
+        ],
+        [
+          -5.79,
+          -8.89
+        ],
+        [
+          -1.65,
+          -7.23
+        ],
+        [
+          0.0,
+          -4.13
+        ]
+      ],
+      "color": "#CA8A04",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -4.13
+        ],
+        [
+          1.65,
+          -7.23
+        ],
+        [
+          5.79,
+          -8.89
+        ],
+        [
+          3.31,
+          -4.13
+        ]
+      ],
+      "color": "#CA8A04",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.48,
+          -4.34
+        ],
+        [
+          -1.65,
+          -7.23
+        ],
+        [
+          0.0,
+          -9.3
+        ],
+        [
+          1.65,
+          -7.23
+        ],
+        [
+          2.48,
+          -4.34
+        ]
+      ],
+      "color": "#A16207",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.1,
+          -3.1
+        ],
+        [
+          3.1,
+          -3.1
+        ],
+        [
+          5.59,
+          -0.41
+        ],
+        [
+          7.12,
+          3.51
+        ],
+        [
+          6.27,
+          7.44
+        ],
+        [
+          3.39,
+          9.3
+        ],
+        [
+          -3.39,
+          9.3
+        ],
+        [
+          -6.27,
+          7.44
+        ],
+        [
+          -7.12,
+          3.51
+        ],
+        [
+          -5.59,
+          -0.41
+        ]
+      ],
+      "color": "#A16207",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.19,
+      "y": 5.79,
+      "rx": 4.92,
+      "ry": 2.79,
+      "color": "#713F12"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.39,
+      "y": 2.07,
+      "rx": 1.55,
+      "ry": 3.0,
+      "color": "#CA8A04",
+      "rotDeg": 28.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.51,
+      "y": -3.51,
+      "x2": 3.51,
+      "y2": -3.51,
+      "thickness": 2.07,
+      "color": "#E7D3A8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.24,
+          0.83
+        ],
+        [
+          5.17,
+          1.24
+        ],
+        [
+          4.75,
+          4.96
+        ],
+        [
+          0.83,
+          4.55
+        ]
+      ],
+      "color": "#CA8A04",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.86,
+      "y": 2.89,
+      "x2": 4.13,
+      "y2": 3.0,
+      "thickness": 0.52,
+      "color": "#E7D3A8"
+    }
+  ]
+}

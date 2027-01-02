@@ -54,7 +54,7 @@ internal sealed class TowerKeeperService(
         }
     }
 
-    /// <summary>The progress, what waits and what the heights pay, as the tower window shows them.</summary>
+    /// <summary>The progress, what waits and the gold and bags of the heights, as the tower window shows them.</summary>
     public async Task<TowerStatusSnapshot> QueryTowerAsync(Guid characterId)
     {
         TowerTable? table;
@@ -235,12 +235,12 @@ internal sealed class TowerKeeperService(
             IsHeld: held,
             Items: Wire(rolled.WaitingItems));
 
-    private static TowerItemWire[] Wire(IReadOnlyList<TowerHolding>? items)
+    private static TowerStackWire[] Wire(IReadOnlyList<TowerHolding>? items)
     {
-        TowerItemWire[] wired = new TowerItemWire[items?.Count ?? 0];
+        TowerStackWire[] wired = new TowerStackWire[items?.Count ?? 0];
         for (int i = 0; i < wired.Length; i++)
         {
-            wired[i] = new TowerItemWire { ItemId = (ushort)items![i].ItemId, Count = (ushort)Math.Min(items[i].Count, ushort.MaxValue) };
+            wired[i] = new TowerStackWire { ItemId = (ushort)items![i].ItemId, Count = (ushort)Math.Min(items[i].Count, ushort.MaxValue) };
         }
 
         return wired;
@@ -248,7 +248,6 @@ internal sealed class TowerKeeperService(
 
     private static TowerStatusSnapshot Progress(TowerTable table, TowerProgressRecord row)
     {
-        (TowerHeightWire[] heights, TowerItemWire[] items) = Heights(table);
         return new TowerStatusSnapshot(
             OpStatus.Ok,
             TowerError.None,
@@ -262,49 +261,27 @@ internal sealed class TowerKeeperService(
             HighestFloor: (ushort)Math.Clamp(row.HighestFloor, 0, ushort.MaxValue),
             Gold: (int)Math.Min(row.WaitingGold, int.MaxValue),
             Items: Wire(row.WaitingItems),
-            Heights: heights,
-            ChestItems: items);
+            Heights: Heights(table));
     }
 
-    // What a chest can hold, without the chances: the sure gems first, then everything else its table names.
-    private static (TowerHeightWire[] Heights, TowerItemWire[] Items) Heights(TowerTable table)
+    // The gold and the bags of each height: what a bag holds is not told (ADR-230 D5).
+    private static TowerHeightWire[] Heights(TowerTable table)
     {
         TowerHeightWire[] heights = new TowerHeightWire[table.Heights.Count];
-        List<TowerItemWire> items = [];
         for (int i = 0; i < heights.Length; i++)
         {
             TowerHeight height = table.Heights[i];
-            int first = items.Count;
-            List<uint> drawn = [];
-            foreach (TowerLoot loot in height.Chest)
-            {
-                foreach (uint id in loot.Items)
-                {
-                    if (!drawn.Contains(id))
-                    {
-                        drawn.Add(id);
-                    }
-                }
-            }
-
-            // A gem can be both the sure one and a drawn one, and the floors without a sure gem show only the drawn.
-            foreach (uint id in (IEnumerable<uint>)[.. height.SureGems, .. drawn])
-            {
-                items.Add(new TowerItemWire { ItemId = (ushort)id });
-            }
-
             heights[i] = new TowerHeightWire
             {
                 FromFloor = (ushort)height.FromFloor,
                 Gold = (int)height.Gold,
                 ChestGold = (int)height.ChestGold,
-                Picks = (byte)height.Picks,
-                Items = (byte)(items.Count - first),
-                SureGems = (byte)height.SureGems.Count,
+                Bag = (ushort)height.Bag,
+                GemBag = (ushort)height.GemBag,
             };
         }
 
-        return (heights, [.. items]);
+        return heights;
     }
 
     private static OpStatus StatusOf(TowerError error)

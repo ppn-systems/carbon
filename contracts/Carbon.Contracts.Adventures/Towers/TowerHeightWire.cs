@@ -5,7 +5,7 @@ using Nalix.Abstractions.Serialization;
 
 namespace Carbon.Contracts.Adventures.Towers;
 
-/// <summary>What the floors from one floor upwards pay, without any chance (ADR-225 D9).</summary>
+/// <summary>What the floors from one floor upwards pay, told without what any bag holds (ADR-230 D5).</summary>
 /// <remarks>Packed: the serializer copies an unmanaged row as it lies in memory.</remarks>
 [GenerateFormatter]
 [SerializePackable(SerializeLayout.Explicit)]
@@ -24,18 +24,11 @@ public partial record struct TowerHeightWire
     [SerializeOrder(2)]
     public int ChestGold { get; set; }
 
-    /// <summary>Things a chest draws.</summary>
+    /// <summary>The bag a fifth floor pays.</summary>
     [SerializeOrder(3)]
-    public byte Picks { get; set; }
+    public ushort Bag { get; set; }
 
-    /// <summary>
-    /// How many rows of the chest items belong to this height, in their order. Of these the first
-    /// <see cref="SureGems"/> are the gems one of which a tenth floor holds for certain.
-    /// </summary>
+    /// <summary>The gem bag a tenth floor pays besides.</summary>
     [SerializeOrder(4)]
-    public byte Items { get; set; }
-
-    /// <summary>The gems at the start of the rows.</summary>
-    [SerializeOrder(5)]
-    public byte SureGems { get; set; }
+    public ushort GemBag { get; set; }
 }

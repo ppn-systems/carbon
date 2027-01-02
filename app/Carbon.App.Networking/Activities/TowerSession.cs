@@ -94,7 +94,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
                 {
                     PaidFloor = packet.PaidFloor,
                     PaidGold = packet.Gold,
-                    Paid = (TowerItemWire[])[.. packet.Items],
+                    Paid = (TowerStackWire[])[.. packet.Items],
                     PaidIsHeld = packet.IsHeld,
                     PaySerial = _view.PaySerial + 1,
                     HighestFloor = Math.Max(_view.HighestFloor, packet.PaidFloor),
@@ -139,9 +139,8 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
             FloorSeconds = packet.LimitSeconds,
             HighestFloor = packet.HighestFloor,
             Heights = (TowerHeightWire[])[.. packet.Heights],
-            ChestItems = (TowerItemWire[])[.. packet.ChestItems],
             WaitingGold = packet.Gold,
-            Waiting = (TowerItemWire[])[.. packet.Items],
+            Waiting = (TowerStackWire[])[.. packet.Items],
         };
     }
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Networking.Activities;
 using Carbon.App.Networking.Session;
@@ -18,10 +17,6 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal static class CaptureTowerSample
 {
-    private static readonly string[] s_firstGems = ["ruby", "topaz", "garnet", "emerald"];
-    private static readonly string[] s_secondGems = ["sapphire", "amethyst", "turquoise", "jade"];
-    private static readonly string[] s_thirdGems = ["citrine", "aquamarine", "pearl", "onyx"];
-
     /// <summary>Tells the window that <paramref name="highest"/> floors are passed; from floor 50 on, things wait too.</summary>
     public static void Window(IWorldReadModel world, ushort highest)
     {
@@ -31,17 +26,12 @@ internal static class CaptureTowerSample
         }
 
         ItemCatalog catalog = world.Items.Rules.ItemCatalog;
-        List<TowerItemWire> chest = [];
         TowerHeightWire[] heights =
         [
-            Height(catalog, chest, 1, 2, 12, 1, s_firstGems, 1, [1], ["iron_ingot", "rough_gem", "lucky_spin_ticket"]),
-            Height(catalog, chest, 11, 16, 36, 2, s_secondGems, 1, [1], ["enchant_scroll_minor", "steel_ingot", "rough_gem", "lucky_spin_ticket"]),
-            Height(
-                catalog, chest, 31, 18, 44, 2, s_thirdGems, 2, [1, 2],
-                ["enchant_scroll_minor", "enchant_scroll_greater", "silverthorn_ingot", "rough_gem", "lucky_spin_ticket"]),
-            Height(
-                catalog, chest, 71, 20, 50, 3, s_firstGems, 3, [2],
-                ["enchant_scroll_greater", "emberite_ingot", "rough_gem", "lucky_spin_ticket"]),
+            Height(catalog, 1, 2, 12, 1, 1),
+            Height(catalog, 11, 16, 36, 2, 1),
+            Height(catalog, 31, 18, 44, 3, 2),
+            Height(catalog, 71, 20, 50, 4, 3),
         ];
         bool waits = highest >= 50;
         using TowerChangedEvent status = new()
@@ -50,10 +40,9 @@ internal static class CaptureTowerSample
             LimitSeconds = 180,
             HighestFloor = highest,
             Heights = heights,
-            ChestItems = [.. chest],
             Gold = waits ? 340 : 0,
             Items = waits
-                ? [Stack(catalog, "silverthorn_ingot", 4), Stack(catalog, "rough_gem", 2), Stack(catalog, "ruby_2", 1)]
+                ? [Stack(catalog, "tower_bag_3", 2), Stack(catalog, "gem_bag_2", 1)]
                 : [],
         };
         session.Feature<TowerSession>().OnStatus(status);
@@ -88,46 +77,21 @@ internal static class CaptureTowerSample
         {
             PaidFloor = 30,
             Gold = 36,
-            Items = [Stack(catalog, "sapphire_1", 1), Stack(catalog, "steel_ingot", 2), Stack(catalog, "enchant_scroll_minor", 1)],
+            Items = [Stack(catalog, "tower_bag_2", 1), Stack(catalog, "gem_bag_1", 1)],
         };
         tower.OnStatus(pay);
     }
 
-    // A height lists the gems a tenth floor holds for certain, then everything else its chests draw.
-    private static TowerHeightWire Height(
-        ItemCatalog catalog, List<TowerItemWire> chest, ushort from, int gold, int chestGold, byte picks,
-        string[] kinds, int sureLevel, int[] drawnLevels, string[] others)
-    {
-        int first = chest.Count;
-        foreach (string kind in kinds)
-        {
-            chest.Add(Stack(catalog, $"{kind}_{sureLevel}", 1));
-        }
-
-        foreach (string code in others)
-        {
-            chest.Add(Stack(catalog, code, 1));
-        }
-
-        foreach (int level in drawnLevels)
-        {
-            foreach (string kind in kinds)
-            {
-                chest.Add(Stack(catalog, $"{kind}_{level}", 1));
-            }
-        }
-
-        return new TowerHeightWire
+    private static TowerHeightWire Height(ItemCatalog catalog, ushort from, int gold, int chestGold, int bag, int gemBag) =>
+        new()
         {
             FromFloor = from,
             Gold = gold,
             ChestGold = chestGold,
-            Picks = picks,
-            Items = (byte)(chest.Count - first),
-            SureGems = (byte)kinds.Length,
+            Bag = (ushort)catalog.ResolveId($"tower_bag_{bag}"),
+            GemBag = (ushort)catalog.ResolveId($"gem_bag_{gemBag}"),
         };
-    }
 
-    private static TowerItemWire Stack(ItemCatalog catalog, string code, int count) =>
+    private static TowerStackWire Stack(ItemCatalog catalog, string code, int count) =>
         new() { ItemId = (ushort)catalog.ResolveId(code), Count = (ushort)count };
 }

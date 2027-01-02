@@ -6,5 +6,5 @@ namespace Carbon.Economy.Tower;
 
 /// <summary>What one floor paid when it was passed for the first time.</summary>
 /// <param name="Gold">Gold.</param>
-/// <param name="Items">Item stacks, each item once.</param>
+/// <param name="Items">Bags, one of each.</param>
 public sealed record TowerPay(long Gold, IReadOnlyList<TowerReward> Items);

@@ -6,7 +6,7 @@ using Carbon.Contracts.Adventures.Towers;
 namespace Carbon.App.Abstractions.World.Views;
 
 /// <summary>
-/// The challenge tower as the server last told it (ADR-225): the player's progress and what chests hold from the latest
+/// The challenge tower as the server last told it (ADR-225): the player's progress and the gold and bags of floors from the latest
 /// progress reply, what waits at the keeper, the last floor paid and the run. The client decides none of it.
 /// </summary>
 public readonly record struct TowerView
@@ -35,17 +35,14 @@ public readonly record struct TowerView
     /// <summary>Gets the highest floor ever passed.</summary>
     public ushort HighestFloor { get; init; }
 
-    /// <summary>Gets what chests hold and floors pay, by height, lowest first.</summary>
+    /// <summary>Gets the gold and bags floors pay, by height, lowest first.</summary>
     public ReadOnlyMemory<TowerHeightWire> Heights { get; init; }
-
-    /// <summary>Gets the items the chests of each height may hold, height after height.</summary>
-    public ReadOnlyMemory<TowerItemWire> ChestItems { get; init; }
 
     /// <summary>Gets the gold waiting at the keeper.</summary>
     public int WaitingGold { get; init; }
 
     /// <summary>Gets the items waiting at the keeper.</summary>
-    public ReadOnlyMemory<TowerItemWire> Waiting { get; init; }
+    public ReadOnlyMemory<TowerStackWire> Waiting { get; init; }
 
     /// <summary>Gets the last floor that paid in this session, or 0.</summary>
     public ushort PaidFloor { get; init; }
@@ -54,7 +51,7 @@ public readonly record struct TowerView
     public int PaidGold { get; init; }
 
     /// <summary>Gets the items that floor paid.</summary>
-    public ReadOnlyMemory<TowerItemWire> Paid { get; init; }
+    public ReadOnlyMemory<TowerStackWire> Paid { get; init; }
 
     /// <summary>Gets whether part of that pay waits at the keeper.</summary>
     public bool PaidIsHeld { get; init; }

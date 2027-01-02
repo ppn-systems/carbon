@@ -409,7 +409,7 @@
         "water",
         "scroll",
         "enchanting",
-        "treasure_map"
+        "treasure_map", "bag"
       ],
       "excludeTags": [
         "ore",

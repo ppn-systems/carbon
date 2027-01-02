@@ -69,13 +69,9 @@ public sealed partial class TowerChangedEvent : PacketBase<TowerChangedEvent>, I
 
     /// <summary>With <see cref="PaidFloor"/> the items that floor paid; in a progress reply the items that wait.</summary>
     [SerializeOrder(12)]
-    public TowerItemWire[] Items { get; set; } = [];
+    public TowerStackWire[] Items { get; set; } = [];
 
     /// <summary>What the heights pay, lowest first (progress replies only).</summary>
     [SerializeOrder(13)]
     public TowerHeightWire[] Heights { get; set; } = [];
-
-    /// <summary>The things the chests can hold, height after height (progress replies only).</summary>
-    [SerializeOrder(14)]
-    public TowerItemWire[] ChestItems { get; set; } = [];
 }

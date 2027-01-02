@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players.Gear;
@@ -58,6 +59,9 @@ internal sealed class ActionParts
                     built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held,
                     built.Dependencies.TickRate),
                 blasts.Throw),
+            new BagUse(
+                built.Dependencies.Economy?.Bags, built.Ground.Tables.ItemRules, built.Ground.RewardDelivery, held, built.Ground.Entropy,
+                new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate)),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(

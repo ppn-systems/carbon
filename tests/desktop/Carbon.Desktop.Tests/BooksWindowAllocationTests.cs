@@ -199,15 +199,14 @@ public sealed class BooksWindowAllocationTests : IDisposable
             HighestFloor = 12,
             LimitSeconds = 180,
             Gold = 120,
-            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Picks = 2, Items = 2, SureGems = 1 }],
-            ChestItems = [new TowerItemWire { ItemId = 1, Count = 1 }, new TowerItemWire { ItemId = 1, Count = 1 }],
-            Items = [new TowerItemWire { ItemId = 1, Count = 3 }],
+            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Bag = 640, GemBag = 646 }],
+            Items = [new TowerStackWire { ItemId = 1, Count = 3 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
         RectangleF chest = TowerWindowLayout.Chest(in panel);
-        WindowFrame frame = this.Frame(TowerWindowLayout.Cell(in chest, TowerWindowLayout.CellsTop, 0).Center);
+        WindowFrame frame = this.Frame(TowerWindowLayout.Bag(in chest, 0, 1).Center);
 
         this.Allocated(() => widget.Render(in frame, pointerDown: false)).Should().Be(0L);
     }
@@ -373,9 +372,8 @@ public sealed class BooksWindowAllocationTests : IDisposable
             HighestFloor = 12,
             LimitSeconds = 180,
             Gold = 120,
-            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Picks = 2, Items = 2, SureGems = 1 }],
-            ChestItems = [new TowerItemWire { ItemId = 1, Count = 1 }, new TowerItemWire { ItemId = 1, Count = 1 }],
-            Items = [new TowerItemWire { ItemId = 1, Count = 3 }],
+            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Bag = 640, GemBag = 646 }],
+            Items = [new TowerStackWire { ItemId = 1, Count = 3 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));

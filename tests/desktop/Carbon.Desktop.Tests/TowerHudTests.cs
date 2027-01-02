@@ -107,8 +107,16 @@ public sealed class TowerHudTests
             Overlap(held, TowerWindowLayout.Claim(in panel)).Should().BeFalse();
         }
 
-        // Two lines of eight drawn things under a line of sure gems is the fullest chest a floor can tell.
-        Inside(TowerWindowLayout.Cell(in chest, TowerWindowLayout.DrawnBelowSureTop, (TowerWindowLayout.CellsPerRow * 2) - 1), chest).Should().BeTrue();
+        // A tenth floor shows its two bags side by side, each with its name under it.
+        RectangleF bag = TowerWindowLayout.Bag(in chest, 0, 2);
+        RectangleF gemBag = TowerWindowLayout.Bag(in chest, 1, 2);
+        foreach (RectangleF cell in (RectangleF[])[bag, gemBag])
+        {
+            Inside(cell, chest).Should().BeTrue();
+            Inside(TowerWindowLayout.BagName(in cell), chest).Should().BeTrue();
+        }
+
+        Overlap(TowerWindowLayout.BagName(in bag), TowerWindowLayout.BagName(in gemBag)).Should().BeFalse();
     }
 
     [Fact]
@@ -167,7 +175,7 @@ public sealed class TowerHudTests
         session.View.MonstersLeft.Should().Be(4);
         session.View.HighestFloor.Should().Be(10, "a push carries no progress");
 
-        using TowerChangedEvent paid = new() { PaidFloor = 11, Gold = 16, IsHeld = true, Items = [new TowerItemWire { ItemId = 3, Count = 2 }] };
+        using TowerChangedEvent paid = new() { PaidFloor = 11, Gold = 16, IsHeld = true, Items = [new TowerStackWire { ItemId = 3, Count = 2 }] };
         session.OnStatus(paid);
         session.View.PaidFloor.Should().Be(11);
         session.View.PaidGold.Should().Be(16);

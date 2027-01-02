@@ -6,7 +6,6 @@ using System.IO;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Definitions;
 using Carbon.Items.Tower;
-using Carbon.Primitives.Random;
 using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Tower;
@@ -19,9 +18,6 @@ public sealed class TowerTable
 {
     /// <summary>Server-only config file name.</summary>
     public const string FileName = "tower.json";
-
-    /// <summary>The most things one floor can pay, gold aside.</summary>
-    public const int MostRewards = 8;
 
     private readonly TowerBand[] _bands;
     private readonly TowerHeight[] _heights;
@@ -105,47 +101,17 @@ public sealed class TowerTable
     public float ScaleOf(int floor, float reference, float own, float curveAtCurveLevel, float curveAtLevel) =>
         reference / own * (curveAtCurveLevel / curveAtLevel) * this.GrowthOf(floor);
 
-    /// <summary>Rolls what <paramref name="floor"/> pays when it is passed for the first time.</summary>
-    /// <param name="floor">The floor.</param>
-    /// <param name="random">A stream of this character and floor alone, so the same pay comes every time.</param>
-    public TowerPay Roll(int floor, ref DeterministicRandom random)
+    /// <summary>Gets what <paramref name="floor"/> pays when it is passed for the first time.</summary>
+    public TowerPay PayOf(int floor)
     {
         TowerHeight height = this.HeightOf(floor);
-        long gold = height.Gold;
-        List<TowerReward> items = new(MostRewards);
         if (!TowerRules.IsBossFloor(floor))
         {
-            return new TowerPay(gold, items);
+            return new TowerPay(height.Gold, []);
         }
 
-        gold += height.ChestGold;
-        int total = 0;
-        foreach (TowerLoot loot in height.Chest)
-        {
-            total += loot.Weight;
-        }
-
-        if (TowerRules.HasSureGem(floor))
-        {
-            Add(items, height.SureGems[random.NextInt(0, height.SureGems.Count)], 1);
-        }
-
-        for (int pick = 0; pick < height.Picks; pick++)
-        {
-            int at = random.NextInt(0, total);
-            foreach (TowerLoot loot in height.Chest)
-            {
-                at -= loot.Weight;
-                if (at < 0)
-                {
-                    uint item = loot.Items[random.NextInt(0, loot.Items.Count)];
-                    Add(items, item, random.NextInt(loot.Min, loot.Max + 1));
-                    break;
-                }
-            }
-        }
-
-        return new TowerPay(gold, items);
+        TowerReward bag = new(height.Bag, 1);
+        return new TowerPay(height.Gold + height.ChestGold, TowerRules.HasSureGem(floor) ? [bag, new TowerReward(height.GemBag, 1)] : [bag]);
     }
 
     /// <summary>Parses, validates and compiles a <c>tower.json</c> document against <paramref name="items"/>.</summary>
@@ -191,54 +157,21 @@ public sealed class TowerTable
         Require(entry.Monsters is > 0 and <= 15 && entry.Escort is >= 0 and <= 10, $"{at} needs 1 to 15 monsters and 0 to 10 beside a boss");
         Require(below is null || (entry.Monsters >= below.Monsters && entry.Escort >= below.Escort), $"{at} has fewer monsters than below");
         Require(entry.Gold >= 0 && entry.ChestGold >= 0 && entry.Gold + entry.ChestGold <= int.MaxValue, $"{at} needs gold of at least 0");
-        Require(entry.Picks is >= 1 and < MostRewards, $"{at} draws 1 to {MostRewards - 1} things");
-        Require(entry.Chest.Count > 0 && entry.GemKinds.Count > 0, $"{at} needs a chest and gem kinds");
-
-        TowerLoot[] chest = new TowerLoot[entry.Chest.Count];
-        for (int i = 0; i < chest.Length; i++)
-        {
-            TowerLootEntry line = entry.Chest[i];
-            Require(line.Weight > 0 && line.Min is > 0 && line.Max >= line.Min && line.Max <= 99, $"{at} line {i} needs a weight and a stack of 1 to 99");
-            Require((line.Gem > 0) != (line.Item.Length > 0), $"{at} line {i} names an item or a gem level");
-            chest[i] = new TowerLoot(
-                line.Gem > 0 ? Gems(entry.GemKinds, line.Gem, items) : [Item(line.Item, items)], line.Min, line.Max, line.Weight);
-        }
-
         return new TowerHeight(
-            entry.FromFloor, entry.Monsters, entry.Escort, entry.Gold, entry.ChestGold, entry.Picks,
-            Gems(entry.GemKinds, entry.SureGemLevel, items), chest);
+            entry.FromFloor, entry.Monsters, entry.Escort, entry.Gold, entry.ChestGold, Bag(entry.Bag, items), Bag(entry.GemBag, items));
     }
 
-    // A gem of a kind and level is the item kind_level (gems.json).
-    private static uint[] Gems(IReadOnlyList<string> kinds, int level, ItemCatalog items)
+    private static uint Bag(string code, ItemCatalog items)
     {
-        uint[] gems = new uint[kinds.Count];
-        for (int i = 0; i < gems.Length; i++)
-        {
-            gems[i] = Item($"{kinds[i]}_{level}", items);
-        }
-
-        return gems;
+        uint id = Item(code, items);
+        Require(items.TryGet(id, out ItemCatalogEntry? entry) && entry.BagPlaces > 0, $"'{code}' is not a bag");
+        return id;
     }
 
     private static uint Item(string code, ItemCatalog items) =>
         items.TryGetByCode(code, out ItemCatalogEntry? item)
             ? item.Id
             : throw new InvalidDataException($"tower.json names unknown item '{code}'.");
-
-    private static void Add(List<TowerReward> items, uint item, int count)
-    {
-        for (int i = 0; i < items.Count; i++)
-        {
-            if (items[i].ItemId == item)
-            {
-                items[i] = items[i] with { Count = items[i].Count + count };
-                return;
-            }
-        }
-
-        items.Add(new TowerReward(item, count));
-    }
 
     private static void Require(bool condition, string rule)
     {

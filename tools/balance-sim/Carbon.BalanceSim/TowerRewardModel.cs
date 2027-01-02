@@ -4,12 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Carbon.Economy.Bags;
 using Carbon.Economy.Tower;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Sockets;
 using Carbon.Items.Tower;
-using Carbon.Primitives.Random;
 
 namespace Carbon.BalanceSim;
 
@@ -28,9 +28,6 @@ internal static class TowerRewardModel
     /// <summary>A boss floor may take this share of the limit for the hero of its level.</summary>
     public const double BossShare = 2d / 3d;
 
-    // Chests are rolled from a fixed stream this many times, and the mean stands for one.
-    private const int Rolls = 400;
-
     /// <summary>
     /// One row per fifth floor, up to the last whose boss floor the run's hero of the last stage still clears in time.
     /// </summary>
@@ -44,7 +41,6 @@ internal static class TowerRewardModel
 
         CharacterLoadout last = run.Snapshots.Last(s => s is not null)!;
         List<TowerRow> rows = [];
-        DeterministicRandom random = new(225UL);
         long gold = 0L;
         double items = 0d;
         double climb = 0d;
@@ -57,7 +53,7 @@ internal static class TowerRewardModel
 
             double seconds = clock.Floor(hero, table, floor);
             climb += seconds + table.BreakSeconds;
-            (long floorGold, double floorItems) = Pay(content, table, floor, ref random, ticketValue);
+            (long floorGold, double floorItems) = Pay(content, table, floor, ticketValue);
             gold += floorGold;
             items += floorItems;
             if (!TowerRules.IsBossFloor(floor))
@@ -76,24 +72,31 @@ internal static class TowerRewardModel
         return rows;
     }
 
-    /// <summary>The mean of what one floor pays: gold, and the vendor value of its items.</summary>
-    private static (long Gold, double Items) Pay(
-        BalanceContent content, TowerTable table, int floor, ref DeterministicRandom random, double ticketValue)
+    /// <summary>What one floor pays: gold, and the vendor value of what its bags hold on the mean.</summary>
+    private static (long Gold, double Items) Pay(BalanceContent content, TowerTable table, int floor, double ticketValue)
     {
-        int rolls = TowerRules.IsBossFloor(floor) ? Rolls : 1;
-        long gold = 0L;
+        TowerPay pay = table.PayOf(floor);
         double items = 0d;
-        for (int i = 0; i < rolls; i++)
+        foreach (TowerReward reward in pay.Items)
         {
-            TowerPay pay = table.Roll(floor, ref random);
-            gold = pay.Gold;
-            foreach (TowerReward reward in pay.Items)
-            {
-                items += Value(content, reward.ItemId, ticketValue) * reward.Count;
-            }
+            items += Mean(content, reward.ItemId, ticketValue) * reward.Count;
         }
 
-        return (gold, items / rolls);
+        return (pay.Gold, items);
+    }
+
+    /// <summary>The mean value of what a bag holds: every line by its weight, a set of gems by the mean of its kinds.</summary>
+    internal static double Mean(BalanceContent content, uint bagId, double ticketValue)
+    {
+        if (!content.Economy.Bags.TryGet(bagId, out ItemBag? bag))
+        {
+            return Value(content, bagId, ticketValue);
+        }
+
+        int total = bag.Contents.Sum(static line => line.Weight);
+        double mean = bag.Contents.Sum(line =>
+            (double)line.Weight / total * line.Items.Average(item => Value(content, item, ticketValue)) * (line.Min + line.Max) / 2d);
+        return mean * bag.Picks;
     }
 
     // A gem is worth the rough gems it takes to cut and combine one; a ticket what a spin of the wheel is expected to give.

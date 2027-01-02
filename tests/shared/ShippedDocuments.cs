@@ -13,7 +13,7 @@ internal static class ShippedDocuments
 {
     private static readonly string[] s_needed =
     [
-        "items.json", "recipes.json", "economy.json", "crafting_fees.json", "loot.json", "enhancement.json", "repair.json",
+        "items.json", "recipes.json", "economy.json", "crafting_fees.json", "loot.json", "enhancement.json", "repair.json", "item_bags.json",
     ];
 
     /// <summary>Gets the shipped text of a document.</summary>

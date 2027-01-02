@@ -16,79 +16,11 @@
     { "monsters": ["crimson_demon", "sand_wyrm", "storm_harpy"], "boss": "crypt_warden" }
   ],
   "heights": [
-    {
-      "fromFloor": 1, "monsters": 4, "escort": 1, "gold": 2, "chestGold": 12, "picks": 1,
-      "gemKinds": ["ruby", "topaz", "garnet", "emerald"], "sureGemLevel": 1,
-      "chest": [
-        { "item": "iron_ingot", "min": 1, "max": 3, "weight": 50 },
-        { "item": "rough_gem", "min": 1, "max": 1, "weight": 10 },
-        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
-        { "gem": 1, "weight": 10 }
-      ]
-    },
-    {
-      "fromFloor": 11, "monsters": 4, "escort": 1, "gold": 16, "chestGold": 36, "picks": 2,
-      "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"], "sureGemLevel": 1,
-      "chest": [
-        { "item": "enchant_scroll_minor", "min": 1, "max": 1, "weight": 30 },
-        { "item": "steel_ingot", "min": 1, "max": 3, "weight": 30 },
-        { "item": "rough_gem", "min": 1, "max": 1, "weight": 8 },
-        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 6 },
-        { "gem": 1, "weight": 10 }
-      ]
-    },
-    {
-      "fromFloor": 31, "monsters": 5, "escort": 1, "gold": 18, "chestGold": 44, "picks": 2,
-      "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"], "sureGemLevel": 2,
-      "chest": [
-        { "item": "enchant_scroll_minor", "min": 1, "max": 2, "weight": 24 },
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 9 },
-        { "item": "silverthorn_ingot", "min": 2, "max": 4, "weight": 28 },
-        { "item": "rough_gem", "min": 1, "max": 1, "weight": 14 },
-        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
-        { "gem": 1, "weight": 14 },
-        { "gem": 2, "weight": 4 }
-      ]
-    },
-    {
-      "fromFloor": 71, "monsters": 5, "escort": 2, "gold": 20, "chestGold": 50, "picks": 3,
-      "gemKinds": ["ruby", "topaz", "garnet", "emerald"], "sureGemLevel": 3,
-      "chest": [
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
-        { "item": "emberite_ingot", "min": 1, "max": 3, "weight": 30 },
-        { "item": "rough_gem", "min": 1, "max": 2, "weight": 18 },
-        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 10 },
-        { "gem": 2, "weight": 14 }
-      ]
-    },
-    {
-      "fromFloor": 131, "monsters": 6, "escort": 2, "gold": 20, "chestGold": 50, "picks": 3,
-      "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"], "sureGemLevel": 3,
-      "chest": [
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 140 },
-        { "item": "enchant_scroll_ancient", "min": 1, "max": 1, "weight": 30 },
-        { "item": "starfall_ingot", "min": 1, "max": 2, "weight": 300 },
-        { "item": "rough_gem", "min": 1, "max": 2, "weight": 180 },
-        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 100 },
-        { "gem": 2, "weight": 120 },
-        { "gem": 3, "weight": 30 },
-        { "gem": 4, "weight": 3 }
-      ]
-    },
-    {
-      "fromFloor": 211, "monsters": 6, "escort": 2, "gold": 20, "chestGold": 50, "picks": 3,
-      "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"], "sureGemLevel": 3,
-      "chest": [
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 140 },
-        { "item": "enchant_scroll_ancient", "min": 1, "max": 1, "weight": 30 },
-        { "item": "starfall_ingot", "min": 1, "max": 2, "weight": 300 },
-        { "item": "rough_gem", "min": 1, "max": 2, "weight": 180 },
-        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 100 },
-        { "gem": 2, "weight": 120 },
-        { "gem": 3, "weight": 30 },
-        { "gem": 4, "weight": 2 },
-        { "gem": 5, "weight": 1 }
-      ]
-    }
+    { "fromFloor": 1, "monsters": 4, "escort": 1, "gold": 2, "chestGold": 12, "bag": "tower_bag_1", "gemBag": "gem_bag_1" },
+    { "fromFloor": 11, "monsters": 4, "escort": 1, "gold": 16, "chestGold": 36, "bag": "tower_bag_2", "gemBag": "gem_bag_1" },
+    { "fromFloor": 31, "monsters": 5, "escort": 1, "gold": 18, "chestGold": 44, "bag": "tower_bag_3", "gemBag": "gem_bag_2" },
+    { "fromFloor": 71, "monsters": 5, "escort": 2, "gold": 20, "chestGold": 50, "bag": "tower_bag_4", "gemBag": "gem_bag_3" },
+    { "fromFloor": 131, "monsters": 6, "escort": 2, "gold": 20, "chestGold": 50, "bag": "tower_bag_5", "gemBag": "gem_bag_3" },
+    { "fromFloor": 211, "monsters": 6, "escort": 2, "gold": 20, "chestGold": 50, "bag": "tower_bag_6", "gemBag": "gem_bag_3" }
   ]
 }
