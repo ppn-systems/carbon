@@ -45,7 +45,17 @@ internal sealed class RevealCaptureDriver(CaptureSetup setup) : CaptureDriver
             this.Id("iron_ore"), this.Id("crystal_bow"), this.Id("cloth"), this.Id("ruby_4"), this.Id("mana_tonic"),
             this.Id("ember_blade"), this.Id("bread"), this.Id("gold_ingot"),
         ];
-        setup.Hud.Reveal.Open(source, setup.Session.Items.GetDisplayName(source), prizes, passing);
+        setup.Hud.Reveal.Open(source, setup.Session.Items.GetDisplayName(source), prizes, passing, rarest ? new Again() : null);
+    }
+
+    // Shows the button for the next draw; a press would ask nothing.
+    private sealed class Again : IRevealRepeat
+    {
+        public bool CanRepeat => true;
+
+        public void Repeat()
+        {
+        }
     }
 
     private ushort Id(string code) => (ushort)setup.Session.Items.Rules.ItemCatalog.ResolveId(code);

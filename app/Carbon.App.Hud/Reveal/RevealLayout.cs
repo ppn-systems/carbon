@@ -12,11 +12,11 @@ namespace Carbon.App.Hud.Reveal;
 /// <param name="Count">How many things are shown.</param>
 internal readonly record struct RevealLayout(float Width, float Height, int Count)
 {
-    private const float MostPitch = 152f;
+    private const float MostPitch = 172f;
     private const float Margin = 32f;
     private const float Gutter = 18f;
-    private const float LoneSide = 140f;
-    private const float MostSide = 116f;
+    private const float LoneSide = 168f;
+    private const float MostSide = 132f;
     private const float ButtonWidth = 188f;
     private const float ButtonHeight = 40f;
 
@@ -40,10 +40,10 @@ internal readonly record struct RevealLayout(float Width, float Height, int Coun
     }
 
     /// <summary>Gets the line the title is centred on.</summary>
-    public float TitleY => MathF.Floor(this.Center.Y - (this.Side * 0.5f) - 88f);
+    public float TitleY => MathF.Floor(this.Center.Y - (this.Side * 0.5f) - 92f);
 
     /// <summary>Gets where the names begin.</summary>
-    public float NameY => MathF.Floor(this.Center.Y + (this.Side * 0.5f) + 14f);
+    public float NameY => MathF.Floor(this.Center.Y + (this.Side * 0.5f) + 22f);
 
     /// <summary>Gets the button that asks for the next draw.</summary>
     public RectangleF Button =>

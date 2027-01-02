@@ -48,7 +48,7 @@ internal static class RevealLightPainter
         Quad(batch, new Vector2(w - deep, 0f), new Vector2(w, 0f), new Vector2(w, h), new Vector2(w - deep, h), clear, edge, edge, clear);
 
         RectangleF stage = layout.Stage;
-        ColorRgba dark = s_night.WithAlpha(Alpha(150f * opacity));
+        ColorRgba dark = s_night.WithAlpha(Alpha(192f * opacity));
         float soft = 46f;
         batch.FillRectangle(new RectangleF(0f, stage.Y + soft, w, stage.Height - (soft * 2f)), dark);
         Quad(batch, new Vector2(0f, stage.Y), new Vector2(w, stage.Y), new Vector2(w, stage.Y + soft), new Vector2(0f, stage.Y + soft), clear, clear, dark, dark);
@@ -120,16 +120,19 @@ internal static class RevealLightPainter
         ColorRgba tint = Tint(rarity);
         float seen = opacity * light;
 
-        batch.FillRadialGradient(center, side * 0.95f * grown, tint.WithAlpha(Alpha(100f * flare * seen)), tint.WithAlpha(0), 32);
-        if (rarity >= (byte)ItemRarity.Rare)
+        float pulse = 1f + (0.04f * MathF.Sin(time * 3.2f));
+        batch.FillRadialGradient(center, side * 1.02f * grown * pulse, tint.WithAlpha(Alpha(135f * flare * seen)), tint.WithAlpha(0), 40);
+        if (rarity < (byte)ItemRarity.Rare)
         {
-            float reach = side * (rarity >= (byte)ItemRarity.Legendary ? 1.45f : 1.15f) * grown;
-            Rays(batch, center, reach, time * 0.45f, tint.WithAlpha(Alpha(120f * flare * seen)), 0.11f);
-            Rays(batch, center, reach * 0.8f, (-time * 0.3f) + 0.26f, s_white.WithAlpha(Alpha(52f * flare * seen)), 0.05f);
+            // The soft ring.
+            Ring(batch, center, side * 0.74f * grown * pulse, side * 0.14f, tint.WithAlpha(Alpha(105f * flare * seen)));
+            return;
         }
 
-        float pulse = 1f + (0.03f * MathF.Sin(time * 3.2f));
-        Ring(batch, center, side * 0.78f * grown * pulse, side * 0.2f, tint.WithAlpha(Alpha(150f * flare * seen)));
+        bool highest = rarity >= (byte)ItemRarity.Legendary;
+        float reach = side * (highest ? 1.75f : 1.3f) * grown;
+        Rays(batch, center, reach, time * 0.45f, tint.WithAlpha(Alpha(210f * flare * seen)), highest ? 0.13f : 0.1f);
+        Rays(batch, center, reach * 0.8f, (-time * 0.3f) + 0.26f, s_white.WithAlpha(Alpha((highest ? 110f : 60f) * flare * seen)), 0.05f);
     }
 
     /// <summary>The sparks of the highest rarity, over its card.</summary>
@@ -153,6 +156,18 @@ internal static class RevealLightPainter
             ColorRgba color = (i % 2 == 0 ? s_white : tint).WithAlpha(Alpha(255f * glint * light * opacity));
             Star(batch, at, size, color);
         }
+    }
+
+    /// <summary>A gold diamond with a rule that fades away from it, to the side <paramref name="way"/> points.</summary>
+    public static void Flourish(GeometryBatch batch, Vector2 at, float way, float opacity)
+    {
+        ColorRgba gold = s_thread.WithAlpha(Alpha(220f * opacity));
+        batch.FillTriangle(at + new Vector2(0f, -6f), at + new Vector2(6f, 0f), at + new Vector2(0f, 6f), gold);
+        batch.FillTriangle(at + new Vector2(0f, -6f), at + new Vector2(0f, 6f), at + new Vector2(-6f, 0f), gold);
+        ColorRgba end = s_thread.WithAlpha(0);
+        float from = at.X + (way * 10f);
+        float to = at.X + (way * 96f);
+        Quad(batch, new Vector2(from, at.Y - 1f), new Vector2(to, at.Y - 1f), new Vector2(to, at.Y + 1f), new Vector2(from, at.Y + 1f), gold, end, end, gold);
     }
 
     // A four-pointed glint.

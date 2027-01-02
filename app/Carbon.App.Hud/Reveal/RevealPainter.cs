@@ -26,11 +26,12 @@ namespace Carbon.App.Hud.Reveal;
 /// </summary>
 internal sealed class RevealPainter
 {
-    private const float SourceSide = 156f;
+    private const float SourceSide = 196f;
     private const float PictureShare = 0.68f;
     private const float PlaceShare = 0.52f;
     private const float SwellSeconds = 0.24f;
-    private const float TitleScale = 1.75f;
+    private const float TitleScale = 2f;
+    private const float NameScale = 1f;
 
     private static readonly ColorRgba s_card = new(16, 20, 32, 240);
     private static readonly ColorRgba s_cardLight = new(46, 54, 78, 240);
@@ -74,6 +75,7 @@ internal sealed class RevealPainter
         RevealLightPainter.Backdrop(f.Geometry, in layout, opacity);
         this.DrawSource(in f, in layout, content, in timeline, time, opacity);
         this.DrawThings(in f, in layout, show, content, opacity);
+        this.DrawFlourishes(in f, in layout, content, opacity);
         RevealLightPainter.Burst(f.Geometry, layout.Center, timeline.Still ? -1f : time - RevealTimeline.BurstAt, opacity, reduceFlashes);
         f.Geometry.End();
 
@@ -95,7 +97,7 @@ internal sealed class RevealPainter
         }
 
         Centered(in f, f.Font, GameText.Get(shown ? "reveal.close" : "reveal.skip"), layout.Center.X,
-            again ? layout.HintY : layout.Button.Y + 10f, Fade(UiPalette.TextMuted, opacity), UiMetrics.CaptionScale);
+            again ? layout.HintY : layout.Button.Y + 10f, Fade(UiPalette.TextMuted, opacity), UiMetrics.BodyScale);
         f.SpriteBatch.End();
     }
 
@@ -288,6 +290,15 @@ internal sealed class RevealPainter
         }
     }
 
+    // A gold diamond and a fading rule on each side of the title.
+    private void DrawFlourishes(in WindowFrame f, in RevealLayout layout, RevealContent content, float opacity)
+    {
+        float half = f.Fonts.Display.MeasureString(content.Title, TextLayoutOptions.Default, TitleScale).Width * 0.5f;
+        float y = layout.TitleY + (f.Fonts.Display.LineHeight * TitleScale * 0.5f);
+        RevealLightPainter.Flourish(f.Geometry, new Vector2(layout.Center.X - half - 20f, y), -1f, opacity);
+        RevealLightPainter.Flourish(f.Geometry, new Vector2(layout.Center.X + half + 20f, y), 1f, opacity);
+    }
+
     // The title over the row, and under each thing its name and number once its reel stands.
     private void DrawWords(
         in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, float time, float opacity)
@@ -308,18 +319,18 @@ internal sealed class RevealPainter
             float rise = (1f - UiMotion.EaseOutCubic(light)) * 8f;
             ColorRgba color = Fade(ItemRarityColors.GetTitle((ItemRarity)content.RarityAt(reel)), seen);
             CachedTwoLineText name = _names[reel];
-            name.Fit(f.Font, _texts[reel], layout.Pitch - 6f, UiMetrics.BodyScale, keepCompany: true);
+            name.Fit(f.Font, _texts[reel], layout.Pitch - 10f, NameScale, keepCompany: true);
             float y = layout.NameY + rise;
-            Centered(in f, f.Font, name.First, middle, y, color, UiMetrics.BodyScale);
+            Centered(in f, f.Font, name.First, middle, y, color, NameScale);
             if (name.Lines > 1)
             {
-                y += 18f;
-                Centered(in f, f.Font, name.Second, middle, y, color, UiMetrics.BodyScale);
+                y += 20f;
+                Centered(in f, f.Font, name.Second, middle, y, color, NameScale);
             }
 
             number[0] = 'x';
             int digits = GameText.Numbers.Quantity(content.Prizes[reel].Count, number[1..]);
-            Centered(in f, f.Font, number[..(digits + 1)], middle, y + 24f, Fade(UiPalette.TextWarm, seen), UiMetrics.TitleScale);
+            Centered(in f, f.Font, number[..(digits + 1)], middle, y + 26f, Fade(UiPalette.TextWarm, seen), UiMetrics.TitleScale);
         }
     }
 
