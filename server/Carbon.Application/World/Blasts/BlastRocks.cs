@@ -6,6 +6,7 @@ using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -15,7 +16,8 @@ namespace Carbon.Application.World.Blasts;
 /// <summary>
 /// What a charge does to stone (ADR-228 D6, D11): the rock, ore, great rocks, stalagmites and cracked walls in reach whose tier it has, each once, the
 /// nearest first and at most <see cref="MostRocks"/> of them. A motherlode loses at most half a stage, and only to a
-/// owner who is still there to join its crew. Nothing else that stands is touched. Call under the world lock.
+/// owner who is still there to join its crew. Nothing else that stands is touched, and nothing behind a
+/// cracked wall that stood when the charge went off (D11). Call under the world lock.
 /// </summary>
 internal sealed class BlastRocks(
     ChunkWorld2D chunkWorld,
@@ -59,7 +61,8 @@ internal sealed class BlastRocks(
             {
                 if (!chunkWorld.Props.TryGetPropAt(x, y, out MapProp prop) || prop.Destructibility.IsDestroyed ||
                     !IsStone(prop.Type) || prop.Destructibility.HarvestTier > charge.RockTier ||
-                    (prop.Type == MapPropKind.Motherlode && owner is null))
+                    (prop.Type == MapPropKind.Motherlode && owner is null) ||
+                    HiddenChambers.Hides(chunkWorld, x, y))
                 {
                     continue;
                 }

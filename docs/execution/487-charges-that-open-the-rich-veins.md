@@ -18,6 +18,7 @@ A charge set beside a slagheart vein burns for nothing. ADR-228 D6 lets a charge
 - Verified: `BlastRocks.IsStone` is a fixed list without `PearlClam`, `GeodeBoulder`, `ResonantVein` and `SlagheartVein`.
 - Verified: all four are `Mineral` with durability and tier 820/1, 1800/3, 1800/3 and 2300/4; the charges do 900/1, 1900/3 and 2400/4.
 - Decided while it ran: three are added and `GeodeBoulder` waits. An iron charge at geodes would pay above the income limit; the owner decides.
+- Found in review: `BlastRocks.Find` did not ask `HiddenChambers.Hides`, so a charge broke what stands behind a cracked wall (ADR-228 D11).
 - Verified: the charge row of the balance simulation walks the surface's veins only and cannot see this change.
 
 ## Tasks
@@ -25,6 +26,7 @@ A charge set beside a slagheart vein burns for nothing. ADR-228 D6 lets a charge
 1. Add `PearlClam`, `ResonantVein` and `SlagheartVein`. `GeodeBoulder` waits for the owner.
 2. A guard: every `Mineral` kind of harvest tier 1 or more is in the list or a named exception, so the next vein is not forgotten.
 3. Tests: each of the four breaks with its fitting charge and its yield lies there; with a weaker charge it stands.
+4. A charge leaves what stands behind a standing cracked wall, with tests. The wall itself still breaks with iron and ember.
 
 ## Constraints
 
