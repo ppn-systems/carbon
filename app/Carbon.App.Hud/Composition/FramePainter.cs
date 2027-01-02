@@ -119,7 +119,7 @@ public sealed class FramePainter
         // Over every window, under the death screen and the link's banner.
         if (_reveal.IsOpen)
         {
-            _reveal.Draw(windowFrame with { Mouse = mouseScreenPos }, _surface.Settings.Display.ReduceFlashes);
+            _reveal.Draw(windowFrame with { Mouse = mouseScreenPos });
         }
 
         // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open

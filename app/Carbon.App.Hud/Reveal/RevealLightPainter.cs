@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.App.Ui.Skin;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Definitions;
@@ -10,45 +11,58 @@ using Carbon.Items.Definitions;
 namespace Carbon.App.Hud.Reveal;
 
 /// <summary>
-/// The light of a reveal, in square cells of flat colour kept inside the stage: the burst of the picture that is opened,
-/// and around a thing what its rarity earns: nothing for a common one, a few cells, a ring of cells, and for the highest
+/// The light of a reveal, in square cells of flat colour kept inside the stage: the picture that is opened breaking apart,
+/// and around a thing what its rarity earns: nothing for a common one, a few cells, clusters of cells, and for the highest
 /// also a burst that falls and goes out. A frame allocates nothing.
 /// </summary>
 internal static class RevealLightPainter
 {
     private const float Grid = 6f;
-    private const int BurstCells = 54;
+    private const int ShardCells = 120;
     private const int FallCells = 40;
-    private const int FewCells = 10;
-    private const int RingCells = 36;
+    private const float GlintsPerSecond = 2.4f;
+    // Item shapes span about [-10, 10] (VectorRigRenderer.DrawItemIcon).
+    private const float DesignAcross = 20f;
     private const float BurstSeconds = 0.6f;
     private const float FallSeconds = 1.1f;
 
-    /// <summary>The burst of the picture that is opened, <paramref name="age"/> seconds old.</summary>
-    public static void Burst(GeometryBatch batch, in RectangleF stage, Vector2 center, float age, bool reduceFlashes)
+    private static readonly (float X, float Y, float Side)[] s_cluster = [(0f, 0f, 10f), (12f, -8f, 6f), (-10f, 6f, 6f), (6f, 12f, 4f)];
+    private static readonly (float X, float Y, float Side)[] s_small = [(0f, 0f, 6f), (9f, 7f, 4f)];
+
+    /// <summary>
+    /// The picture that is opened broken into cells of its own colours, <paramref name="age"/> seconds after the burst:
+    /// each starts where its colour was, flies out, falls and goes out.
+    /// </summary>
+    public static void Shatter(GeometryBatch batch, in RectangleF stage, Vector2 center, CompiledItemVectorArt art, float size, float age)
     {
-        if (age < 0f || age >= BurstSeconds)
+        ArgumentNullException.ThrowIfNull(art);
+        CompiledVectorShape[] shapes = art.Shapes;
+        if (age < 0f || age >= BurstSeconds || shapes.Length == 0)
         {
             return;
         }
 
-        float rest = 1f - (age / BurstSeconds);
-        float far = 1f - (rest * rest * rest);
-        for (int i = 0; i < BurstCells; i++)
+        float unit = size / DesignAcross;
+        float t = age / BurstSeconds;
+        for (int i = 0; i < ShardCells; i++)
         {
-            float angle = i * 2.399963f;
-            float reach = 60f + (i * 37 % 13 * 16f);
-            float size = (6f + (i * 7 % 4 * 3f)) * MathF.Min(1f, rest * 2.5f) * (reduceFlashes ? 0.7f : 1f);
-            Vector2 at = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.75f) * (24f + (reach * far * 1.25f)));
-            at.Y += 150f * age * age;
-            ColorRgba tone = (i % 3) switch { 0 => UiPalette.TextPrimary, 1 => UiPalette.TextWarm, _ => UiPalette.Ember };
-            Cell(batch, in stage, at, size, tone);
+            ref readonly CompiledVectorShape shape = ref shapes[i % shapes.Length];
+            Vector2 from = PointIn(in shape, i) * unit;
+
+            // Outward from where it was, and a little upward at first.
+            Vector2 way = from + (new Vector2(MathF.Cos(i * 2.399963f), MathF.Sin(i * 2.399963f)) * 14f);
+            way = Vector2.Normalize(way == Vector2.Zero ? Vector2.UnitY : way);
+            float speed = 150f + (i * 37 % 13 * 20f);
+            Vector2 at = center + from + (way * speed * age * (1f - (0.35f * t)));
+            at.Y += (420f * age * age) - (90f * age);
+            float side = (10f + (i * 7 % 3 * 2f)) * MathF.Min(1f, (1f - t) * 1.6f);
+            Cell(batch, in stage, at, side, shape.Color);
         }
     }
 
     /// <summary>
-    /// The cells around a thing of <paramref name="rarity"/>, come as far as <paramref name="light"/> says. Drawn before
-    /// the thing.
+    /// The cells around a thing of <paramref name="rarity"/>, come as far as <paramref name="light"/> says: a few small
+    /// clusters with bare stage between them, which wander and glint one after another. Drawn before the thing.
     /// </summary>
     public static void Around(
         GeometryBatch batch, in RectangleF stage, Vector2 center, byte rarity, ColorRgba tint, float light, float time)
@@ -58,29 +72,31 @@ internal static class RevealLightPainter
             return;
         }
 
+        bool few = rarity == (byte)ItemRarity.Uncommon;
+        int clusters = few ? 2 : rarity >= (byte)ItemRarity.Legendary ? 5 : 3;
         float out3 = 1f - ((1f - light) * (1f - light) * (1f - light));
-        ColorRgba pale = Mix(tint, UiPalette.TextPrimary, 0.55f);
-        if (rarity == (byte)ItemRarity.Uncommon)
+        ColorRgba pale = Mix(tint, UiPalette.TextPrimary, 0.6f);
+        float turn = time * GlintsPerSecond;
+        for (int k = 0; k < clusters; k++)
         {
-            for (int i = 0; i < FewCells; i++)
+            // Uneven places, so the gaps between clusters differ.
+            float angle = 3.6f + (k * (MathF.Tau / clusters)) + (k * 5 % 3 * 0.24f) + (MathF.Sin((time * 0.9f) + (k * 2.1f)) * 0.22f);
+            float far = 0.94f + (MathF.Sin((time * 1.3f) + (k * 4.2f)) * 0.06f);
+            Vector2 middle = center + (new Vector2(MathF.Cos(angle) * 108f, MathF.Sin(angle) * 84f) * far * (0.5f + (0.5f * out3)));
+
+            // Each glints in its turn and is quiet while the others do.
+            float since = turn - k;
+            since -= MathF.Floor(since / clusters) * clusters;
+            float glint = since < 1f ? MathF.Sin(since * MathF.PI) : 0f;
+
+            ReadOnlySpan<(float X, float Y, float Side)> shape = few ? s_small : s_cluster;
+            float flip = k % 2 == 0 ? 1f : -1f;
+            for (int i = 0; i < shape.Length; i++)
             {
-                float angle = (i * 2.399963f) + 0.6f;
-                float far = 84f + (i * 5 % 4 * 14f);
-                Vector2 at = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.72f) * far * out3);
-                bool high = (int)((time * 2.5f) + i) % 3 == 0;
-                Cell(batch, in stage, at, i % 3 == 0 ? Grid * 2f : Grid, (high ? pale : tint).WithAlphaFactor(light));
+                (float x, float y, float side) = shape[i];
+                ColorRgba tone = i == 0 ? Mix(tint, pale, glint) : tint;
+                Cell(batch, in stage, middle + new Vector2(x * flip, y), side + (i == 0 ? 4f * glint : 0f), tone.WithAlphaFactor(light * (i == 0 ? 1f : 0.7f)));
             }
-
-            return;
-        }
-
-        int turn = (int)(time * 8f);
-        for (int i = 0; i < RingCells; i++)
-        {
-            float angle = i * (MathF.Tau / RingCells);
-            Vector2 at = center + (new Vector2(MathF.Cos(angle) * 112f, MathF.Sin(angle) * 92f) * (0.5f + (0.5f * out3)));
-            bool high = (i + turn) % 6 == 0;
-            Cell(batch, in stage, at, high ? Grid * 2f : Grid, (high ? pale : tint).WithAlphaFactor(light));
         }
     }
 
@@ -104,6 +120,30 @@ internal static class RevealLightPainter
             float size = (i % 4 == 0 ? Grid * 2f : Grid) * MathF.Min(1f, (1f - t) * 2f);
             Cell(batch, in stage, at, size, i % 3 == 0 ? pale : tint);
         }
+    }
+
+    // A point of the shape's own area, in design units, a different one for each index.
+    private static Vector2 PointIn(in CompiledVectorShape shape, int index)
+    {
+        float a = index * 0.618034f;
+        a -= MathF.Floor(a);
+        float b = index * 0.754877f;
+        b -= MathF.Floor(b);
+        if (shape.Kind == VectorShapeKind.Polygon && shape.PolygonPoints is { Length: > 0 } points)
+        {
+            Vector2 middle = default;
+            foreach (Vector2 point in points)
+            {
+                middle += point;
+            }
+
+            middle /= points.Length;
+            return Vector2.Lerp(middle, points[index % points.Length], a);
+        }
+
+        return shape.Kind is VectorShapeKind.Capsule or VectorShapeKind.Line
+            ? Vector2.Lerp(shape.P0, shape.P1, a)
+            : shape.P0 + (shape.P1 * new Vector2(a - 0.5f, b - 0.5f));
     }
 
     // One square on the even pixels, left out when any of it would leave the stage.

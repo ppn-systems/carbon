@@ -30,7 +30,6 @@ internal sealed class RevealPainter(ItemCardPopup card)
     private const float ThingSide = 128f;
     private const float RollTravel = 16f;
     private const float PopSeconds = 0.22f;
-    private const float GoneSeconds = 0.12f;
     private const float OpenSeconds = 0.18f;
     private const float VeilSeconds = 0.14f;
 
@@ -43,8 +42,7 @@ internal sealed class RevealPainter(ItemCardPopup card)
     /// <param name="f">The frame.</param>
     /// <param name="show">The open show.</param>
     /// <param name="nameOf">An item's name in the player's language.</param>
-    /// <param name="reduceFlashes">Whether the burst is dimmed.</param>
-    public void Draw(in WindowFrame f, RevealShow show, Func<ushort, string> nameOf, bool reduceFlashes)
+    public void Draw(in WindowFrame f, RevealShow show, Func<ushort, string> nameOf)
     {
         ArgumentNullException.ThrowIfNull(show);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -80,7 +78,7 @@ internal sealed class RevealPainter(ItemCardPopup card)
         int hovered = Hovered(in panel, in layout, show);
 
         this.DrawSkin(in panel, in layout, show, content, again, hovered);
-        this.DrawGeometry(in panel, in layout, show, content, standing, reduceFlashes);
+        this.DrawGeometry(in panel, in layout, show, content, standing);
         this.DrawText(in panel, in layout, show, content, again, standing);
 
         if (veil > 0f)
@@ -194,12 +192,11 @@ internal sealed class RevealPainter(ItemCardPopup card)
     }
 
     private void DrawGeometry(
-        in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, int standing, bool reduceFlashes)
+        in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, int standing)
     {
         RevealTimeline timeline = show.Timeline;
         float time = show.Elapsed;
         RectangleF window = layout.Window;
-        RectangleF stage = layout.Stage;
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in window);
         if (!timeline.Still)
@@ -210,11 +207,6 @@ internal sealed class RevealPainter(ItemCardPopup card)
         if (standing >= 0)
         {
             DrawThing(in f, in layout, content, in timeline, standing, time);
-        }
-
-        if (!timeline.Still)
-        {
-            RevealLightPainter.Burst(f.Geometry, in stage, layout.SourceCenter, time - RevealTimeline.BurstAt, reduceFlashes);
         }
 
         if (timeline.Still || time >= RevealTimeline.BurstAt)
@@ -228,30 +220,29 @@ internal sealed class RevealPainter(ItemCardPopup card)
         f.Geometry.End();
     }
 
-    // The picture that is opened: it comes up, shakes harder and harder as its light leaks, then swells and is gone.
+    // The picture that is opened: it comes up, shakes harder and harder as its light leaks, then breaks into its cells.
     private void DrawSource(
         in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, float time)
     {
-        if (time >= RevealTimeline.BurstAt + GoneSeconds
-            || f.Art is null || !f.Art.TryGetItem(content.Source, out CompiledItemVectorArt? art))
+        if (f.Art is null || !f.Art.TryGetItem(content.Source, out CompiledItemVectorArt? art))
         {
             return;
         }
 
-        timeline.Shake(time, out float aside, out float swell, out float leak);
-        float come = UiMotion.EaseOutBack(time / RevealTimeline.AppearSeconds);
-        float burst = Math.Clamp((time - RevealTimeline.BurstAt) / GoneSeconds, 0f, 1f);
-        float size = SourceSide * (0.5f + (0.5f * come)) * (1f + swell + (0.5f * burst));
         RectangleF stage = layout.Stage;
-        // The leaked light ends where the burst begins, which has its own cells.
-        if (burst <= 0f)
+        bool burst = time >= RevealTimeline.BurstAt;
+        timeline.Shake(MathF.Min(time, RevealTimeline.BurstAt - 0.001f), out float aside, out float swell, out float leak);
+        float come = UiMotion.EaseOutBack(time / RevealTimeline.AppearSeconds);
+        float size = SourceSide * (0.5f + (0.5f * MathF.Min(come, burst ? 1f : come))) * (1f + swell);
+        if (burst)
         {
-            ThingStage.DrawLight(
-                f.Geometry, in stage, layout.SourceCenter, size, UiPalette.TextWarm, leak, f.Quality, strength: leak, shadowShare: 0.5f);
+            RevealLightPainter.Shatter(f.Geometry, in stage, layout.SourceCenter, art, size, time - RevealTimeline.BurstAt);
+            return;
         }
 
-        InterfaceArt.Gear(
-            f.Geometry, art, layout.SourceCenter + new Vector2(aside, 0f), size, 0, default, f.AnimTime, f.Quality, (byte)(255f * (1f - burst)));
+        ThingStage.DrawLight(
+            f.Geometry, in stage, layout.SourceCenter, size, UiPalette.TextWarm, leak, f.Quality, strength: leak, shadowShare: 0.5f);
+        InterfaceArt.Gear(f.Geometry, art, layout.SourceCenter + new Vector2(aside, 0f), size, 0, default, f.AnimTime, f.Quality);
     }
 
     private static void DrawThing(

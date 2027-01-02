@@ -66,5 +66,5 @@ public sealed class HudReveal
     public void Clear() => this.Show.Clear();
 
     /// <summary>Draws it, over every window.</summary>
-    internal void Draw(in WindowFrame frame, bool reduceFlashes) => _painter.Draw(in frame, this.Show, _nameOf, reduceFlashes);
+    internal void Draw(in WindowFrame frame) => _painter.Draw(in frame, this.Show, _nameOf);
 }
