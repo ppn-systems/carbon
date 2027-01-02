@@ -3,6 +3,7 @@
 - **Date**: 2027-01-02
 - **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-095](ADR-095-challenge-tower.md) (D1, D3, D5, D7, D8)
+- **Amended by**: [ADR-230](ADR-230-a-bag-to-open.md) (D4, D5, D9)
 - **Scope**: `contracts/`, `engine/Carbon.Economy`, `engine/Carbon.Items`, `server/`, `app/`, `resources/config/`
 
 ## Context
