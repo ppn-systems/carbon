@@ -23,11 +23,11 @@ namespace Carbon.App.Rendering.World.Underground;
 internal static class LavaSurface
 {
     /// <summary>The most lights one view of lava adds.</summary>
-    public const int MaxLights = 24;
+    public const int MaxLights = 32;
 
     // The side of the square of tiles that shares one light.
-    private const int Patch = 5;
-    private const float LightSpan = 150f;
+    private const int Patch = 4;
+    private const float LightSpan = 200f;
 
     private static readonly ColorRgba s_melt = new(0xFF, 0x9A, 0x22, 255);
     private static readonly ColorRgba s_bright = new(0xFF, 0xD8, 0x6A, 255);
@@ -116,9 +116,11 @@ internal static class LavaSurface
         if (age < 0.45f)
         {
             float half = 2f + (MathF.Floor(age / 0.15f) * 1f);
-            Fill(batch, corner, scale, bx - half, by - half, half * 2f, half * 2f, s_rim);
-            Fill(batch, corner, scale, bx - half + 1f, by - half + 1f, (half * 2f) - 2f, (half * 2f) - 2f, s_melt);
-            Fill(batch, corner, scale, bx - half + 1f, by - half + 1f, 2f, 2f, s_bright);
+            // A dome: its shadow below, the corners off, and the light on its upper left.
+            Fill(batch, corner, scale, bx - half + 1f, by + half - 1f, (half * 2f) - 1f, 2f, s_rim);
+            Fill(batch, corner, scale, bx - half + 1f, by - half, (half * 2f) - 2f, half * 2f, s_melt);
+            Fill(batch, corner, scale, bx - half, by - half + 1f, half * 2f, (half * 2f) - 2f, s_melt);
+            Fill(batch, corner, scale, bx - half + 1f, by - half + 1f, half, half, s_bright);
         }
         else
         {
@@ -202,7 +204,7 @@ internal static class LavaSurface
                 }
 
                 float breath = 0.04f * MathF.Sin((time * 1.4f) + (px * 2.1f) + (py * 1.3f));
-                float strength = 0.35f + (0.3f * MathF.Min(1f, count / 12f));
+                float strength = 0.45f + (0.35f * MathF.Min(1f, count / 12f));
                 lights.Add(new PointLight(sum / count, LightSpan, s_light, strength + breath, Coreless: true));
                 added++;
             }

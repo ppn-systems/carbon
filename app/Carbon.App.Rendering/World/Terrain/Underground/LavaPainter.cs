@@ -7,57 +7,108 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.App.Rendering.World.Terrain.Underground;
 
 /// <summary>
-/// The still bed of molten rock, the same wherever a tile is baked from: a dull red glow under slabs of cooling skin, and
-/// where it meets ground a black crust, broken along a bright seam that warns (ADR-227 D8).
+/// The still bed of molten rock, the same wherever a tile is baked from: dark plates of cooling skin with the bright melt
+/// showing in the cracks between them and in open pools, and where it meets ground a black crust, broken along a bright
+/// seam that warns (ADR-227 D8). The plates lie where they are in the world, so they cross tiles and show no grid.
 /// </summary>
 internal static class LavaPainter
 {
     private const float Cell = 2f;
     private const int Cells = (int)(TileCanvas.Side / Cell);
-    private const uint SkinSalt = 53u;
+    private const float PlateSpan = 26f;
+    private const float CrackReach = 1.4f;
+    private const float HeatReach = 5f;
+    private const float OpenShare = 0.16f;
+    private const uint PlaceXSalt = 53u;
+    private const uint PlaceYSalt = 54u;
+    private const uint SkinSalt = 55u;
     private const int CrustSalt = 211;
 
-    private static readonly ColorRgba s_bed = new(0xD4, 0x4A, 0x12, 255);
-    private static readonly ColorRgba s_warm = new(0xEE, 0x72, 0x18, 255);
-    private static readonly ColorRgba s_skin = new(0x8E, 0x26, 0x12, 255);
-    private static readonly ColorRgba s_skinDark = new(0x66, 0x1A, 0x10, 255);
-    private static readonly ColorRgba s_crust = new(0x26, 0x12, 0x10, 255);
-    private static readonly ColorRgba s_crustLit = new(0x52, 0x24, 0x18, 255);
-    private static readonly ColorRgba s_seam = new(0xFF, 0xC8, 0x4A, 255);
+    private static readonly ColorRgba s_open = new(0xFF, 0x8A, 0x14, 255);
+    private static readonly ColorRgba s_heat = new(0xC8, 0x42, 0x0C, 255);
+    private static readonly ColorRgba s_plate = new(0x6E, 0x1C, 0x0C, 255);
+    private static readonly ColorRgba s_plateDark = new(0x4A, 0x12, 0x0A, 255);
+    private static readonly ColorRgba s_crust = new(0x16, 0x0A, 0x0A, 255);
+    private static readonly ColorRgba s_crustLit = new(0x5A, 0x24, 0x16, 255);
+    private static readonly ColorRgba s_seam = new(0xFF, 0xD2, 0x52, 255);
 
     /// <summary>Paints the lava tile of <paramref name="canvas"/>.</summary>
     public static void Paint(in TileCanvas canvas, in RockNeighbourhood around)
     {
-        canvas.Local(0f, 0f, TileCanvas.Side, TileCanvas.Side, s_bed);
         PaintSkin(in canvas);
         PaintCrust(in canvas, in around);
     }
 
-    // One slab to a quarter of the tile, its corners knocked off, and a fleck of the brighter melt here and there.
+    // Row by row, each stretch of one colour as one rectangle.
     private static void PaintSkin(in TileCanvas canvas)
     {
-        for (int row = 0; row < 2; row++)
+        for (int cy = 0; cy < Cells; cy++)
         {
-            for (int column = 0; column < 2; column++)
+            float y = (canvas.TileY * TileCanvas.Side) + (cy * Cell) + (Cell * 0.5f);
+            int from = 0;
+            ColorRgba run = SkinAt((canvas.TileX * TileCanvas.Side) + (Cell * 0.5f), y);
+            for (int cx = 1; cx <= Cells; cx++)
             {
-                int place = (((canvas.TileY * 2) + row) * 7919) + (canvas.TileX * 2) + column;
-                float share = AmbientAnimator.Hash01(SkinSalt, place);
-                float x = (column * 16f) + (2f * MathF.Floor(AmbientAnimator.Hash01(SkinSalt + 1u, place) * 3f));
-                float y = (row * 16f) + (2f * MathF.Floor(AmbientAnimator.Hash01(SkinSalt + 2u, place) * 3f));
-                if (share < 0.46f)
+                ColorRgba next = cx < Cells ? SkinAt((canvas.TileX * TileCanvas.Side) + (cx * Cell) + (Cell * 0.5f), y) : default;
+                if (cx < Cells && next.Equals(run))
                 {
-                    ColorRgba skin = share < 0.2f ? s_skinDark : s_skin;
-                    canvas.Local(x + 2f, y, 6f, 2f, skin);
-                    canvas.Local(x, y + 2f, 10f, 4f, skin);
-                    canvas.Local(x + 2f, y + 6f, 8f, 2f, skin);
+                    continue;
                 }
-                else if (share > 0.74f)
+
+                canvas.Local(from * Cell, cy * Cell, (cx - from) * Cell, Cell, run);
+                from = cx;
+                run = next;
+            }
+        }
+    }
+
+    // The plate a point is on is the one whose middle is nearest; the crack runs where the next one is about as near.
+    private static ColorRgba SkinAt(float x, float y)
+    {
+        // The point is pushed about before it is looked up, so no crack runs straight.
+        float bentX = x + (4f * MathF.Sin((y * 0.17f) + (x * 0.05f))) + (2f * MathF.Sin(y * 0.43f));
+        float bentY = y + (4f * MathF.Sin((x * 0.15f) - (y * 0.04f))) + (2f * MathF.Sin(x * 0.39f));
+        x = bentX;
+        y = bentY;
+        int gx = (int)MathF.Floor(x / PlateSpan);
+        int gy = (int)MathF.Floor(y / PlateSpan);
+        float nearest = float.MaxValue;
+        float second = float.MaxValue;
+        int plate = 0;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int place = ((gy + dy) * 7919) + gx + dx;
+                float px = (gx + dx + 0.1f + (0.8f * AmbientAnimator.Hash01(PlaceXSalt, place))) * PlateSpan;
+                float py = (gy + dy + 0.1f + (0.8f * AmbientAnimator.Hash01(PlaceYSalt, place))) * PlateSpan;
+                float distance = MathF.Sqrt(((px - x) * (px - x)) + ((py - y) * (py - y)));
+                if (distance < nearest)
                 {
-                    canvas.Local(x + 2f, y + 2f, 6f, 2f, s_warm);
-                    canvas.Local(x + 4f, y + 4f, 6f, 2f, s_warm);
+                    second = nearest;
+                    nearest = distance;
+                    plate = place;
+                }
+                else if (distance < second)
+                {
+                    second = distance;
                 }
             }
         }
+
+        float gap = second - nearest;
+        if (gap < CrackReach)
+        {
+            return s_seam;
+        }
+
+        float skin = AmbientAnimator.Hash01(SkinSalt, plate);
+        if (gap < HeatReach)
+        {
+            return s_heat;
+        }
+
+        return skin < OpenShare ? s_open : skin < 0.6f ? s_plate : s_plateDark;
     }
 
     // The crust lies on the sides and the corners that are not lava. It is ragged, and drawn cell by cell.
@@ -78,8 +129,8 @@ internal static class LavaPainter
 
         Span<int> along = stackalloc int[Cells];
         Span<int> down = stackalloc int[Cells];
-        RaggedEdge.Fill(along, CrustSalt + (canvas.TileX * 31) + canvas.TileY, 2, 4);
-        RaggedEdge.Fill(down, CrustSalt + (canvas.TileY * 37) + canvas.TileX, 2, 4);
+        RaggedEdge.Fill(along, CrustSalt + (canvas.TileX * 31) + canvas.TileY, 3, 5);
+        RaggedEdge.Fill(down, CrustSalt + (canvas.TileY * 37) + canvas.TileX, 3, 5);
         for (int cy = 0; cy < Cells; cy++)
         {
             for (int cx = 0; cx < Cells; cx++)
