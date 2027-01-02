@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Items.Bags;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Replication.Messages.Inventory;
@@ -38,6 +39,13 @@ internal sealed class BagReplicator(OutboundTickBuffer outbound) : IBagUpdates
     {
         ArgumentNullException.ThrowIfNull(player);
         outbound.Pending.SlotChanges.Add(new OutboundSlotChange(player.Session.ConnectionId, slot, player.Inventory.GetSlot(slot)));
+    }
+
+    /// <summary>Stages what an opened bag gave the player; the arrays are the sink's to keep (ADR-230 D7).</summary>
+    public void StageBagOpened(PlayerState player, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        outbound.Pending.BagOpenings.Add(new OutboundBagOpened(player.Session.ConnectionId, bagItemId, drops, passing));
     }
 
     /// <summary>Stages the balances of the purse as they are now.</summary>

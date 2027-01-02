@@ -3,20 +3,27 @@
 using System;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Reveal;
 using Carbon.App.Rendering.Cells;
 using Carbon.App.Rendering.World.Underground;
+using Carbon.App.VectorArt;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Testing;
 
 using FluentAssertions;
 
 using NSubstitute;
+
+using Silk.NET.OpenGL;
 
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The film of the climb between the caverns and the underworld: when it runs and what it leaves uncovered.</summary>
+[Collection("GameText")]
 public sealed class DeepClimbTests
 {
     [Theory]
@@ -111,6 +118,36 @@ public sealed class DeepClimbTests
         Centre done = new(grid);
         DeepClimbFilm.Paint(done, in grid, DeepClimbFilm.StillDuration, down: true, reduceMotion: true);
         done.Alpha.Should().Be(0, "the fade has cleared");
+    }
+
+    [Fact]
+    public void ARunningReveal_WaitsBehindTheFilm_AndGoesOnAfterIt()
+    {
+        StillWorld world = new() { WorldId = "caverns" };
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using HudOverlay hud = new(
+            ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        hud.Reveal.Open(7, "source", [new RevealPrize(10, 1)], []);
+        hud.Stepper.Update(world, 1280, 720, 0.1f);
+        float seen = hud.Reveal.Show.Elapsed;
+
+        world.WorldId = "underworld";
+        hud.Stepper.Update(world, 1280, 720, 0.1f);
+        hud.Reveal.Escape();
+        hud.Stepper.Update(world, 1280, 720, 0.1f);
+
+        hud.Reveal.Show.Elapsed.Should().Be(seen, "its clock stands behind the film");
+        hud.Reveal.IsRolling.Should().BeTrue("a press behind the film does nothing to it");
+
+        for (int i = 0; i < 30; i++)
+        {
+            hud.Climb.Step(0.1f, reduceMotion: false);
+        }
+
+        hud.Stepper.Update(world, 1280, 720, 0.1f);
+
+        hud.Reveal.Show.Elapsed.Should().BeGreaterThan(seen);
     }
 
     [Fact]

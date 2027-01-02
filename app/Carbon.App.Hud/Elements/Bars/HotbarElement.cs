@@ -33,15 +33,18 @@ public sealed class HotbarElement : ElementView
         _hotbar = hotbar;
     }
 
+    // What the slots show; a reveal holds back what it has not shown yet.
+    private IWorldInventoryView Drawn => _surface.Veil ?? _inventory;
+
     private int _hoveredSlot = -1; // found by the geometry pass, labelled by the text pass
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) =>
-        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, _combat, _inventory, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, mouseScreenPos: f.BackgroundMouse);
+        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, _combat, this.Drawn, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, mouseScreenPos: f.BackgroundMouse);
 
     internal override void DrawGeometry(in ElementFrame f)
     {
         UiSettings settings = _surface.Settings;
-        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, _combat, _inventory, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes, lowHealth: _surface.LowHealth.Alpha);
+        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, _combat, this.Drawn, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes, lowHealth: _surface.LowHealth.Alpha);
         if (!_surface.State.IsBuildPaletteShown)
         {
             this.DrawPotionCooldown(in f);
@@ -75,11 +78,11 @@ public sealed class HotbarElement : ElementView
         HotbarWidget.SlotRect(index, selected, viewportWidth, viewportHeight);
 
     internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
-        _hotbar.DrawText(spriteBatch, f.Skin, f.Fonts, _combat, _inventory, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
+        _hotbar.DrawText(spriteBatch, f.Skin, f.Fonts, _combat, this.Drawn, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
 
     /// <summary>Draws the hovered slot's item card over the whole HUD.</summary>
     internal void DrawCard(in WindowFrame frame) =>
-        _hotbar.DrawCard(in frame, _inventory, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
+        _hotbar.DrawCard(in frame, this.Drawn, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
         this.IsOverHotbar(mouse, windowWidth, windowHeight) ? PlateKind.Slots : PlateKind.None;

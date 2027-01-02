@@ -12,8 +12,10 @@ using Carbon.App.Hud.Chat;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Notices;
 using Carbon.App.Hud.Elements.Trackers;
 using Carbon.App.Hud.Minimap;
+using Carbon.App.Hud.Reveal;
 using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.App.Hud.Social.GuildWars;
 using Carbon.App.Hud.Status.Clock;
@@ -32,9 +34,15 @@ public sealed class FrameStepper
     private readonly ForgeWindow _forge;
     private readonly TownFlight _flight;
     private readonly DeepClimb _climb;
+    private readonly HudReveal _reveal;
+    private readonly BagOpeningWatch _openings;
 
-    internal FrameStepper(HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, DeepClimb climb)
+    internal FrameStepper(
+        HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, DeepClimb climb, HudReveal reveal,
+        BagOpeningWatch openings)
     {
+        _reveal = reveal;
+        _openings = openings;
         _surface = surface;
         _elements = elements;
         _forge = forge;
@@ -86,6 +94,7 @@ public sealed class FrameStepper
         _flight.Watch(world, state.IsVisible);
         _climb.Watch(world, state.IsVisible);
         _elements.Toasts.Age(frameDt);
+        this.StepReveal(world, frameDt);
         if (!state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
@@ -123,6 +132,31 @@ public sealed class FrameStepper
         ElementPasses.Prepare(composition.LayoutOrder, in layout);
         this.ArrangeTopStack(world, viewportWidth, frameDt);
         this.ArrangeLeftColumn(world, viewportWidth);
+    }
+
+    // A reveal only pictures what is done: a hidden screen, a death and a lost link take it down.
+    private void StepReveal(IWorldReadModel world, float frameDt)
+    {
+        HudState state = _surface.State;
+        _openings.Step();
+        // Behind the film of a climb a reveal would run out unseen.
+        _reveal.IsHeld = _climb.IsRunning;
+        if (!_reveal.IsOpen)
+        {
+            return;
+        }
+
+        if (!state.IsVisible || !world.IsReady || world.Death.View is not null || state.DeathPreview is not null
+            || (state.LinkPreview ?? world.LinkState) != SessionLinkState.Online)
+        {
+            _reveal.Clear();
+            return;
+        }
+
+        if (!_reveal.IsHeld)
+        {
+            _reveal.Show.Step(frameDt, world.LocalPlayerInterpolatedPosition);
+        }
     }
 
     // The war card is not drawn behind a window, so it holds no place there.

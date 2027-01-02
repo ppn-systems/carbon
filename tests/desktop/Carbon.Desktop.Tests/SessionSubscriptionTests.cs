@@ -139,6 +139,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["GuildVaultChangedEvent"] = "GuildVaultSession",
         ["GuildWarChangedEvent"] = "GuildWarSession",
         ["InventorySlotChangedEvent"] = "InventorySession",
+        ["ItemBagOpenedEvent"] = "InventorySession",
         ["ItemDurabilityAlertEvent"] = "InventorySession",
         ["LightningWarningEvent"] = "LightningSession",
         ["ChargeLitEvent"] = "ChargeSession",

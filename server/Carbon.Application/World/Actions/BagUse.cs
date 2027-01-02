@@ -6,6 +6,9 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Economy;
+using Carbon.Application.World.Replication;
+using Carbon.Contracts.Items.Bags;
+using Carbon.Contracts.Items.Bags.S2C;
 using Carbon.Economy.Bags;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -19,7 +22,7 @@ namespace Carbon.Application.World.Actions;
 /// contents in. Called only under the world lock, so a bag gives once.
 /// </summary>
 internal sealed class BagUse(
-    ItemBagTable? bags, ItemRules rules, RewardDelivery delivery, HeldItemUse held, GameplayEntropy entropy, WorldTicks ticks)
+    ItemBagTable? bags, ItemRules rules, RewardDelivery delivery, BagReplicator replicator, HeldItemUse held, GameplayEntropy entropy, WorldTicks ticks)
 {
     // Keeps the openings apart from the loot tables that share their domain.
     private const ulong Salt = 0x47414245UL;
@@ -53,9 +56,30 @@ internal sealed class BagUse(
         {
             held.Show(state, in activeSlot, isMeal: false);
             held.Used(state, item.Id, inventoryChanged: true);
+            this.Tell(state, bag, drops);
         }
 
         return true;
+    }
+
+    // Once per opening, after the contents are in the bag.
+    private void Tell(PlayerState state, ItemBag bag, ReadOnlySpan<ItemBagDrop> drops)
+    {
+        ItemBagDropWire[] things = new ItemBagDropWire[Math.Min(drops.Length, ItemBagOpenedEvent.MaxDrops)];
+        for (int i = 0; i < things.Length; i++)
+        {
+            things[i] = new ItemBagDropWire { ItemId = (ushort)drops[i].ItemId, Count = (ushort)drops[i].Count };
+        }
+
+        Span<uint> others = stackalloc uint[ItemBagOpenedEvent.MaxPassing];
+        int count = bag.Others(drops, _ordinal, others);
+        ushort[] passing = new ushort[count];
+        for (int i = 0; i < count; i++)
+        {
+            passing[i] = (ushort)others[i];
+        }
+
+        replicator.StageBagOpened(state, (ushort)bag.ItemId, things, passing);
     }
 
     private static int EmptySlots(PlayerState state)

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Items.Bags;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World.Commerce.Trading;
@@ -141,6 +142,8 @@ internal class TestSinks :
     public virtual void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) => this.OnSend();
 
     public virtual void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) => this.OnSend();
+
+    public virtual void SendItemBagOpenedEvent(ulong connectionId, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing) => this.OnSend();
 
     public virtual void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) => this.OnSend();
 
