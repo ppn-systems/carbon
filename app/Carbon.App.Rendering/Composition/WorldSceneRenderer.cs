@@ -131,7 +131,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _land = new LandPass(_sky, _townSky, _impact, _bound, _marks, new SeaPlaceRenderer(_art.Library));
         _shadows = new ShadowPass(_props, _art, _marks);
         _aim = new AimPass(_art);
-        _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art);
+        _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art, _sky.Arrival);
         _groundEffects = new GroundEffectsPass(this.DuelRing, this.WarFlags, _effects);
         _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
