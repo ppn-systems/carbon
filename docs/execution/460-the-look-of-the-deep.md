@@ -20,7 +20,7 @@ The underworld of 459 can be walked and looks plain. This prompt makes it a plac
 - Verified: `CaveEffects` draws at most 8 lights, and `CaveSceneCache` drops everything at 256 squares. Both were set for the tunnels of a mine.
 - Verified: `CaveLandmarks` seeks rock walls that face south; open land will show almost none.
 - Verified: a chunk wholly of rock is painted as one black field only for `Cavern`; 458 gave the question a name.
-- Verified: shores, foam and glints of water work for the lakes as they are. There is no painter for lava.
+- Verified: shores, foam and glints of water work for the lakes as they are. The lakes of each region should look like its own: glowing at the rim in the Glowcap Forest, black and still on the Sunless Shore, clear over crystal in the Crystal Forest. There is no painter for lava.
 
 ## Tasks
 

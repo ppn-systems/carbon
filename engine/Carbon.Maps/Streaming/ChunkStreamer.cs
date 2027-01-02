@@ -49,8 +49,8 @@ public sealed class ChunkStreamer
         _gate = gate;
         _frequency = frequency;
         _tileSize = tileSize;
-        _ahead = generator is ProceduralWorldGenerator procedural
-            ? new ChunksAhead(procedural, _active, _pool, frequency, tileSize)
+        _ahead = generator is IAheadGenerator ahead
+            ? new ChunksAhead(ahead, _active, _pool, frequency, tileSize)
             : null;
     }
 

@@ -43,11 +43,11 @@ public sealed record WorldTemplate(
         && !this.Grows(WorldGeneratorKinds.Rift)
         && !this.Grows(WorldGeneratorKinds.Warfield);
 
-    /// <summary>Gets whether the world is the procedural surface, the generator of every kind that names no other.</summary>
-    internal bool IsSurface => this.KeepsChanges && !this.IsCavern && !this.Grows(WorldGeneratorKinds.Skyhaven);
+    /// <summary>Gets whether the world is the procedural surface.</summary>
+    internal bool IsSurface => this.Grows(WorldGeneratorKinds.Procedural);
 
     /// <summary>Gets whether the world lies under the surface.</summary>
-    internal bool IsCavern => this.Grows(WorldGeneratorKinds.Cavern);
+    internal bool IsUnderground => WorldGeneratorKinds.IsUnderground(this.GeneratorKind);
 
     /// <summary>The seed the world is built with on a server of <paramref name="serverSeed"/> (ADR-175 D2).</summary>
     public ulong SeedOn(ulong serverSeed) => this.OwnSeed ?? serverSeed;

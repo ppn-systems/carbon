@@ -121,7 +121,7 @@ public static class BiomePropTables
 
     private static BiomePropTable[] Build()
     {
-        BiomePropTable[] t = new BiomePropTable[(int)BiomeKind.Cavern + 1];
+        BiomePropTable[] t = new BiomePropTable[BiomeLand.Count];
         Array.Fill(t, BiomePropTable.Empty); // water, caverns, and any biome without surface prop tables
 
         t[(int)BiomeKind.BeachSand] = new(0.95f, VeinExclusive: false,

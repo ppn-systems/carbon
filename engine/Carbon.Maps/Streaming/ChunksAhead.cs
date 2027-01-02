@@ -21,7 +21,7 @@ internal sealed class ChunksAhead
     public const int Capacity = 512;
 
     private readonly Lock _gate = new();
-    private readonly ProceduralWorldGenerator _generator;
+    private readonly IAheadGenerator _generator;
     private readonly ResidentChunks _resident;
     private readonly ConcurrentQueue<Chunk2D> _pool;
     private readonly float _frequency;
@@ -38,7 +38,7 @@ internal sealed class ChunksAhead
     private bool _stopped;
 
     public ChunksAhead(
-        ProceduralWorldGenerator generator, ResidentChunks resident, ConcurrentQueue<Chunk2D> pool, float frequency, float tileSize)
+        IAheadGenerator generator, ResidentChunks resident, ConcurrentQueue<Chunk2D> pool, float frequency, float tileSize)
     {
         _generator = generator;
         _resident = resident;
