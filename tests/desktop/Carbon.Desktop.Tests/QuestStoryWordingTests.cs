@@ -133,7 +133,7 @@ public sealed partial class QuestStoryWordingTests
     private static int SentencesIn(string line) => SentenceEnd().Split(line).Count(static part => part.Any(char.IsLetterOrDigit));
 
     // A letter's words, a choice or a page of a scene; not a title, a goal or the words of the window itself.
-    private static bool IsStory(string key) => PageKey().IsMatch(key) || LetterKey().IsMatch(key);
+    internal static bool IsStory(string key) => PageKey().IsMatch(key) || LetterKey().IsMatch(key);
 
     // The name quests.json writes, which the keys use too.
     private static string ChoiceId(QuestChoice choice) =>
