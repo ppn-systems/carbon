@@ -300,6 +300,7 @@ public sealed class MonsterAttackAnimationTests
         string artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         lib.TryGetMonster(archetype, out CompiledVectorRig? rig).Should().BeTrue();
+        (rig!.Id == "wild_slime").Should().Be(archetype == WorldActorCatalog.WildSlime, $"archetype {archetype} has a rig of its own, not the stand-in");
         return rig!;
     }
 
