@@ -13,6 +13,9 @@ using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Minimap.Exploration;
 using Carbon.App.Hud.Minimap.Pins;
+using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.World.Ruins;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Networking.Session;
 using Carbon.App.Ui.Controls.Text;
@@ -120,12 +123,36 @@ public sealed class CodexPlacesTests : IDisposable
             {
                 bool drawn = stamp.Npc != 0 ? _art.TryGetNpc(stamp.Npc, out _)
                     : stamp.Prop != MapPropKind.None ? _art.TryGetProp((byte)stamp.Prop, out _)
-                    : _art.TryGetStructure((byte)stamp.Structure, out _);
+                    : _art.TryGetStructure((byte)stamp.Structure, out _) || RuinPiecePainter.TryKind(stamp.Structure, out _);
                 drawn.Should().BeTrue($"{stamp} of {scene.Ground} has art");
             }
 
             CodexScenePainter.TryMeasure(_art, scene, out _, out _).Should().Be(scene.Stamps.Length > 0);
         }
+    }
+
+    // A tall piece of the ruins is painted in cells over its footing, so its page has more on it with a canvas than without.
+    [Theory]
+    [InlineData("left_home")]
+    [InlineData("miners_camp")]
+    [InlineData("root_temple")]
+    public void APageOfARuin_ShowsItsTallPieces(string id)
+    {
+        CodexScene scene = Place(id).Scene;
+        RectangleF box = new(0f, 0f, 380f, 260f);
+        GeometryCellCanvas cells = new(_geometry);
+
+        int Vertices(GeometryCellCanvas? canvas)
+        {
+            _geometry.Begin();
+            CodexScenePainter.Draw(_geometry, _art, scene, in box, dim: false, canvas);
+            int count = BatchContents.VertexCount(_geometry);
+            _geometry.End();
+            return count;
+        }
+
+        scene.Stamps.Any(s => RuinPiecePainter.TryKind(s.Structure, out _)).Should().BeTrue();
+        Vertices(cells).Should().BeGreaterThan(Vertices(null) + 400);
     }
 
     [Fact]

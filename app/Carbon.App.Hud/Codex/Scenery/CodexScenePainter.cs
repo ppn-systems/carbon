@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.App.Hud.Minimap;
 using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.World.Ruins;
 using Carbon.App.Rendering.World.Structures.Lighting;
 using Carbon.App.VectorArt;
 using Carbon.App.VectorArt.Biomes;
@@ -35,6 +37,11 @@ internal static class CodexScenePainter
     // the south edge of its three by two tiles (ADR-210).
     private const float TowerCell = 2f;
     private static readonly Vector2 s_towerFoot = new(Tile * 1.5f, Tile * 2f);
+
+    // The art of a tall piece of the ruins is its footing too: the piece itself is painted in cells, from the middle of
+    // the south edge of its tiles. A page paints its first look, once.
+    private const float RuinCell = Tile / RuinPiecePainter.CellsPerTile;
+    private static readonly RuinPicture?[] s_ruins = new RuinPicture?[RuinPictures.Kinds];
 
     // Where the ground's own details lie, in parts of the box.
     private static readonly Vector2[] s_details = [new(0.08f, 0.12f), new(0.62f, 0.06f), new(0.34f, 0.52f), new(0.78f, 0.6f), new(0.1f, 0.72f)];
@@ -93,9 +100,29 @@ internal static class CodexScenePainter
                 min = Vector2.Min(min, foot + (new Vector2(-LighthousePainter.HalfWidth, LighthousePainter.TopRow) * TowerCell));
                 max = Vector2.Max(max, foot + (new Vector2(LighthousePainter.HalfWidth, 0f) * TowerCell));
             }
+            else if (TryRuin(stamp.Structure, out RuinPicture? ruin, out Vector2 ruinFoot))
+            {
+                Vector2 corner = origin + ruinFoot - (new Vector2(ruin.AnchorX, ruin.Foot) * RuinCell);
+                min = Vector2.Min(min, corner);
+                max = Vector2.Max(max, corner + (new Vector2(ruin.Width, ruin.Height) * RuinCell));
+            }
         }
 
         return min.X <= max.X;
+    }
+
+    private static bool TryRuin(StructureKind structure, [NotNullWhen(true)] out RuinPicture? picture, out Vector2 foot)
+    {
+        picture = null;
+        foot = default;
+        if (!RuinPiecePainter.TryKind(structure, out RuinPieceKind kind))
+        {
+            return false;
+        }
+
+        picture = s_ruins[(int)kind] ??= RuinPiecePainter.Compose(kind, 0);
+        foot = new Vector2(Tile * RuinPiecePainter.WidthOf(kind) * 0.5f, Tile);
+        return true;
     }
 
     private static void Grow(CompiledVectorShape[] shapes, Vector2 origin, ref Vector2 min, ref Vector2 max)
@@ -170,6 +197,16 @@ internal static class CodexScenePainter
                 cells.CellSize = TowerCell * scale;
                 cells.Origin = origin + (s_towerFoot * scale);
                 LighthousePainter.Paint(cells, lit: false);
+            }
+            else if (cells is not null && TryRuin(stamp.Structure, out RuinPicture? ruin, out Vector2 ruinFoot))
+            {
+                cells.CellSize = RuinCell * scale;
+                cells.Origin = origin + ((ruinFoot - (new Vector2(ruin.AnchorX, ruin.Foot) * RuinCell)) * scale);
+                RuinPalette palette = RuinPalette.Of(scene.Ground);
+                foreach (ref readonly RuinRun run in ruin.Runs)
+                {
+                    cells.Fill(run.X, run.Y, run.Width, run.Height, palette[run.Ink]);
+                }
             }
         }
     }

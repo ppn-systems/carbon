@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.App.Rendering.Cells;
+using Carbon.Contracts.Maps.Building;
 
 namespace Carbon.App.Rendering.World.Ruins;
 
@@ -25,6 +26,19 @@ internal static class RuinPiecePainter
         new(LeftThingPainter.Width, LeftThingPainter.Height, LeftThingPainter.AnchorX, LeftThingPainter.Foot, LeftThingPainter.Paint),
         new(KneelingPainter.Width, KneelingPainter.Height, KneelingPainter.AnchorX, KneelingPainter.Foot, KneelingPainter.Paint),
     ];
+
+    /// <summary>Gets which piece a structure is, if it is one.</summary>
+    public static bool TryKind(StructureKind structure, out RuinPieceKind kind)
+    {
+        int at = (int)structure - (int)StructureKind.HomeHearth;
+        bool piece = at >= 0 && at < s_pieces.Length;
+        kind = piece ? (RuinPieceKind)at : default;
+        return piece;
+    }
+
+    /// <summary>Gets how many tiles a piece stands on, west to east.</summary>
+    public static int WidthOf(RuinPieceKind kind) =>
+        kind is RuinPieceKind.HomeHearth or RuinPieceKind.EmberBowl or RuinPieceKind.MinersShelter ? 3 : 1;
 
     public static RuinPicture Compose(RuinPieceKind kind, int look)
     {

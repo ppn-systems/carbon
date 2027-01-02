@@ -170,7 +170,7 @@ internal sealed class RuinRenderer(HeroSight sight)
         {
             RuinPieceKind kind = (RuinPieceKind)k;
             StructureKind structure = (StructureKind)((int)StructureKind.HomeHearth + k);
-            int wide = kind is RuinPieceKind.HomeHearth or RuinPieceKind.EmberBowl or RuinPieceKind.MinersShelter ? 3 : 1;
+            int wide = RuinPiecePainter.WidthOf(kind);
             foreach ((int tx, int ty) in _index.GetSpan(structure))
             {
                 // A wide piece is one: it is drawn from its west tile.

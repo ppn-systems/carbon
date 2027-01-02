@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Hud.Codex.Places;
+using Carbon.App.Hud.Codex.Scenery;
 using Carbon.App.Rendering.Camera;
 using Carbon.App.Rendering.Cells;
 using Carbon.App.Rendering.Common.LightingAndWeather;
@@ -29,7 +31,8 @@ namespace Carbon.ScreenshotTool.Sheets;
 /// <summary>
 /// The tall pieces of the ruins (prompt 481) in a studio scene on the ground of the underworld, in the game's dark: every
 /// piece in both looks beside the hero (<c>ruin_pieces.bmp</c>), the same in solid black (<c>ruin_pieces_black.bmp</c>),
-/// and the hearth, column and bowl in all four regions (<c>ruin_regions.bmp</c>).
+/// the hearth, column and bowl in all four regions (<c>ruin_regions.bmp</c>), and the codex's pictures of the ruins
+/// (<c>ruin_codex.bmp</c>).
 /// </summary>
 internal sealed class RuinPieceSheet : IShowcaseSheet
 {
@@ -70,6 +73,7 @@ internal sealed class RuinPieceSheet : IShowcaseSheet
         this.Pieces(surface, world, terrain, heroes, black: true);
         this.Regions(surface, world, terrain, heroes);
         Ascent(surface, world, terrain, heroes);
+        CodexPages(surface);
         surface.Geometry.MinLineThickness = 0f;
     }
 
@@ -188,6 +192,25 @@ internal sealed class RuinPieceSheet : IShowcaseSheet
         surface.Device.SetViewport(0, 0, (uint)surface.Width, (uint)surface.Height);
         Title(surface, "THE DEEP ASCENT");
         surface.Save("ruin_ascent.bmp");
+    }
+
+    // The codex's pictures of the ruins and of a broken wall, at the size of a page.
+    private static void CodexPages(SheetSurface surface)
+    {
+        string[] places = ["left_home", "miners_camp", "root_temple", "broken_watchtower"];
+        surface.Clear(new ColorRgba(0x0E, 0x13, 0x1F));
+        surface.Geometry.Begin(surface.Screen);
+        GeometryCellCanvas cells = new(surface.Geometry);
+        for (int i = 0; i < places.Length; i++)
+        {
+            CodexPlace place = Array.Find(CodexPlaces.All, p => p.Id == places[i])!;
+            RectangleF box = new(40f + (i % 2 * 420f), 60f + (i / 2 * 300f), 380f, 260f);
+            CodexScenePainter.Draw(surface.Geometry, surface.Art, place.Scene, in box, dim: false, cells);
+        }
+
+        surface.Geometry.End();
+        Title(surface, "THE CODEX: A HOME, A CAMP, A TEMPLE, A BROKEN TOWER");
+        surface.Save("ruin_codex.bmp");
     }
 
     private static void Title(SheetSurface surface, string title)
