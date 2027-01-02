@@ -42,7 +42,7 @@
       "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"], "sureGemLevel": 2,
       "chest": [
         { "item": "enchant_scroll_minor", "min": 1, "max": 2, "weight": 24 },
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 6 },
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 9 },
         { "item": "silverthorn_ingot", "min": 2, "max": 4, "weight": 28 },
         { "item": "rough_gem", "min": 1, "max": 1, "weight": 14 },
         { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
@@ -86,7 +86,7 @@
         { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 100 },
         { "gem": 2, "weight": 120 },
         { "gem": 3, "weight": 30 },
-        { "gem": 4, "weight": 3 },
+        { "gem": 4, "weight": 2 },
         { "gem": 5, "weight": 1 }
       ]
     }

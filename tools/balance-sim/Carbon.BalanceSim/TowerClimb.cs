@@ -10,8 +10,9 @@ namespace Carbon.BalanceSim;
 
 /// <summary>
 /// The challenge tower (ADR-225): once a week the hero climbs on from the highest fifth floor passed, a few new floors at
-/// most, none of them harder than the floors a chest's worth of levels under their own stage, and as far as the floors fall in time. Each floor passed for the first time
-/// pays, and the climb costs its time.
+/// most, none of them within a chest's worth of levels of their own stage, and as far as the floors fall in time. Each
+/// floor passed for the first time pays, and the fighting costs its time; the keeper stands in Skyhaven, so no trip is
+/// charged on top.
 /// </summary>
 internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile, CharacterState state, TowerFloorClock clock)
 {
@@ -62,7 +63,7 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
 
         if (paid)
         {
-            state.SpendOnSource(seconds + profile.BountyTripSeconds);
+            state.SpendOnSource(seconds);
         }
     }
 

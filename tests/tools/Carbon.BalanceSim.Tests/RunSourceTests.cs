@@ -78,7 +78,7 @@ public sealed class RunSourceTests
         rig.State.Seconds += BalanceProfile.Fast.HoursPerWeek * 3600d;
         tower.Collect();
 
-        first.Should().Be(6, "a visit climbs a few new floors");
+        first.Should().Be(TowerRules.ChestFloors + 1, "a visit climbs a few new floors");
         firstGold.Should().BePositive();
         passed.Should().BeGreaterThan(30, "the tower has no top").And.BeLessThanOrEqualTo(60 - TowerRules.LevelOffset, "no floor above the hero's stage");
         tower.HighestCleared.Should().Be(passed, "the same hero gets no further");
