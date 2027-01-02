@@ -140,7 +140,8 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
 
         if (!CombineBag.HoldsAny(forge.Rules, forge.Slots))
         {
-            Words(in frame, GameText.Get("forge.combine.none"), EmptyRect(forge.Ox, forge.Oy), UiPalette.TextMuted, UiMetrics.BodyScale);
+            Centred(in frame, GameText.Get("forge.combine.none"), EmptyRect(forge.Ox, forge.Oy, 0), UiPalette.TextPrimary, UiMetrics.BodyScale);
+            Centred(in frame, GameText.Get("forge.combine.source"), EmptyRect(forge.Ox, forge.Oy, 1), UiPalette.TextMuted, UiMetrics.CaptionScale);
             return;
         }
 
@@ -160,7 +161,9 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         long fee = top ? 0L : forge.Rules.Gems.GetCombineGold(picked.Level + 1);
         Price(in frame, signs, GameText.Get("forge.combine.single"), fee, gold >= fee, OneRect(forge.Ox, forge.Oy), tab.CanCombineOne(in forge));
         Price(in frame, signs, _words.All, all.Gold, affordable: true, AllRect(forge.Ox, forge.Oy), tab.CanCombineAll(in forge));
+        // While a combination plays, what it used up is no news yet.
         string? reason = !economy.IsNearForgeStation() ? "forge.station_missing"
+            : tab.Moment.IsPlaying(forge.Now) ? null
             : top ? "forge.combine.top"
             : held < forge.Rules.Gems.CombineCount ? "forge.socket.need_gems"
             : gold < fee ? "forge.not_enough_gold"
@@ -242,7 +245,8 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         Gem taken = playing ? Gem.Of(made.Kind, made.Level - 1) : picked;
         bool landed = !playing || still || age >= GemMotion.RunSeconds;
         RectangleF into = MadeRect(forge.Ox, forge.Oy);
-        byte light = playing ? GemMotion.Light(age, still, frame.ReduceFlashes) : (byte)0;
+        // The light of a combination begins when the gems have met, as that of a set gem when it has landed.
+        byte light = playing ? GemMotion.Light(still ? age : age - GemMotion.RunSeconds + GemMotion.FallSeconds, still, frame.ReduceFlashes) : (byte)0;
         if (light > 0 && frame.Window.Quality != GraphicsQuality.Low)
         {
             ColorRgba warm = UiPalette.TextWarm;
@@ -320,6 +324,9 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
 
     private static void Words(in ForgeFrame frame, string text, in RectangleF box, ColorRgba color, float scale) =>
         _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, text, box, color, scale: scale);
+
+    private static void Centred(in ForgeFrame frame, string text, in RectangleF box, ColorRgba color, float scale) =>
+        _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, text, box, color, centered: true, scale);
 
     private static void Button(in ForgeFrame frame, in RectangleF bounds, UiButtonKind kind, bool enabled) => UiButton.Draw(
         frame.Window.SpriteBatch, frame.Window.Skin, in bounds, kind, UiButton.Resolve(in bounds, frame.Window.Mouse, frame.PointerDown, enabled));

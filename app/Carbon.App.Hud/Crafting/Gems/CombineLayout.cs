@@ -54,7 +54,9 @@ internal static class CombineLayout
         return At(ox, oy, left + (place * LevelPitch), LevelTop, ItemCell.Medium, ItemCell.Medium);
     }
 
-    internal static RectangleF EmptyRect(float ox, float oy) => At(ox, oy, RightLeft, StageTop, RightWidth(ox, oy), 40f);
+    /// <summary>The two lines of the tab with no gem, centred in the card: what is missing and where it comes from.</summary>
+    internal static RectangleF EmptyRect(float ox, float oy, int line) =>
+        At(ox, oy, Inset, line == 0 ? 130f : 156f, GetWideCardRect(ox, oy).Width - (2f * Inset), line == 0 ? 22f : 40f);
 
     internal static RectangleF StageRect(float ox, float oy) => At(ox, oy, RightLeft, StageTop, RightWidth(ox, oy), StageHeight);
 

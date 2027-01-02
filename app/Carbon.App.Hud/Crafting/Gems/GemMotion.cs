@@ -15,7 +15,8 @@ internal static class GemMotion
     public const float FallUnits = 12f;
     public const float LightSeconds = 0.4f;
 
-    public const float RunSeconds = FallSeconds;
+    /// <summary>How long three gems take to run into one: long enough to be watched.</summary>
+    public const float RunSeconds = 0.5f;
 
     private const float LightAlpha = 140f;
     private const float FlashShare = 0.35f;
