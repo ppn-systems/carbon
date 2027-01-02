@@ -124,6 +124,7 @@
 0x50B4 Carbon.Contracts.Items.Forge.C2S.CombineGems 0:SlotIndex:UInt16
 0x50B6 Carbon.Contracts.Items.Forge.C2S.DrillSocket 0:SlotIndex:UInt16 1:Attempts:Byte
 0x50B7 Carbon.Contracts.Items.Forge.S2C.DrillSocketReply 0:Status:Carbon.Contracts.Common.OpStatus 1:ItemId:UInt16 2:Socket:Byte 3:Attempts:Byte 4:GoldSpent:Int64 5:Stop:Carbon.Contracts.Items.Forge.SeriesStop
+0x50B8 Carbon.Contracts.Items.Forge.C2S.CombineAllGems 0:Kind:Byte
 0x50C0 Carbon.Contracts.Items.Traders.C2S.OpenTrader 0:TraderNetworkId:UInt64
 0x50C2 Carbon.Contracts.Items.Traders.C2S.SellItemsToTrader 0:TraderNetworkId:UInt64 1:Items:Carbon.Contracts.Items.BagItemWire[] 2:ExpectedGold:Int64
 0x50C4 Carbon.Contracts.Items.Traders.C2S.BuyItemsFromTrader 0:TraderNetworkId:UInt64 1:Epoch:Int64 2:Purchases:Carbon.Contracts.Items.Traders.StockPurchaseWire[] 3:ExpectedGold:Int64

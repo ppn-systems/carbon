@@ -12,7 +12,7 @@
 > - `resources/config/gems.json`, `resources/config/items.json`, `resources/localization/**`
 > - `tools/balance-sim/**`, `tools/screenshots/**`
 > - `tests/**`
-> - `docs/gameplay/gem-sockets.md`, `docs/art/**`, `docs/balance/**`, `docs/screenshots/456-gems-to-level-five/**`
+> - `docs/adr/ADR-226-*.md`, `docs/adr/ADR-099-*.md`, `tools/assets/gem_art.py`, `docs/gameplay/gem-sockets.md`, `docs/art/**`, `docs/balance/**`, `docs/screenshots/456-gems-to-level-five/**`
 
 ## Context
 
@@ -27,12 +27,12 @@ The owner wants to combine gems so that they rise in level. [ADR-226](../adr/ADR
 
 ## Tasks
 
-1. Levels IV and V: `gems.json`, the 24 items 554 to 577 (rarity above level III's, same stack), names in both languages, and a picture each that is plainly grander than the level below, by cut, size and inner light, and still of its kind.
+1. Levels IV and V: `gems.json`, the 24 items 554 to 577 (rarity above level III's, same stack), names in both languages, and a picture each that is plainly grander than the level below, by cut, size and inner light, and still of its kind. Combining costs gold by the level made, `combineGold` in `gems.json`: 20, 60, 200, 600 (ADR-226 D1a).
 2. Values by D2, rounded to what a player can read; the limits of D3 in `GemBalanceTests`, for level III and V apart.
-3. The gem page by D6. `Ghép hết` is one request to the server, which does all it can in one go or nothing; it never takes a gem out of a socket. If the wire needs a field or an action for it, add it to the socket packet.
+3. The combine tab by ADR-226 D6, a fourth tab of the forge; combining and cutting rough gems leave the socket tab. `Ghép` shows its fee and `Ghép hết` the sum of all it will do. `Ghép hết` is one request to the server, which does all the gold pays for, lowest levels first, in one go or nothing; it never takes a gem out of a socket. If the wire needs a field or an action for it, add it to the socket packet.
 4. The moment of combining: three gems run together into the next, with a light that grows with the level. ReduceMotion and Low as elsewhere.
 5. The gem's card names the next level and what it would give, and the forge as the place.
-6. Tests: each level of each kind combines up to V and no further; combine all leaves the right rest and keeps the bag's count when it does not fit; the socket byte of every gem is its own and never 0 or 255, and a gem of level V survives a save; the page by keyboard and mouse; no allocation in unchanged frames.
+6. Tests: each level of each kind combines up to V and no further; the fee of each level is taken once, too little gold changes nothing, and combine all stops where the gold ends and takes the sum it shows; combine all leaves the right rest and keeps the bag's count when it does not fit; the socket byte of every gem is its own and never 0 or 255, and a gem of level V survives a save; the tab by keyboard and mouse; no allocation in unchanged frames.
 
 ## Constraints
 
@@ -44,7 +44,7 @@ The owner wants to combine gems so that they rise in level. [ADR-226](../adr/ADR
 
 - [ ] The tests of task 6 pass, and fail when the change is reverted.
 - [ ] `Carbon.BalanceSim` reports no critical violation that `master` does not have; the PR has the table of `GemBalanceTests` for III and V.
-- [ ] Screenshots of all sixty gems, of the page in both languages at the smallest and a wide window, and a filmstrip of combining. You have looked at them.
+- [ ] Screenshots of all sixty gems, of the combine tab (nothing, something to combine, too little gold) in both languages at the smallest and a wide window, and a filmstrip of combining. You have looked at them.
 - [ ] Every Verification command ends with 0 warnings and 0 errors.
 
 ## Verification

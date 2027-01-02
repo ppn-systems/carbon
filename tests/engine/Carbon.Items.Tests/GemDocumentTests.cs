@@ -46,7 +46,7 @@ public sealed class GemDocumentTests
 
     [Fact]
     public void AKindWithoutItems_IsRefused_NamingIt() =>
-        Refusal(gems => gems[5]!.AsObject().Remove("items")).Should().Be("gems.json: gem 'Citrine' needs 3 items, one for each level.");
+        Refusal(gems => gems[5]!.AsObject().Remove("items")).Should().Be("gems.json: gem 'Citrine' needs 5 items, one for each level.");
 
     [Fact]
     public void AnUnknownItem_IsRefused_NamingIt() =>
@@ -63,6 +63,14 @@ public sealed class GemDocumentTests
     [InlineData(5)]
     public void ACutOfTheWrongNumberOfGems_IsRefused(int count) =>
         RefusalOf(document => document["cutCount"] = count).Should().Be("gems.json: needs cutCount from 1 to 4.");
+
+    [Theory]
+    [InlineData("[20, 60, 200]")]
+    [InlineData("[20, 60, 200, 200]")]
+    [InlineData("[-1, 60, 200, 600]")]
+    public void CombineGold_ThatIsNotFourRisingValues_IsRefused(string values) =>
+        RefusalOf(document => document["combineGold"] = JsonNode.Parse(values))
+            .Should().Be("gems.json: needs 4 combineGold values from 0 to 1000000, one for each level made, each above the one before.");
 
     private static string Refusal(Action<JsonArray> spoil) => RefusalOf(document => spoil(document["gems"]!.AsArray()));
 
