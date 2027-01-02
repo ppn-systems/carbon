@@ -70,7 +70,7 @@ internal sealed class UnderworldBeastsSheet : IShowcaseSheet
     }
 
     // The first window of the region's ground, going out from the origin, whose sampled tiles are all its floor.
-    private static Vector2 OpenGround(UnderworldWorldGenerator generator, ChunkWorld2D world, BiomeKind region, Vector2 size)
+    internal static Vector2 OpenGround(UnderworldWorldGenerator generator, ChunkWorld2D world, BiomeKind region, Vector2 size)
     {
         int width = (int)(size.X / TileSize) + 1;
         int height = (int)(size.Y / TileSize) + 1;

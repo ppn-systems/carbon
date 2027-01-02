@@ -17,4 +17,7 @@ public enum RigPhase : byte
 
     /// <summary>Dead: the <c>fallen</c> palette, so that what burned or glowed has gone out.</summary>
     Fallen = 3,
+
+    /// <summary>Just struck, on a rig that is otherwise hard to see: the <c>struck</c> palette.</summary>
+    Struck = 4,
 }

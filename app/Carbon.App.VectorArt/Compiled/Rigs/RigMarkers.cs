@@ -16,6 +16,12 @@ namespace Carbon.App.VectorArt.Compiled.Rigs;
 /// <param name="EyeGlow">Eye-glow colour.</param>
 public sealed record RigMarkers(Vector2[] Eyes, Vector2[] EyesSide, Vector2 Crown, ColorRgba EyeGlow)
 {
+    /// <summary>
+    /// Gets a value indicating whether the eyes are painted again over the dark, so that they are all that is seen of the
+    /// body where no light falls. They light nothing.
+    /// </summary>
+    public bool ShineInDark { get; init; }
+
     /// <summary>Gets markers with no eye anchors.</summary>
     public static RigMarkers Empty { get; } = new([], [], Vector2.Zero, new ColorRgba(248, 113, 113, 255));
 

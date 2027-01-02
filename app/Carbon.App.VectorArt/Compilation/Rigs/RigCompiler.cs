@@ -66,6 +66,7 @@ internal static class RigCompiler
             SecondPhaseArt = phases.Phase(RigPhase.Second, markers.EyeGlow),
             RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
             FallenArt = phases.Phase(RigPhase.Fallen, markers.EyeGlow),
+            StruckArt = phases.Phase(RigPhase.Struck, markers.EyeGlow),
             CapeSpring = RigSpringCompiler.Compile(dto.Secondary?.Cape),
             TailSpring = RigSpringCompiler.Compile(dto.Secondary?.Tail),
             Lights = RigLightCompiler.Compile(dto, dto.Lights, filePath),

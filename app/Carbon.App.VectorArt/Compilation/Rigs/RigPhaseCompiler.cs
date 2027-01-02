@@ -17,6 +17,7 @@ internal sealed class RigPhaseCompiler
     private const string SecondKey = "phase2";
     private const string RageKey = "rage";
     private const string FallenKey = "fallen";
+    private const string StruckKey = "struck";
     private const string IntactTag = "intact";
     private const string EyeKey = "eye";
 
@@ -37,9 +38,9 @@ internal sealed class RigPhaseCompiler
 
         foreach (string key in (IEnumerable<string>?)rig.PhasePalettes?.Keys ?? [])
         {
-            if (key is not (SecondKey or RageKey or FallenKey))
+            if (key is not (SecondKey or RageKey or FallenKey or StruckKey))
             {
-                throw new InvalidDataException($"Rig '{rig.Id}' phasePalettes key '{key}' must be {SecondKey}, {RageKey} or {FallenKey} in {filePath}");
+                throw new InvalidDataException($"Rig '{rig.Id}' phasePalettes key '{key}' must be {SecondKey}, {RageKey}, {FallenKey} or {StruckKey} in {filePath}");
             }
         }
     }
@@ -55,12 +56,13 @@ internal sealed class RigPhaseCompiler
         {
             RigPhase.Rage => RageKey,
             RigPhase.Fallen => FallenKey,
+            RigPhase.Struck => StruckKey,
             RigPhase.Calm or RigPhase.Second or _ => SecondKey,
         };
         _ = _rig.PhasePalettes?.TryGetValue(key, out swaps);
 
-        // Tagged shapes alone make a boss phase; the dead look is only ever a palette.
-        if (swaps is null && (phase == RigPhase.Fallen || !_rig.Shapes.Exists(static s => s.Tag is SecondKey or RageKey or IntactTag)))
+        // Tagged shapes alone make a boss phase; the dead and the struck looks are only ever a palette.
+        if (swaps is null && (phase is RigPhase.Fallen or RigPhase.Struck || !_rig.Shapes.Exists(static s => s.Tag is SecondKey or RageKey or IntactTag)))
         {
             return null;
         }

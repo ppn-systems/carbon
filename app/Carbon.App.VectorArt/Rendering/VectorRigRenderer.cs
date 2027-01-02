@@ -238,6 +238,36 @@ public static class VectorRigRenderer
     }
 
     /// <summary>
+    /// Paints the eyes of a rig whose eyes shine in the dark, where <see cref="DrawEntityRig"/> with the same arguments
+    /// would put them. The caller draws this after the lighting, so that the dark does not cover them.
+    /// </summary>
+    public static void DrawEyes(
+        GeometryBatch batch,
+        CompiledVectorRig rig,
+        Vector2 footPosition,
+        Direction8 direction,
+        string clipName,
+        float timeOrNormalizedProgress,
+        bool isNormalized,
+        float overlayTime = 0f,
+        float opacity = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(rig);
+
+        float scale = rig.WorldHeight / rig.DesignHeight;
+        bool mirrorX = IsMirrored(direction);
+        RigView view = RigPoser.ViewOf(direction);
+        Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
+        PoseMoment moment = new(clipName, timeOrNormalizedProgress, isNormalized, view, mirrorX)
+        {
+            PixelDesignUnits = (batch.MinLineThickness > 0f ? batch.MinLineThickness : ArtPixel) / scale,
+        };
+        PoseComposer.Compose(rig, in moment, bones);
+        RigOverlayPainter.DrawEyes(batch, rig, bones, footPosition, mirrorX ? -scale : scale, scale, view, overlayTime, OpacityToAlpha(opacity));
+    }
+
+    /// <summary>
     /// Renders an entity rig auto-centered and scaled to fit cleanly inside a square/circular HUD portrait
     /// centered at <paramref name="boxCenter"/> without overflowing borders.
     /// </summary>

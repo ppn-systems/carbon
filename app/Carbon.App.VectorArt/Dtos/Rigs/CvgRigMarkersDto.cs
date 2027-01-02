@@ -9,5 +9,6 @@ internal sealed class CvgRigMarkersDto
     public List<CvgPointDto> Eyes { get; set; } = [];
     public List<CvgPointDto> EyesSide { get; set; } = [];
     public CvgPointDto? Crown { get; set; }
+    public bool ShineInDark { get; set; }
     public string EyeGlowColor { get; set; } = string.Empty;
 }

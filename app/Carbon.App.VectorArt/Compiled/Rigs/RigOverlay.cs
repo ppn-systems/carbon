@@ -50,4 +50,7 @@ public enum RigOverlay : ushort
 
     /// <summary>After dark: a person's rig wears its night dress (a lantern taken in the hand).</summary>
     AfterDark = 2048,
+
+    /// <summary>Struck a moment ago: the rig wears its <c>struck</c> palette, when it declares one.</summary>
+    Struck = 4096,
 }

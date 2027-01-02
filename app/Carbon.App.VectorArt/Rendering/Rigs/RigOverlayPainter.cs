@@ -27,6 +27,7 @@ internal static class RigOverlayPainter
         (overlays & RigOverlay.Rage) != 0 ? RigPhase.Rage
         : (overlays & RigOverlay.BossPhaseTwo) != 0 ? RigPhase.Second
         : (overlays & RigOverlay.Fallen) != 0 ? RigPhase.Fallen
+        : (overlays & RigOverlay.Struck) != 0 ? RigPhase.Struck
         : RigPhase.Calm;
 
     /// <summary>Paints what lies behind the whole figure: the night aura.</summary>
@@ -88,6 +89,11 @@ internal static class RigOverlayPainter
                 break;
         }
     }
+
+    /// <summary>Paints the eyes alone, over whatever lies on the figure.</summary>
+    internal static void DrawEyes(
+        GeometryBatch batch, CompiledVectorRig rig, ReadOnlySpan<BonePose> bones, Vector2 origin, float sx, float sy, RigView view, float time, byte alpha) =>
+        DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], origin, sx, sy, view, time, alpha, rig.Markers.EyeGlow);
 
     /// <summary>
     /// Paints the flames of a rage between the ground shadow and the figure: square tongues standing on the ground line in

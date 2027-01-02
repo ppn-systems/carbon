@@ -478,6 +478,14 @@
       "level": 55,
       "accentColor": "#FBBF24",
       "file": "monsters/root_fire_keeper.cvg.json"
+    },
+    {
+      "archetypeId": 155,
+      "id": "gloam_stalker",
+      "title": "Gloam Stalker",
+      "level": 50,
+      "accentColor": "#C7D2D8",
+      "file": "monsters/gloam_stalker.cvg.json"
     }
   ],
   "npcs": [

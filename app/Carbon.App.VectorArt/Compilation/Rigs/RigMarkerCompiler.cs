@@ -24,7 +24,10 @@ internal static class RigMarkerCompiler
             Points(markers.Eyes),
             Points(markers.EyesSide),
             markers.Crown is { } crown ? new Vector2(crown.X, crown.Y) : overHead,
-            string.IsNullOrWhiteSpace(markers.EyeGlowColor) ? accent : CvgGeometryParser.ParseColor(markers.EyeGlowColor, dto.Palette));
+            string.IsNullOrWhiteSpace(markers.EyeGlowColor) ? accent : CvgGeometryParser.ParseColor(markers.EyeGlowColor, dto.Palette))
+        {
+            ShineInDark = markers.ShineInDark,
+        };
     }
 
     private static Vector2[] Points(List<CvgPointDto> points)
