@@ -116,7 +116,6 @@ internal static class AudioCueIds
     public const string ForgeCrack = "forge_crack";
     public const string ForgeShatter = "forge_shatter";
     public const string Furnace = "furnace_loop";
-    public const string ShaftWind = "shaft_wind_loop";
     public const string EnchantRoll = "enchant_roll";
     public const string EnchantSuccess = "enchant_success";
     public const string EnchantFail = "enchant_fail";

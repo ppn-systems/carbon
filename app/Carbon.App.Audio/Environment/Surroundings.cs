@@ -27,8 +27,4 @@ public readonly record struct Surroundings(
     ReadOnlyMemory<DoorMove> DoorsMoved,
     uint LandedStrikes,
     Vector2 StrikePosition,
-    bool Severed)
-{
-    /// <summary>Gets the middle of the shaft within earshot, or <see langword="null"/>.</summary>
-    public Vector2? Shaft { get; init; }
-}
+    bool Severed);

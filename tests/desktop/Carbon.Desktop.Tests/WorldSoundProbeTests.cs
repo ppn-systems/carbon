@@ -198,21 +198,6 @@ public sealed class WorldSoundProbeTests : IDisposable
         _sound.Count("furnace_loop").Should().Be(0);
     }
 
-    [Fact]
-    public void AShaft_IsHeardAsWind_WhileItIsNear()
-    {
-        _world.Buildings.ForcePlaceStructure(HeroX + 3, HeroY, StructureKind.DeepShaft);
-
-        this.Look();
-        this.Look();
-        _sound.Count("sky").Should().Be(1, "one wind, kept while the shaft is near");
-        _sound.Pans.Should().OnlyContain(pan => pan > 0f, "the shaft is to the right of the hero");
-
-        this.StandAt(HeroX - FireSearch.RadiusTiles, HeroY);
-        this.Look();
-        _sound.VoicesStopped.Should().Be(1);
-    }
-
     [Theory]
     [InlineData(SessionLinkState.Online, false)]
     [InlineData(SessionLinkState.Reconnecting, true)]

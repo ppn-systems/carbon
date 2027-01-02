@@ -8,7 +8,7 @@ using Carbon.Maps.Building.Structures;
 
 namespace Carbon.App.Audio.Environment;
 
-/// <summary>Finds the nearest campfire and the nearest lit furnace around the hero, and a shaft, whose wind is heard as far.</summary>
+/// <summary>Finds the nearest campfire and the nearest lit furnace around the hero.</summary>
 public static class FireSearch
 {
     /// <summary>Tiles around the hero in which a fire is heard.</summary>
@@ -19,10 +19,8 @@ public static class FireSearch
     /// <param name="heroTileX">Hero tile X.</param>
     /// <param name="heroTileY">Hero tile Y.</param>
     /// <param name="tileSize">Size of a tile in world pixels.</param>
-    /// <param name="shaft">Middle of the shaft of a mine within earshot (ADR-227 D1), or <see langword="null"/>.</param>
-    public static NearbyFires Around(BuildingGrid buildings, int heroTileX, int heroTileY, float tileSize, out Vector2? shaft)
+    public static NearbyFires Around(BuildingGrid buildings, int heroTileX, int heroTileY, float tileSize)
     {
-        shaft = null;
         ArgumentNullException.ThrowIfNull(buildings);
         Vector2? furnace = null;
         Vector2? campfire = null;
@@ -43,11 +41,6 @@ public static class FireSearch
                 {
                     nearestCampfire = d2;
                     campfire = middle;
-                }
-                else if (st.Type == StructureKind.DeepShaft)
-                {
-                    // A mine has one.
-                    shaft = middle;
                 }
                 else if (st.Type == StructureKind.Furnace && st.DoorState == DoorState.Open && d2 < nearestFurnace)
                 {
