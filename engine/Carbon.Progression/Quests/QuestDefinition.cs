@@ -23,8 +23,7 @@ public sealed record QuestDefinition
     public string Target { get; set; } = string.Empty;
 
     /// <summary>
-    /// How many times; the level for <see cref="QuestGoalKind.Realm"/>, the floor for <see cref="QuestGoalKind.TowerFloor"/>,
-    /// the tier for <see cref="QuestGoalKind.RiftTier"/>.
+    /// How many times; the floor for <see cref="QuestGoalKind.TowerFloor"/>, the tier for <see cref="QuestGoalKind.RiftTier"/>.
     /// </summary>
     public int Count { get; set; } = 1;
 
@@ -39,6 +38,18 @@ public sealed record QuestDefinition
 
     /// <summary>Experience paid on turn-in.</summary>
     public long Xp { get; set; }
+
+    /// <summary>NPC code of the character who tells the quest.</summary>
+    public string Speaker { get; set; } = string.Empty;
+
+    /// <summary>The scene of the story shown with the quest, a lower_snake id; empty for none.</summary>
+    public string Scene { get; set; } = string.Empty;
+
+    /// <summary>The level the quest is meant for. It stops nobody and never falls along the chain.</summary>
+    public int RecommendedLevel { get; set; }
+
+    /// <summary>The choice the hand-in asks for; none for most quests.</summary>
+    public QuestChoice Choice { get; set; }
 
     /// <summary>Whether the quest needs other players and so may be skipped, for no reward (ADR-121 D3).</summary>
     [JsonIgnore]

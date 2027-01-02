@@ -117,7 +117,7 @@ public sealed class DeathMomentTests
         }
 
         long alive = Draws();
-        world.RiftState = new RiftView { Phase = RiftPhase.Run, RespawnSeconds = 8 };
+        world.RiftState = new RiftView { Phase = RiftPhase.Run, DownMask = 1, RespawnSeconds = 8 };
 
         Draws().Should().Be(alive, "the window stays on top and takes the clicks");
         hud.State.Windows.Close(hud.PlayerWindow);

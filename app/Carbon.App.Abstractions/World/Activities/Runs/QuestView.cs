@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Quests;
+
 namespace Carbon.App.Abstractions.World.Activities.Runs;
 
 /// <summary>The player's quest chain as the server last told it (ADR-107).</summary>
@@ -8,4 +10,5 @@ namespace Carbon.App.Abstractions.World.Activities.Runs;
 /// <param name="Accepted">Whether the current quest is accepted.</param>
 /// <param name="Progress">Progress of the accepted quest's goal.</param>
 /// <param name="Tracked">Whether the tracker line is shown.</param>
-public readonly record struct QuestView(bool Received, int Completed, bool Accepted, long Progress, bool Tracked);
+/// <param name="Answers">What the character has answered to the choices of the story (ADR-223).</param>
+public readonly record struct QuestView(bool Received, int Completed, bool Accepted, long Progress, bool Tracked, QuestAnswers Answers = default);

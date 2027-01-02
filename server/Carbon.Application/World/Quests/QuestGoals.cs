@@ -13,7 +13,6 @@ namespace Carbon.Application.World.Quests;
 internal sealed class QuestGoals(
     QuestRules rules,
     QuestJournal journal,
-    DerivedStats derived,
     bool isRiftWorld) : IDeedCounts
 {
     /// <summary>
@@ -36,7 +35,7 @@ internal sealed class QuestGoals(
         }
     }
 
-    /// <summary>Goals read from the character itself: the items it carries and its level.</summary>
+    /// <summary>Goals read from the character itself: the items it carries.</summary>
     public void RefreshLocked(PlayerState state)
     {
         if (!this.IsOpen(state))
@@ -46,11 +45,7 @@ internal sealed class QuestGoals(
 
         int index = state.Quest.Completed;
         QuestGoalSource source = QuestGoalRules.SourceOf(rules.Catalog[index].Kind);
-        if (source == QuestGoalSource.Level)
-        {
-            this.AdvanceLocked(state, derived.Config.StagePower.GetEquivalentStage(state.Power));
-        }
-        else if (source == QuestGoalSource.Items)
+        if (source == QuestGoalSource.Items)
         {
             this.AdvanceLocked(state, QuestGoalRules.Held(state.Inventory.Slots, rules.TargetOf(index)));
         }

@@ -342,6 +342,21 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
     }
 
     [Fact]
+    public void One_who_is_down_gets_no_low_health_warning()
+    {
+        // A downed war fighter has one health and no death screen.
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.LocalPlayerHealth.Returns(1f);
+        world.LocalPlayerMaxHealth.Returns(100f);
+        world.Death.IsDown.Returns(true);
+        LowHealthWatch watch = new();
+
+        watch.Step(world, 0f, inMenu: false, new DisplaySettings());
+
+        watch.Alpha.Should().Be(0f);
+    }
+
+    [Fact]
     public void No_bar_touches_a_button()
     {
         const float top = 66f;

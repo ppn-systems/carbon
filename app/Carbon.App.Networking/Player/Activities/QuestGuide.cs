@@ -8,6 +8,7 @@ using Carbon.App.Abstractions.World.Activities.Runs;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Data;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Quests;
 
@@ -17,7 +18,7 @@ namespace Carbon.App.Networking.Player.Activities;
 /// Marks a goal that has no fixed place (ADR-122 D3): the nearest listed biome or cave entrance of the public terrain,
 /// searched off the frame and kept until the quest or world changes, the player moved <see cref="SearchAgainTiles"/>,
 /// or stands in the area with the goal unfinished. A goal is marked by its kind: a <c>Reach</c> quest names its biome,
-/// any other quest lists <see cref="QuestDefinition.Guide"/>. In Skyhaven the way to the Overworld is marked.
+/// a bounty marks the nearest village, which has a board, and any other quest lists <see cref="QuestDefinition.Guide"/>. In Skyhaven the way to the Overworld is marked.
 /// Called from the frame; only the search runs elsewhere.
 /// </summary>
 internal sealed class QuestGuide
@@ -28,10 +29,14 @@ internal sealed class QuestGuide
     // How many cells of cave entrances around the player cover the search radius.
     private const int CaveCells = (BiomeAreaSearch.MaxRadius / Carbon.Maps.Landmarks.CaveEntranceResolver.CellSize) + 1;
 
+    // How many landmark sites around the player are searched for a village.
+    private const int VillageSites = 8;
+
     private IWorldGenerator? _generator;
     private QuestDefinition? _quest;
     private uint _biomes;
     private bool _caves;
+    private bool _village;
     private Search? _search;
     private bool _inside;
 
@@ -60,9 +65,10 @@ internal sealed class QuestGuide
             _generator = generator;
             _quest = quest;
             (_biomes, _caves) = Goal(quest);
+            _village = quest.Kind == QuestGoalKind.Bounty;
         }
 
-        if (_biomes == 0U && !_caves)
+        if (_biomes == 0U && !_caves && !_village)
         {
             return false;
         }
@@ -159,11 +165,12 @@ internal sealed class QuestGuide
         Search search = new(playerTile) { Found = _search?.Found };
         uint biomes = _biomes;
         bool caves = _caves;
+        bool village = _village;
         int x = (int)MathF.Floor(playerTile.X);
         int y = (int)MathF.Floor(playerTile.Y);
         search.Task = Task.Run(() =>
         {
-            Result? result = Find(overworld, biomes, caves, x, y, search.IsStopped);
+            Result? result = village ? FindVillage(overworld, x, y) : Find(overworld, biomes, caves, x, y, search.IsStopped);
             if (!search.IsStopped())
             {
                 Volatile.Write(ref search.Found, result);
@@ -171,6 +178,11 @@ internal sealed class QuestGuide
         });
         _search = search;
     }
+
+    private static Result? FindVillage(ProceduralWorldGenerator overworld, int x, int y) =>
+        overworld.Landmarks.TryFindNearestVillage(x, y, VillageSites, out PointOfInterest village)
+            ? new Result(new QuestMarker(village.TileX, village.TileY, QuestMarkerKind.Village))
+            : null;
 
     private static Result? Find(ProceduralWorldGenerator overworld, uint biomes, bool caves, int x, int y, Func<bool> cancelled)
     {

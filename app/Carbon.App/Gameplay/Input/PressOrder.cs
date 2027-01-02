@@ -40,6 +40,19 @@ internal static class PressOrder
             striking);
     }
 
+    /// <summary>The left button while the hero is down: only what looks at the HUD, and the ping that calls the party.</summary>
+    public static PressList LeftWhileDown(IWorldSession session, HudOverlay hud, PointerOverHud pointer) =>
+        new(
+            new NavigationBannerPress(hud),
+            new MinimapPress(hud),
+            new StatusStripPress(session, hud),
+            new HudTakesPress(pointer),
+            new PartyPingPress(session.Parties));
+
+    /// <summary>The middle button while the hero is down: the pings alone.</summary>
+    public static PressList MiddleWhileDown(IWorldSession session, HudOverlay hud) =>
+        new(new RadarPingPress(session.Parties, hud), new BoundPingPress(session.Parties));
+
     /// <summary>The right button.</summary>
     public static PressList Right(IWorldSession session, HudOverlay hud, PointerOverHud pointer, DemolishPress demolish)
     {

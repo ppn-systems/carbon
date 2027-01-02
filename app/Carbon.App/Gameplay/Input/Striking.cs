@@ -36,6 +36,9 @@ internal sealed class Striking(
         }
     }
 
+    /// <summary>Takes a held press away from the world: it strikes no more until it is pressed again.</summary>
+    public void LetGo() => _pressIsTheWorlds = false;
+
     public bool TryHandle(in WorldPress press)
     {
         if (!press.Input.AttackPressed)

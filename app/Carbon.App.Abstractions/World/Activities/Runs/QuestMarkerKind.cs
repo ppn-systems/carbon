@@ -16,4 +16,7 @@ public enum QuestMarkerKind : byte
 
     /// <summary>The way to the Overworld, where the goal is.</summary>
     Portal = 3,
+
+    /// <summary>A village, where a bounty is taken.</summary>
+    Village = 4,
 }

@@ -11,9 +11,6 @@ public enum QuestGoalSource : byte
     /// <summary>The number of the target item in the bag.</summary>
     Items,
 
-    /// <summary>The character's level.</summary>
-    Level,
-
     /// <summary>Nothing to count: the quest is handed in beside its NPC.</summary>
     HandIn,
 }

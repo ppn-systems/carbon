@@ -94,6 +94,13 @@ internal sealed class LocalActionState(IHeroSleep sleep) : IHeroPose
     /// <param name="walking">Whether the player is drawn walking.</param>
     public void TickAction(float fdt, bool walking) => _running.Advance(fdt, walking);
 
+    /// <summary>Breaks off the running action and the swing, as for one who falls.</summary>
+    public void DropAct()
+    {
+        this.SwingTimer = 0f;
+        _running.Stop();
+    }
+
     /// <summary>Drops the flashes and the action, as on entering a world.</summary>
     public void Reset()
     {
