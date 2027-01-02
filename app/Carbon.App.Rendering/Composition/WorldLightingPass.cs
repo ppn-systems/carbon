@@ -62,7 +62,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         HeroLantern.Collect(lights, frame.Hero, in heroLight, coreless: post is null && scene.Depth.IsSubmerged, in sky);
         if (post is not null)
         {
-            // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
+            // ADR-041: lamps into the half-res light map (cleared to black), then one composite that adds the ambient.
             wilds.CollectLights(lights, in sky);
             bool hasLights = LampQuads.ReachLightMap(lights, sky.Gloom);
             if (hasLights)
