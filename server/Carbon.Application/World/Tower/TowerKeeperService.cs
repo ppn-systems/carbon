@@ -122,7 +122,7 @@ internal sealed class TowerKeeperService(
         }
 
         // ADR-017: the wallet and the bag change on the tick.
-        Paid paid = await _payments.SubmitAsync(new Payment(connectionId, npcNetworkId, characterId, taken, Floor: 0, default)).ConfigureAwait(false);
+        Paid paid = await _payments.SubmitAsync(new Payment(connectionId, npcNetworkId, characterId, taken)).ConfigureAwait(false);
         TowerProgressRecord rest = paid.Ran ? paid.Rest : taken;
         await this.HoldAsync(characterId, rest).ConfigureAwait(false);
         TowerError refused = TowerError.None;
@@ -154,8 +154,13 @@ internal sealed class TowerKeeperService(
                 return;
             }
 
-            Paid paid = await _payments.SubmitAsync(new Payment(0UL, 0UL, characterId, taken, floor.Floor, floor.Pay)).ConfigureAwait(false);
+            Paid paid = await _payments.SubmitAsync(new Payment(0UL, 0UL, characterId, taken)).ConfigureAwait(false);
             await this.HoldAsync(characterId, paid.Ran ? paid.Rest : taken).ConfigureAwait(false);
+            if (paid.Handed)
+            {
+                // Told only now: what the climber hears waits at the keeper is there to be taken.
+                this.Announce(characterId, floor, paid.Rest.HasWaiting);
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -192,9 +197,35 @@ internal sealed class TowerKeeperService(
         }
     }
 
+    private void Announce(Guid characterId, TowerPaidFloor floor, bool held)
+    {
+        lock (gate)
+        {
+            if (this.TryFindClimber(characterId, out ulong connectionId, out _))
+            {
+                outbound.Pending.TowerStatuses.Add((connectionId, Notice(floor.Floor, floor.Pay, held)));
+            }
+        }
+    }
+
+    private bool TryFindClimber(Guid characterId, out ulong connectionId, out PlayerState state)
+    {
+        foreach (KeyValuePair<ulong, PlayerState> climber in players)
+        {
+            if (climber.Value.SourceCharacter.Id == characterId)
+            {
+                (connectionId, state) = (climber.Key, climber.Value);
+                return true;
+            }
+        }
+
+        (connectionId, state) = (0UL, null!);
+        return false;
+    }
+
     private Paid PayLocked(Payment payment)
     {
-        if (payment.Floor == 0)
+        if (payment.NpcNetworkId != 0UL)
         {
             TowerError error = reach.ValidateLocked(payment.ConnectionId, payment.NpcNetworkId, out PlayerState? asker);
             if (error == TowerError.None && asker!.SourceCharacter.Id != payment.CharacterId)
@@ -207,17 +238,9 @@ internal sealed class TowerKeeperService(
                 : new Paid(true, error, payment.Owed);
         }
 
-        foreach (KeyValuePair<ulong, PlayerState> climber in players)
-        {
-            if (climber.Value.SourceCharacter.Id == payment.CharacterId)
-            {
-                TowerProgressRecord rest = payout.Pay(climber.Key, climber.Value, payment.Owed);
-                outbound.Pending.TowerStatuses.Add((climber.Key, Notice(payment.Floor, payment.Rolled, rest.HasWaiting)));
-                return new Paid(true, TowerError.None, rest);
-            }
-        }
-
-        return new Paid(true, TowerError.None, payment.Owed);
+        return this.TryFindClimber(payment.CharacterId, out ulong connectionId, out PlayerState climber)
+            ? new Paid(true, TowerError.None, payout.Pay(connectionId, climber, payment.Owed), Handed: true)
+            : new Paid(true, TowerError.None, payment.Owed);
     }
 
     private static TowerStatusSnapshot Notice(int floor, TowerProgressRecord rolled, bool held) =>
@@ -301,10 +324,9 @@ internal sealed class TowerKeeperService(
 
     private static TowerStatusSnapshot Refuse(TowerError error) => TowerStatusSnapshot.Refused(StatusOf(error), error);
 
-    // Floor 0 is a claim at the keeper; any other is that floor's pay on its way to the climber.
-    private readonly record struct Payment(
-        ulong ConnectionId, ulong NpcNetworkId, Guid CharacterId, TowerProgressRecord Owed, int Floor, TowerProgressRecord Rolled);
+    // With an NPC it is a claim at the keeper; without one, a floor's pay on its way to the climber.
+    private readonly record struct Payment(ulong ConnectionId, ulong NpcNetworkId, Guid CharacterId, TowerProgressRecord Owed);
 
-    // Not run is the answer of a closed queue: nothing was handed over.
-    private readonly record struct Paid(bool Ran, TowerError Error, TowerProgressRecord Rest);
+    // Not run is the answer of a closed queue: nothing was handed over. Handed says a floor's pay found its climber.
+    private readonly record struct Paid(bool Ran, TowerError Error, TowerProgressRecord Rest, bool Handed = false);
 }
