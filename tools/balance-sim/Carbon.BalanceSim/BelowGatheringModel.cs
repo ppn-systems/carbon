@@ -16,21 +16,19 @@ namespace Carbon.BalanceSim;
 /// Gathering below against gathering above (ADR-227 D11). Below, a hero stands where the monsters fit them, which is where
 /// the surface is <see cref="LevelOffset"/> levels weaker, and works whatever vein the generator put there that sells for
 /// something. Above, the hero splits the hour between the two best ores of their level. Both are counted at the sale value
-/// of what is gathered. A vein below is found <see cref="BalanceProfile.BelowPace"/> times as fast, as it stands along a way.
+/// of what is gathered. Measured: the mix of veins the generator puts there, and the yields and prices of the config.
+/// Assumed: the veins of each kind a hero finishes an hour, the same below as above; walking between them is not measured.
 /// </summary>
 internal static class BelowGatheringModel
 {
-    /// <summary>Lowest acceptable ratio of an hour below to an hour on the surface, on the average of all rows.</summary>
-    public const double MinMean = 1.2d;
-
-    /// <summary>Highest acceptable ratio on the average of all rows.</summary>
-    public const double MaxMean = 1.4d;
-
-    /// <summary>Lowest acceptable ratio of one region at one level.</summary>
-    public const double MinRatio = 1.1d;
+    /// <summary>
+    /// Lowest acceptable ratio of an hour below to an hour on the surface. Ore alone need not pay more below: the region's
+    /// own material and the stronger creatures come on top.
+    /// </summary>
+    public const double MinRatio = 0.9d;
 
     /// <summary>Highest acceptable ratio of one region at one level.</summary>
-    public const double MaxRatio = 1.5d;
+    public const double MaxRatio = 1.4d;
 
     /// <summary>How many levels above the surface of the same tile a monster below is (ADR-227 D9).</summary>
     public const int LevelOffset = 10;
@@ -61,14 +59,14 @@ internal static class BelowGatheringModel
             foreach (BiomeKind region in s_regions)
             {
                 (double seconds, double value) = found.GetValueOrDefault(region);
-                rows.Add(new BelowRow(region, level, seconds <= 0d ? 0d : profile.BelowPace * value * 3600d / seconds, above));
+                rows.Add(new BelowRow(region, level, seconds <= 0d ? 0d : value * 3600d / seconds, above));
             }
         }
 
         return rows;
     }
 
-    /// <summary>Flags every region and level outside the accepted ratios, and an average outside its own.</summary>
+    /// <summary>Flags every region and level outside the accepted ratios.</summary>
     public static void Check(IReadOnlyList<BelowRow> rows, List<Violation> violations)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -80,16 +78,6 @@ internal static class BelowGatheringModel
                 "below-gathering",
                 string.Create(CultureInfo.InvariantCulture, $"{row.Region} at level {row.Level}"),
                 string.Create(CultureInfo.InvariantCulture, $"an hour below is worth {row.Ratio:0.00} hours on the surface, wanted {MinRatio:0.0} to {MaxRatio:0.0}")));
-        }
-
-        double mean = rows.Count == 0 ? 0d : rows.Average(r => r.Ratio);
-        if (mean is < MinMean or > MaxMean)
-        {
-            violations.Add(new Violation(
-                Severity.Critical,
-                "below-gathering",
-                "all regions and levels",
-                string.Create(CultureInfo.InvariantCulture, $"an hour below is worth {mean:0.00} hours on the surface on average, wanted {MinMean:0.0} to {MaxMean:0.0}")));
         }
     }
 

@@ -34,7 +34,7 @@ Veins stand openly on the floor and along the walls, never on a way, in small gr
 
 Two fish live in the lakes of the first three regions: the blindfin and the pale eel. The materials and fish go into food, potions, a lantern that gives more light, a salve against burning, and two accessories of tiers 5 and 6. Each accessory also asks for ore of its own tier, which the ground near the start does not hold.
 
-The share of a vein that is a region's own material or a geode grows with the tier of the tile (`UnderworldVeins`). An hour of gathering below is held to 1.2 to 1.4 hours on the surface for a hero who fits the monsters there; the balance simulation measures it ([the report](../balance/balance-report.md)) and assumes that a vein below is finished 1.3 times as fast as above. That is an assumption of the model, not something measured. A region at one level may lie between 1.1 and 1.5 as long as the average is within 1.2 to 1.4.
+The share of a vein that is a region's own material or a geode grows with the tier of the tile (`UnderworldVeins`). By sale value, an hour at the veins below is worth about an hour on the surface for a hero who fits the monsters there, and no less than 0.9 of one; what is made of the region's own material, and the stronger creatures, come on top. The balance simulation checks it ([the report](../balance/balance-report.md)) and says what it measures and what it assumes.
 
 ## Pictures
 

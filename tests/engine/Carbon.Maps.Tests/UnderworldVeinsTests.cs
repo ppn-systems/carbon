@@ -19,13 +19,14 @@ public sealed class UnderworldVeinsTests
     private const ulong Seed = 1337UL;
 
     // Ordinary veins for a tile one can stand on: thin, as the underworld has no edge.
-    private const double FewestPerTile = 0.004;
-    private const double MostPerTile = 0.010;
+    private const double FewestPerTile = 0.0035;
+    private const double MostPerTile = 0.009;
 
-    // What one screen shows, and the most veins it may hold.
+    // What one screen shows, the most ordinary veins it may hold and what it holds in the middle case at most.
     private const int ScreenWidth = 32;
     private const int ScreenHeight = 18;
-    private const int MostOnAScreen = 20;
+    private const int MostOnAScreen = 10;
+    private const int UsualOnAScreen = 5;
 
     private static readonly ulong[] s_seeds = [1337UL, 7UL, 90210UL];
 
@@ -102,17 +103,74 @@ public sealed class UnderworldVeinsTests
     [Fact]
     public void Veins_NeverFillAScreen()
     {
-        List<(int X, int Y, MapProp Prop)> veins = Veins(tilesOut: 400);
-
-        foreach ((int x, int y, _) in veins)
+        List<int> screens = [];
+        foreach (ulong seed in s_seeds)
         {
-            // The screen whose left edge is at this vein, at every height that still holds it.
-            for (int top = y - ScreenHeight + 1; top <= y; top++)
+            foreach (int band in s_bands)
             {
-                veins.Count(v => v.X >= x && v.X < x + ScreenWidth && v.Y >= top && v.Y < top + ScreenHeight)
-                    .Should().BeLessThanOrEqualTo(MostOnAScreen);
+                screens.AddRange(Screens(seed, band));
             }
         }
+
+        screens.Sort();
+
+        screens[^1].Should().BeLessThanOrEqualTo(MostOnAScreen);
+        screens[screens.Count / 2].Should().BeInRange(1, UsualOnAScreen);
+    }
+
+    // How many ordinary veins every screen about a walker holds, in a square of ground at a distance from the start.
+    private static List<int> Screens(ulong seed, int band)
+    {
+        const int Chunks = 12;
+        const int Side = Chunks * Chunk2D.Size;
+        UnderworldWorldGenerator generator = new(seed);
+        UnderworldRig rig = new(seed);
+        float tileSize = generator.Settings.TileSize;
+        int first = band / Chunk2D.Size;
+        int origin = first * Chunk2D.Size;
+
+        // Veins above and left of each corner, so that a screen is counted by its four corners.
+        int[,] sum = new int[Side + 1, Side + 1];
+        Chunk2D chunk = new(0, 0);
+        for (int cy = 0; cy < Chunks; cy++)
+        {
+            for (int cx = 0; cx < Chunks; cx++)
+            {
+                generator.PopulateChunk(chunk, first + cx, cy);
+                foreach (MapProp prop in chunk.Props)
+                {
+                    if (s_ordinary.Contains(prop.Type))
+                    {
+                        int x = (int)Math.Floor(prop.WorldPosition.X / tileSize) - origin;
+                        int y = (int)Math.Floor(prop.WorldPosition.Y / tileSize);
+                        sum[x + 1, y + 1]++;
+                    }
+                }
+            }
+        }
+
+        for (int y = 1; y <= Side; y++)
+        {
+            for (int x = 1; x <= Side; x++)
+            {
+                sum[x, y] += sum[x - 1, y] + sum[x, y - 1] - sum[x - 1, y - 1];
+            }
+        }
+
+        List<int> screens = [];
+        for (int y = 0; y + ScreenHeight <= Side; y++)
+        {
+            for (int x = 0; x + ScreenWidth <= Side; x++)
+            {
+                if (rig.Ground.SampleTile(origin + x + (ScreenWidth / 2), y + (ScreenHeight / 2)).Soil is UnderworldSoil.Floor or UnderworldSoil.Way)
+                {
+                    screens.Add(
+                        sum[x + ScreenWidth, y + ScreenHeight] - sum[x, y + ScreenHeight] - sum[x + ScreenWidth, y] + sum[x, y]);
+                }
+            }
+        }
+
+        return screens;
     }
 
     // Tiles to stand on, ordinary veins and the region's own, by region, of the chunks of a ring.

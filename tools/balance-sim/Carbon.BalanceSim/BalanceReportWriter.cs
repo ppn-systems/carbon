@@ -165,6 +165,8 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Gathering below: an hour in the underworld vs an hour on the surface (ADR-227 D11)");
         Line(md, $"");
+        Line(md, $"Measured: the mix of veins the generator puts in each region, the yields of `props.json` and the sale prices. Assumed: how many veins of each kind a hero finishes an hour, the same below as on the surface; walking between veins is not measured, and veins below stand thinner than in a mine. The region's own material counts at its sale price only, not for what is made of it.");
+        Line(md, $"");
         Line(md, $"| Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |");
         Line(md, $"| --- | ---: | ---: | ---: | ---: |");
         foreach (BelowRow b in data.Below)

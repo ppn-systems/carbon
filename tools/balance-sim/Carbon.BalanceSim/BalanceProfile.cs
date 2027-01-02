@@ -112,12 +112,6 @@ internal sealed record BalanceProfile
     ];
 
     /// <summary>
-    /// Gets how much faster a vein below is finished than the same vein on the surface: veins stand along the ways, so
-    /// that little of the hour goes to looking for them.
-    /// </summary>
-    public double BelowPace { get; init; } = 1.3d;
-
-    /// <summary>
     /// Gets the share of kills spent on the monster that drops a missing gear material (at the best level up to the
     /// character's own), instead of same-level monsters, while such a material is missing.
     /// </summary>

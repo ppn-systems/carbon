@@ -19,9 +19,11 @@ namespace Carbon.Maps.Underworld;
 /// </summary>
 internal static class UnderworldVeins
 {
-    // A square of this many tiles holds one group at most, so many percent of the time.
-    private const int Cell = 14;
-    private const uint GroupPercent = 55;
+    // A square of this many tiles holds one group, which drifts a few tiles, so that empty ground lies between two groups.
+    // Each row of squares is shifted against the next, so that the groups do not stand in columns.
+    private const int Cell = 19;
+    private const int Drift = 3;
+    private const int Shift = 7;
 
     // A group spreads over this many tiles a side.
     private const int Spread = 4;
@@ -84,16 +86,12 @@ internal static class UnderworldVeins
     // Whether the tile is one of the two to four of its square's group.
     private static bool IsInGroup(ulong seed, int tileX, int tileY)
     {
-        int cellX = (int)MathF.Floor((float)tileX / Cell);
         int cellY = (int)MathF.Floor((float)tileY / Cell);
+        int shifted = tileX - (cellY * Shift);
+        int cellX = (int)MathF.Floor((float)shifted / Cell);
         ulong hash = SpatialHash.Hash(seed ^ Salt, cellX, cellY);
-        if (hash % 100UL >= GroupPercent)
-        {
-            return false;
-        }
-
-        int x = tileX - (cellX * Cell) - (int)((hash >> 8) % (Cell - Spread + 1));
-        int y = tileY - (cellY * Cell) - (int)((hash >> 24) % (Cell - Spread + 1));
+        int x = shifted - (cellX * Cell) - (int)((hash >> 8) % Drift);
+        int y = tileY - (cellY * Cell) - (int)((hash >> 24) % Drift);
         bool mirrored = (hash & (1UL << 40)) != 0UL;
         int count = 2 + (int)((hash >> 48) % 3UL);
         for (int i = 0; i < count; i++)

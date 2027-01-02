@@ -174,24 +174,26 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 
 ## Gathering below: an hour in the underworld vs an hour on the surface (ADR-227 D11)
 
+Measured: the mix of veins the generator puts in each region, the yields of `props.json` and the sale prices. Assumed: how many veins of each kind a hero finishes an hour, the same below as on the surface; walking between veins is not measured, and veins below stand thinner than in a mine. The region's own material counts at its sale price only, not for what is made of it.
+
 | Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |
 | --- | ---: | ---: | ---: | ---: |
-| GlowcapForest | 18 | 218 | 162 | 1.35 |
-| SunlessShore | 18 | 223 | 162 | 1.37 |
-| CrystalForest | 18 | 210 | 162 | 1.30 |
-| SeaOfFire | 18 | 222 | 162 | 1.37 |
-| GlowcapForest | 34 | 259 | 204 | 1.27 |
-| SunlessShore | 34 | 243 | 204 | 1.19 |
-| CrystalForest | 34 | 293 | 204 | 1.44 |
-| SeaOfFire | 34 | 249 | 204 | 1.22 |
-| GlowcapForest | 56 | 274 | 208 | 1.32 |
-| SunlessShore | 56 | 255 | 208 | 1.23 |
-| CrystalForest | 56 | 286 | 208 | 1.38 |
-| SeaOfFire | 56 | 263 | 208 | 1.27 |
-| GlowcapForest | 76 | 325 | 262 | 1.24 |
-| SunlessShore | 76 | 326 | 262 | 1.24 |
-| CrystalForest | 76 | 335 | 262 | 1.28 |
-| SeaOfFire | 76 | 321 | 262 | 1.23 |
+| GlowcapForest | 18 | 173 | 162 | 1.07 |
+| SunlessShore | 18 | 171 | 162 | 1.06 |
+| CrystalForest | 18 | 162 | 162 | 1.00 |
+| SeaOfFire | 18 | 173 | 162 | 1.07 |
+| GlowcapForest | 34 | 198 | 204 | 0.97 |
+| SunlessShore | 34 | 191 | 204 | 0.93 |
+| CrystalForest | 34 | 224 | 204 | 1.10 |
+| SeaOfFire | 34 | 197 | 204 | 0.97 |
+| GlowcapForest | 56 | 212 | 208 | 1.02 |
+| SunlessShore | 56 | 193 | 208 | 0.93 |
+| CrystalForest | 56 | 221 | 208 | 1.06 |
+| SeaOfFire | 56 | 204 | 208 | 0.98 |
+| GlowcapForest | 76 | 253 | 262 | 0.96 |
+| SunlessShore | 76 | 250 | 262 | 0.95 |
+| CrystalForest | 76 | 257 | 262 | 0.98 |
+| SeaOfFire | 76 | 247 | 262 | 0.94 |
 
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 
