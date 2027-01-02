@@ -26,6 +26,33 @@ water depth is in `spawning.json:spawnTables` and `spawning.json:waterSpawnTable
 
 `SkyAbyss` (the void surrounding the Skyhaven TownHub sanctuary) is intentionally monster-free (`MonsterCatalog_SkyAbyss_IsMonsterFree`).
 
+### The underworld
+
+A monster under the mines is `spawning.json:underworld.levelOffset` levels above the surface at the same tile, in the
+choice of its species as in its numbers, and a kill there pays `experienceMultiplier` times the experience
+([ADR-227](../adr/ADR-227-a-world-under-the-mines.md)). There is no blood moon and the lakes hold no sea creature. Eight species live
+there, two a region, and nowhere else. A bounty board asks for them from Platinum up.
+
+| Region | Species | Fight | Material |
+| :--- | :--- | :--- | :--- |
+| `GlowcapForest` | Glowcap Brute | slam that stuns | glowcap |
+| `GlowcapForest` | Spore Drifter | poison shot from afar | swamp toxin |
+| `SunlessShore` | Gloom Snapper | lies hidden, then a slowing bite | crab shell |
+| `SunlessShore` | Pale Wader | narrow thrust that makes bleed | storm feather |
+| `CrystalForest` | Shard Stag | leap that makes bleed | rough gem |
+| `CrystalForest` | Prism Weaver | shot from afar that weakens | silk thread |
+| `SeaOfFire` | Magma Tortoise | slam that burns | salamander scale |
+| `SeaOfFire` | Kiln Hound | leap that burns | hound fang |
+
+![Glowcap Brute: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_glowcap_brute.png)
+![Spore Drifter: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_spore_drifter.png)
+![Gloom Snapper: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_gloom_snapper.png)
+![Pale Wader: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_pale_wader.png)
+![Shard Stag: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_shard_stag.png)
+![Prism Weaver: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_prism_weaver.png)
+![Magma Tortoise: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_magma_tortoise.png)
+![Kiln Hound: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_kiln_hound.png)
+
 ### World, Abyss & Crypt Bosses
 
 Every boss (`isBoss`) scales across open stages, tells a heavy hit long enough to react (`WorldBossTests` holds the
