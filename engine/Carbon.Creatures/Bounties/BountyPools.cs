@@ -60,7 +60,8 @@ public sealed class BountyPools
 
         foreach (MonsterDefinition def in monsters.Definitions)
         {
-            if (def.ArchetypeId == 0)
+            // The one that follows comes of itself (ADR-231) and no board names it.
+            if (def.ArchetypeId == 0 || string.Equals(def.Id, spawning?.Underworld?.Stalker.MonsterId, StringComparison.Ordinal))
             {
                 continue;
             }

@@ -353,7 +353,11 @@ internal sealed class StalkingStep
             case HuntPhase.Sinking:
                 this.DriveSinking(hunt, state, stalker, position, target, tick, dt);
                 break;
+            case HuntPhase.Following:
+            case HuntPhase.Fighting:
+            case HuntPhase.Leaving:
             default:
+                // A fight or a flight is handled above: one that reaches here follows again.
                 this.DriveFollowing(hunt, state, stalker, in stalk, Vector2.Distance(position, target), keep, tick, dt);
                 break;
         }

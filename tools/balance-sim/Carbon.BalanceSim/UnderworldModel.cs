@@ -28,6 +28,12 @@ internal static class UnderworldModel
     /// <summary>The most an hour below may be worth, in hours above.</summary>
     public const double Most = 1.4d;
 
+    /// <summary>The least a lone hour below with the stalker may be worth, in hours above (ADR-231).</summary>
+    public const double LoneLeast = 1.1d;
+
+    /// <summary>The most a lone hour below with the stalker may be worth, in hours above (ADR-231).</summary>
+    public const double LoneMost = 1.5d;
+
     // Kills rolled for the mean loot of one species at one rank and level.
     private const int LootSamples = 4000;
 
@@ -56,7 +62,7 @@ internal static class UnderworldModel
             DerivedCharacterStats stats = combat.Stats(hero);
             HuntingHour above = Hour(content, profile, combat, hero, in stats, level, 1d, (surface, false, 1d - profile.NightShare), (surface, true, profile.NightShare));
             HuntingHour deeper = Hour(content, profile, combat, hero, in stats, level, below.ExperienceMultiplier, (underworld, false, 1d - profile.NightShare), (underworld, true, profile.NightShare));
-            rows.Add(new UnderworldRow(level, above, deeper));
+            rows.Add(new UnderworldRow(level, above, deeper, WithStalker(content, profile, combat, hero, in stats, level, deeper)));
         }
 
         return rows;
@@ -67,11 +73,49 @@ internal static class UnderworldModel
     {
         foreach (UnderworldRow row in rows)
         {
+            if (row.LoneWorth < LoneLeast || row.LoneWorth > LoneMost)
+            {
+                violations.Add(new Violation(Severity.Critical, "underworld-lone-worth", string.Create(CultureInfo.InvariantCulture, $"level {row.Level}"), string.Create(CultureInfo.InvariantCulture, $"a lone hour below with the stalker is worth {row.LoneWorth:0.00} above, target {LoneLeast:0.0#}-{LoneMost:0.0#}")));
+            }
+
             if (row.Worth < Least || row.Worth > Most)
             {
                 violations.Add(new Violation(Severity.Critical, "underworld-worth", string.Create(CultureInfo.InvariantCulture, $"level {row.Level}"), string.Create(CultureInfo.InvariantCulture, $"an hour below is worth {row.Worth:0.00} above (SM {row.PowerShare:0.00}, gold {row.GoldShare:0.00}), target {Least:0.0#}-{Most:0.0#}")));
             }
         }
+    }
+
+    // The lone hour with what follows in it: as many visits as its waits allow, of which the share that is not left without a
+    // blow is fought to the end. The fight is time taken from the hunt, and the kill pays as its species does.
+    private static HuntingHour WithStalker(
+        BalanceContent content,
+        BalanceProfile profile,
+        CombatModel combat,
+        CharacterLoadout hero,
+        in DerivedCharacterStats stats,
+        int level,
+        HuntingHour hunt)
+    {
+        SpawningConfig below = content.Creatures.Spawning.ForUnderworld();
+        if (below.Underworld?.Stalker is not { MonsterId.Length: > 0 } stalker ||
+            !content.Creatures.Catalog.TryGetIndex(stalker.MonsterId, out ushort index))
+        {
+            return hunt;
+        }
+
+        MonsterDefinition def = content.Creatures.Catalog.GetDefinition(index);
+        KillPower killPower = new(content.Creatures.Spawning.Ranks, content.Progression);
+        int stage = content.Progression.StagePower.GetEquivalentStage(hero.Power);
+        ScaledMonsterStats monster = combat.Monster(def, level, false, MonsterRank.Normal);
+        double pause = 30d * (stalker.PauseMinMinutes + stalker.PauseMaxMinutes);
+        double follow = 0.5d * (stalker.FollowMinSeconds + stalker.FollowMaxSeconds);
+        double visits = 3600d / (pause + stalker.FarSeconds + follow);
+        double fought = visits * (1d - stalker.LeaveShare);
+        double fight = combat.TimeToKill(hero, in stats, def, in monster) + profile.SecondsBetweenKills;
+        double left = 1d - (fought * fight / 3600d);
+        double power = fought * below.ExperienceMultiplier * killPower.Of(in monster, MonsterRank.Normal, false, stage);
+        double gold = fought * Loot(content, def, in monster, MonsterRank.Normal, stage);
+        return new HuntingHour((hunt.Kills * left) + fought, (hunt.Power * left) + power, (hunt.Gold * left) + gold);
     }
 
     private static HuntingHour Hour(

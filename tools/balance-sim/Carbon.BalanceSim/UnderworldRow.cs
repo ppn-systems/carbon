@@ -12,8 +12,12 @@ internal readonly record struct HuntingHour(double Kills, double Power, double G
 /// <param name="Level">Level of the hero and of the monsters.</param>
 /// <param name="Above">The surface's hour.</param>
 /// <param name="Below">The underworld's hour.</param>
-internal sealed record UnderworldRow(int Level, HuntingHour Above, HuntingHour Below)
+/// <param name="Alone">The underworld's hour of one who is alone, so that the gloam stalker comes (ADR-231).</param>
+internal sealed record UnderworldRow(int Level, HuntingHour Above, HuntingHour Below, HuntingHour Alone)
 {
+    /// <summary>Gets what the lone hour below, with the stalker in it, is worth in hours above.</summary>
+    public double LoneWorth => ((this.Alone.Power / this.Above.Power) + (this.Alone.Gold / this.Above.Gold)) * 0.5d;
+
     /// <summary>Gets the Power below as a share of the Power above.</summary>
     public double PowerShare => this.Below.Power / this.Above.Power;
 

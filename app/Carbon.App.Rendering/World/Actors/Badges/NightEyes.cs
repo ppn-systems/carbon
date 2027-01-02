@@ -9,7 +9,6 @@ using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.App.VectorArt.Rendering;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Graphics.Animation.Directions;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.App.Rendering.World.Actors.Badges;

@@ -23,7 +23,7 @@ public sealed class UnderworldBalanceTests
         HuntingHour below = new(80d, 100d * worth, 100d * worth);
         List<Violation> violations = [];
 
-        UnderworldModel.Check([new UnderworldRow(50, above, below)], violations);
+        UnderworldModel.Check([new UnderworldRow(50, above, below, below)], violations);
 
         violations.Any(v => v.Severity == Severity.Critical && v.Kind == "underworld-worth").Should().Be(flagged);
     }

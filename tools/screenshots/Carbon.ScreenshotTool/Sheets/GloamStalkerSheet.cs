@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Rendering.Atmospherics;
@@ -19,7 +18,6 @@ using Carbon.Contracts.Maps.Environment;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Biomes;
@@ -39,7 +37,6 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
     private const float Zoom = 3f;
     private const float PoseZoom = 2.4f;
     private const float LanternRadius = 150f;
-    private const float PoseRow = 118f;
     private const int PoseColumns = 8;
 
     private static readonly (string Name, BiomeKind Region)[] s_regions =
