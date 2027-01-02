@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-/// <summary>The homes and camps of the underworld (ADR-227 D12): there are some, each is walked into, and none bars a way.</summary>
+/// <summary>The homes and camps of the underworld (ADR-227 D12): there are some, each is walked into, and none stands on a way, a lake or lava.</summary>
 public sealed class UnderworldRuinTests
 {
     private const int Cell = UnderworldRuinSites.Cell;
@@ -61,7 +61,7 @@ public sealed class UnderworldRuinTests
     [Theory]
     [InlineData(1337UL)]
     [InlineData(987654321UL)]
-    public void NoWallOrFurniture_StandsOnAWayOrALanding(ulong seed)
+    public void NothingOfARuin_StandsOnAWayOrALanding(ulong seed)
     {
         UnderworldRig rig = new(seed);
         foreach (UnderworldRuinSites kind in rig.Ground.Ruins)
@@ -75,11 +75,38 @@ public sealed class UnderworldRuinTests
                     (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(piece.X, piece.Y);
                     UnderworldCell cell = rig.Cells.GetCell(cellX, cellY);
                     rig.Ground.IsLanding(piece.X, piece.Y).Should().BeFalse();
-                    if (piece.Type is not (StructureKind.Rubble or StructureKind.RugSmall))
+                    UnderworldGround.PassesAny(
+                        in cell, new System.Numerics.Vector2(piece.X + 0.5f, piece.Y + 0.5f), UnderworldGround.WayHalfWidth)
+                        .Should().BeFalse("{0} at {1},{2} would stand on a way", piece.Type, piece.X, piece.Y);
+                }
+            }
+        }
+    }
+
+    // Asked of the lakes themselves: a yard is laid level, so the ground no longer tells what it covered.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(987654321UL)]
+    public void NoRuin_IsLaidOverALakeOrLava(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        UnderworldLakes lakes = new(seed, rig.Ground.Regions);
+        foreach (UnderworldRuinSites kind in rig.Ground.Ruins)
+        {
+            foreach (PlaceSite site in SitesOf(kind, 6))
+            {
+                for (int y = site.TileY - 9; y <= site.TileY + 9; y++)
+                {
+                    for (int x = site.TileX - 9; x <= site.TileX + 9; x++)
                     {
-                        UnderworldGround.PassesAny(
-                            in cell, new System.Numerics.Vector2(piece.X + 0.5f, piece.Y + 0.5f), UnderworldGround.WayHalfWidth)
-                            .Should().BeFalse("{0} at {1},{2} would narrow a way", piece.Type, piece.X, piece.Y);
+                        if (!kind.Covers(in site, x, y))
+                        {
+                            continue;
+                        }
+
+                        UnderworldRegion region = rig.Ground.Regions.RegionAt(x, y, out float seaBorder);
+                        lakes.TryGet(x, y, region, seaBorder, out _).Should().BeFalse(
+                            "the {0} at {1},{2} covers the lake at {3},{4}", kind.Kind, site.TileX, site.TileY, x, y);
                     }
                 }
             }

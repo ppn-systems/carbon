@@ -13,7 +13,7 @@ namespace Carbon.Maps.Landmarks.Places;
 
 /// <summary>
 /// The ruins of the underworld (ADR-227 D12). Each lies beside a way, with its yard reaching onto it, so that one always
-/// walks in; no wall of it stands on a way, and it keeps off the floor round a hub. Four of its cells make one cell of the
+/// walks in; nothing of it stands on a way, and it keeps off the lakes, the pools of lava and the floor round a hub. Four of its cells make one cell of the
 /// underworld, whose small record is all it is placed by.
 /// </summary>
 public sealed class UnderworldRuinSites : PlaceSites
@@ -79,9 +79,6 @@ public sealed class UnderworldRuinSites : PlaceSites
         return this.Covers(in site, tileX, tileY);
     }
 
-    // The first pass keeps off the lakes; the second lays its yard over one rather than have no ruin.
-    private protected override int Passes => 2;
-
     private protected override int Candidates => 48;
 
     // A share of the cells have none: homes are the commoner of the two.
@@ -125,7 +122,7 @@ public sealed class UnderworldRuinSites : PlaceSites
             !ReachesAWay(in cell, x, y, halfX, halfY) ||
             !LeavesTheWaysOpen(in cell, layout, x, y) ||
             this.MeetsAnother(ownX, ownY, x, y, halfX, halfY) ||
-            (pass == 0 && this.LiesInALake(x, y, halfX, halfY)))
+            this.LiesInALake(x, y, halfX, halfY))
         {
             return false;
         }
@@ -156,8 +153,7 @@ public sealed class UnderworldRuinSites : PlaceSites
     {
         foreach (RuinPiece piece in layout.Pieces)
         {
-            if (piece.Kind is not (StructureKind.Rubble or StructureKind.RugSmall) &&
-                UnderworldGround.PassesAny(in cell, new Vector2(x + piece.X + 0.5f, y + piece.Y + 0.5f), UnderworldGround.WayHalfWidth))
+            if (UnderworldGround.PassesAny(in cell, new Vector2(x + piece.X + 0.5f, y + piece.Y + 0.5f), UnderworldGround.WayHalfWidth))
             {
                 return false;
             }
@@ -187,9 +183,9 @@ public sealed class UnderworldRuinSites : PlaceSites
 
     private bool LiesInALake(int x, int y, int halfX, int halfY)
     {
-        for (int dy = -halfY; dy <= halfY; dy += 2)
+        for (int dy = -halfY; dy <= halfY; dy++)
         {
-            for (int dx = -halfX; dx <= halfX; dx += 2)
+            for (int dx = -halfX; dx <= halfX; dx++)
             {
                 UnderworldRegion region = _regions.RegionAt(x + dx, y + dy, out float seaBorder);
                 if (_lakes.TryGet(x + dx, y + dy, region, seaBorder, out _))
