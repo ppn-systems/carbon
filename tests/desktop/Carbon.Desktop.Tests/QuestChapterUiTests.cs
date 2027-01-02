@@ -109,7 +109,7 @@ public sealed class QuestChapterUiTests
         _ = window.HandlePointer(in press);
 
         world.Quests.DidNotReceiveWithAnyArgs().TryAccept();
-        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default, default);
         world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
         world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
         window.IsAskingToSkip(world.Quests).Should().BeTrue();
@@ -127,7 +127,7 @@ public sealed class QuestChapterUiTests
         GameText.Current = localizer;
     }
 
-    private static string Body(string quest) => QuestLetter.BodyText(quest);
+    private static string Body(string quest) => QuestLetter.Words("quest." + quest + ".text");
 
     private static string Name(string item) => GameText.Get("item." + item + ".name");
 

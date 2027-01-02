@@ -107,7 +107,7 @@ internal sealed class QuietFeatures :
 
     bool IQuestSession.TryAccept() => false;
 
-    bool IQuestSession.TryTurnIn(ulong npcNetworkId) => false;
+    bool IQuestSession.TryTurnIn(ulong npcNetworkId, byte answer) => false;
 
     bool IQuestSession.TryTrack(bool tracked) => false;
 
