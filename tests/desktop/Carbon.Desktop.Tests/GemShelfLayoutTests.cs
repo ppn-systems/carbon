@@ -12,6 +12,7 @@ using Carbon.App.Hud.ItemCells;
 using Carbon.App.Ui.Fonts;
 using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 using Carbon.Testing;
@@ -220,7 +221,8 @@ public sealed class GemShelfLayoutTests
         bool fits = font.MeasureString(text, scale: scale).Width <= room;
         for (int i = text.IndexOf(' ', StringComparison.Ordinal); !fits && i >= 0; i = text.IndexOf(' ', i + 1))
         {
-            fits = font.MeasureString(text[..i], scale: scale).Width <= room && font.MeasureString(text[(i + 1)..], scale: scale).Width <= room;
+            fits = font.MeasureString(text.AsSpan(0, i), TextLayoutOptions.Default, scale).Width <= room
+                && font.MeasureString(text.AsSpan(i + 1), TextLayoutOptions.Default, scale).Width <= room;
         }
 
         fits.Should().BeTrue(text);

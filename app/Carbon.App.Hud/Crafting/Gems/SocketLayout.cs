@@ -4,7 +4,6 @@ using System;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Containers;
 using static Carbon.App.Hud.Crafting.Forge.ForgeAnvilLayout;
 
 namespace Carbon.App.Hud.Crafting.Gems;
