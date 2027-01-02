@@ -43,13 +43,13 @@ internal sealed class CodexModalWidget
     private readonly CachedText _summary = new();
 
     public CodexModalWidget(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements,
-        ExploredChunks? explored = null)
+        ExploredChunks? explored = null, ICodexEffectIcons? effectIcons = null)
     {
         _combat = combat;
         _codex = codex;
         _compendiumPage = new CodexCompendiumPage(combat, inventory, codex);
         _places = new CodexPlacesPage(explored);
-        _effects = new CodexEffectsPage(combat, inventory, codex);
+        _effects = new CodexEffectsPage(combat, inventory, codex, effectIcons);
         _pages = [new CodexBestiaryPage(combat, inventory, codex), new CodexAtlasPage(combat, codex), _places, _effects, _compendiumPage, new CodexAchievementsPage(achievements)];
     }
 

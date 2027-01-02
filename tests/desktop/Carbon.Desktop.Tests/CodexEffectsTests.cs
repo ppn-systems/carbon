@@ -11,6 +11,7 @@ using Carbon.App.Hud.Codex;
 using Carbon.App.Hud.Codex.Effects;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Status.StatusEffects;
 using Carbon.App.Networking.Configuration;
 using Carbon.App.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
@@ -213,7 +214,7 @@ public sealed class CodexEffectsTests : IDisposable
         return PriceLineFitTests.Bake(code);
     }
 
-    private CodexModalWidget Codex(IWorldCombatView combat) => new(combat, _world, _world.Codex, _world.Achievements);
+    private CodexModalWidget Codex(IWorldCombatView combat) => new(combat, _world, _world.Codex, _world.Achievements, effectIcons: new CodexStatusIcons());
 
     private void Draw(CodexModalWidget codex, CodexModalState state, GameFontSet fonts, Vector2? mouse = null) =>
         codex.Render(

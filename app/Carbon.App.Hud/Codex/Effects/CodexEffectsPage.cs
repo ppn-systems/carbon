@@ -5,11 +5,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
-using Carbon.App.Abstractions.StatusEffects;
 using Carbon.App.Abstractions.World.Activities;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Common;
-using Carbon.App.Hud.Status.StatusEffects;
 using Carbon.App.Ui.Controls;
 using Carbon.App.Ui.Controls.Layout;
 using Carbon.App.Ui.Controls.Text;
@@ -25,7 +23,7 @@ using Carbon.Graphics.Windowing.Input;
 namespace Carbon.App.Hud.Codex.Effects;
 
 /// <summary>The status effects (prompt 452): a wall of every effect there is and the page of the chosen one.</summary>
-internal sealed class CodexEffectsPage(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex)
+internal sealed class CodexEffectsPage(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, ICodexEffectIcons? icons)
     : ICodexPage, IFocusSlider
 {
     private static readonly string[] s_filterKeys = ["codex.filter.all", "codex_effect.good", "codex_effect.bad"];
@@ -129,7 +127,7 @@ internal sealed class CodexEffectsPage(IWorldCombatView combat, IWorldInventoryV
         bool good = chosen.Category == StatusCategory.Buff;
         CodexText.At(
             spriteBatch, font, GameText.Get(s_filterKeys[good ? 1 : 2]), title.X, title.Y + 52f, title.Width,
-            good ? StatusEffectIconPainter.BuffColor : StatusEffectIconPainter.DebuffColor);
+            good ? CardColors.Good : CardColors.Bad);
 
         RectangleF text = layout.Text;
         _prose.Draw(spriteBatch, font, in text, state.EffectTextScroll.First);
@@ -264,11 +262,8 @@ internal sealed class CodexEffectsPage(IWorldCombatView combat, IWorldInventoryV
         return _shown.Count > 0 ? _shown[0] : null;
     }
 
-    private void DrawIcon(GeometryBatch batch, in CodexFrame frame, StatusEffectDefinition def, in RectangleF rect)
-    {
-        LocalStatusEffect still = new(def.Id, 0, 0f, 0f, 0f, 0, 0);
-        StatusEffectIconPainter.DrawGeometry(batch, combat.StatusEffectDefinitions, frame.Art, in still, in rect, marked: false);
-    }
+    private void DrawIcon(GeometryBatch batch, in CodexFrame frame, StatusEffectDefinition def, in RectangleF rect) =>
+        icons?.Draw(batch, combat.StatusEffectDefinitions, frame.Art, def.Id, in rect);
 
     private CodexEffectsLayout Rebuild(in CodexModalLayout modal, CodexModalState state)
     {

@@ -7,7 +7,6 @@ using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.StatusEffects;
 using Carbon.App.Abstractions.World.Activities;
 using Carbon.App.Abstractions.World.Ports;
-using Carbon.App.Hud.Status.StatusEffects;
 using Carbon.App.Ui.Skin;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;

@@ -5,7 +5,7 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.Combat.Statuses.Config;
 
-namespace Carbon.App.Hud.Status.StatusEffects;
+namespace Carbon.App.Hud.Codex;
 
 /// <summary>
 /// The words of what a status effect does in numbers (<c>status_effects.magnitude.*</c>), said once for the strip's
