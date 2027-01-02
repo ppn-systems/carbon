@@ -8,4 +8,5 @@ namespace Carbon.Maps.Underworld;
 /// <param name="X">Tiles east of it.</param>
 /// <param name="Y">Tiles south of it.</param>
 /// <param name="Kind">What stands there.</param>
-internal readonly record struct RuinPiece(int X, int Y, StructureKind Kind);
+/// <param name="Part">Tiles east of the anchor of its piece, for a piece several tiles wide.</param>
+internal readonly record struct RuinPiece(int X, int Y, StructureKind Kind, int Part = 0);

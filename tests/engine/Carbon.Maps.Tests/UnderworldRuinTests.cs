@@ -224,7 +224,9 @@ public sealed class UnderworldRuinTests
         foreach (VillagePlacement piece in pieces)
         {
             if (piece.Type is StructureKind.RuinedWall or StructureKind.OldChest or StructureKind.MinerCache or
-                StructureKind.RunedStone or StructureKind.SupplyCrates or StructureKind.RoofPillar or StructureKind.AltarSlab)
+                StructureKind.RunedStone or StructureKind.SupplyCrates or StructureKind.RoofPillar or StructureKind.AltarSlab or
+                StructureKind.HomeHearth or StructureKind.RootColumn or StructureKind.EmberBowl or StructureKind.GatePillar or
+                StructureKind.MinersShelter or StructureKind.LeftThing or StructureKind.KneelingFigure)
             {
                 _ = closed.Add((piece.X, piece.Y));
             }

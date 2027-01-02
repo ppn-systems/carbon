@@ -767,6 +767,170 @@
       "moveSpeed": 1.0
     },
     {
+      "id": "home_hearth",
+      "type": "HomeHearth",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        3,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "root_column",
+      "type": "RootColumn",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "ember_bowl",
+      "type": "EmberBowl",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        3,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "gate_pillar",
+      "type": "GatePillar",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "miners_shelter",
+      "type": "MinersShelter",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        3,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "left_thing",
+      "type": "LeftThing",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "kneeling_figure",
+      "type": "KneelingFigure",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "standing_torch",
       "lightRadius": 8,
       "cosiness": 1,

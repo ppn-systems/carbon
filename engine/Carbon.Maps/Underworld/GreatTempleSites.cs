@@ -47,19 +47,34 @@ public sealed class GreatTempleSites : UnderworldYardSites
         UnderworldCell cell = _cells.GetCell(cellX, cellY);
         int chests = 0;
         int stones = 0;
-        foreach (RuinPiece piece in RuinLayouts.Of(this.Kind, site.Variant).Pieces)
+        RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
+        foreach (RuinPiece piece in layout.Pieces(this.IsMirrored(site.TileX, site.TileY)))
         {
             int x = site.TileX + piece.X;
             int y = site.TileY + piece.Y;
-            if (UnderworldGround.PassesAny(in cell, new Vector2(x + 0.5f, y + 0.5f), UnderworldGround.WayHalfWidth) ||
+            if (MeetsAWay(in cell, x - piece.Part, y, RuinLayout.WidthOf(piece.Kind)) ||
                 (piece.Kind == StructureKind.OldChest && ++chests > MaxOfEach) ||
                 (piece.Kind == StructureKind.RunedStone && ++stones > MaxOfEach))
             {
                 continue;
             }
 
-            output.Add(new VillagePlacement(x, y, piece.Kind, StructureRotation.North, x, y, StructureKind.None));
+            output.Add(new VillagePlacement(x, y, piece.Kind, StructureRotation.North, x - piece.Part, y, StructureKind.None));
         }
+    }
+
+    // A piece cut by a way is left out whole.
+    private static bool MeetsAWay(in UnderworldCell cell, int left, int y, int width)
+    {
+        for (int x = left; x < left + width; x++)
+        {
+            if (UnderworldGround.PassesAny(in cell, new Vector2(x + 0.5f, y + 0.5f), UnderworldGround.WayHalfWidth))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private protected override bool Fits(int tileX, int tileY, int pass)

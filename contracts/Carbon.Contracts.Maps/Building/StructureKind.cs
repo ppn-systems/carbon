@@ -409,4 +409,25 @@ public enum StructureKind : byte
 
     /// <summary>The way back up from the underworld, above the shaft it leads to (ADR-227 D2). Only the world builds it.</summary>
     DeepAscent = 89,
+
+    /// <summary>A broken gable with a cold hearth in the back wall of a left home, three tiles wide (ADR-227 D12); only the world builds it.</summary>
+    HomeHearth = 90,
+
+    /// <summary>A thick column of a ruin: tall, snapped or a stump (ADR-227 D12); only the world builds it.</summary>
+    RootColumn = 91,
+
+    /// <summary>The great bowl of a small temple, three tiles wide (ADR-227 D12); only the world builds it.</summary>
+    EmberBowl = 92,
+
+    /// <summary>The pillar on each side of a gate of a great temple (ADR-227 D12); only the world builds it.</summary>
+    GatePillar = 93,
+
+    /// <summary>Canvas or hide over poles in a miners' camp, three tiles wide (ADR-227 D12); only the world builds it.</summary>
+    MinersShelter = 94,
+
+    /// <summary>A thing left behind in a ruin: a table with bowls, a cot or a shelf with one jar (ADR-227 D12); only the world builds it.</summary>
+    LeftThing = 95,
+
+    /// <summary>A stone figure that kneels towards the fire of a great temple (ADR-227 D12); only the world builds it.</summary>
+    KneelingFigure = 96,
 }
