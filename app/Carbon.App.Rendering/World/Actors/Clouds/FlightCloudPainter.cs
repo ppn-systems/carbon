@@ -11,15 +11,20 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.App.Rendering.World.Actors.Clouds;
 
 /// <summary>
-/// Draws the cloud of a flyer in art pixels: lumps with a scalloped underside, lit from the upper left, in two passes so
-/// that the figure stands in it. The part behind is drawn before the figure, and the lip over its soles after it.
+/// Draws the cloud of a flyer in the art pixels of the figures: lumps with a scalloped underside, lit from the upper left,
+/// in two passes so that the figure stands in it. The part behind is drawn before the figure, and the lip over its soles
+/// after it. It is shaped in cells of <see cref="FlightCloudLook.CellSize"/>, so that it is as large on every preset.
 /// </summary>
 internal sealed class FlightCloudPainter
 {
-    private const int Columns = 48;
-    private const int Rows = 22;
-    private const int Left = Columns / 2;
-    private const int Top = 9;
+    // How far the shape reaches in cells: to either side, above the soles and below them.
+    private const int HalfWidth = 24;
+    private const int Above = 9;
+    private const int Below = 13;
+
+    // The art pixels a cell may take, and so the largest mask there is.
+    private const float LeastScale = 0.75f;
+    private const float MostScale = 3f;
 
     // What a cell of the mask holds: none, or one of the three values, later lumps over earlier ones.
     private const byte Empty = 0;
@@ -73,13 +78,17 @@ internal sealed class FlightCloudPainter
         }
     }
 
-    // The soles sink one or two cells: the lip is not a straight edge across them.
-    private static int LipRow(int column) => ((column + 63) % 6) is 0 or 1 or 2 ? -2 : -1;
+    // The soles sink one or two cells: the lip is not a straight edge across them. In art pixels.
+    private static int LipRow(int column, float scale)
+    {
+        int cell = (int)MathF.Floor((column + 0.5f) / scale);
+        return (int)MathF.Round((((cell + 63) % 6) is 0 or 1 or 2 ? -2 : -1) * scale);
+    }
 
     private static float Ease(float t) => t * t * (3f - (2f * t));
 
     // Paints every lump into the mask; apart and small while the cloud gathers or comes apart.
-    private static void Mask(in CloudScene scene, Span<byte> mask)
+    private static void Mask(in CloudScene scene, in Grid grid)
     {
         ReadOnlySpan<(float X, float Y, float Rx, float Ry)> lumps = scene.Plain ? s_plain : s_lumps;
         float whole = scene.Still ? 1f : Ease(scene.Presence);
@@ -97,8 +106,8 @@ internal sealed class FlightCloudPainter
             Vector2 way = scene.Stretch / speed;
             float along = way.X * (8f + (speed * 5f));
             float bulk = speed * (0.3f + (0.7f * MathF.Abs(way.X)));
-            Puff(mask, along, 1.6f + way.Y, 3.4f * bulk, 2.5f * bulk);
-            Puff(mask, along * 0.74f, 1.3f + way.Y, 4.2f * bulk, 3f * bulk);
+            Puff(in grid, along, 1.6f + way.Y, 3.4f * bulk, 2.5f * bulk);
+            Puff(in grid, along * 0.74f, 1.3f + way.Y, 4.2f * bulk, 3f * bulk);
         }
 
         for (int i = 0; i < lumps.Length; i++)
@@ -113,69 +122,66 @@ internal sealed class FlightCloudPainter
             float cx = (x * (1f + apart)) + (scene.Stretch.X * FlightCloudLook.StretchCells * trail) + scene.Lag.X;
             float cy = y + (apart * (y - 1f)) + (scene.Stretch.Y * FlightCloudLook.StretchRows * (0.4f + (MathF.Abs(x) / 10f)))
                 + Math.Clamp(scene.Lag.Y, 0f, 1f);
-            Puff(mask, cx, cy, (rx + breath) * size, (ry + (breath * 0.5f)) * size * flat);
+            Puff(in grid, cx, cy, (rx + breath) * size, (ry + (breath * 0.5f)) * size * flat);
         }
     }
 
     // One lump of three values: the underside, the body a row and a half above it, and the light to its upper left.
-    private static void Puff(Span<byte> mask, float cx, float cy, float rx, float ry)
+    private static void Puff(in Grid grid, float cx, float cy, float rx, float ry)
     {
-        Disc(mask, cx, cy, rx, ry, Under);
-        Disc(mask, cx - 0.3f, cy - 1.3f, rx - 0.4f, ry - 0.7f, Body);
-        Disc(mask, cx - (rx * 0.25f), cy - (ry * 0.32f) - 1f, rx * 0.58f, ry * 0.48f, Lit);
+        Disc(in grid, cx, cy, rx, ry, Under);
+        Disc(in grid, cx - 0.3f, cy - 1.3f, rx - 0.4f, ry - 0.7f, Body);
+        Disc(in grid, cx - (rx * 0.25f), cy - (ry * 0.32f) - 1f, rx * 0.58f, ry * 0.48f, Lit);
     }
 
     // The two upper values only recolour what the lump's underside covers.
-    private static void Disc(Span<byte> mask, float cx, float cy, float rx, float ry, byte value)
+    private static void Disc(in Grid grid, float cx, float cy, float rx, float ry, byte value)
     {
         if (rx < 0.5f || ry < 0.5f)
         {
             return;
         }
 
-        int first = Math.Max(-Top, (int)MathF.Floor(cy - ry));
-        int last = Math.Min(Rows - Top - 1, (int)MathF.Ceiling(cy + ry));
+        (cx, cy, rx, ry) = (cx * grid.Scale, cy * grid.Scale, rx * grid.Scale, ry * grid.Scale);
+        int first = Math.Max(-grid.Top, (int)MathF.Floor(cy - ry));
+        int last = Math.Min(grid.Bottom - 1, (int)MathF.Ceiling(cy + ry));
         for (int row = first; row <= last; row++)
         {
             float dy = (row + 0.5f - cy) / ry;
-            for (int column = Math.Max(-Left, (int)MathF.Floor(cx - rx)); column <= Math.Min(Left - 1, (int)MathF.Ceiling(cx + rx)); column++)
+            for (int column = Math.Max(-grid.Left, (int)MathF.Floor(cx - rx)); column <= Math.Min(grid.Left - 1, (int)MathF.Ceiling(cx + rx)); column++)
             {
                 float dx = (column + 0.5f - cx) / rx;
-                int at = ((row + Top) * Columns) + column + Left;
-                if ((dx * dx) + (dy * dy) <= 1f && (value == Under || mask[at] != Empty))
+                if ((dx * dx) + (dy * dy) <= 1f && (value == Under || grid.At(column, row) != Empty))
                 {
-                    mask[at] = value;
+                    grid.Set(column, row, value);
                 }
             }
         }
     }
 
-    private static byte At(ReadOnlySpan<byte> mask, int column, int row) =>
-        column >= -Left && column < Left && row >= -Top && row < Rows - Top ? mask[((row + Top) * Columns) + column + Left] : Empty;
-
     // Rim where the cloud meets the air, the light of the crest the soles stand in, and else what the lumps painted. A
     // cloud still in scraps has no rim yet: rimmed, they read as bubbles.
-    private static ColorRgba ToneOf(ReadOnlySpan<byte> mask, int column, int row, bool crest, bool scraps)
+    private static ColorRgba ToneOf(in Grid mask, int column, int row, bool crest, bool scraps)
     {
         CloudTones tones = FlightCloudLook.Tones;
         if (scraps)
         {
-            return At(mask, column, row + 1) == Empty ? tones.Under : tones.Body;
+            return mask.At(column, row + 1) == Empty ? tones.Under : tones.Body;
         }
 
-        if (At(mask, column - 1, row) == Empty || At(mask, column + 1, row) == Empty || At(mask, column, row + 1) == Empty)
+        if (mask.At(column - 1, row) == Empty || mask.At(column + 1, row) == Empty || mask.At(column, row + 1) == Empty)
         {
             return FlightCloudLook.Rim;
         }
 
-        if (At(mask, column, row - 1) == Empty)
+        if (mask.At(column, row - 1) == Empty)
         {
-            return row < 1 && column < 4 ? tones.Under : FlightCloudLook.Rim;
+            return row < mask.Scale && column < 4f * mask.Scale ? tones.Under : FlightCloudLook.Rim;
         }
 
         return crest
             ? tones.Lit
-            : At(mask, column, row) switch
+            : mask.At(column, row) switch
             {
                 Under => tones.Under,
                 Lit => tones.Lit,
@@ -185,20 +191,25 @@ internal sealed class FlightCloudPainter
 
     private void Draw(GeometryBatch batch, in CloudScene scene, bool front)
     {
-        Span<byte> mask = stackalloc byte[Columns * Rows];
-        mask.Clear();
-        Mask(in scene, mask);
-        GeometryCellCanvas canvas = this.CanvasOn(batch, scene.Soles);
+        float scale = Math.Clamp(FlightCloudLook.CellSize / WildPixels.Of(batch), LeastScale, MostScale);
+        int half = (int)MathF.Ceiling(HalfWidth * scale);
+        int top = (int)MathF.Ceiling(Above * scale);
+        int bottom = (int)MathF.Ceiling(Below * scale);
+        Span<byte> cells = stackalloc byte[2 * half * (top + bottom)];
+        cells.Clear();
+        Grid mask = new(cells, half, top, bottom, scale);
+        Mask(in scene, in mask);
+        GeometryCellCanvas canvas = this.CanvasOn(batch, scene.Soles, WildPixels.Of(batch));
         canvas.Opacity = Math.Clamp(scene.Presence * (scene.Still ? 1f : 1.7f), 0f, 1f);
-        for (int row = -Top; row < Rows - Top; row++)
+        for (int row = -top; row < bottom; row++)
         {
-            int from = -Left;
+            int from = -half;
             ColorRgba run = default;
-            for (int column = -Left; column <= Left; column++)
+            for (int column = -half; column <= half; column++)
             {
-                int lip = LipRow(column);
-                ColorRgba tone = At(mask, column, row) != Empty && (!scene.Attached || (row >= lip) == front)
-                    ? ToneOf(mask, column, row, scene.Attached && row == lip, !scene.Still && scene.Presence < FlightCloudLook.ScrapsBelow)
+                int lip = LipRow(column, scale);
+                ColorRgba tone = mask.At(column, row) != Empty && (!scene.Attached || (row >= lip) == front)
+                    ? ToneOf(in mask, column, row, scene.Attached && row == lip, !scene.Still && scene.Presence < FlightCloudLook.ScrapsBelow)
                     : default;
                 if (tone != run)
                 {
@@ -225,7 +236,7 @@ internal sealed class FlightCloudPainter
                 continue;
             }
 
-            GeometryCellCanvas canvas = this.CanvasOn(batch, wisp.At);
+            GeometryCellCanvas canvas = this.CanvasOn(batch, wisp.At, WildPixels.Length(FlightCloudLook.CellSize, WildPixels.Of(batch)));
             canvas.Opacity = (1f - age) * 0.9f * scene.Presence;
             if (age < 0.4f)
             {
@@ -243,8 +254,8 @@ internal sealed class FlightCloudPainter
         }
     }
 
-    // The canvas on the art pixel grid, its cell (0, 0) at the art pixel nearest the point.
-    private GeometryCellCanvas CanvasOn(GeometryBatch batch, Vector2 at)
+    // The canvas with cells of the side given, its cell (0, 0) at the art pixel nearest the point.
+    private GeometryCellCanvas CanvasOn(GeometryBatch batch, Vector2 at, float side)
     {
         if (!ReferenceEquals(_batch, batch))
         {
@@ -252,9 +263,30 @@ internal sealed class FlightCloudPainter
         }
 
         GeometryCellCanvas canvas = _canvas!;
-        float pixel = WildPixels.Of(batch);
-        canvas.CellSize = pixel;
-        canvas.Origin = WildPixels.Snap(at, pixel);
+        canvas.CellSize = side;
+        canvas.Origin = WildPixels.Snap(at, WildPixels.Of(batch));
         return canvas;
+    }
+
+    // The mask of one cloud in art pixels, (0, 0) under the soles.
+    private readonly ref struct Grid(Span<byte> cells, int left, int top, int bottom, float scale)
+    {
+        private readonly Span<byte> _cells = cells;
+
+        public int Left { get; } = left;
+
+        public int Top { get; } = top;
+
+        public int Bottom { get; } = bottom;
+
+        // Art pixels to a cell.
+        public float Scale { get; } = scale;
+
+        public byte At(int column, int row) =>
+            column >= -this.Left && column < this.Left && row >= -this.Top && row < this.Bottom
+                ? _cells[((row + this.Top) * 2 * this.Left) + column + this.Left]
+                : Empty;
+
+        public void Set(int column, int row, byte value) => _cells[((row + this.Top) * 2 * this.Left) + column + this.Left] = value;
     }
 }

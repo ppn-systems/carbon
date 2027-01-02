@@ -146,6 +146,17 @@ The flight between worlds (`app/Carbon.App.Rendering/World/Flight/`) is a film i
 - **Settings.** Reduce motion keeps still pictures and the fading bank; reduce flashes keeps the burner steady; low moves the middle and near banks as one and drops the far islands, birds, wind and the land's growth.
 - **Moored at night** the burner throws a soft warm pool that breathes and does not turn the grass lime.
 
+## The cloud of a flyer
+
+Whoever flies in Creative Mode (ADR-078) stands on a small cloud, the own hero and every other player alike. The flyer keeps the idle clip and leans into the way it goes, further the faster; its legs never walk and it never tucks as in a jump. Code is in `app/Carbon.App.Rendering/World/Actors/Clouds`; every length, time and colour is in `FlightCloudLook`.
+
+- **Shape.** Lumps with a scalloped underside, a little wider than the figure, in the art pixels of the figures and as large on every preset. The three values are those of the day sky's clouds (lit from the upper left), with a darker rim that tells it from snow; the night darkens it with the rest of the world.
+- **Footing.** The part behind is drawn before the figure and a lip over its soles after it, so the feet stand a pixel or two in the cloud. It bobs with the figure, and the shadow on the ground is the cloud's.
+- **Motion.** It gathers from scraps when a flight starts and comes apart into them when it ends. In flight it is drawn out against the way, lags on a turn and leaves wisps that fade; standing still it breathes.
+- **Another's flight** is read from the replicated height resting at `CreativeColliders.FlightVisualHeight` (`FlightClouds.ReadFlight`). A jump only passes that height, so it never shows a cloud.
+- **Nobody else.** A rider, a sailor, the fallen and whoever only looks on have none.
+- **Settings.** Reduce motion keeps a still cloud that fades in and out, without wisps or stretch; Low draws fewer lumps and no wisps.
+
 ## The air of a land
 
 What drifts over a land lives in the world, not on the lens: `BiomeParticles` places each mote from a hash of its square (`BiomeParticles.GridSize`) and the time, so it keeps its path while the camera moves. A mote is one art pixel (four in ten), two (four in ten) or three, and never larger, and stands out against the ground of its land: snow is white, its far flakes one cell; a spore carries a faint darker cell under it. Snow falls with a shade cell under it, ash and embers rise from the ashland, spores hang over swamp and jungle, petals and leaves tumble, and over sand the wind runs low streaks (`SandStreaks`): short runs of cells in one row, broken once. Birds (`AmbientLife`, `LandBirdPainter`) cross plains, beach and savanna in small groups (`AmbientLife.MaxBirds`), one group every `AmbientLife.Seconds`, with their shadows on the ground; there are none at night, under water or in a cave. `ReduceMotion` halves the count and the speed and removes the birds; `ReduceFlashes` holds the light of an ember still.

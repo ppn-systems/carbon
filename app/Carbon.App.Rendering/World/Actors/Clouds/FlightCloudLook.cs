@@ -9,10 +9,16 @@ namespace Carbon.App.Rendering.World.Actors.Clouds;
 
 /// <summary>
 /// Every length, time and colour of the cloud a flyer rides (docs/art/look.md, "The cloud of a flyer"). Lengths called
-/// cells are art pixels; times are seconds.
+/// cells are of <see cref="CellSize"/>; times are seconds.
 /// </summary>
 internal static class FlightCloudLook
 {
+    /// <summary>
+    /// The cell the cloud is shaped in, in world units: about one art pixel at 900p. A finer preset draws the same
+    /// shape with more of its own pixels.
+    /// </summary>
+    public const float CellSize = 1.3f;
+
     /// <summary>How close to <see cref="CreativeColliders.FlightVisualHeight"/> a replicated height counts as flight.</summary>
     public const float HeightTolerance = 0.05f;
 
