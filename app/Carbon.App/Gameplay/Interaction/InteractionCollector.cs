@@ -11,6 +11,7 @@ using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -103,7 +104,8 @@ internal sealed class InteractionCollector(
     {
         candidate = default;
         ChunkWorld2D world = _terrain.ChunkWorld;
-        if (!world.Buildings.TryGetStructure(x, y, out StructureTile st) || st.IsDestroyed)
+        // A cache behind a standing cracked wall offers nothing (ADR-228 D11).
+        if (!world.Buildings.TryGetStructure(x, y, out StructureTile st) || st.IsDestroyed || HiddenChambers.Hides(world, x, y))
         {
             return false;
         }

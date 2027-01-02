@@ -76,6 +76,14 @@ internal sealed class PropStrikeService
     {
         ItemRules rules = _tables.ItemRules;
         PropStrikeEvaluation eval = PropToolRule.Evaluate(rules, _tables.PropRegrowth.Trees, in heldSlot, in existing);
+
+        // Only a blast brings a cracked wall down, however good the tool (ADR-228 D11); the blow costs the tool nothing.
+        if (existing.Type == MapPropKind.CrackedWall)
+        {
+            toolWear = null;
+            return new PropStrikeOutcome(false, existing, _damage.ChunkRevision(tileX, tileY), eval);
+        }
+
         float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(
             rules, in heldSlot, state.Progression, PropToolRule.TargetOf(existing.Category));
 

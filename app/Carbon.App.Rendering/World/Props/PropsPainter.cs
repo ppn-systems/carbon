@@ -37,6 +37,14 @@ internal sealed class PropsPainter(
             return;
         }
 
+        if (standing.Prop.Type == MapPropKind.CrackedWall)
+        {
+            CrackedWallPainter.Draw(
+                batch, in standing.Prop, art.Library, GreatRockPainter.MineOf(frame.Chunks, in standing.Prop), frame.Time,
+                frame.Feel.ReduceMotion, standing.ShakeOffset, standing.HitFlash);
+            return;
+        }
+
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         float sway = grass.Sway(in standing.Prop, frame.Wind, frame.TileSize, trampled: !frame.Plain);
         VectorPropRenderer.DrawGround(

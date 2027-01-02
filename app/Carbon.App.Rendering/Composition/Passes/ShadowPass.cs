@@ -40,6 +40,10 @@ internal sealed class ShadowPass(PropsInView props, LoadedArt art, WeatherMarks 
             {
                 GreatRockPainter.DrawRemnant(batch, in remnants[i], art.Library, GreatRockPainter.MineOf(frame.Chunks, in remnants[i]));
             }
+            else if (remnants[i].Type == MapPropKind.CrackedWall)
+            {
+                CrackedWallPainter.DrawRemnant(batch, in remnants[i], art.Library, GreatRockPainter.MineOf(frame.Chunks, in remnants[i]));
+            }
             else
             {
                 VectorPropRenderer.DrawDestroyedRemnant(batch, in remnants[i], art.Library);
