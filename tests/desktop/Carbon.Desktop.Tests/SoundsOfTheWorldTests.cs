@@ -213,6 +213,22 @@ public sealed class SoundsOfTheWorldTests
         _sound.Started.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void TheShaftWind_IsNotHeardByTheDead_NorOverALinkThatIsDown(bool dead, bool severed)
+    {
+        WorldSoundFrame frame = Meadow();
+        frame.Shaft = new Vector2(64f, 0f);
+        frame.Health = frame.Health with { Dead = dead };
+        frame.Around = frame.Around with { Severed = severed };
+
+        _director.Update(frame, [], Frame);
+        _director.Update(frame, [], Frame);
+
+        _sound.Started.Should().NotContain(file => file.Contains("shaft_wind"));
+    }
+
     [Fact]
     public void Reconnect_WhileTheLinkIsDown_ForgetsInSilence_AndNoArrowStrikes()
     {

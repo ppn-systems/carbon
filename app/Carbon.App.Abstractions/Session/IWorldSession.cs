@@ -22,6 +22,7 @@ public interface IWorldSession :
     IGameConfigSource,
     IServerModAssetSource,
     ILinkPing,
+    IBagOpenings,
     IAsyncDisposable
 {
     /// <summary>

@@ -13,6 +13,8 @@ using Carbon.App.Rendering.Common;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.App.Gameplay.Audio;
@@ -86,6 +88,21 @@ internal sealed class WorldSoundProbe
             Charges = _surroundings.Charges(),
             Passers = _passers.Look(listener),
             Made = _goods.Made(),
+            Shaft = ShaftOf(world, ptx, pty),
         };
+    }
+
+    // The deep shaft of the mine the hero stands in: a mine is one cell, so no other's can be heard.
+    internal static Vector2? ShaftOf(ChunkWorld2D world, int tileX, int tileY)
+    {
+        if (world.Generator is not CavernWorldGenerator mines)
+        {
+            return null;
+        }
+
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
+        return mines.TryGetDeepShaft(cellX, cellY, out (int TileX, int TileY) at)
+            ? new Vector2(at.TileX + 0.5f, at.TileY + 0.5f) * world.TileSize
+            : null;
     }
 }

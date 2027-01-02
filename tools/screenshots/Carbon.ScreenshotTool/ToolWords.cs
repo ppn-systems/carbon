@@ -50,6 +50,12 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_OMEN_SECONDS</c>, the time left of the boss omen sample; 40 when not given.</summary>
     public float OmenSeconds { get; init; }
 
+    /// <summary>
+    /// Gets <c>CARBON_CAPTURE_DREAD</c>, a sign of the underworld to pin: <c>kind:dx:dy:age:step</c>, its place in tiles
+    /// from the hero, its age at the shot and what each further frame adds.
+    /// </summary>
+    public string? Dread { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_CAST</c>, the skill to cast.</summary>
     public string? Cast { get; init; }
 
@@ -70,6 +76,9 @@ internal sealed class ToolWords
 
     /// <summary>Gets <c>CARBON_CAPTURE_COMBINE</c>, the gem kind to combine and <c>:all</c> for all of it.</summary>
     public string? Combine { get; init; }
+
+    /// <summary>Gets <c>CARBON_CAPTURE_REVEAL</c>, the made-up draw the reveal shows: <c>common</c> or <c>rarest</c>.</summary>
+    public string? Reveal { get; init; }
 
     /// <summary>Gets <c>CARBON_CAPTURE_SUMMON</c>, the monsters to call.</summary>
     public string Summon { get; init; } = string.Empty;
@@ -134,8 +143,10 @@ internal sealed class ToolWords
             Voyage = get("CARBON_CAPTURE_VOYAGE"),
             Fishing = get("CARBON_CAPTURE_FISHING"),
             Combine = get("CARBON_CAPTURE_COMBINE"),
+            Reveal = get("CARBON_CAPTURE_REVEAL"),
             Summon = get("CARBON_CAPTURE_SUMMON") ?? string.Empty,
             Steps = get("CARBON_CAPTURE_STEPS") ?? string.Empty,
+            Dread = get("CARBON_CAPTURE_DREAD"),
             EquipArmor = get("CARBON_EQUIP_ARMOR") == "1",
             AuctionPrice = long.TryParse(get("CARBON_AUCTION_PRICE"), NumberStyles.None, CultureInfo.InvariantCulture, out long price) && price > 0L
                 ? price

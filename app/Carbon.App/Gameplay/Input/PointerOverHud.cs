@@ -22,6 +22,12 @@ internal sealed class PointerOverHud(IWorldCombatView combat, HudOverlay hud)
         }
 
         HudState state = hud.State;
+        // The reveal takes the buttons wherever the pointer is.
+        if (state.IsVisible && hud.Reveal.TakesPresses)
+        {
+            return PointerPlace.Window;
+        }
+
         if (state.IsVisible && state.Windows.HasOpen)
         {
             if (!hud.Input.IsPointInActiveModal(mouse, width, height))

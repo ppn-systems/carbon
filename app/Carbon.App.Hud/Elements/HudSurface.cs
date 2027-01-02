@@ -68,6 +68,9 @@ internal sealed class HudSurface(HudState state, PlayerFiles files, HudResources
     /// <summary>Gets or sets how a text is put on the clipboard, and whether it was taken; <see langword="null"/> offers no copy.</summary>
     public Func<string, bool>? CopyText { get; set; }
 
+    /// <summary>Gets or sets the inventory as it is drawn while a reveal runs.</summary>
+    internal RevealVeil? Veil { get; set; }
+
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     public (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
         this.Resources.ToCanvas(windowPoint, windowWidth, windowHeight);
