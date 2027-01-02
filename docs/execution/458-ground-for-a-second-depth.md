@@ -4,10 +4,11 @@
 > **Scope:** `engine/Carbon.Maps`
 > **Depends on:** ADR-227 accepted; 452 merged (it owns `Carbon.App.Hud/Codex`).
 > **Declared paths:**
-> - `engine/Carbon.Maps/**`, `engine/Carbon.Creatures/Spawning/**`
+> - `engine/Carbon.Maps/**`, `engine/Carbon.Creatures/Spawning/**`, `engine/Carbon.Creatures/Bounties/**`
 > - `server/Carbon.Application/World/**`
-> - `app/Carbon.App.Networking/World/**`, `app/Carbon.App.Rendering/**`
+> - `app/Carbon.App.Networking/World/**`, `app/Carbon.App.Networking/Player/Activities/QuestGuide.cs`, `app/Carbon.App.Rendering/**`, `app/Carbon.App.Audio/**`
 > - `app/Carbon.App.Hud/Minimap/**`, `app/Carbon.App.Hud/Codex/**`
+> - `tools/benchmarks/**`
 > - `tests/**`, `docs/world/**`, `docs/technical/**`
 
 ## Context
@@ -26,7 +27,7 @@
 
 ## Tasks
 
-1. One answer in the engine to "is this land under the ground" and one to "is this open surface land", asked by all the places above. Arrays by biome are sized by the enum.
+1. One answer in the engine to "is this land under the ground" and one to "is this open surface land", asked by all the places above. Arrays by biome are sized by the enum. A switch that gives each biome its own look or sound keeps its cases; only the question "under the ground or not" moves.
 2. A trait of a world, `IsUnderground`, for what holds for the mines and for what lies below them. `IsCavern` stays where a mine alone is meant. Name each place you moved in the PR.
 3. Passages (ADR-227 D3): a world lists them; the server checks tile, nearness and target in one place. The return place follows D4.
 4. A small interface for generators that prepare ground ahead, in place of the casts.

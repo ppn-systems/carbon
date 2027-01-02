@@ -27,19 +27,17 @@ The first part of the underworld that can be played: go down a shaft in one mine
 - Verified: only `ShallowWater` and `DeepOcean` are water, with the depth in `Elevation`.
 - Verified: `ArrivalGround` and the spawn margins protect the cave's landing and exit alone. `InteractionReach`, `Confinement` and `CavePortalMaterializer.RequireKinds` name their kinds.
 - Verified: a cold cell is made on the tick unless something prepares it, and all worlds step one after another within 33.3 ms.
-- Verified: `CaveEffects` draws at most 8 lights.
 
 ## Tasks
 
 1. The shaft by D1, chosen by a hash stream of its own, so that nothing else in a mine moves. The chosen way to it is cleared of whatever blocks a walker. One resolver tells the shaft of a cell to the mine and to the underworld; it keeps a small record a cell, not the plan.
 2. The underworld by D5 and D6. Each cell has a hub: its ascent, or a hashed point where there is no mine. Each border of two cells has one gate, hashed from the border. Curved ways join the hub to the four gates inside the cell. Noise shapes the rest: rock, terraces, lakes, lava (solid for now). Ground is a function of seed, tile and the small record of the cell. Round each ascent lie five tiles of level, dry, empty floor.
 3. `RegionAt(tile)` names the region also where the tile is water, for whoever asks later.
-4. `DeepShaft` (88) and `DeepAscent` (89): art, prompt, glow, and a light from above at the ascent. Going down and up fades as at the mine's ladder. Safe landings and no monsters near both. Someone who logs in beside either is where they left.
-5. The four regions to look at: each with its own floor, rock, air, light, three props or more, and particles, so that one knows at a glance where one is. Plants and crystals glow; the budget of lights is set by measurement, nearest first, without popping. This is what the owner will see first: work on it in rounds.
-6. Map, radar and legend show shaft and ascent once seen; the arrow at the rim points to the nearest ascent. The explored map of mine and underworld are two. The codex gains the four biomes, the underworld, the shaft and the ascent, each with a picture and two sentences.
-7. Sound: the wind at the shaft, steps and ambience per region from what there is.
-8. Background workers prepare the underworld ahead of walkers. Measure a cold cell and a warm chunk and give both in the PR.
-9. Tests over many seeds and cells: every mine has one shaft; one can walk to it from the ladder on the real grid; its tile is that of the ascent; neighbours are joined at the same gate, and one walks from ascent to ascent over several cells; a chunk is the same in whatever order it is made; 0 bytes for a warm chunk; through a real server, down in one mine and up in another with the right place to return to, death below, and a login below; changes to the same tile in three worlds stay apart.
+4. `DeepShaft` (88) and `DeepAscent` (89): art, prompt, glow, and a light from above at the ascent. Going down and up fades as at the mine's ladder. The ground around both landings is closed to building as at the mine's ladder (`ArrivalGround`), in the mine beside the ladder's own, and no monster comes near either. The prompt of the shaft says in words that what lives below is far stronger than what lives here. Someone who logs in beside either is where they left.
+5. Each region has its floor, rock, name in both languages, mood and place in the codex's list of biomes, made plainly from what there is: enough to tell them apart. 460 gives them their look.
+6. Shaft and ascent are marked on map and radar once seen, and the arrow at the rim points to the nearest ascent. The explored maps of mine and underworld are two.
+7. Background workers prepare the underworld ahead of walkers. Measure a cold cell and a warm chunk and give both in the PR.
+8. Tests over many seeds and cells: every mine has one shaft; one can walk to it from the ladder on the real grid; its tile is that of the ascent; neighbours are joined at the same gate, and one walks from ascent to ascent over several cells; a chunk is the same in whatever order it is made; 0 bytes for a warm chunk; through a real server, down in one mine and up in another with the right place to return to, death below, and a login below; changes to the same tile in three worlds stay apart; a wall or a trap beside the shaft or the ascent is refused.
 
 ## Constraints
 
@@ -51,9 +49,10 @@ The first part of the underworld that can be played: go down a shaft in one mine
 
 ## Definition of done
 
-- [ ] The tests of task 9 pass, and those of reach and joining fail when the clearing or the gates are taken out.
-- [ ] Screenshots of each region by itself and at a border, of a shaft in each kind of mine, an ascent, and the map in both languages. You have looked at them and improved each region at least twice.
-- [ ] A frame in the brightest region is within the frame budget of the surface, held by a scene in `tools/screenshots/frame-budgets.json`.
+- [ ] The tests of task 8 pass, and those of reach and joining fail when the clearing or the gates are taken out.
+- [ ] `TickTimingReport` has a case of 200 players, half spread over the surface and half walking in the underworld, both worlds stepped in one tick. With `CARBON_TICK_TIMING=1` its p99 is under 33.3 ms; if `master` already misses that with the same players on the surface, it is no worse than there.
+- [ ] A test shows that a walker at full speed causes no cold cell on the tick.
+- [ ] Screenshots of a shaft in each kind of mine, of an ascent and of each region. You have looked at them.
 - [ ] Every Verification command ends with 0 warnings and 0 errors.
 
 ## Verification
@@ -71,4 +70,4 @@ tools/ci/verify.sh --merge-master
 
 ## Out of scope
 
-- Monsters, ores, materials and the boss (460). Ruins, burning lava, music (461).
+- The look, light and sound of the regions and their codex pages (460). Monsters, ores and the boss (461). Ruins, burning lava, music (462).
