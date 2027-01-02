@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
+using Carbon.Maps.Charges;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -47,7 +47,7 @@ public sealed class ChargeSpotRuleTests
                     continue;
                 }
 
-                Vector2 hero = ChargeSpotRule.CentreOf(heroX, heroY, server.TileSize);
+                Vector2 hero = TileSpace.Middle(heroX, heroY, server.TileSize);
                 for (int dx = -3; dx <= 3; dx++)
                 {
                     for (int dy = -3; dy <= 3; dy++)
@@ -72,7 +72,7 @@ public sealed class ChargeSpotRuleTests
     public void TheReach_GoesFromTheHeroToTheCentreOfTheTile(int x, int y, ChargeSpot expected)
     {
         ChunkWorld2D world = OpenGround();
-        Vector2 hero = ChargeSpotRule.CentreOf(0, 0, world.TileSize);
+        Vector2 hero = TileSpace.Middle(0, 0, world.TileSize);
 
         ChargeSpotRule.Judge(world, hero, x, y, Reach).Should().Be(expected);
     }

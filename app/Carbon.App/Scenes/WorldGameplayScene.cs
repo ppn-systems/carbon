@@ -6,13 +6,6 @@ using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Session;
-using Carbon.App.Hud.Chat;
-using Carbon.App.Hud.Common.Frames;
-using Carbon.App.Hud.Composition;
-using Carbon.App.Hud.Elements;
-using Carbon.App.Rendering.Camera;
-using Carbon.App.Rendering.Capture;
-using Carbon.App.Rendering.Composition;
 using Carbon.App.CaptureHooks;
 using Carbon.App.Diagnostics;
 using Carbon.App.Gameplay;
@@ -24,9 +17,17 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.App.Gameplay.Interaction;
 using Carbon.App.Gameplay.Trade;
 using Carbon.App.Gameplay.Treasure;
+using Carbon.App.Hud.Chat;
+using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Elements;
 using Carbon.App.Input;
 using Carbon.App.Menu;
 using Carbon.App.Menu.ModPacks;
+using Carbon.App.Rendering.Camera;
+using Carbon.App.Rendering.Capture;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.Rendering.World;
 using Carbon.App.Scenes.InWorld;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
@@ -202,7 +203,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _flight = new CreativeFlight(_session, _session, _hudOverlay.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _session, _session.Death, _options.Automation, _cameraRig, _worldRenderer, _hudOverlay.Map);
         _feeds = new SessionFeeds(new FeedSources(_session, _session.Events), _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudOverlay.Map, _hudOverlay.Toasts, _sound?.Director);
-        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudOverlay, _cameraRig, _interaction, _arenaGround, _worldInput);
+        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudOverlay, _cameraRig, _interaction, _arenaGround);
         _pause = new ScenePause(
             _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudOverlay, _sound);
         this.ApplyZoomPreset(_hudOverlay.Settings.Display.CameraZoomPreset);
@@ -486,7 +487,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         // Before the world renders: with motion reduced, a figure changes places without a way between them.
         _session.SetStillFigures(_hudOverlay.Settings.Display.ReduceMotion);
-        _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition);
+        ChargeAim charge = _worldInput!.ChargeAimAt(_mouseScreenPosition, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
+        _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition, charge);
         LuckyWheelSounds.Play(_hudOverlay.LuckyWheelWindow, _flow.Stage.Audio);
 
         base.Render(context, spriteBatch, dt);

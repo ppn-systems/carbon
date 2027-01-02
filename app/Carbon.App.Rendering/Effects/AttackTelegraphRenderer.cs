@@ -167,6 +167,7 @@ public static class AttackTelegraphRenderer
     /// <summary>Draws a still dashed circle with a faint fill in <paramref name="color"/>: how far a blast would reach.</summary>
     public static void DrawReach(GeometryBatch batch, Vector2 centre, float radius, ColorRgba color, bool plain)
     {
+        ArgumentNullException.ThrowIfNull(batch);
         TelegraphArea area = TelegraphArea.Circle(centre, radius);
         float px = PixelGround.Pixel(batch);
         area.Fill(batch, px, radius, color.WithAlpha((byte)FillStartAlpha));

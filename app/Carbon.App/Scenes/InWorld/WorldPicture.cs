@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Gameplay.Duels;
+using Carbon.App.Gameplay.Interaction;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Rendering.Camera;
@@ -12,13 +14,11 @@ using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Composition;
 using Carbon.App.Rendering.Composition.Passes;
 using Carbon.App.Rendering.Overlays;
+using Carbon.App.Rendering.World;
 using Carbon.App.Rendering.World.Frame;
-using Carbon.App.Gameplay.Duels;
-using Carbon.App.Gameplay.Interaction;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.App.Gameplay.Input;
 
 namespace Carbon.App.Scenes.InWorld;
 
@@ -32,7 +32,6 @@ internal sealed class WorldPicture
     private readonly CameraRig2D _rig;
     private readonly InteractionController _interaction;
     private readonly ArenaGroundFeed _arenaGround;
-    private readonly WorldInteractionInput _worldInput;
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Func<ulong, RectangleF>? _textBoxOf;
     private readonly LostSessionMenu _lostSession;
@@ -45,8 +44,7 @@ internal sealed class WorldPicture
         HudOverlay hud,
         CameraRig2D rig,
         InteractionController interaction,
-        ArenaGroundFeed arenaGround,
-        WorldInteractionInput worldInput)
+        ArenaGroundFeed arenaGround)
     {
         _readModel = readModel;
         _options = options;
@@ -55,7 +53,6 @@ internal sealed class WorldPicture
         _rig = rig;
         _interaction = interaction;
         _arenaGround = arenaGround;
-        _worldInput = worldInput;
         _lostSession = new LostSessionMenu(hud);
         _rest = new RestPromptBuilder(readModel, readModel, readModel, readModel, readModel, readModel.Season);
         _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
@@ -71,11 +68,11 @@ internal sealed class WorldPicture
     /// <param name="dt">Seconds of the frame.</param>
     /// <param name="mouseScreen">The mouse, in window pixels.</param>
     /// <param name="mouseWorld">The mouse, in the world.</param>
-    public void Draw(SceneContext context, SpriteBatch spriteBatch, float dt, Vector2 mouseScreen, Vector2 mouseWorld)
+    /// <param name="charge">The charge to show on the aimed tile.</param>
+    public void Draw(SceneContext context, SpriteBatch spriteBatch, float dt, Vector2 mouseScreen, Vector2 mouseWorld, ChargeAim charge)
     {
         HudState state = _hud.State;
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
-        ChargeAim charge = _worldInput.ChargeAimAt(mouseScreen, mouseWorld, context.WindowWidth, context.WindowHeight);
         this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, new AimInput(mouseWorld, state.BuildPalette, charge));
         _hud.Surface.QualityInUse = _world.Quality;
 

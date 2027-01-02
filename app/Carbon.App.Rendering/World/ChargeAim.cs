@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.App.Rendering.Composition.Passes;
+namespace Carbon.App.Rendering.World;
 
 /// <summary>The charge in hand as it would lie on the aimed tile (ADR-229 D3); <c>default</c> shows nothing.</summary>
 /// <param name="IsShown">Whether there is anything to show.</param>

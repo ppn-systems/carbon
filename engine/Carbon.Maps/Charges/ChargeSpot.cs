@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Building;
+namespace Carbon.Maps.Charges;
 
 /// <summary>What a tile says to a charge that would be set down on it (ADR-229 D1, D2).</summary>
 public enum ChargeSpot

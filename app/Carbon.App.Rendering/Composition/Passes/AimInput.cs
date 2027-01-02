@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Rendering.World;
 
 namespace Carbon.App.Rendering.Composition.Passes;
 

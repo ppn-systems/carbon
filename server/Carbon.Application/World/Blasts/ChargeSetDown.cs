@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
@@ -9,7 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
+using Carbon.Maps.Charges;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Time;
@@ -53,7 +52,7 @@ internal sealed class ChargeSetDown(
         }
 
         this.Rousing.Rouse(state);
-        Vector2 at = ChargeSpotRule.CentreOf(x, y, ground.TileSize);
+        Vector2 at = TileSpace.Middle(x, y, ground.TileSize);
         ulong blastTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(charge.BurnSeconds, this.TickRate);
         charges.Light(new LitCharge(state.SourceCharacter.Id, at, blastTick, charge));
 

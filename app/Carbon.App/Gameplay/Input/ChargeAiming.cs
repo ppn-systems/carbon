@@ -3,13 +3,14 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Social;
-using Carbon.App.Rendering.Composition.Passes;
+using Carbon.App.Rendering.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
+using Carbon.Maps.Charges;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -36,6 +37,9 @@ internal sealed class ChargeAiming(IWorldInventoryView inventory, IWorldTerrainV
         return ChargeSpotRule.Judge(world, terrain.LocalPlayerInterpolatedPosition, tileX, tileY, charge.SetDownTiles);
     }
 
+    /// <summary>Gets the notice that says why <paramref name="held"/> cannot be used now, if it cannot.</summary>
+    public HudNotice? Refusal(in ItemSlot held) => ItemUseRules.Refusal(inventory, terrain, combat, in held, duels.Current);
+
     /// <summary>
     /// Gets what to show for a pointer on the open world: nothing without a charge in hand or while the own one burns.
     /// </summary>
@@ -49,7 +53,7 @@ internal sealed class ChargeAiming(IWorldInventoryView inventory, IWorldTerrainV
 
         ChargeSpot spot = this.Judge(world, cursor, charge, out int tileX, out int tileY);
         ItemSlot held = inventory.GetInventorySlot(inventory.SelectedHotbarSlot);
-        bool refused = spot != ChargeSpot.Free || ItemUseRules.Refusal(inventory, terrain, combat, in held, duels.Current) is not null;
+        bool refused = spot != ChargeSpot.Free || this.Refusal(in held) is not null;
         return new ChargeAim(IsShown: true, refused, tileX, tileY, charge.ReachTiles);
     }
 

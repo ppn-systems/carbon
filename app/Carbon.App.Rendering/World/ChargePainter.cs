@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;
-using Carbon.App.Rendering.Composition.Passes;
 using Carbon.App.Rendering.Effects;
 using Carbon.App.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;

@@ -5,13 +5,13 @@ using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
-using Carbon.App.Abstractions.World.Social;
+using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
+using Carbon.Maps.Charges;
+using Carbon.Maps.Data;
 
 namespace Carbon.App.Gameplay.Input;
 
@@ -24,7 +24,6 @@ internal sealed class Striking(
     IWorldTerrainView terrain,
     IWorldCombatView combat,
     IHeroRequests hero,
-    IDuelSession duels,
     HudOverlay hud,
     PointerOverHud pointer,
     ChargeAiming charges) : IPressHandler
@@ -83,7 +82,7 @@ internal sealed class Striking(
     private void Strike(Vector2 aim)
     {
         ItemSlot held = inventory.GetInventorySlot(inventory.SelectedHotbarSlot);
-        if (ItemUseRules.Refusal(inventory, terrain, combat, in held, duels.Current) is { } refusal)
+        if (charges.Refusal(in held) is { } refusal)
         {
             hud.Toasts.Push(refusal.Text, refusal.Tone);
             return;
@@ -115,7 +114,7 @@ internal sealed class Striking(
 
         if (hero.TryTriggerPrimaryAction(aim))
         {
-            terrain.Hazards.Charges.Asked(ChargeSpotRule.CentreOf(tileX, tileY, world.TileSize));
+            terrain.Hazards.Charges.Asked(TileSpace.Middle(tileX, tileY, world.TileSize));
         }
     }
 }

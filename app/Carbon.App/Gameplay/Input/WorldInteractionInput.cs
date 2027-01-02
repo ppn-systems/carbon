@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Session;
-using Carbon.App.Hud.Composition;
-using Carbon.App.Rendering.Composition.Passes;
 using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.App.Gameplay.Interaction;
 using Carbon.App.Gameplay.Trade;
+using Carbon.App.Hud.Composition;
 using Carbon.App.Input;
+using Carbon.App.Rendering.World;
 
 namespace Carbon.App.Gameplay.Input;
 
@@ -53,7 +53,7 @@ internal sealed class WorldInteractionInput
         _building = new BuildGesture(session.Building, session, session, hud);
         _skills = new SkillCasting(session, session, session);
         _charges = new ChargeAiming(session, session, session, session.Duels);
-        _striking = new Striking(session, session, session, session, session.Duels, hud, _pointer, _charges);
+        _striking = new Striking(session, session, session, session, hud, _pointer, _charges);
         _demolish = new DemolishPress(session.Building);
         _left = PressOrder.Left(session, hud, _pointer, traders, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);
