@@ -122,7 +122,8 @@ internal sealed class CavernPocketPlan
                 ToWorld(in site, MotherlodeSurroundings.MouthsOf(floor, mass)));
         }
 
-        HiddenChamberSite? chamber = Hide(pocketSeed, floor, in site, mines, hall, caches, lode, tileSize, rawProps);
+        List<(int X, int Y)> places = PlacesOf(in site, hall, caches, lode);
+        HiddenChamberSite? chamber = Hide(pocketSeed, floor, in site, mines, places, tileSize, rawProps);
 
         // The tiles are taken last: the chamber is the last thing carved.
         CavernPocketTiles tiles = CavernPocketTiles.From(seed, in site, floor, floorNoise);
@@ -138,19 +139,10 @@ internal sealed class CavernPocketPlan
             chamber);
     }
 
-    // Carves and fills the side chamber of a mine that has one, after every other place is set.
-    private static HiddenChamberSite? Hide(
-        ulong pocketSeed,
-        CavernFloor floor,
-        in CaveEntranceSite site,
-        MineCatalog mines,
-        GrandHallSites? hall,
-        (int X, int Y)[] caches,
-        (int X, int Y)? lode,
-        float tileSize,
-        List<CavernPropEntry> props)
+    // What a hidden chamber keeps away from: the caches, the motherlode, the warden and his chest.
+    private static List<(int X, int Y)> PlacesOf(
+        in CaveEntranceSite site, GrandHallSites? hall, (int X, int Y)[] caches, (int X, int Y)? lode)
     {
-        MineOreTable ores = mines[mines.KindOf(site.SurfaceBiome)].OresAt(site.ZoneTier);
         List<(int X, int Y)> places = [.. caches];
         if (lode is { } mass)
         {
@@ -163,6 +155,20 @@ internal sealed class CavernPocketPlan
             places.Add((sites.ChestTile.TileX - site.TileX + HalfExtent, sites.ChestTile.TileY - site.TileY + HalfExtent));
         }
 
+        return places;
+    }
+
+    // Carves and fills the side chamber of a mine that has one, after every other place is set.
+    private static HiddenChamberSite? Hide(
+        ulong pocketSeed,
+        CavernFloor floor,
+        in CaveEntranceSite site,
+        MineCatalog mines,
+        List<(int X, int Y)> places,
+        float tileSize,
+        List<CavernPropEntry> props)
+    {
+        MineOreTable ores = mines[mines.KindOf(site.SurfaceBiome)].OresAt(site.ZoneTier);
         HashSet<(int X, int Y)> solid = [];
         foreach (CavernPropEntry entry in props)
         {
@@ -175,7 +181,7 @@ internal sealed class CavernPocketPlan
         }
 
         return HiddenChamberCarver.TryCarve(
-            pocketSeed, floor, in site, ores.ChamberChancePercent, CollectionsMarshal.AsSpan(places), solid, out CarvedHiddenChamber carved)
+            pocketSeed, floor, ores.ChamberChancePercent, CollectionsMarshal.AsSpan(places), solid, out CarvedHiddenChamber carved)
             ? HiddenChamberFilling.Fill(pocketSeed, in carved, in site, ores, mines.ChamberCacheChancePercent, tileSize, props)
             : null;
     }

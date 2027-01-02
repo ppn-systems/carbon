@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using Carbon.Maps.Landmarks;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Random;
 
@@ -34,7 +33,6 @@ internal static class HiddenChamberCarver
     public static bool TryCarve(
         ulong pocketSeed,
         CavernFloor floor,
-        in CaveEntranceSite site,
         int chancePercent,
         ReadOnlySpan<(int X, int Y)> places,
         IReadOnlySet<(int X, int Y)> solid,
@@ -63,7 +61,7 @@ internal static class HiddenChamberCarver
             // A mouth that faces south shows its wall best, so such places are taken first.
             for (int facing = 0; facing < s_inward.Length && found.Count == 0; facing++)
             {
-                FindPlaces(floor, in site, shape, s_inward[facing], places, solid, ways, found);
+                FindPlaces(floor, shape, s_inward[facing], places, solid, ways, found);
             }
 
             if (found.Count > 0)
@@ -106,7 +104,6 @@ internal static class HiddenChamberCarver
 
     private static void FindPlaces(
         CavernFloor floor,
-        in CaveEntranceSite site,
         HiddenChamberPlan shape,
         (int X, int Y) inward,
         ReadOnlySpan<(int X, int Y)> places,
@@ -120,7 +117,7 @@ internal static class HiddenChamberCarver
             for (int x = Edge; x < Grid - Edge; x++)
             {
                 (int X, int Y) front = (x, y);
-                if (Fronts(floor, shape, front, inward, places, solid, ways) && FitsInRock(floor, in site, shape, front, inward))
+                if (Fronts(floor, shape, front, inward, places, solid, ways) && FitsInRock(floor, shape, front, inward))
                 {
                     found.Add((front, inward));
                 }
@@ -167,17 +164,15 @@ internal static class HiddenChamberCarver
         return true;
     }
 
-    // Each tile to open and all round it are rock, except what lies before the mouth; and all of it stays in the cell.
-    private static bool FitsInRock(
-        CavernFloor floor, in CaveEntranceSite site, HiddenChamberPlan shape, (int X, int Y) front, (int X, int Y) inward)
+    // Each tile to open and all round it are rock, except what lies before the mouth; and all of it stays in the pocket,
+    // which lies within its cell.
+    private static bool FitsInRock(CavernFloor floor, HiddenChamberPlan shape, (int X, int Y) front, (int X, int Y) inward)
     {
         const int Grid = CavernPocketPlan.GridSize;
         foreach ((int u, int v) in shape.Tiles())
         {
             (int x, int y) = At(front, inward, u, v);
-            if (x < Edge || y < Edge || x >= Grid - Edge || y >= Grid - Edge || floor.IsWalkable(x, y) ||
-                CaveEntranceResolver.CellOfTile(
-                    site.TileX + x - CavernPocketPlan.HalfExtent, site.TileY + y - CavernPocketPlan.HalfExtent) != (site.CellX, site.CellY))
+            if (x < Edge || y < Edge || x >= Grid - Edge || y >= Grid - Edge || floor.IsWalkable(x, y))
             {
                 return false;
             }

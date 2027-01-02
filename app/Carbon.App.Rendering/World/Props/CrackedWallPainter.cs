@@ -18,7 +18,7 @@ namespace Carbon.App.Rendering.World.Props;
 /// </summary>
 internal static class CrackedWallPainter
 {
-    private const int Motes = 9;
+    private const int Motes = 14;
     private const float CellUnits = 2f;
 
     // A mote crosses from the crack to the floor before it in about three seconds.
@@ -37,7 +37,10 @@ internal static class CrackedWallPainter
         CompiledVectorShape[][] palettes = wall.GroundBodies[0];
         float size = prop.Radius / wall.DesignRadius;
         Vector2 origin = prop.WorldPosition + shakeOffset;
-        ShapeListPainter.Draw(batch, palettes[(int)mine % palettes.Length], origin, size, size, hitFlash);
+
+        // Every other tile is mirrored, so that a wall two wide has two cracks and not one crack twice.
+        bool mirrored = ((int)MathF.Floor(prop.WorldPositionX / (prop.Radius * 2f)) & 1) != 0;
+        ShapeListPainter.Draw(batch, palettes[(int)mine % palettes.Length], origin, mirrored ? -size : size, size, hitFlash);
         Draught(batch, prop.WorldPosition, size, still ? 0f : time);
     }
 
@@ -65,10 +68,10 @@ internal static class CrackedWallPainter
             float aside = MathF.Sin((i * 2.4f) + (age * 4f)) * (2f + (age * 14f));
             Vector2 at = foot + (new Vector2(aside, 2f + (age * 24f) - (MathF.Sin(age * MathF.PI) * (i % 3) * 5f)) * size);
             float fade = MathF.Min(1f, age * 6f) * (1f - age);
-            float side = i % 3 == 0 ? cell * 2f : cell;
+            float side = i % 3 == 0 ? cell * 3f : cell * 2f;
             batch.FillRectangle(
                 new RectangleF(MathF.Floor(at.X / cell) * cell, MathF.Floor(at.Y / cell) * cell, side, side),
-                new ColorRgba(228, 214, 180, (byte)(220f * fade)));
+                new ColorRgba(228, 214, 180, (byte)(255f * fade)));
         }
     }
 }

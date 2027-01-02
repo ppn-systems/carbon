@@ -43,6 +43,8 @@ About two mines in five have a side chamber behind a cracked wall (ADR-228), mor
 
 Behind it lie three to five great rocks or veins of the band's best ore, and in some chambers a miner's cache (`chamberCacheChancePercent`), together worth less than one miner's share of a motherlode of the band. No way to the ladder, a chest, a cache, the warden or a motherlode leads through such a wall, no monster comes out of the dark behind it, and neither the map nor the screen shows what is there until it is open. The chambers come from the world's seed, carved into solid rock after everything else is placed.
 
+![A side chamber of each kind of mine, with its cracked wall standing and brought down](../screenshots/467-walls-that-give-way/cracked_wall.png)
+
 ## The motherlode
 
 From the second band of ore on, about one mine in three holds a motherlode (`mines.json:motherlodeChancePercent`): a mass three tiles wide in the farthest ore alcove, of the ore its band names. Veins of that ore glow in the walls of the way there.
