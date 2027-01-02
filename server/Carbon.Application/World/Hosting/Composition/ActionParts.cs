@@ -48,7 +48,8 @@ internal sealed class ActionParts
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
             built.Ground.Tables, built.Character.DerivedStats, held, built.Character.CombatAnnouncer, built.Ground.Simulation, built.Ground.BagReplicator);
-        BlastParts blasts = new(built, toll, held);
+        PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
+        BlastParts blasts = new(built, toll, held, rousing);
         this.Blasts = blasts.Step;
         ConsumableUseService consumables = new(
             built.Environment.Meals,
@@ -67,7 +68,6 @@ internal sealed class ActionParts
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.DerivedStats);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Ground.Tables);
         Combat.Damage.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
-        PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
         Combat.WeaponAttackService weapons = new(
             targets,
             built.Hand.SwingTarget,

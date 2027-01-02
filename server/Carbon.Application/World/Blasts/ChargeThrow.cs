@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Attacks;
@@ -30,6 +31,9 @@ internal sealed class ChargeThrow(
     CombatAnnouncer announcer,
     IWorldClock clock)
 {
+    /// <summary>Gets or sets what a throw ends, as any blow does: rest and protection (ADR-124 D3).</summary>
+    public required PlayerRousing Rousing { get; init; }
+
     /// <summary>Gets or sets world ticks per second.</summary>
     public required int TickRate { get; init; }
 
@@ -42,6 +46,7 @@ internal sealed class ChargeThrow(
             return;
         }
 
+        this.Rousing.Rouse(state);
         Vector2 from = simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 toAim = state.PendingAttackAim - from;
         float distance = MathF.Min(toAim.Length(), charge.ThrowTiles * ground.TileSize);

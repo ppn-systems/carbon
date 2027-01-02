@@ -1,0 +1,418 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Linq;
+using System.Numerics;
+using Carbon.Application.World.Duels;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Items.Containers;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Worlds;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Charges thrown and gone off in the authoritative world, each rule of ADR-228 D5 to D9 by itself.</summary>
+public sealed class ChargeWorldTests
+{
+    // Long enough for every shipped fuse to burn down.
+    private const int Burnt = TestWorld.TickRate * 5;
+    private const float Tile = 32f;
+
+    [Fact]
+    public void AThrow_TakesOneFromTheHand_TellsOfIt_AndBreaksTheStoneWhenItsFuseIsDone()
+    {
+        Fixture f = new("small_charge");
+        f.Lay(MapPropKind.Boulder, 3, 0);
+        f.Lay(MapPropKind.Boulder, 7, 0);
+
+        f.ThrowAt(3, 0);
+
+        f.Left().Should().Be(4);
+        f.H.Step(TestWorld.TickRate);
+        f.Broken(3, 0).Should().BeFalse("the fuse still burns");
+        f.H.Step(Burnt);
+        f.Broken(3, 0).Should().BeTrue();
+        f.Broken(7, 0).Should().BeFalse("it stands out of reach");
+        f.H.World.GroundLootItemIds.Should().NotBeEmpty();
+        f.H.Sinks.ChargesLit.Should().ContainSingle().Which.Charge.ReachTiles.Should().Be(1.5f);
+    }
+
+    [Fact]
+    public void AThrowBeyondFiveTiles_LandsAtFive()
+    {
+        Fixture f = new("small_charge");
+
+        f.ThrowAt(9, 0);
+        f.H.Step(1);
+
+        Carbon.Abstractions.World.Snapshots.Combat.ChargeLitSnapshot lit = f.H.Sinks.ChargesLit.Single().Charge;
+        Vector2.Distance(new Vector2(lit.FromX, lit.FromY), new Vector2(lit.X, lit.Y)).Should().BeApproximately(5f * Tile, 0.5f);
+    }
+
+    [Fact]
+    public void Trees_AndVeinsAboveItsTier_Stand()
+    {
+        Fixture f = new("small_charge");
+        f.Lay(MapPropKind.OakTree, 3, 0);
+        f.Lay(MapPropKind.IronVein, 2, 0);
+        f.Lay(MapPropKind.StalagmiteSpire, 4, 0);
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.Untouched(3, 0).Should().BeTrue("a blast does nothing to trees");
+        f.Untouched(2, 0).Should().BeTrue("the small charge has not the tier of iron");
+        f.Broken(4, 0).Should().BeTrue();
+    }
+
+    [Fact]
+    public void AStarfallVein_IsNeverBroken()
+    {
+        Fixture f = new("ember_charge");
+        f.Lay(MapPropKind.StarfallVein, 3, 0);
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.Untouched(3, 0).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodWall)]
+    [InlineData(StructureKind.StoneWall)]
+    [InlineData(StructureKind.WoodChest)]
+    public void WhatSomeoneBuilt_Stands(StructureKind built)
+    {
+        Fixture f = new("ember_charge");
+        f.H.World.Chunks.Buildings.ForcePlaceStructure(3, 0, built);
+        f.H.World.Chunks.Buildings.TryGetStructure(3, 0, out StructureTile before).Should().BeTrue();
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.H.World.Chunks.Buildings.TryGetStructure(3, 0, out StructureTile after).Should().BeTrue();
+        after.Should().Be(before);
+    }
+
+    [Fact]
+    public void OneCharge_BreaksAtMostTwelveRocks()
+    {
+        Fixture f = new("ember_charge");
+        for (int x = 3; x <= 7; x++)
+        {
+            for (int y = -2; y <= 2; y++)
+            {
+                f.Lay(MapPropKind.Boulder, x, y);
+            }
+        }
+
+        f.ThrowAt(5, 0);
+        f.H.Step(Burnt);
+
+        int broken = 0;
+        for (int x = 3; x <= 7; x++)
+        {
+            for (int y = -2; y <= 2; y++)
+            {
+                broken += f.Broken(x, y) ? 1 : 0;
+            }
+        }
+
+        broken.Should().Be(12);
+        f.Broken(5, 0).Should().BeTrue("the nearest go first");
+    }
+
+    [Fact]
+    public void AMotherlode_LosesNoMoreThanHalfAStage()
+    {
+        Fixture f = new("ember_charge");
+        f.Lay(MapPropKind.Motherlode, 4, 0);
+        f.TryProp(4, 0, out MapProp whole).Should().BeTrue();
+
+        f.ThrowAt(4, 0);
+        f.H.Step(Burnt);
+
+        f.TryProp(4, 0, out MapProp after).Should().BeTrue();
+        float lost = whole.Destructibility.CurrentDurability - after.Destructibility.CurrentDurability;
+        lost.Should().BeGreaterThan(0f).And.BeLessThanOrEqualTo(whole.Destructibility.MaxDurability / 8f);
+    }
+
+    [Fact]
+    public void ARockStruckByTwoBlastsInOneTick_GivesItsYieldOnce()
+    {
+        int once = YieldOf(second: false);
+
+        YieldOf(second: true).Should().Be(once);
+
+        static int YieldOf(bool second)
+        {
+            Fixture f = new("iron_charge");
+            PlayerState other = f.Join(new Vector2(0f, Tile));
+            f.Lay(MapPropKind.Boulder, 3, 0);
+            f.ThrowAt(3, 0);
+            if (second)
+            {
+                f.ThrowAt(other, 3, 0);
+            }
+
+            f.H.Step(Burnt);
+            f.Broken(3, 0).Should().BeTrue();
+            return f.H.World.GroundLootItemIds.Count();
+        }
+    }
+
+    [Fact]
+    public void AtOnesOwnFeet_ItTakesAShareOfFullHealth()
+    {
+        Fixture f = new("iron_charge");
+
+        f.ThrowAt(0, 0);
+        f.H.Step(TestWorld.TickRate * 3);
+        f.H.Step(1);
+
+        f.Health(f.H.Player).Should().BeInRange(65f, 70f, "35 of 100, and what heals in a tick or so");
+    }
+
+    [Fact]
+    public void ItCanKill_AndTheDeathIsToldAsAnExplosion()
+    {
+        Fixture f = new("ember_charge");
+        f.H.Simulation.Entities.SetHealth(f.H.Player.Entity, new HealthComponent(20f, 100f));
+
+        f.ThrowAt(0, 0);
+        f.H.Step(Burnt);
+
+        f.H.Sinks.PlayerDeaths.Should().ContainSingle().Which.Death.Cause.Should().Be(DeathCause.Explosion);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheCreativeAndTheProtected_AreNotHurt(bool creative)
+    {
+        Fixture f = new("ember_charge");
+        f.ThrowAt(0, 0);
+        if (creative)
+        {
+            f.H.Player.SourceCharacter = f.H.Player.SourceCharacter with { Flags = f.H.Player.SourceCharacter.Flags | CharacterTraits.CreativeMode };
+        }
+        else
+        {
+            f.H.Player.ProtectedUntilTick = ulong.MaxValue;
+        }
+
+        f.H.Step(Burnt);
+
+        f.Health(f.H.Player).Should().Be(100f);
+    }
+
+    [Fact]
+    public void AThrow_EndsProtection_AsAnyBlowDoes()
+    {
+        Fixture f = new("small_charge");
+
+        f.ThrowAt(3, 0);
+
+        f.H.IsProtected.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AnotherPlayerBesideIt_IsNotHurt()
+    {
+        Fixture f = new("ember_charge");
+        PlayerState other = f.Join(new Vector2(3f * Tile, 0f));
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.Health(other).Should().Be(100f);
+    }
+
+    [Fact]
+    public void AMonsterInReach_IsHurtByTheOneWhoThrew()
+    {
+        Fixture f = new("small_charge");
+        Entity mob = f.H.SpawnMonster(500f);
+
+        f.ThrowAt(1, 0);
+        f.H.Step(Burnt);
+
+        f.H.Simulation.Entities.GetHealth(mob).Current.Should().BeLessThan(500f);
+        f.H.Sinks.CombatHits.Should().Contain(h => h.AttackerNetworkId == f.H.Player.Session.PlayerNetworkId);
+    }
+
+    [Fact]
+    public void AKillByIt_IsTheThrowers()
+    {
+        Fixture f = new("small_charge");
+        Entity mob = f.H.SpawnMonster(10f);
+
+        f.ThrowAt(1, 0);
+        f.H.Step(Burnt);
+
+        f.H.Sinks.CombatHits.Should().Contain(h => h.IsKilled && h.AttackerNetworkId == f.H.Player.Session.PlayerNetworkId);
+    }
+
+    [Fact]
+    public void ATamedPet_IsNotHurt()
+    {
+        PetWorldFixture f = new();
+        _ = f.GivePet();
+        Entity pet = f.Hero.Companion.Body.Entity;
+        f.Hero.ProtectedUntilTick = ulong.MaxValue;
+        float before = f.World.Simulation.Entities.GetHealth(pet).Current;
+        f.Hero.Inventory.SetSlot(0, new ItemSlot((ushort)f.Economy.ItemRules.ItemCatalog.ResolveId("ember_charge"), 1));
+        Vector2 at = f.World.Simulation.Entities.GetTransform(pet).Position;
+
+        f.World.EnqueueAttackInput(PetWorldFixture.Conn, 0UL, at, 0);
+        f.Step(1);
+        f.Hero.Inventory.GetSlot(0).IsEmpty.Should().BeTrue("the charge left the hand");
+        f.Step(Burnt);
+
+        f.World.Simulation.Entities.IsAlive(pet).Should().BeTrue();
+        f.World.Simulation.Entities.GetHealth(pet).Current.Should().Be(before);
+    }
+
+    [Fact]
+    public void AThrowerWhoHasLeft_BreaksTheRock_AndHurtsNobody()
+    {
+        Fixture f = new("iron_charge");
+        Entity mob = f.H.SpawnMonster(500f);
+        f.Lay(MapPropKind.Boulder, 2, 0);
+
+        f.ThrowAt(1, 0);
+        f.H.World.LeaveWorld(f.H.Player.Session.ConnectionId).Should().BeTrue();
+        f.H.Step(Burnt);
+
+        f.Broken(2, 0).Should().BeTrue();
+        f.H.World.GroundLootItemIds.Should().NotBeEmpty();
+        f.H.Simulation.Entities.GetHealth(mob).Current.Should().Be(500f);
+        f.H.Sinks.CombatHits.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ASecondCharge_StaysInTheHand_WhileTheFirstBurns()
+    {
+        Fixture f = new("small_charge");
+
+        f.ThrowAt(3, 0);
+        f.H.Step(TestWorld.TickRate);
+        f.ThrowAt(3, 0);
+
+        f.Left().Should().Be(4);
+        f.H.Step(Burnt);
+        f.ThrowAt(3, 0);
+        f.Left().Should().Be(3);
+    }
+
+    [Fact]
+    public void InATown_NoChargeLeavesTheHand()
+    {
+        Fixture f = new("small_charge", d => d with { WorldKind = WorldKind.TownHub });
+
+        f.ThrowAt(3, 0);
+
+        f.Left().Should().Be(5);
+    }
+
+    [Theory]
+    [InlineData(WorldGeneratorKinds.Tower)]
+    [InlineData(WorldGeneratorKinds.Rift)]
+    [InlineData(WorldGeneratorKinds.Warfield)]
+    public void InTheTower_ARift_AndAGuildWar_NoChargeLeavesTheHand(string generator)
+    {
+        Fixture f = new("small_charge", d => d with { GeneratorKind = generator });
+
+        f.ThrowAt(3, 0);
+
+        f.Left().Should().Be(5);
+    }
+
+    [Fact]
+    public void InADuel_NoChargeLeavesTheHand()
+    {
+        Fixture f = new("small_charge");
+        PlayerState hero = f.H.Player;
+        hero.Bout = new DuelFighter(new ActiveDuel(1U, hero.Session.ConnectionId, hero.Session.ConnectionId + 1UL, 0UL, TestWorld.TickRate), hero, hero);
+
+        f.ThrowAt(3, 0);
+
+        f.Left().Should().Be(5);
+    }
+
+    private sealed class Fixture
+    {
+        private readonly ushort _item;
+
+        public Fixture(string charge, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? world = null)
+        {
+            this.H = new ActionHarness(world: world);
+            this.H.Player.ProtectedUntilTick = 0UL;
+            for (int x = -10; x <= 10; x++)
+            {
+                for (int y = -10; y <= 10; y++)
+                {
+                    _ = this.ChunkAt(x, y).Props.RemoveAll(static _ => true);
+                }
+            }
+
+            _item = (ushort)this.H.Rules.ItemCatalog.ResolveId(charge);
+            this.H.Hold(new ItemSlot(_item, 5));
+        }
+
+        public ActionHarness H { get; }
+
+        public int Left() => this.H.Player.Inventory.GetSlot(0).Quantity;
+
+        public float Health(PlayerState player) => this.H.Simulation.Entities.GetHealth(player.Entity).Current;
+
+        public PlayerState Join(Vector2 at)
+        {
+            PlayerState other = this.H.Join(at);
+            this.H.Simulation.Entities.SetHealth(other.Entity, new HealthComponent(100f, 100f));
+            other.ProtectedUntilTick = 0UL;
+            other.Inventory.SetSlot(0, new ItemSlot(_item, 5));
+            return other;
+        }
+
+        public void ThrowAt(int tileX, int tileY) => this.ThrowAt(this.H.Player, tileX, tileY);
+
+        public void ThrowAt(PlayerState player, int tileX, int tileY)
+        {
+            player.PendingAttackAbility = 0;
+            player.PendingAttackAim = tileX == 0 && tileY == 0
+                ? this.H.Simulation.Entities.GetTransform(player.Entity).Position
+                : new Vector2((tileX + 0.5f) * Tile, (tileY + 0.5f) * Tile);
+            player.HasPendingAttack = true;
+            _ = this.H.Attack();
+        }
+
+        public void Lay(MapPropKind kind, int x, int y) =>
+            this.ChunkAt(x, y).Props.Add(MapProp.Create(
+                kind,
+                new PropSite((Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y)), new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile)),
+                10f,
+                isSolid: false,
+                default));
+
+        public bool TryProp(int x, int y, out MapProp prop) => this.H.World.Chunks.Props.TryGetPropAt(x, y, out prop);
+
+        public bool Broken(int x, int y) => this.TryProp(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
+
+        public bool Untouched(int x, int y) =>
+            this.TryProp(x, y, out MapProp prop) && prop.Destructibility.CurrentDurability == prop.Destructibility.MaxDurability;
+
+        private Chunk2D ChunkAt(int x, int y) => this.H.World.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
+    }
+}

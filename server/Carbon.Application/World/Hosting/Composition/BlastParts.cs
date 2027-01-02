@@ -3,6 +3,7 @@
 using Carbon.Application.World.Blasts;
 using Carbon.Application.World.Combat.Damage;
 using Carbon.Application.World.Gear;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Props;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -10,13 +11,14 @@ namespace Carbon.Application.World.Hosting.Composition;
 /// <summary>Makes the charges of one world: how they are thrown and how they go off (ADR-228).</summary>
 internal sealed class BlastParts
 {
-    public BlastParts(WorldBlueprint built, BlowToll toll, HeldItemUse held)
+    public BlastParts(WorldBlueprint built, BlowToll toll, HeldItemUse held, PlayerRousing rousing)
     {
         LitCharges charges = new();
         this.Throw = new ChargeThrow(
             built.Ground.Traits, built.Ground.Simulation, built.Ground.ChunkWorld, charges, held, built.Character.CombatAnnouncer,
             built.Ground.Clock)
         {
+            Rousing = rousing,
             TickRate = built.Dependencies.TickRate,
         };
         ChargeBlast blast = new(
