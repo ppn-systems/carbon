@@ -652,6 +652,15 @@
       "kind": "polygon",
       "bone": "head",
       "facing": "side",
+      "points": [[-0.4, -21.6], [3.6, -21.4], [5.2, -19], [5, -16], [3, -16.6], [0.6, -18.4]],
+      "color": "$hide",
+      "outlineColor": "$outline",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "bone": "head",
+      "facing": "side",
       "points": [[9.6, -21], [10.8, -23.8], [13.4, -24.8], [16.8, -23.6], [20.6, -20.8], [22.6, -18.8], [21.4, -17.6], [15.6, -18], [11, -19.2]],
       "color": "$hide",
       "outlineColor": "$outline",
