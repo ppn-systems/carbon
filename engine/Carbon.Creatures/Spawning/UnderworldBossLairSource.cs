@@ -50,7 +50,8 @@ public sealed class UnderworldBossLairSource : ILairSource
     public bool TryGetLair(int cellX, int cellY, out Vector2 anchor)
     {
         anchor = default;
-        Lair lair = _lairs.Get(cellX, cellY);
+        // A known cell is read as it is: asking through Get would make a closure each time.
+        Lair lair = _lairs.TryGetFinished(cellX, cellY, out Lair known) ? known : _lairs.Get(cellX, cellY);
         if (!lair.Exists || this.IsBuiltOn(lair.TileX, lair.TileY))
         {
             return false;
