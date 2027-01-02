@@ -9,7 +9,8 @@ INK = "#081A1F"
 
 def palettes(*rows):
     keys = ("cap", "capHi", "capShade", "gill", "shine", "stem", "stemShade", "halo")
-    return [dict(zip(keys, row)) for row in rows]
+    stones = (("#3F5560", "#28373F", "#647F87"), ("#434F68", "#2A3244", "#6A7796"), ("#415A50", "#293A34", "#66857A"))
+    return [dict(zip(keys + ("stone", "stoneShade", "stoneHi"), row + stone)) for row, stone in zip(rows, stones)]
 
 
 TEAL = ("#1D8A8C", "#35B3AC", "#12595F", "#6FF0DC", "#DBFFF7", "#BBD3C6", "#7B9C93", "#4FF0D618")
@@ -81,37 +82,79 @@ def giant(kind):
     return foot + body + skirt + head + side + [dot(x, y, r, "$shine") for x, y, r in motes]
 
 
-def rootfall():
-    """The broken foot of a fallen giant: a wide hollow stalk with a splintered rim, roots spread, shelves on it."""
-    bark, barkHi, deep = "#41575A", "#5F7A76", "#22343A"
-    flesh, fleshShade = "$stem", "$stemShade"
-    out = [shadow(2, 7, 27, 8.5, "55")]
-    for pts, widths in (([(-9, -1), (-19, 4), (-27, 6)], [9, 5, 1.6]), ([(9, -1), (19, 3), (26, 8)], [9, 5, 1.6]),
-                        ([(-3, 2), (-8, 8), (-15, 11)], [8, 4, 1.4]), ([(4, 2), (7, 9), (13, 12)], [7, 3.6, 1.4])):
-        out += gnarl(pts, widths, bark, INK, 1.2)
-        out.append(line(*pts[0], *pts[1], 1.4, barkHi))
-    # The far wall of the hollow stands highest, pale where it broke.
-    for tri in ([(-14, -18), (-11, -35), (-6, -20)], [(-8, -20), (-2, -29), (1, -20)], [(-1, -20), (7, -38), (9, -19)],
-                [(7, -19), (13, -28), (14, -17)]):
-        out.append(poly(tri, fleshShade, INK, 1.2))
-    out += [oval(0, -18.5, 14.5, 7, fleshShade, INK, 1.4), oval(0.5, -18, 11.5, 5, deep), oval(1, -17, 8, 3.4, "#08141A")]
-    # The near wall, in three staves, each with a broken top.
-    out += [poly([(-15, -19), (-10, -15), (-6, -17), (-5, 6), (-11, 5), (-16, 1)], bark, INK, 1.3),
-            poly([(-6, -17), (-1, -11), (5, -14), (7, 6), (1, 8), (-5, 6)], bark, INK, 1.3),
-            poly([(5, -14), (10, -16), (15, -20), (16, 1), (12, 5), (7, 6)], "#33474B", INK, 1.3),
-            poly([(-13.5, -15), (-10, -13), (-9, 3), (-13.5, 1)], barkHi),
-            poly([(-4, -12), (-1, -9), (0, 5), (-3, 4)], barkHi),
-            *path([(-15, -19), (-10, -15), (-6, -17), (-1, -11), (5, -14), (10, -16), (15, -20)], 1.6, flesh),
-            *path([(-7, -10), (-8, -3), (-7, 2)], 1.0, deep), *path([(3, -8), (2, -2), (4, 4)], 1.0, deep),
-            *path([(11, -11), (10, -4), (11, 2)], 1.0, deep)]
-    # Moss over the roots and shelf caps up one side.
-    out += [dome(-9, 6, 9, 5, 2.5, "$capShade"), dome(-11, 5, 5, 3.5, 1.5, "$cap"), dome(11, 6, 7, 3.5, 2, "$capShade")]
-    for x, y, r in ((-16, -8, 7.5), (15, -11, 6), (14, -1, 4.8), (-3, -2, 4.2)):
-        out += [dome(x, y, r, r * 0.6, r * 0.34, "$cap", INK, 1.0), oval(x, y + r * 0.2, r * 0.72, r * 0.18, "$gill"),
-                oval(x - r * 0.3, y - r * 0.32, r * 0.32, r * 0.14, "$capHi")]
-    out += [dot(-1, -19, 1.1, "$gill"), dot(3, -16, 0.8, "$shine"), dot(-17, -11, 0.8, "$shine"),
-            dot(6, -41, 0.9, "$gill"), dot(-10, -40, 0.7, "$gill")]
+def rock(points, facets=(), shades=()):
+    out = [poly(points, "$stone", INK, 1.5)]
+    out += [poly(face, "$stoneShade") for face in shades]
+    return out + [poly(face, "$stoneHi") for face in facets]
+
+
+def moss(cx, cy, rx, up, drips):
+    """A cushion of moss lying on a stone, hanging over its edge here and there."""
+    out = [dome(cx, cy, rx, up, up * 0.45, "$capShade", INK, 1.1),
+           dome(cx - rx * 0.08, cy - up * 0.14, rx * 0.84, up * 0.8, up * 0.2, "$cap"),
+           oval(cx - rx * 0.3, cy - up * 0.6, rx * 0.34, up * 0.22, "$capHi")]
+    for dx, length in drips:
+        out += [capsule(cx + dx, cy + up * 0.1, cx + dx, cy + length, 2.6, "$capShade"),
+                dot(cx + dx, cy + length, 1.5, "$cap")]
     return out
+
+
+def lichen(spots):
+    return [shape for x, y, r in spots for shape in (dot(x, y, r * 2.4, "$halo"), dot(x, y, r, "$gill"))]
+
+
+def boulder(form):
+    """One great weathered stone, capped with moss, with a smaller one leaning at its foot."""
+    out = [shadow(3, 5, 29, 10, "55"), oval(0, 2, 27, 11, "$halo")]
+    if form == 0:
+        out += rock([(-24, 1), (-22, -16), (-11, -29), (6, -32), (19, -22), (23, -6), (18, 6), (2, 10), (-17, 8)],
+                    facets=([(-20, -14), (-10, -26), (-2, -15), (-15, -5)],),
+                    shades=([(6, -31), (18, -21.5), (22, -6), (17, 5), (8, 7), (10, -12)],))
+        out += moss(-3, -27, 17, 9, ((-12, 11), (-4, 7), (9, 9)))
+        out += path([(2, -18), (5, -9), (2, -2), (5, 8)], 1.2, INK)
+        spots = ((-16, -7, 1.3), (13, -13, 1.6), (9, -4, 1.0))
+    else:
+        out += rock([(-19, 4), (-21, -12), (-9, -36), (3, -41), (14, -30), (17, -8), (13, 6), (-3, 10)],
+                    facets=([(-18, -12), (-8, -33), (-3, -18), (-13, -4)],),
+                    shades=([(3, -40), (13, -29), (16, -8), (12, 5), (4, 7), (6, -18)],))
+        out += moss(-2, -35, 12, 8, ((-8, 13), (5, 9)))
+        out += path([(-6, -20), (-1, -12), (-4, -3), (0, 9)], 1.2, INK)
+        spots = ((-14, -7, 1.5), (9, -17, 1.2), (6, -2, 1.0))
+    out += rock([(9, 9), (11, -3), (19, -8), (28, -2), (27, 7), (18, 11)],
+                facets=([(12, -2), (19, -6.5), (22, -2), (14, 2)],))
+    out += moss(20, -6, 7, 3.5, ((2, 5),))
+    out += [blob(-22, 7, 6, 3.6, LUMPY, "$stoneShade", INK, 1.1), oval(-23, 5.8, 2.8, 1.2, "$stone")]
+    return out + lichen(spots)
+
+
+def drip(x, y, height, width):
+    """One stalagmite grown drop by drop: a rounded cone ringed with the ledges it paused at."""
+    def half(share):
+        return width * (0.5 - 0.2 * share if share <= 0.6 else 0.38 - 0.45 * (share - 0.6))
+
+    out = [poly([(x - half(0), y), (x - half(0.6), y - height * 0.6), (x - half(1), y - height),
+                 (x + half(1), y - height), (x + half(0.6), y - height * 0.6), (x + half(0), y)], "$stone", INK, 1.3),
+           oval(x, y - height, half(1), half(1) * 0.8, "$stone", INK, 1.1),
+           poly([(x + half(0) * 0.25, y - 1), (x + half(1) * 0.3, y - height), (x + half(1) * 0.85, y - height),
+                 (x + half(0.6) * 0.85, y - height * 0.6), (x + half(0) * 0.85, y - 1)], "$stoneShade"),
+           line(x - half(0.15) * 0.6, y - height * 0.15, x - half(0.85) * 0.5, y - height * 0.85, 1.4, "$stoneHi"),
+           dot(x - half(1) * 0.3, y - height - 0.6, half(1) * 0.42, "$stoneHi")]
+    for share in (0.3, 0.62):
+        w = half(share) + 1.0
+        out += [oval(x, y - height * share, w, 2.0, "$stoneShade", INK, 0.9),
+                oval(x - w * 0.18, y - height * share - 0.8, w * 0.72, 1.0, "$stoneHi")]
+    return out
+
+
+def dripstone():
+    out = [shadow(2, 5, 27, 9, "50"), oval(0, 1, 27, 12, "$halo"),
+           blob(0, 3, 23, 8, LUMPY, "$stoneShade", INK, 1.3), blob(-3, 1.5, 17, 5, LUMPY, "$stone")]
+    out += drip(-7, -2, 27, 12) + drip(6, 0, 37, 14) + drip(16, 3, 18, 10) + drip(-16, 4, 15, 10)
+    out += drip(-2, 7, 11, 9) + drip(10, 8, 8, 7)
+    # Water still stands at the foot, and a drop falls to it.
+    out += [oval(-12, 9, 6.5, 2.2, "$capShade", INK, 0.9), oval(-13, 8.6, 3, 0.9, "$shine"),
+            line(6, -50, 6, -46, 1.0, "$gill"), dot(6, -44.6, 1.3, "$shine")]
+    return out + lichen(((-10, -11, 1.1), (11, -8, 1.3), (17, -6, 0.9), (2, -20, 0.8)))
 
 
 def pods():
@@ -148,27 +191,6 @@ def pods():
             oval(15, -9, 6.6, 5, "$capShade", INK, 1.2), oval(15, -11, 4.8, 2.6, "$gill"), oval(15, -11.6, 2.4, 1.4, "$shine")]
     out += [dot(x, y, r, "$shine") for x, y, r in
             ((15, -20, 1.2), (20, -26, 1.0), (11, -27, 0.9), (23, -33, 0.8), (17, -38, 0.7), (-19, -36, 0.7))]
-    return out
-
-
-def ball(x, y, r):
-    return [oval(x, y + r * 0.75, r * 1.05, r * 0.42, "#00000040"),
-            oval(x, y, r, r * 0.94, "$stemShade", INK, 1.1),
-            oval(x - r * 0.16, y - r * 0.18, r * 0.72, r * 0.68, "$stem"),
-            oval(x - r * 0.36, y - r * 0.42, r * 0.3, r * 0.22, "$shine"),
-            oval(x + r * 0.05, y - r * 0.72, r * 0.2, r * 0.13, "$capShade"),
-            dot(x + r * 0.38, y - r * 0.2, max(0.6, r * 0.11), "$capShade"),
-            dot(x - r * 0.05, y + r * 0.1, max(0.6, r * 0.1), "$capShade"),
-            dot(x + r * 0.2, y + r * 0.42, max(0.6, r * 0.09), "$capShade")]
-
-
-def ring_of_puffballs():
-    out = [oval(0, 0, 25, 14, "$halo"), oval(0, 0, 15, 8, "#06141888")]
-    # Back to front round the ring.
-    for x, y, r in ((-6, -11, 3.6), (7, -10.5, 4.6), (-17, -5.5, 5.2), (18, -3.5, 3.4), (-19, 5, 3.2),
-                    (16, 6, 5.8), (-9, 10, 5.4), (4, 11, 3.8)):
-        out += ball(x, y - r * 0.5, r)
-    out += [dot(x, y, r, "$gill") for x, y, r in ((-2, -3, 0.9), (4, 2, 0.7), (-6, 3, 0.7), (1, -17, 0.7))]
     return out
 
 
@@ -214,9 +236,10 @@ def write(folder):
     glow_ = palettes(TEAL, BLUE, SEA)
     prop(folder, 47, "giant_glowcap", "Giant Glowcap", giant(0), glow_, 24, glow(-52, 150, "$gill", 0.72),
          forms=(giant(1), giant(2)))
-    prop(folder, 48, "rootfall_stump", "Rootfall Stump", rootfall(), glow_, 22, glow(-12, 58, "$gill", 0.4),
-         forms=(mirrored(rootfall()),))
+    prop(folder, 48, "mossy_boulder", "Mossy Boulder", boulder(0), glow_, 22, glow(-14, 50, "$gill", 0.32),
+         forms=(boulder(1),))
     prop(folder, 49, "spore_pods", "Spore Pods", pods(), glow_, 18, glow(-22, 76, "$gill", 0.62))
-    prop(folder, 50, "puffball_ring", "Puffball Ring", ring_of_puffballs(), glow_, 22, glow(-4, 52, "$gill", 0.34))
+    prop(folder, 50, "dripstone_cluster", "Dripstone Cluster", dripstone(), glow_, 20, glow(-10, 50, "$gill", 0.32),
+         forms=(mirrored(dripstone()),))
     prop(folder, 51, "glowcap_bed", "Glowcap Bed", bed(), glow_, 22, glow(-10, 84, "$gill", 0.66),
          remnant=picked())

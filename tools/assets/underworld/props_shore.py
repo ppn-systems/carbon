@@ -2,34 +2,28 @@
 
 import math
 
-from .shapes import LUMPY, blob, capsule, dome, dot, glow, gnarl, limb, taper, line, mirrored, oval, path, poly, prop, shadow
+from .shapes import LUMPY, blob, capsule, dome, dot, glow, limb, line, oval, path, poly, prop, shadow
 
 INK = "#0B0E14"
 
 
-def root_palettes():
-    keys = ("wood", "woodHi", "wet", "bud", "shine", "halo")
-    rows = (("#2B2E36", "#4A505C", "#93ABC0", "#8FE6D6", "#E4FFF9", "#7FE6D418"),
-            ("#322D2E", "#554B4A", "#A9A6B4", "#F2E3A0", "#FFFBE6", "#F0DC8A18"),
-            ("#26312F", "#43534E", "#8FB4AC", "#A8D8FF", "#EAF6FF", "#9CCEFF18"))
+def stone_palettes():
+    keys = ("stone", "stoneShade", "stoneHi", "wet", "bud", "shine", "halo")
+    rows = (("#4B5260", "#2E333F", "#747E8E", "#9FB8CA", "#8FE6D6", "#E4FFF9", "#7FE6D418"),
+            ("#554E50", "#353033", "#82787A", "#B4AEB8", "#F2E3A0", "#FFFBE6", "#F0DC8A18"),
+            ("#43534F", "#29332F", "#697E77", "#9CBFB6", "#A8D8FF", "#EAF6FF", "#9CCEFF18"))
     return [dict(zip(keys, row)) for row in rows]
-
-
-def wood(points, widths):
-    """A drowned limb: dark and crooked, a lit flank and a wet gleam down its left side."""
-    out = gnarl(points, widths, "$wood", INK, 1.2)
-    for (x, y), (x2, y2), w, w2 in zip(points, points[1:], widths, widths[1:]):
-        if w2 >= 2.4:
-            out.append(taper(x - w * 0.22, y, x2 - w2 * 0.22, y2, w * 0.34, w2 * 0.34, "$woodHi"))
-        if w2 >= 4:
-            out.append(line(x - w * 0.34, y - 0.5, x + (x2 - x) * 0.6 - w * 0.3, y + (y2 - y) * 0.6, 0.9, "$wet"))
-            out.append(line(x + w * 0.12, y + (y2 - y) * 0.2, x2 + w2 * 0.16, y + (y2 - y) * 0.75, 1.0, INK))
-    return out
 
 
 def bud(x, y, r):
     return [oval(x, y, r * 2.8, r * 2.6, "$halo"), oval(x, y, r, r * 1.25, "$bud", INK, 0.8),
             dot(x - r * 0.3, y - r * 0.4, max(0.6, r * 0.38), "$shine")]
+
+
+def mass(*pieces):
+    """One stone out of several convex pieces: every outline first, then the fills, so that no seam shows."""
+    return ([poly(piece, "$stone", INK, 1.6) for piece in pieces]
+            + [poly(piece, "$stone") for piece in pieces])
 
 
 def water(w, h):
@@ -40,39 +34,46 @@ def ripples(spots):
     return [line(x, y, x + length, y + 0.4, 0.9, "#A9C4D870") for x, y, length in spots]
 
 
-def drowned_root(form):
-    out = [shadow(3, 6, 29, 8.5, "45"), *water(33, 12)]
+def drowned_pillar(form):
+    """Stone the black water has eaten thin: it stands on a narrow waist, its head still broad."""
+    out = [shadow(3, 6, 29, 9, "45"), *water(32, 12)]
     if form == 0:
-        # One great bent trunk that arches over and comes down again, its crown clawing up.
-        out += wood([(18, 8), (20, -8), (16, -22), (17, -34), (8, -44), (-2, -47)], [10, 7.5, 6.5, 6, 5, 4.5])
-        out += wood([(-17, 7), (-19, -8), (-14, -20), (-17, -33), (-9, -45), (1, -49)], [15, 11, 9.5, 9, 7.5, 6])
-        out += wood([(-9, -45), (-13, -57), (-9, -66), (-16, -75), (-14, -86)], [6.5, 4.6, 3.6, 2.4, 0.8])
-        out += wood([(-13, -57), (-24, -62), (-25, -72)], [3.6, 2.2, 0.7])
-        out += wood([(1, -48), (8, -58), (5, -67), (11, -79)], [5, 3.4, 2.4, 0.7])
-        out += wood([(5, -67), (-1, -76)], [2.2, 0.6])
-        out += wood([(16, -31), (26, -39), (24, -48), (30, -57)], [4, 2.8, 2, 0.7])
-        out += wood([(-17, -33), (-28, -37), (-31, -47)], [4, 2.4, 0.8])
-        out += wood([(-16, 3), (-25, 5), (-34, 11)], [7, 4, 1])
-        out += wood([(-16, 4), (-11, 10), (-2, 13)], [6, 3, 0.8])
-        out += wood([(19, 3), (27, 5), (33, 10)], [5.5, 3, 0.8])
-        buds = [(-14, -87, 2.2), (11, -80, 2.0), (-31, -48, 1.7), (30, -58, 1.7)]
-        drips = [(-4, -45, 11), (10, -40, 7), (-26, -36, 6)]
-        weed = [(-12, -44), (22, -36)]
+        out += mass([(-19, 7), (-13, -7), (-7, -16), (8, -14), (16, -6), (21, 7), (2, 11)],
+                    [(-8, -12), (-4, -26), (-9, -44), (5, -44), (4, -28), (9, -11)],
+                    [(-10, -39), (-23, -45), (-27, -57), (-19, -69), (-6, -73), (9, -85), (20, -79), (26, -61),
+                     (21, -48), (8, -41)])
+        out += [poly([(11, -83), (19.5, -78), (25, -61), (20.5, -49.5), (9, -43), (15, -58), (13, -71)], "$stoneShade"),
+                poly([(-23, -47), (-11, -41), (7, -43), (16, -49), (-4, -49)], "$stoneShade"),
+                poly([(-25, -57), (-18, -67.5), (-8, -71), (-12, -64), (-21, -55)], "$stoneHi"),
+                poly([(-4, -73), (8, -82.5), (13, -79), (4, -74), (-6, -68)], "$stoneHi"),
+                poly([(0, -42), (4, -43), (3, -29), (7.5, -12), (2, -13)], "$stoneShade"),
+                poly([(5, -13), (15, -5.5), (20, 6.5), (9, 9), (9, -1)], "$stoneShade"),
+                poly([(-12, -6), (-7, -14), (-3, -12), (-10, 2), (-16, 4)], "$stoneHi"),
+                line(-5, -40, -1.5, -27, 1.6, "$stoneHi"), line(-1.5, -27, -4.5, -15, 1.4, "$stoneHi"),
+                *path([(-1, -76), (2, -68), (-3, -60), (1, -53)], 1.2, INK),
+                *(oval(x, y, r, r * 0.7, INK) for x, y, r in ((-17, -57, 2.4), (9, -71, 1.7), (13, -55, 2.0)))]
+        strata = ([(-24, -51), (-15, -49), (-6, -51)], [(6, -63), (15, -61), (23, -64)],
+                  [(-4, -31), (0, -29.5), (3, -31)], [(-13, -4), (-2, -2.5), (13, -5)])
+        buds = [(-19, -45, 2.0), (17, -45, 1.6), (9, -86, 1.8)]
+        drips = [(-21, -44, 12), (-11, -38, 9), (17, -44, 10)]
     else:
-        # A trunk wrung about itself, forked high up.
-        out += wood([(-3, 8), (3, -8), (-6, -22), (2, -36), (-3, -50)], [18, 12.5, 10.5, 9, 7.5])
-        out += wood([(-3, -50), (-13, -59), (-11, -70), (-20, -78), (-19, -88)], [6, 4.2, 3.2, 2, 0.7])
-        out += wood([(-3, -50), (8, -58), (7, -68), (16, -74), (15, -86)], [6, 4.2, 3, 2, 0.7])
-        out += wood([(-6, -22), (-18, -30), (-26, -29), (-29, -40)], [5, 3.4, 2.4, 0.8])
-        out += wood([(3, -34), (15, -38), (19, -50), (27, -54)], [4.6, 3, 2, 0.7])
-        out += wood([(-3, 2), (-16, 5), (-27, 11)], [8, 4.5, 1])
-        out += wood([(1, 3), (14, 4), (25, 11)], [7, 4, 1])
-        out += wood([(0, 5), (3, 11), (-5, 15)], [6, 3, 0.8])
-        buds = [(-19, -89, 2.2), (15, -87, 2.2), (-29, -41, 1.8), (27, -55, 1.7)]
-        drips = [(-9, -57, 9), (-22, -28, 8), (13, -37, 7)]
-        weed = [(-15, -28), (10, -36)]
-    for x, y in weed:
-        out += path([(x, y), (x + 2, y + 6), (x - 0.5, y + 11), (x + 1, y + 17)], 1.5, "#3E6A58")
+        # Two thin legs under one lintel: the water has cut a window through.
+        out += mass([(-23, 8), (-17, -6), (-16, -30), (-18, -50), (-6, -54), (-7, -28), (-6, -6), (-3, 8)],
+                    [(7, 9), (10, -5), (9, -28), (7, -48), (16, -52), (18, -30), (20, -6), (25, 8)],
+                    [(-22, -52), (-20, -70), (-6, -79), (12, -76), (22, -62), (20, -50), (4, -45), (-10, -47)])
+        out += [poly([(12, -75), (21, -62), (19, -50.5), (5, -46), (12, -60)], "$stoneShade"),
+                poly([(-10, -50), (-9, -28), (-8, -6), (-5, 6), (-11, 6), (-12, -28)], "$stoneShade"),
+                poly([(15, -48), (17, -28), (19, -6), (23, 7), (17, 7), (14, -28)], "$stoneShade"),
+                poly([(-19, -68), (-6, -77), (4, -75), (-8, -68), (-17, -60)], "$stoneHi"),
+                line(-14, -46, -14, -12, 1.6, "$stoneHi"), line(10.5, -42, 12, -12, 1.4, "$stoneHi")]
+        strata = ([(-19, -62), (-6, -59), (6, -63), (19, -58)], [(-19, -54), (-4, -52), (8, -55), (18, -53)],
+                  [(-15, -22), (-11, -21), (-8, -23)], [(10, -20), (14, -18), (17, -21)])
+        buds = [(-3, -45, 1.9), (3, -43, 1.5), (13, -79, 1.8)]
+        drips = [(-7, -45, 14), (0, -45, 9), (6, -45, 17)]
+    for run in strata:
+        out += path(run, 1.3, INK) + path([(x, y - 1.4) for x, y in run[:-1]], 0.8, "$stoneHi")
+    # The band the water stands at, dark and wet.
+    out += [oval(1, 6, 21, 4.5, "#0A111C80"), *path([(-17, 3), (-6, 6), (8, 5), (19, 2)], 1.4, "$wet")]
     for x, y, length in drips:
         out += [line(x, y, x, y + length, 0.8, "#A9C4D890"), dot(x, y + length + 2.2, 0.9, "#CFE4F2")]
     for x, y, r in buds:
@@ -112,65 +113,45 @@ def reed_palettes():
     return [dict(zip(keys, row)) for row in rows]
 
 
-def drift_palettes():
-    keys = ("wood", "woodShade", "woodHi", "weed")
-    rows = (("#A9A494", "#6E6A63", "#D6D1BF", "#3E6A58"), ("#B4A290", "#786658", "#DECFBC", "#54663A"),
-            ("#9AA3A8", "#636B74", "#CBD3D6", "#33606A"))
-    return [dict(zip(keys, row)) for row in rows]
-
-
-def pale(points, widths):
-    """Wood the water has bleached and worn: crooked, grained along its length."""
-    out = gnarl(points, widths, "$woodShade", INK, 1.1)
-    for (x, y), (x2, y2), w, w2 in zip(points, points[1:], widths, widths[1:]):
-        out.append(taper(x, y - w * 0.17, x2, y2 - w2 * 0.17, w * 0.62, w2 * 0.62, "$wood"))
-        if w >= 5:
-            out.append(line(x, y - w * 0.3, x2, y2 - w2 * 0.3, 0.9, "$woodHi"))
-            out.append(line(x + (x2 - x) * 0.2, y + (y2 - y) * 0.2 + w * 0.08,
-                            x + (x2 - x) * 0.8, y + (y2 - y) * 0.8 + w2 * 0.1, 0.8, "$woodShade"))
-    return out
-
-
-def end_grain(x, y, rx, ry, turn):
-    return [oval(x, y, rx, ry, "$woodHi", INK, 1.1, turn), oval(x, y, rx * 0.62, ry * 0.64, "$woodShade", turn=turn),
-            oval(x, y, rx * 0.36, ry * 0.38, "$woodHi", turn=turn), dot(x, y, 0.9, "$woodShade")]
-
-
-def log(x, y, x2, y2, w, w2):
-    """A bleached trunk lying on the silt: round, split along its grain."""
-    out = [taper(x, y, x2, y2, w + 2.4, w2 + 2.4, INK), taper(x, y, x2, y2, w, w2, "$woodShade"),
-           taper(x, y - w * 0.14, x2, y2 - w2 * 0.14, w * 0.68, w2 * 0.68, "$wood"),
-           taper(x, y - w * 0.3, x2, y2 - w2 * 0.3, w * 0.2, w2 * 0.2, "$woodHi")]
-    for a, b, drop in ((0.08, 0.46, 0.02), (0.54, 0.9, -0.1), (0.3, 0.72, 0.22)):
-        out.append(line(x + (x2 - x) * a, y + (y2 - y) * a + w * drop, x + (x2 - x) * b,
-                        y + (y2 - y) * b + w * (drop + 0.05), 0.9, "$woodShade"))
-    return out
-
-
-def driftwood(form):
-    out = [shadow(1, 7, 28, 7.5, "48")]
+def wave_rock(form):
+    """A rock the water has been at: smooth, notched at the waterline and, in one, bored right through."""
+    out = [shadow(2, 6, 28, 9, "45"), *water(30, 11)]
     if form == 0:
-        out += pale([(-6, -4), (-7, -12), (-12, -16)], [5, 3.4, 2.2])
-        out += log(-21, -1, 19, 3, 14, 12)
-        out += pale([(10, -1), (15, -7)], [4.4, 3])
-        out += end_grain(20, 3.1, 3.8, 6.2, 5) + [oval(-7, 0, 3, 2.2, "$woodShade"), oval(-7, 0, 1.4, 1, INK)]
-        # The broken root end: short splinters.
-        for tri in ([(-20, -8), (-29, -9), (-21, -3)], [(-21, -3), (-31, 0), (-21, 2)], [(-21, 2), (-27, 7), (-19, 5.5)]):
-            out.append(poly(tri, "$wood", INK, 1.1))
-        weeds = ((-13, -3, 10), (8, 0, 8))
+        hole = [(-7, -12), (-2, -17), (5, -17), (10, -12), (11, -5), (6, 0), (-2, 1), (-7, -4)]
+        out += mass([(-25, 7), (-25, -9), (-19, -21), (-7, -12), (-7, -4), (-9, 9)],
+                    [(-19, -21), (-8, -27), (-2, -17), (-7, -12)],
+                    [(-8, -27), (3, -31), (5, -17), (-2, -17)],
+                    [(3, -31), (13, -26), (10, -12), (5, -17)],
+                    [(13, -26), (21, -18), (11, -5), (10, -12)],
+                    [(21, -18), (26, -6), (24, 6), (13, 9), (6, 0), (11, -5)],
+                    [(-7, -4), (-2, 1), (6, 0), (13, 9), (-9, 9)])
+        out += [poly([(-24, -9), (-18.5, -19.5), (-11, -22), (-16, -14), (-22, -3)], "$stoneHi"),
+                poly([(-7, -26), (2, -29.5), (11, -26), (3, -24), (-8, -22)], "$stoneHi"),
+                poly([(20, -16), (24.5, -6), (23, 4), (15, 7.5), (17, -6)], "$stoneShade"),
+                *path(hole + hole[:1], 1.6, INK), *path([(-5.5, -4), (-2, -0.5), (5, -1.5), (9.5, -6)], 1.2, "$stoneHi"),
+                *path([(-5.5, -11.5), (-1.5, -15.5), (4.5, -15.5), (8.5, -12)], 2.0, "$stoneShade")]
+        pits = ((-18, -4, 2.2), (-14, 2, 1.3), (18, -8, 1.9), (2, -23, 1.4))
+        buds = [(-18, -23, 1.6), (22, -18, 1.4)]
     else:
-        # Two lengths, one come to rest over the other.
-        out += log(-24, 4, 6, -1, 11, 10) + end_grain(-24.4, 4.1, 3.2, 5.2, -9)
-        out += pale([(-14, 0), (-17, -7), (-23, -9)], [4.6, 3, 2])
-        out += log(-7, -6, 24, 4, 12, 9.5) + end_grain(-7.4, -6.1, 3.4, 5.6, 18)
-        for tri in ([(23, 0), (31, 2), (24, 4)], [(24, 4), (29, 9), (22, 8)]):
-            out.append(poly(tri, "$wood", INK, 1.1))
-        out += pale([(9, -4), (12, -12)], [4.4, 3])
-        weeds = ((-17, 1, 8), (10, -3, 10))
-    for wx, wy, length in weeds:
-        out += path([(wx, wy), (wx + 2, wy + length * 0.6), (wx, wy + length)], 1.5, "$weed")
-        out += path([(wx + 2, wy), (wx + 4.5, wy + length * 0.5)], 1.1, "$weed")
-    out += [dot(17, 11, 1.4, "$woodHi"), dot(-9, 11, 1.1, "$woodHi"), dot(-27, 10, 0.9, "$woodHi")]
+        # Slabs the waves have undercut, one lying on another.
+        out += mass([(-26, 6), (-24, -1), (-12, -5), (14, -5), (25, 0), (23, 7), (2, 11)])
+        out += mass([(-15, -4), (-11, -12), (9, -12), (14, -4)])
+        out += mass([(-23, -15), (-19, -22), (-4, -26), (13, -23), (21, -17), (14, -11), (-12, -10)])
+        out += [poly([(-20, -16), (-17, -20.5), (-4, -24), (8, -22), (-6, -19)], "$stoneHi"),
+                poly([(-22, -1), (-12, -3.5), (6, -3.5), (-8, 0), (-19, 1)], "$stoneHi"),
+                poly([(-10, -11), (9, -11), (12.5, -5), (-13, -5)], "$stoneShade"),
+                poly([(13, -22), (20, -17), (14, -12), (6, -12)], "$stoneShade"),
+                poly([(14, -4), (24, 0), (22, 6), (8, 8)], "$stoneShade")]
+        pits = ((-12, -17, 2.0), (4, -18, 1.4), (-14, 4, 1.8), (10, 2, 1.2))
+        buds = [(-23, -18, 1.5), (18, -6, 1.4)]
+    for x, y, r in pits:
+        out += [oval(x, y, r, r * 0.8, INK), oval(x, y + r * 0.45, r * 0.8, r * 0.3, "$stoneHi")]
+    out += [*path([(-20, 6), (-8, 8), (8, 8), (20, 5)], 1.4, "$wet"),
+            blob(-25, 9, 5, 3, LUMPY, "$stoneShade", INK, 1.0), blob(24, 10, 4, 2.6, LUMPY, "$stoneShade", INK, 1.0),
+            dot(-26, 8, 1.1, "$stoneHi")]
+    for x, y, r in buds:
+        out += bud(x, y, r)
+    out += ripples([(-31, 12, 8), (-8, 13, 9), (14, 13, 10)])
     return out
 
 
@@ -277,11 +258,13 @@ def empty_shell():
 
 
 def write(folder):
-    prop(folder, 52, "drowned_root", "Drowned Root", drowned_root(0), root_palettes(), 26,
-         glow(-62, 96, "$bud", 0.46), forms=(drowned_root(1),))
+    stones = stone_palettes()
+    prop(folder, 52, "drowned_pillar", "Drowned Pillar", drowned_pillar(0), stones, 26,
+         glow(-46, 96, "$bud", 0.46), forms=(drowned_pillar(1),))
     prop(folder, 53, "light_reeds", "Light Reeds", reeds(0), reed_palettes(), 14, glow(-32, 104, "$light", 0.7),
          forms=(reeds(1),))
-    prop(folder, 54, "pale_driftwood", "Pale Driftwood", driftwood(0), drift_palettes(), 22, forms=(driftwood(1),))
+    prop(folder, 54, "wave_worn_rock", "Wave Worn Rock", wave_rock(0), stones, 22, glow(-18, 48, "$bud", 0.3),
+         forms=(wave_rock(1),))
     prop(folder, 55, "shell_heap", "Shell Heap", shells(0), shell_palettes(), 20, forms=(shells(1),))
     prop(folder, 56, "pearl_clam", "Pearl Clam", clam(0), clam_palettes(), 20, glow(-7, 74, "$pearl", 0.6),
          forms=(clam(1),), remnant=empty_shell())

@@ -15,9 +15,94 @@ def _edge(shape, outline, thickness):
     return shape
 
 
+def _area(points):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1])) / 2
+
+
+def _turn(a, b, c):
+    return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+
+
+def _hull(points):
+    """The convex hull, without corners that are as good as straight: the art test takes no turn the wrong way."""
+    ordered = sorted(set(points))
+
+    def half(run):
+        out = []
+        for p in run:
+            while len(out) >= 2 and _turn(out[-2], out[-1], p) <= 0.002:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+
+    return half(ordered) + half(ordered[::-1])
+
+
+def _triangles(points):
+    """Ear clipping of a simple polygon wound with positive area; None when it crosses itself."""
+    left, out = list(points), []
+    while len(left) > 3:
+        for i, b in enumerate(left):
+            a, c = left[i - 1], left[(i + 1) % len(left)]
+            if _turn(a, b, c) > 0 and not any(
+                    p not in (a, b, c) and min(_turn(a, b, p), _turn(b, c, p), _turn(c, a, p)) >= 0 for p in left):
+                out.append([a, b, c])
+                left.pop(i)
+                break
+        else:
+            return None
+    return out + [left]
+
+
+def pieces(points):
+    """The polygon as convex parts of 3 to 12 corners, wound as it came: the engine fills convex polygons only."""
+    turned = _area(points) < 0
+    run = points[::-1] if turned else list(points)
+    hull = _hull(run)
+    parts = None if _area(hull) <= _area(run) * 1.03 + 0.5 else _triangles(run)
+    if parts is None:
+        parts = [hull]
+    # Join neighbours back together while they stay convex.
+    joined = True
+    while joined:
+        joined = False
+        for i, j in ((i, j) for i in range(len(parts)) for j in range(i + 1, len(parts))):
+            shared = set(parts[i]) & set(parts[j])
+            if len(shared) != 2:
+                continue
+            both = _hull(parts[i] + parts[j])
+            if len(both) <= 12 and _area(both) <= abs(_area(parts[i])) + abs(_area(parts[j])) + 0.5:
+                parts[i] = both
+                del parts[j]
+                joined = True
+                break
+    parts = [_hull(part) for part in parts]
+    parts = [part for part in parts if len(part) >= 3 and abs(_area(part)) > 0.05]
+    return [part[::-1] if turned else part for part in parts]
+
+
 def poly(points, color, outline=None, thickness=1.0):
     return _edge({"kind": "polygon", "points": [[n(x), n(y)] for x, y in points], "color": color, "shade": 0},
                  outline, thickness)
+
+
+def filled(value):
+    """Every list of shapes with its polygons made convex: a split one lays all outlines under all fills."""
+    if isinstance(value, dict):
+        return {key: filled(item) for key, item in value.items()}
+    if not isinstance(value, list):
+        return value
+    out = []
+    for item in value:
+        if not (isinstance(item, dict) and item.get("kind") == "polygon"):
+            out.append(filled(item))
+            continue
+        parts = [{**item, "points": [list(p) for p in part]}
+                 for part in pieces([tuple(p) for p in item["points"]])]
+        out += parts
+        if len(parts) > 1 and "outlineColor" in item:
+            out += [{k: v for k, v in part.items() if not k.startswith("outline")} for part in parts]
+    return out
 
 
 def oval(x, y, rx, ry, color, outline=None, thickness=1.0, turn=0.0):
@@ -149,7 +234,7 @@ def dump(path_, document):
             return "[\n" + ",\n".join(f"{pad}  {block(v, depth + 1)}" for v in value) + f"\n{pad}]"
         return flat
 
-    path_.write_text(block(document, 0) + "\n", encoding="utf-8")
+    path_.write_text(block(filled(document), 0) + "\n", encoding="utf-8")
 
 
 def prop(folder, kind, ident, name, ground, palettes, radius, light=None, forms=(), remnant=(), mirror=True):

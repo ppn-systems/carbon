@@ -3656,9 +3656,9 @@
     },
     {
       "propType": 48,
-      "id": "rootfall_stump",
-      "displayName": "Rootfall Stump",
-      "file": "props/rootfall_stump.cvg.json"
+      "id": "mossy_boulder",
+      "displayName": "Mossy Boulder",
+      "file": "props/mossy_boulder.cvg.json"
     },
     {
       "propType": 49,
@@ -3668,9 +3668,9 @@
     },
     {
       "propType": 50,
-      "id": "puffball_ring",
-      "displayName": "Puffball Ring",
-      "file": "props/puffball_ring.cvg.json"
+      "id": "dripstone_cluster",
+      "displayName": "Dripstone Cluster",
+      "file": "props/dripstone_cluster.cvg.json"
     },
     {
       "propType": 51,
@@ -3680,9 +3680,9 @@
     },
     {
       "propType": 52,
-      "id": "drowned_root",
-      "displayName": "Drowned Root",
-      "file": "props/drowned_root.cvg.json"
+      "id": "drowned_pillar",
+      "displayName": "Drowned Pillar",
+      "file": "props/drowned_pillar.cvg.json"
     },
     {
       "propType": 53,
@@ -3692,9 +3692,9 @@
     },
     {
       "propType": 54,
-      "id": "pale_driftwood",
-      "displayName": "Pale Driftwood",
-      "file": "props/pale_driftwood.cvg.json"
+      "id": "wave_worn_rock",
+      "displayName": "Wave Worn Rock",
+      "file": "props/wave_worn_rock.cvg.json"
     },
     {
       "propType": 55,
@@ -3758,9 +3758,9 @@
     },
     {
       "propType": 65,
-      "id": "charred_roots",
-      "displayName": "Charred Roots",
-      "file": "props/charred_roots.cvg.json"
+      "id": "ember_geode",
+      "displayName": "Ember Geode",
+      "file": "props/ember_geode.cvg.json"
     },
     {
       "propType": 66,

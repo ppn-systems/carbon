@@ -2,7 +2,7 @@
 
 import math
 
-from .shapes import LUMPY, blob, capsule, dome, dot, glow, gnarl, limb, taper, line, mirrored, oval, path, poly, prop, shadow
+from .shapes import LUMPY, blob, capsule, dot, glow, gnarl, taper, line, oval, path, poly, prop, shadow
 
 INK = "#050203"
 
@@ -165,52 +165,51 @@ def flow(form):
     return out
 
 
-def root_palettes():
-    keys = ("wood", "woodHi", "ash", "lava", "hot", "ember", "halo")
-    rows = (("#241A1A", "#43302C", "#8A807C", "#FF6A14", "#FFD46A", "#C2300C", "#FF5A1418"),
-            ("#1F1A1C", "#3B3236", "#8C888C", "#FF8C1A", "#FFEA94", "#C85006", "#FF861A18"),
-            ("#281615", "#4A2A25", "#94807A", "#F4401C", "#FF9A5A", "#A01408", "#FF381A18"))
-    return [dict(zip(keys, row)) for row in rows]
+def half_geode(cx, cy, rx, ry, turn, teeth=True):
+    """One half of a split stone, its broken face toward us: rough rind, burning bands, a hollow full of points."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
 
+    def at(x, y):
+        return cx + x * c - y * s, cy + x * s + y * c
 
-def burnt(points, widths):
-    """A charred root: crooked, thinning to a claw that still smoulders."""
-    out = gnarl(points, widths, "$wood", INK, 1.2)
-    for (x, y), (x2, y2), w, w2 in zip(points, points[1:], widths, widths[1:]):
-        if w2 >= 2:
-            out.append(taper(x - w * 0.22, y, x2 - w2 * 0.22, y2, w * 0.32, w2 * 0.32, "$woodHi"))
-    (x, y), (px, py) = points[-1], points[-2]
-    out += [oval(x, y, 3.2, 3.2, "$halo"), capsule(x + (px - x) * 0.3, y + (py - y) * 0.3, x, y, 1.5, "$lava"),
-            dot(x, y, 0.8, "$hot")]
+    def ragged(share, shares):
+        return [at(math.cos(k * math.tau / len(shares) + 0.2) * rx * share * wide,
+                   math.sin(k * math.tau / len(shares) + 0.2) * ry * share * wide) for k, wide in enumerate(shares)]
+
+    skin = (1.06, 0.94, 1.1, 0.96, 1.04, 0.92, 1.08, 0.95, 1.05, 0.93)
+    back = ragged(1.24, skin)
+    out = [poly(back, "$rockShade", INK, 1.5),
+           poly([back[4], back[5], back[6], at(-rx * 0.8, -ry * 0.35)], "$rockHi"),
+           poly(ragged(1.04, (1.0, 0.95, 1.03, 0.97, 1.02, 0.94, 1.0, 0.96, 1.03, 0.95)), "$rockHi", INK, 1.1),
+           poly(ragged(0.9, (1.0, 0.93, 1.04, 0.95, 1.0, 0.96, 1.02, 0.92, 1.0, 0.97)), "$ember"),
+           poly(ragged(0.75, (0.96, 1.05, 0.9, 1.04, 0.95, 1.06, 0.92, 1.02, 0.95, 1.04)), "$lava"),
+           poly(ragged(0.6, (1.05, 0.88, 1.08, 0.92, 1.0, 0.9, 1.06, 0.94, 1.04, 0.9)), "#2A0904", "$hot", 1.0)]
+    if teeth:
+        # Crystals standing up from the floor of the hollow and hanging from its roof, no two alike.
+        for x, foot, tip, w in ((-0.3, 0.46, -0.14, 0.17), (0.04, 0.54, -0.3, 0.22), (0.33, 0.42, 0.0, 0.16),
+                                (-0.14, 0.52, 0.14, 0.13), (0.2, -0.5, -0.24, 0.1), (-0.24, -0.46, -0.28, 0.09)):
+            out += [poly([at(rx * (x - w), ry * foot), at(rx * x, ry * tip), at(rx * (x + w), ry * foot)], "$lava",
+                         "$ember", 0.6),
+                    poly([at(rx * (x - w * 0.6), ry * foot), at(rx * x, ry * tip), at(rx * x, ry * foot)], "$hot")]
+    out.append(line(*at(-rx * 0.66, -ry * 0.3), *at(-rx * 0.34, -ry * 0.68), 1.2, "#FFF4D8"))
     return out
 
 
-def roots(form):
-    """A burnt-out stool: its roots run low and wide over the crust and split to points, two broken boles stand."""
-    side = 1 if form == 0 else -1
-
-    def run(points, widths):
-        return burnt([(x * side, y) for x, y in points], widths)
-
-    out = [shadow(1, 5, 29, 8.5, "50"), oval(0, 2, 30, 11, "$halo")]
-    # Standing boles, snapped off and forked.
-    out += run([(-6, 0), (-9, -16), (-5, -27), (-10, -40)], [10, 7, 4.4, 1])
-    out += run([(-7, -19), (-18, -26), (-19, -34)], [4, 2.4, 0.9])
-    out += run([(-6, -25), (1, -31), (1, -37)], [3, 2, 0.9])
-    out += run([(6, 0), (11, -13), (8, -20), (17, -31)], [9, 6, 4, 1])
-    out += run([(9, -18), (2, -23)], [3.4, 1])
-    out += run([(11, -15), (21, -19), (23, -27)], [3.6, 2.2, 0.9])
-    # Roots over the ground.
-    out += run([(-7, 1), (-17, -4), (-23, 2), (-33, 0)], [7.5, 5, 3.4, 1])
-    out += run([(-18, -3), (-24, -11), (-31, -12)], [3.4, 2.2, 0.9])
-    out += run([(7, 1), (18, -2), (24, 5), (34, 4)], [7, 4.8, 3.2, 1])
-    out += run([(20, 0), (27, -8), (33, -8)], [3.2, 2, 0.9])
-    out += run([(-3, 4), (-12, 9), (-19, 9)], [6, 3.4, 1])
-    out += run([(4, 4), (9, 10), (17, 11)], [5.6, 3.2, 1])
-    out += [oval(0, 1, 13, 6.5, "$wood", INK, 1.2), oval(-3, -1, 6, 2.4, "$woodHi"),
-            *crack([(-9 * side, 2), (-3 * side, 0), (2 * side, 4), (9 * side, 1)], 1.3),
-            *path([(-6, 5), (0, 6)], 1.0, "$ash"), *(dot(x * side, y, r, "$ash") for x, y, r in ((-27, 8, 1.3), (25, 10, 1.0))),
-            *(dot(x * side, y, r, "$hot") for x, y, r in ((-8, -46, 0.8), (19, -38, 0.7), (-23, -39, 0.7)))]
+def ember_geode(form):
+    """A black stone cracked in two, fallen open: each half shows the fire banded inside it."""
+    out = [shadow(2, 7, 30, 9, "55"), oval(0, -8, 30, 22, "$halo"), oval(0, 7, 20, 6, "$halo")]
+    if form == 0:
+        out += half_geode(-14, -10, 11.5, 17, -20) + half_geode(13, -8, 11, 15.5, 24)
+        loose = ((0, 5, 4.0), (-4, 10, 2.4), (6, 9, 2.0))
+    else:
+        out += half_geode(-7, -15, 14, 20, -6) + half_geode(17, 1, 13, 8, 10, teeth=False)
+        loose = ((4, 8, 3.4), (-19, 7, 2.6), (-12, 10, 2.0))
+    for x, y, r in loose:
+        out.append(poly([(x - r, y), (x - r * 0.2, y - r * 1.3), (x + r, y - r * 0.2), (x + r * 0.3, y + r * 0.5)],
+                        "$lava", INK, 0.9))
+        out.append(dot(x, y - r * 0.4, r * 0.3, "$hot"))
+    out += [blob(-23, 7, 6, 3.4, LUMPY, "$rock", INK, 1.0), blob(25, 8, 4.5, 2.8, LUMPY, "$rockShade", INK, 1.0),
+            *(dot(x, y, r, "$hot") for x, y, r in ((-2, -24, 0.9), (3, -31, 0.7), (-6, -36, 0.6)))]
     return out
 
 
@@ -251,7 +250,7 @@ def write(folder):
     prop(folder, 63, "obsidian_blades", "Obsidian Blades", blades(0), glass_palettes(), 20, glow(2, 50, "$lava", 0.4),
          forms=(blades(1),))
     prop(folder, 64, "cooled_flow", "Cooled Flow", flow(0), colours, 24, glow(0, 70, "$lava", 0.5), forms=(flow(1),))
-    prop(folder, 65, "charred_roots", "Charred Roots", roots(0), root_palettes(), 20, glow(-18, 66, "$lava", 0.46),
-         forms=(roots(1),))
+    prop(folder, 65, "ember_geode", "Ember Geode", ember_geode(0), colours, 22, glow(-10, 80, "$lava", 0.6),
+         forms=(ember_geode(1),))
     prop(folder, 66, "slagheart_vein", "Slagheart Vein", heart(0), colours, 22, glow(-12, 96, "$lava", 0.72),
          forms=(heart(1),), remnant=spent_heart())

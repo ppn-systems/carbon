@@ -26,7 +26,10 @@
       "shine": "#DBFFF7",
       "stem": "#BBD3C6",
       "stemShade": "#7B9C93",
-      "halo": "#4FF0D618"
+      "halo": "#4FF0D618",
+      "stone": "#3F5560",
+      "stoneShade": "#28373F",
+      "stoneHi": "#647F87"
     },
     {
       "cap": "#2B6CA6",
@@ -36,7 +39,10 @@
       "shine": "#E2F6FF",
       "stem": "#BFCBDA",
       "stemShade": "#7E8FA6",
-      "halo": "#6AC8FF18"
+      "halo": "#6AC8FF18",
+      "stone": "#434F68",
+      "stoneShade": "#2A3244",
+      "stoneHi": "#6A7796"
     },
     {
       "cap": "#23876A",
@@ -46,7 +52,10 @@
       "shine": "#E6FFEE",
       "stem": "#C6D2B8",
       "stemShade": "#8A9A7E",
-      "halo": "#6CF5A618"
+      "halo": "#6CF5A618",
+      "stone": "#415A50",
+      "stoneShade": "#293A34",
+      "stoneHi": "#66857A"
     }
   ],
   "groundShapes": [
