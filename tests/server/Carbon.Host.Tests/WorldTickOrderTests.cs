@@ -74,6 +74,7 @@ public sealed class WorldTickOrderTests
         "auto-doors",
         "siege",
         "lightning",
+        "blasts",
         "despawns",
         "fishing",
         "harvest-saves",

@@ -8,8 +8,10 @@ using Carbon.App.Abstractions.World.Combat;
 using Carbon.App.Abstractions.World.Economy;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Seasons;
 using Carbon.Progression.Achievements;
@@ -27,6 +29,7 @@ internal sealed class QuietFeatures :
     ITreasureSession,
     IDefenceSession,
     IHazardSessions,
+    IDuelSession,
     ILightningSession,
     IChargeSession,
     IWorldBossSession,
@@ -68,6 +71,18 @@ internal sealed class QuietFeatures :
     bool ITreasureSession.TryGiveUp() => false;
 
     DefenceView IDefenceSession.View => default;
+
+    DuelView? IDuelSession.Current => null;
+
+    (DuelResult Result, ulong OpponentNetworkId, DateTimeOffset At) IDuelSession.LastEnd => default;
+
+    bool IDuelSession.TryInvite(ulong targetNetworkId) => false;
+
+    bool IDuelSession.TryAccept(ulong challengerNetworkId) => false;
+
+    bool IDuelSession.TryDecline(ulong challengerNetworkId) => false;
+
+    bool IDuelSession.TryForfeit() => false;
 
     ILightningSession IHazardSessions.Lightning => this;
 
