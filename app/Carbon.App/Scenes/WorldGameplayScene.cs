@@ -6,6 +6,7 @@ using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Session;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.CaptureHooks;
 using Carbon.App.Diagnostics;
 using Carbon.App.Gameplay;
@@ -17,6 +18,7 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.App.Gameplay.Interaction;
 using Carbon.App.Gameplay.Trade;
 using Carbon.App.Gameplay.Treasure;
+using Carbon.App.Gameplay.Underworld;
 using Carbon.App.Hud.Chat;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Composition;
@@ -47,6 +49,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 {
     private readonly MenuFlow _flow;
     private SceneSound? _sound;
+    private DreadWatch? _dread;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
     private readonly AutoRestDriver _autoRest = new();
@@ -58,6 +61,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlay? _hudOverlay;
     private readonly WindowKeyboard _windowKeyboard = new();
+    private readonly RevealPresses _revealPresses = new();
     private HudState _hudState = new(); // the HUD's window state; the HUD only reads it (audit OOP-3)
     private readonly PressOwners _presses = new();
     private PointerOverHud? _pointer;
@@ -122,6 +126,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     /// <summary>Gets the HUD's window state (tests).</summary>
     internal HudState HudState => _hudState;
 
+    /// <summary>Gets the dread of the hero, once the scene has loaded.</summary>
+    internal IHeroDread? HeroDread => _dread;
+
     internal HudOverlay? HudOverlay => _hudOverlay;
 
     /// <summary>Gets the buttons over the world (tests).</summary>
@@ -177,6 +184,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudOverlay.SettingsWindow.Widget.Audio.Devices = _flow.Stage.Audio.OutputDevices;
         }
 
+        // Its chances are the run's own: never the seed of the world (ADR-026).
+        _dread = new DreadWatch(_session, _session, _session, _session, unchecked((uint)Environment.TickCount));
         _players = new PlayerFeatures(_session, _hudOverlay, _options.Automation, cue => _sound?.Director.OnPlayerTradeCue(cue));
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
         _sound?.Hear(_hudOverlay, _players.Duels);
@@ -298,6 +307,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
+        input = RevealPresses.ApplyKeys(in input, _hudOverlay, _hudState);
         input = _windowKeyboard.Apply(in input, _session.Death, _hudOverlay, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.
@@ -330,6 +340,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             input = LookingOnInput.Of(in input, _hudState.Windows.HasOpen);
         }
 
+        input = _revealPresses.Apply(in input, _hudOverlay, context.WindowWidth, context.WindowHeight);
         _accountPassword!.Update(in input);
         bool wasSettingsOpen = _hudOverlay.SettingsWindow.IsOpen;
         _hotkeys!.RouteEscape(in input);
@@ -461,7 +472,21 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _follow!.Follow(context.Window, held ? 0f : (float)dt);
         }
 
-        _sound?.Play(_hudState, (float)dt);
+        DreadView dread = this.WatchDread(held ? 0f : (float)dt);
+        _sound?.Play(_hudState, dread, (float)dt);
+    }
+
+    private DreadView WatchDread(float dt)
+    {
+        _dread!.Advance(_mouseWorldPosition, dt);
+        DreadView seen = _dread.View;
+        if (_worldCapture is not null && _session.IsReady)
+        {
+            seen = _worldCapture.PinDread(seen, _session.LocalPlayerInterpolatedPosition, _session.ChunkWorld.TileSize);
+        }
+
+        _worldRenderer!.Dread = seen;
+        return seen;
     }
 
     /// <inheritdoc/>
@@ -490,6 +515,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ChargeAim charge = _worldInput!.ChargeAimAt(_mouseScreenPosition, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition, charge);
         LuckyWheelSounds.Play(_hudOverlay.LuckyWheelWindow, _flow.Stage.Audio);
+        RevealCueSounds.Play(_hudOverlay.Reveal, _flow.Stage.Audio);
 
         base.Render(context, spriteBatch, dt);
         this.DrawOverlay(context, spriteBatch, dt);

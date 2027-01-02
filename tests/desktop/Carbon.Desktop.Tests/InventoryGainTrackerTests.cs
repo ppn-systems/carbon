@@ -81,6 +81,24 @@ public sealed class InventoryGainTrackerTests
     }
 
     [Fact]
+    public void Step_AfterABag_SaysNothingOfWhatTheRevealShows()
+    {
+        this.Push(0, "copper_ore", 2);
+        _tracker.RebaseLocked();
+
+        _tracker.NoteRevealedLocked(Id("copper_ore"), 3);
+        this.Push(0, "copper_ore", 5);
+        this.Settle();
+
+        _hud.Should().BeEmpty();
+        _combat.Should().BeEmpty();
+
+        this.Push(0, "copper_ore", 6);
+        this.Settle();
+        _hud.Should().ContainSingle("the next gain is told as usual");
+    }
+
+    [Fact]
     public void Step_WhenFoodSpoils_WarnsWhichFoodAndShowsNoGain()
     {
         this.Push(0, "raw_meat", 4);

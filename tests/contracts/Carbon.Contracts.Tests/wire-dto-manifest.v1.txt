@@ -70,6 +70,7 @@ enum Carbon.Contracts.Items.Auctions.AuctionResultCode : Byte Ok=0 Unavailable=1
 enum Carbon.Contracts.Items.Auctions.AuctionSort : Byte EndingSoon=0 PriceAscending=1 PriceDescending=2
 row Carbon.Contracts.Items.Auctions.OwnListingWire 0:ListingId:UInt64 1:Price:Int64 2:SecondsLeft:Int32 3:Stack:Carbon.Contracts.Common.Items.ItemStackWire
 row Carbon.Contracts.Items.BagItemWire 0:Slot:UInt16 1:ItemId:UInt16 2:Quantity:UInt16
+row Carbon.Contracts.Items.Bags.ItemBagDropWire 0:ItemId:UInt16 1:Count:UInt16
 enum Carbon.Contracts.Items.Exchange.PlayerTradePhase : Byte None=0 Requested=1 Open=2 Locked=3 Closed=4
 enum Carbon.Contracts.Items.Exchange.PlayerTradeResult : Byte None=0 Completed=1 Cancelled=2 Declined=3 TimedOut=4 TooFar=5 Busy=6 InCombat=7 RateLimited=8 Cooldown=9 NoSpace=10 OfferChanged=11 GoldLimit=12 Disconnected=13 NotFound=14 Invalid=15
 enum Carbon.Contracts.Items.Exchange.TradeConsent : Byte flags None=0 MyLocked=1 TheirLocked=2 MyConfirmed=4 TheirConfirmed=8

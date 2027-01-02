@@ -821,6 +821,267 @@ for name, takes, length, clip in (
         ACTS[f"sfx/{name}{'_' + str(take) if takes > 1 else ''}.ogg"] = (length, clip)
 
 
+# --------------------------------------------------------------------------- the dread of the underworld (prompt 477)
+# No sound here starts sharply or is as loud as a blow; each has several takes, so that none is recognised.
+
+
+def place(x, at, clip, level=1.0):
+    """Lays a clip into x from a time in seconds, as far as it fits."""
+    p = seconds(at)
+    take = min(len(clip), len(x) - p)
+    if take > 0:
+        x[p:p + take] += clip[:take] * level
+
+
+def low(x, cutoff, times=2):
+    for _ in range(times):
+        x = onepole_lowpass(x, cutoff)
+    return x
+
+
+def echoes(x, delay, gain, count, cutoff=1800):
+    """The same again, later, weaker and duller, as rock answers."""
+    y = x.copy()
+    tail = x
+    for k in range(1, count + 1):
+        tail = onepole_lowpass(tail, cutoff / k)
+        p = seconds(delay * k)
+        if p < len(x):
+            y[p:] += tail[:len(x) - p] * gain ** k
+    return y
+
+
+def dread_steps(n):
+    x = np.zeros(n)
+    at = 0.04
+    for k in range(3):
+        m = seconds(0.16)
+        boot = low(noise(m), rng.uniform(500, 800)) * env(m, 0.006, 0.035) * 4
+        boot += tone(glide(m, rng.uniform(95, 125), 60)) * env(m, 0.005, 0.03) * 0.7
+        grit = bandpass(noise(m), 1500, 4000) * env(m, 0.01, 0.04) * 0.25
+        place(x, at, boot + grit, 1.0 - 0.22 * k)
+        at += rng.uniform(0.38, 0.52)
+    return echoes(x, 0.17, 0.3, 3)
+
+
+def dread_stone(n):
+    x = np.zeros(n)
+    at, gap, level = 0.03, rng.uniform(0.2, 0.3), 1.0
+    while at < n / SR * 0.6 and level > 0.15:
+        m = seconds(0.07)
+        f = rng.uniform(700, 1500)
+        tick = tone(glide(m, f, f * 0.7)) * env(m, 0.002, 0.012) * 0.6 + bandpass(noise(m), 500, 3000) * env(m, 0.002, 0.015)
+        place(x, at, tick, level)
+        at += gap
+        gap *= rng.uniform(0.6, 0.8)
+        level *= rng.uniform(0.65, 0.8)
+    return echoes(x, 0.23, 0.35, 4)
+
+
+def dread_drag(n):
+    t = t_of(n)
+    scrape = low(noise(n), 420) * 5
+    catches = 0.55 + 0.45 * np.sin(2 * np.pi * rng.uniform(5, 8) * t + 3 * np.sin(2 * np.pi * rng.uniform(0.6, 1.1) * t))
+    grit = bandpass(noise(n), 600, 1500) * clicks(n, 30, 100, 900, 0.02, 0.95) * 0.5
+    weight = tone(glide(n, rng.uniform(52, 62), 44)) * 0.35
+    return (scrape * catches + grit + weight) * swell(n, rng.uniform(0.45, 0.6))
+
+
+def dread_breath(n):
+    x = np.zeros(n)
+    inhale = seconds(n / SR * 0.38)
+    out = n - inhale - seconds(0.12)
+    x[:inhale] += muffled(inhale, 500, rng.uniform(1300, 1700)) * np.sin(np.pi * np.arange(inhale) / inhale) ** 2 * 0.6
+    x[n - out:] += muffled(out, 250, rng.uniform(800, 1100)) * swell(out, 0.2)
+    return x
+
+
+def dread_knock(n):
+    x = np.zeros(n)
+    at = 0.03
+    gap = rng.uniform(0.24, 0.42)
+    for k in range(int(rng.integers(2, 4))):
+        m = seconds(0.18)
+        f = rng.uniform(120, 160)
+        knock_of_it = tone(glide(m, f, f * 0.75)) * env(m, 0.004, 0.035) + low(noise(m), 700) * env(m, 0.003, 0.02) * 3
+        place(x, at, knock_of_it, 1.0 if k == 0 else rng.uniform(0.55, 0.85))
+        at += gap * rng.uniform(0.85, 1.25)
+    return echoes(x, 0.09, 0.4, 4, 900)
+
+
+def dread_whisper(n):
+    x = np.zeros(n)
+    at = 0.05
+    while at < n / SR - 0.45:
+        length = rng.uniform(0.12, 0.3)
+        m = seconds(length)
+        centre = rng.uniform(900, 2600)
+        syllable = muffled(m, centre * 0.7, centre * 1.3) * np.sin(np.pi * np.arange(m) / m) ** 2
+        place(x, at, syllable, rng.uniform(0.4, 1.0))
+        at += length * rng.uniform(0.8, 1.3)
+    return echoes(x, 0.13, 0.3, 3, 3000)
+
+
+def dread_groan(n):
+    start = rng.uniform(62, 78)
+    throat = low(voice(n, start, start * 0.62, 9, 0.5, rng.uniform(6, 11), 0.05, 1.3), 500)
+    crust = low(noise(n), 160) * 4 + clicks(n, 8, 150, 700, 0.05) * 0.5
+    return (throat + crust * 0.5) * swell(n, rng.uniform(0.35, 0.55))
+
+
+def dread_pass(n):
+    t = np.arange(n) / n
+    air = muffled(n, 180, rng.uniform(700, 1100)) * np.sin(np.pi * t) ** 2.5
+    cloth = bandpass(noise(n), 900, 2600) * np.sin(np.pi * t) ** 4 * (0.6 + 0.4 * np.sin(2 * np.pi * rng.uniform(9, 14) * t_of(n)))
+    return air * 3 + cloth * 0.35
+
+
+def dread_gutter(n):
+    t = t_of(n)
+    flutter = np.clip(np.sin(2 * np.pi * rng.uniform(13, 18) * t + 2 * np.sin(2 * np.pi * 3 * t)), 0, 1)
+    flame = muffled(n, 120, 700) * (0.35 + 0.65 * flutter) * swell(n, 0.3)
+    return flame * 3 + tone(glide(n, rng.uniform(90, 110), 55)) * swell(n, 0.35) * 0.25
+
+
+def dread_wilt(n):
+    x = np.zeros(n)
+    at = 0.05
+    for k in range(5):
+        m = seconds(0.22)
+        f = rng.uniform(260, 420) * (1 - 0.08 * k)
+        puff = tone(glide(m, f, f * 0.45)) * swell(m, 0.2) * 0.7 + low(noise(m), 900) * swell(m, 0.15) * 1.5
+        place(x, at, puff, rng.uniform(0.6, 1.0))
+        at += rng.uniform(0.26, 0.4)
+    return x
+
+
+def dread_drip(n):
+    x = np.zeros(n)
+    m = seconds(0.12)
+    f = rng.uniform(520, 760)
+    place(x, 0.03, tone(glide(m, f, f * 2.1)) * env(m, 0.005, 0.028))
+    ring = n - seconds(0.16)
+    place(x, 0.16, muffled(ring, 300, 1100) * swell(ring, 0.15), 0.35)
+    return echoes(x, 0.21, 0.4, 3, 3500)
+
+
+def dread_chime(n):
+    t = t_of(n)
+    f = rng.uniform(980, 1450)
+    x = sum(np.sin(2 * np.pi * f * r * t + rng.uniform(0, 6)) * np.exp(-t / (0.5 / (1 + i)))
+            for i, r in enumerate((1.0, 1.006, 2.32, 3.9)))
+    return x * np.clip(t / 0.25, 0, 1)
+
+
+def dread_hidden(n):
+    x = np.zeros(n)
+    at = 0.02
+    for _ in range(int(rng.integers(4, 7))):
+        m = seconds(0.025)
+        place(x, at, bandpass(noise(m), 1800, 4200) * env(m, 0.001, 0.006), rng.uniform(0.5, 1.0))
+        at += rng.uniform(0.045, 0.08)
+    return x
+
+
+# Path under resources/audio -> (length in seconds, builder of the samples).
+DREAD = {}
+for name, takes, length, clip in (
+        ("dread_steps", 3, 1.9, dread_steps),
+        ("dread_stone", 3, 1.8, dread_stone),
+        ("dread_drag", 3, 2.6, dread_drag),
+        ("dread_breath", 3, 2.0, dread_breath),
+        ("dread_knock", 3, 1.6, dread_knock),
+        ("dread_whisper", 3, 2.2, dread_whisper),
+        ("dread_groan", 3, 2.8, dread_groan),
+        ("dread_pass", 3, 1.4, dread_pass),
+        ("dread_gutter", 3, 1.5, dread_gutter),
+        ("dread_wilt", 2, 2.2, dread_wilt),
+        ("dread_drip", 3, 1.2, dread_drip),
+        ("dread_chime", 3, 1.6, dread_chime),
+        ("dread_hidden", 3, 0.5, dread_hidden)):
+    for take in range(1, takes + 1):
+        DREAD[f"sfx/world/{name}_{take}.ogg"] = (length, clip)
+
+
+def underworld_bed(n, sr):
+    """Low and uneven: a rumble that swells at times of its own, two drones that never quite agree, a far drop."""
+    own = np.random.default_rng(477)
+    t = np.arange(n) / sr
+    uneven = 0.55 + 0.25 * np.sin(2 * np.pi * t / 7.3) + 0.2 * np.sin(2 * np.pi * t / 3.1 + 1.7) * np.sin(2 * np.pi * t / 11.0)
+    x = onepole_lowpass(onepole_lowpass(own.uniform(-1.0, 1.0, n), 150, sr), 150, sr) * uneven * 4.0
+    x += (np.sin(2 * np.pi * 43 * t) + 0.7 * np.sin(2 * np.pi * 45.5 * t) + 0.25 * np.sin(2 * np.pi * 86.5 * t)) * 0.07
+    x += onepole_lowpass(own.uniform(-1.0, 1.0, n), 900, sr) * (0.03 + 0.03 * np.sin(2 * np.pi * t / 9.0))
+    at = 2.6
+    while at < n / sr - 2.5:
+        m = seconds(0.08, sr)
+        u = np.arange(m) / sr
+        drop = np.sin(2 * np.pi * np.cumsum(own.uniform(650, 1100) * (1 + u * 7.0)) / sr) * np.exp(-u / 0.014)
+        level = own.uniform(0.05, 0.14)
+        for echo in range(5):
+            p = seconds(at + echo * 0.43, sr)
+            if p + m < n:
+                x[p:p + m] += onepole_lowpass(drop, 2500 / (1 + echo), sr) * (level * 0.6 ** echo)
+        at += own.uniform(3.5, 8.0)
+    return x
+
+
+def dread_layer(n, sr):
+    """What is added as the dread grows: a beating low hum, and rock that creaks now and then."""
+    own = np.random.default_rng(1477)
+    t = np.arange(n) / sr
+    hum = np.sin(2 * np.pi * 58 * t) + np.sin(2 * np.pi * 61.25 * t) + 0.5 * np.sin(2 * np.pi * 87 * t)
+    hum += 0.16 * np.sin(2 * np.pi * 233 * t) * np.clip(np.sin(2 * np.pi * t / 5.7), 0, 1)
+    x = hum * (0.6 + 0.4 * np.sin(2 * np.pi * t / 6.4)) * 0.2
+    at = 1.4
+    while at < n / sr - 2.0:
+        m = seconds(own.uniform(0.5, 1.1), sr)
+        u = np.arange(m) / sr
+        pitch = own.uniform(140, 230)
+        creak = np.sin(2 * np.pi * np.cumsum(pitch * (1 + 0.1 * np.sin(2 * np.pi * 3 * u))) / sr)
+        creak *= (np.sin(2 * np.pi * own.uniform(22, 38) * u) > 0.4) * np.sin(np.pi * u / u[-1]) ** 2
+        p = seconds(at, sr)
+        x[p:p + m] += onepole_lowpass(creak, 900, sr) * own.uniform(0.15, 0.3)
+        at += own.uniform(2.8, 5.5)
+    return x
+
+
+def underworld_thin(n, sr):
+    """The music worn thin: single low notes with long rooms between them."""
+    own = np.random.default_rng(2477)
+    t = np.arange(n) / sr
+    x = (np.sin(2 * np.pi * 65.5 * t) + 0.4 * np.sin(2 * np.pi * 98.25 * t)) * (0.05 + 0.03 * np.sin(2 * np.pi * t / 13.0))
+    notes = (131.0, 155.6, 174.6, 196.0, 207.7)
+    at = 1.5
+    while at < n / sr - 7.0:
+        m = seconds(6.0, sr)
+        u = np.arange(m) / sr
+        f = notes[own.integers(0, len(notes))]
+        note = np.sin(2 * np.pi * f * u) + 0.3 * np.sin(2 * np.pi * f * 2.003 * u) + 0.12 * np.sin(2 * np.pi * f * 3.01 * u)
+        p = seconds(at, sr)
+        x[p:p + m] += note * np.clip(u / 0.8, 0, 1) * np.exp(-u / 2.2) * np.clip((6.0 - u) / 0.5, 0, 1) * 0.22
+        at += own.uniform(5.0, 9.0)
+    return x
+
+
+def shaft_wind(n, sr):
+    """Wind out of a deep shaft: air drawn through a narrow mouth, gusting, with a low hollow note under it."""
+    own = np.random.default_rng(3477)
+    t = np.arange(n) / sr
+    gust = 0.55 + 0.3 * np.sin(2 * np.pi * t / 4.0) + 0.15 * np.sin(2 * np.pi * t / 1.6 + 2.1)
+    air = onepole_lowpass(own.uniform(-1.0, 1.0, n), 950, sr) - onepole_lowpass(own.uniform(-1.0, 1.0, n), 220, sr)
+    hollow = np.sin(2 * np.pi * 174 * t + 2.5 * np.sin(2 * np.pi * t / 6.0)) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 8.0))
+    return air * gust + hollow * gust * 0.06
+
+
+# Seamless loops of the underworld and of the way to it: path -> (builder, seconds, rate, channels).
+DREAD_LOOPS = {
+    "ambience/underworld.ogg": (underworld_bed, 24.0, AMB_SR, 1),
+    "sfx/world/dread_layer.ogg": (dread_layer, 14.0, AMB_SR, 1),
+    "sfx/world/shaft_wind_loop.ogg": (shaft_wind, 8.0, AMB_SR, 1),
+    "music/underworld_thin.ogg": (underworld_thin, 40.0, SR, 2),
+}
+
+
 def creature_files():
     """Output path -> (length, builder) for everything synthesized in this block."""
     files = {}
@@ -846,7 +1107,7 @@ EDGE_SECONDS = 0.004
 
 def seeded_files():
     """Every file that has a seed of its own, so any one of them can be built without moving the others."""
-    return [*creature_files(), *ACTS, CAVE, UNDERWORLD_MUSIC, *UNDERWORLD_LOOPS]
+    return [*creature_files(), *ACTS, CAVE, UNDERWORLD_MUSIC, *UNDERWORLD_LOOPS, *DREAD, *DREAD_LOOPS]
 
 
 def build_seeded_file(out, dst):
@@ -863,10 +1124,15 @@ def build_seeded_file(out, dst):
         own = np.random.default_rng([471, *dst.encode()])
         encode_array(norm(builder(seconds(secs, sr), sr, own), 0.55), os.path.join(out, dst), sr)
         return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
-    length, builder = ACTS[dst] if dst in ACTS else creature_files()[dst]
+    if dst in DREAD_LOOPS:
+        builder, secs, sr, channels = DREAD_LOOPS[dst]
+        encode_array(ambience(builder, secs, sr), os.path.join(out, dst), sr, channels)
+        return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
+    padded = ACTS.get(dst) or DREAD.get(dst)
+    length, builder = padded or creature_files()[dst]
     shared = rng
     rng = np.random.default_rng([130, *dst.encode()])
-    if dst in ACTS:
+    if padded:
         # A breath of silence at either end: the lossy encoder smears a sharp start back onto the first sample.
         edge = np.zeros(seconds(EDGE_SECONDS))
         x = np.concatenate([edge, builder(seconds(length) - 2 * len(edge)), edge])
@@ -1031,17 +1297,17 @@ def encode_music(src, dst, channels, start, end, fade):
 # --------------------------------------------------------------------------- encoding
 
 
-def encode_array(x, path, sr):
+def encode_array(x, path, sr, channels=1):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
-    channels = 1 if x.ndim == 1 else x.shape[1]
+    channels = channels if x.ndim == 1 else x.shape[1]
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         tmp_path = tmp.name
     with wave.open(tmp_path, "wb") as w:
         w.setnchannels(channels)
         w.setsampwidth(2)
         w.setframerate(sr)
-        w.writeframes(pcm.tobytes())
+        w.writeframes((np.repeat(pcm, channels) if x.ndim == 1 else pcm).tobytes())
     ffmpeg(tmp_path, path, ["-ac", str(channels), "-q:a", "3"])
     os.unlink(tmp_path)
 
