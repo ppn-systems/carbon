@@ -19,6 +19,7 @@ internal enum RuinInk : byte
     Growth,
     GrowthLit,
     Soot,
+    AshShade,
     Ash,
     AshLit,
     EmberDeep,

@@ -54,7 +54,7 @@ internal static class BowlPainter
             s.Mark(x, 25, RuinInk.StoneLit);
         }
 
-        RuinMasonry.RootFlame(s, 36, 19, ember: true);
+        RuinMasonry.RootFlame(s, 36, 22, ember: true, low: true);
         RuinMasonry.Growth(s, 9, 20, 6, 9);
         s.Seal();
 
@@ -65,19 +65,18 @@ internal static class BowlPainter
         s.Ellipse(36, 15, 27, 4, RuinInk.Hollow);
         s.Settle();
         s.Poly(RuinInk.Ash, new(11, 16), new(16, 12), new(23, 10), new(28, 5), new(34, 3), new(39, 4), new(45, 8), new(52, 9), new(57, 13), new(61, 16), new(50, 19), new(22, 19));
-        s.Bevel(RuinInk.Ash, RuinInk.AshLit, RuinInk.Ash);
-        s.Line(RuinInk.Soot, new Vector2(30, 9), new Vector2(38, 14), 2);
-        s.Line(RuinInk.AshLit, new Vector2(19, 15), new Vector2(26, 12));
-        s.Line(RuinInk.Soot, new Vector2(44, 15), new Vector2(54, 14));
-        s.Seal(RuinInk.Soot);
-        foreach (Vector2 coal in (ReadOnlySpan<Vector2>)[new(33, 12), new(34, 13), new(47, 16), new(25, 16)])
+        s.Bevel(RuinInk.Ash, RuinInk.AshLit, RuinInk.AshShade);
+        s.Poly(RuinInk.AshShade, new(13, 17), new(22, 14), new(33, 15), new(44, 13), new(59, 15), new(50, 19), new(22, 19));
+        s.Poly(RuinInk.AshShade, new(38, 5), new(44, 9), new(42, 13), new(37, 9));
+        s.Line(RuinInk.AshLit, new Vector2(20, 14), new Vector2(28, 8));
+        s.Line(RuinInk.AshLit, new Vector2(33, 5), new Vector2(29, 9));
+        ReadOnlySpan<Vector2> seam = [new(31, 15), new(34, 12), new(37, 13), new(39, 9)];
+        for (int i = 1; i < seam.Length; i++)
         {
-            s.Dot((int)coal.X, (int)coal.Y, RuinInk.EmberDeep);
+            s.Line(RuinInk.EmberDeep, seam[i - 1], seam[i]);
         }
 
-        s.Dot(34, 12, RuinInk.Ember);
-        s.Settle();
-
+        s.Seal(RuinInk.Soot);
         if (broken)
         {
             // A wedge is gone from the right of the rim; the ash ran out over both steps.

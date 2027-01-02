@@ -15,6 +15,25 @@ internal static class RuinMasonry
     /// <summary>How many rows over its foot the one dark band runs through every piece that is as high.</summary>
     public const int BandOver = 14;
 
+    private static readonly string[] s_flame =
+    [
+        "....#....",
+        "....#....",
+        "...###...",
+        "..#####..",
+        "..##.##..",
+        "...###...",
+        ".........",
+        "##..#..##",
+        "..#.#.#..",
+        "...###...",
+        ".##.#.##.",
+    ];
+
+    // Where there is less room, the drop and its roots stand closer.
+    private static readonly string[] s_lowFlame =
+        ["....#....", "...###...", "..##.##..", "...###...", "##..#..##", "..#.#.#..", "...###...", ".##.#.##."];
+
     /// <summary>A shaped stone as one part: its silhouette, then its light from the upper left.</summary>
     public static void Stone(CellSketch<RuinInk> s, params ReadOnlySpan<Vector2> points)
     {
@@ -69,22 +88,9 @@ internal static class RuinMasonry
     /// The Root Flame, cut as a dark groove: a drop-shaped flame over three crossing roots, about nine cells wide and
     /// eleven high. A dull ember sits in it where <paramref name="ember"/>.
     /// </summary>
-    public static void RootFlame(CellSketch<RuinInk> s, int cx, int top, bool ember)
+    public static void RootFlame(CellSketch<RuinInk> s, int cx, int top, bool ember, bool low = false)
     {
-        ReadOnlySpan<string> rows =
-        [
-            "....#....",
-            "...#.#...",
-            "...#.#...",
-            "..#...#..",
-            "..#...#..",
-            "...###...",
-            ".........",
-            "##.###.##",
-            "..##.##..",
-            "..##.##..",
-            "##..#..##",
-        ];
+        string[] rows = low ? s_lowFlame : s_flame;
         for (int y = 0; y < rows.Length; y++)
         {
             for (int x = 0; x < rows[y].Length; x++)
@@ -98,10 +104,9 @@ internal static class RuinMasonry
 
         if (ember)
         {
-            s.Mark(cx, top + 3, RuinInk.EmberDeep);
-            s.Mark(cx - 1, top + 4, RuinInk.EmberDeep);
-            s.Mark(cx, top + 4, RuinInk.Ember);
-            s.Mark(cx + 1, top + 4, RuinInk.EmberDeep);
+            int heart = low ? top + 2 : top + 4;
+            s.Mark(cx, heart, RuinInk.Ember);
+            s.Mark(cx, heart - 1, RuinInk.EmberDeep);
         }
     }
 
