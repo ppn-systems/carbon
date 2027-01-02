@@ -76,7 +76,7 @@ public sealed class DreadDrawingTests
 
         // The glints begin a pass of their own, which here would fail inside this one.
         DreadView reflection = Running(SignKind.LateReflection, 1f);
-        capture.Draw(batch => DreadPainter.DrawGlints(in frame, batch, in reflection, new HeroEcho(), default, null)).Should().BeEmpty();
+        capture.Draw(batch => DreadPainter.DrawInCrystals(in frame, batch, in reflection, new HeroEcho(), default, null)).Should().BeEmpty();
     }
 
     [Theory]
@@ -226,7 +226,7 @@ public sealed class DreadDrawingTests
             DreadPainter.DimLights(lights, in dread, Tile, ImpactFeelOptions.Default);
             _ = DreadPainter.Carried(in light, in dread, ImpactFeelOptions.Default);
             capture.Batch.End();
-            DreadPainter.DrawGlints(in frame, capture.Batch, in dread, echo, default, null);
+            DreadPainter.DrawGlints(in frame, capture.Batch, in dread);
             capture.Batch.Begin();
         });
 

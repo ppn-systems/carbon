@@ -51,8 +51,40 @@ internal static class OpenFloor
         return tile.IsSolid && !tile.IsLava && !WaterWading.IsWater(tile.Biome);
     }
 
-    /// <summary>Gets whether a crystal stands on a tile.</summary>
+    /// <summary>Gets whether a crystal wide enough to show a figure stands on a tile.</summary>
     public static bool HoldsCrystal(ChunkWorld2D world, int tileX, int tileY) => HoldsProp(world, tileX, tileY, 0.75f, crystalsOnly: true);
+
+    /// <summary>Finds the wide crystal that stands at a place: within a tile of it, the nearest.</summary>
+    public static bool TryFindCrystal(ChunkWorld2D world, Vector2 place, out MapProp crystal)
+    {
+        float tileSize = world.TileSize;
+        float chunk = Chunk2D.Size * tileSize;
+        float nearest = tileSize * tileSize;
+        bool found = false;
+        crystal = default;
+        for (int cy = (int)MathF.Floor((place.Y - tileSize) / chunk); cy <= (int)MathF.Floor((place.Y + tileSize) / chunk); cy++)
+        {
+            for (int cx = (int)MathF.Floor((place.X - tileSize) / chunk); cx <= (int)MathF.Floor((place.X + tileSize) / chunk); cx++)
+            {
+                if (!world.Chunks.TryGet(cx, cy, out Chunk2D? held) || held is null)
+                {
+                    continue;
+                }
+
+                for (int i = 0; i < held.Props.Count; i++)
+                {
+                    MapProp prop = held.Props[i];
+                    float distance = Vector2.DistanceSquared(prop.WorldPosition, place);
+                    if (IsCrystal(prop.Type) && !prop.Destructibility.IsDestroyed && distance <= nearest)
+                    {
+                        (crystal, nearest, found) = (prop, distance, true);
+                    }
+                }
+            }
+        }
+
+        return found;
+    }
 
     private static bool HoldsProp(ChunkWorld2D world, int tileX, int tileY, float reach, bool crystalsOnly)
     {
@@ -92,6 +124,5 @@ internal static class OpenFloor
     }
 
     private static bool IsCrystal(MapPropKind kind) => kind is
-        MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.CrystalCluster or MapPropKind.GeodeBoulder or
-        MapPropKind.SingingShards;
+        MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.GeodeBoulder;
 }

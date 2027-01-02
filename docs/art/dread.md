@@ -23,7 +23,7 @@ The client does not yet know that a creature lies hidden (`DreadView.Creature` s
 | :--- | :--- |
 | Glowcap Forest | The glows along a way go out one after another. |
 | Sunless Shore | A ring spreads on still water. |
-| Crystal Forest | One's own figure, small and faint in a crystal, moves a moment late; now and then it turns to the hero last. |
+| Crystal Forest | One's own figure, small and faint in a wide crystal, moves a moment late; now and then it turns to the hero last. |
 | Sea of Fire | A groan under the crust. |
 
 ## How often

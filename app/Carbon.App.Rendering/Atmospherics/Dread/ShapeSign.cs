@@ -23,12 +23,13 @@ internal static class ShapeSign
     public const float Goes = 2.6f;
 
     private static readonly ColorRgba s_core = new(0x03, 0x02, 0x06, 0xE6);
-    private static readonly ColorRgba s_rim = new(0x8A, 0x80, 0xA8, 0x3C);
+    // Its edge melts into the dark around it.
+    private static readonly ColorRgba s_melt = new(0x03, 0x02, 0x06, 0x48);
 
     // Runs of the body as (row from the top, first block, blocks), seen from the front.
     private static ReadOnlySpan<sbyte> Front =>
     [
-        0, -1, 3, 1, -2, 5, 2, -2, 5, 3, -1, 3, 4, 0, 1,
+        -2, 1, 2, -1, 0, 4, 0, 0, 4, 1, -1, 4, 2, -1, 4, 3, -2, 4, 4, -1, 2,
         5, -5, 11, 6, -5, 11, 7, -6, 2, 7, -3, 7, 7, 5, 2,
         8, -6, 2, 8, -2, 5, 8, 5, 2, 9, -6, 2, 9, -2, 5, 9, 5, 2,
         10, -6, 1, 10, -1, 3, 10, 6, 1, 11, -6, 1, 11, -2, 5, 11, 6, 1,
@@ -41,7 +42,7 @@ internal static class ShapeSign
     // The same seen from the side, going east: stooped, one arm ahead, mid stride.
     private static ReadOnlySpan<sbyte> Side =>
     [
-        1, 2, 3, 2, 1, 5, 3, 1, 5, 4, 2, 2, 5, -2, 5, 6, -3, 7, 7, -3, 7,
+        0, 4, 3, 1, 3, 5, 2, 3, 5, 3, 2, 5, 4, 2, 2, 5, -2, 5, 6, -3, 7, 7, -3, 7,
         8, -3, 5, 8, 3, 2, 9, -3, 5, 9, 4, 1, 10, -4, 1, 10, -2, 4, 10, 4, 1,
         11, -4, 1, 11, -2, 4, 11, 5, 1, 12, -4, 1, 12, -2, 4, 12, 5, 1,
         13, -4, 1, 13, -2, 2, 13, 1, 2, 13, 5, 1, 14, -5, 1, 14, -3, 2, 14, 2, 2, 14, 5, 2,
@@ -74,7 +75,7 @@ internal static class ShapeSign
         float rock = sign.Place.X + (way * tileSize * 0.5f);
         ReadOnlySpan<sbyte> body = still ? Front : Side;
         int faces = sign.Age < Stands ? -way : way;
-        Runs(batch, body, at, block, still ? 1 : faces, rock, way, 1, Fade(s_rim, shown));
+        Runs(batch, body, at, block, still ? 1 : faces, rock, way, 1, Fade(s_melt, shown));
         Runs(batch, body, at, block, still ? 1 : faces, rock, way, 0, Fade(s_core, shown));
     }
 
