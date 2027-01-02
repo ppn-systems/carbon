@@ -145,6 +145,11 @@ internal sealed class WorldTransfers : IWorldJourneys
             }
 
             _sessions.MovedLocked(connectionId, target);
+            if (way == StructureKind.DeepShaft)
+            {
+                target.CountDescent(connectionId);
+            }
+
             if (journey.Wearies)
             {
                 target.Features.TravelWeariness.Apply(connectionId);

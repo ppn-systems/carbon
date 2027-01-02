@@ -4,6 +4,8 @@
     { "id": "kill_10", "group": "combat", "counter": "monsterKills", "goal": 10 },
     { "id": "kill_100", "group": "combat", "counter": "monsterKills", "goal": 100 },
     { "id": "kill_1000", "group": "combat", "counter": "monsterKills", "goal": 1000, "title": "slayer", "rare": true },
+    { "id": "deep_way", "group": "combat", "counter": "descents", "goal": 1 },
+    { "id": "deep_lands", "group": "combat", "counter": "deepRegions", "goal": 4, "title": "deepwalker", "rare": true },
     { "id": "boss_1", "group": "combat", "counter": "bossKinds", "goal": 1 },
     { "id": "boss_4", "group": "combat", "counter": "bossKinds", "goal": 4 },
     { "id": "boss_8", "group": "combat", "counter": "bossKinds", "goal": 8, "title": "boss_hunter", "rare": true },
