@@ -4,7 +4,6 @@ using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Economy;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Bounties;
@@ -22,8 +21,6 @@ internal sealed class BountyPayment(
     WorldChatService chat,
     BagLocks bags,
     BountyRewardDrop drop,
-    SkillTrainingService training,
-    TimeProvider time,
     BountyClaimAftermath aftermath)
 {
     public OpStatus PayLocked(PlayerState state, int slot, in BountyContractTemplate contract)
@@ -58,20 +55,7 @@ internal sealed class BountyPayment(
         }
 
         int tickets = contract.RewardItemId != 0 ? contract.RewardItemCount : 0;
-        (int minutes, bool done) = this.ShortenTrainingLocked(state, contract.TrainingTrimMinutes);
-        aftermath.RecordLocked(state, new BountyPaid(gold, contract.RewardDiamonds, tickets, minutes, done));
+        aftermath.RecordLocked(state, gold, tickets, in contract);
         return OpStatus.Ok;
-    }
-
-    // ADR-224 D4: without a skill in training there is nothing to shorten and nothing is kept.
-    private (int Minutes, bool Done) ShortenTrainingLocked(PlayerState state, int minutes)
-    {
-        if (minutes <= 0 || !state.Progression.IsTrainingSkill)
-        {
-            return (0, false);
-        }
-
-        _ = training.TryShortenSkillTraining(state, minutes * 60L, time.GetUtcNow().ToUnixTimeMilliseconds());
-        return (minutes, !state.Progression.IsTrainingSkill);
     }
 }

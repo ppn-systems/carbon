@@ -21,6 +21,7 @@ internal static class PreviewList
         new("boss-omen", static seed => new BossOmenPreview(seed)),
         new("boss-phase", static seed => new BossPhasePreview(seed)),
         new("bounty:", static seed => new BountyPreview(seed)),
+        new("bounty-claim", static seed => new BountyClaimPreview(seed)),
         new("bounty-done", static seed => new BountyDonePreview(seed)),
         new("breakthrough", static seed => new BreakthroughPreview(seed)),
         new("chat", static seed => new ChatPreview(seed, typing: true, aged: false)),

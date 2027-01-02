@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using Carbon.App.Abstractions.Localization;
-using Carbon.App.Abstractions.Localization.Text;
 
 namespace Carbon.App.Hud.Activities.Bounties;
 

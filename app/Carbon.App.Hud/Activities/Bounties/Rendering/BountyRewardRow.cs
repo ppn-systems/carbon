@@ -26,7 +26,7 @@ internal sealed class BountyRewardRow
     public void DrawGeometry(in WindowFrame f, BountyContractView c, in RectangleF panel)
     {
         RectangleF sure = BountyBoardLayout.SureReward(in panel);
-        BountyRewardIcons.Coin(f.Geometry, IconAt(SureX(in f, c, in sure), in sure), dimmed: false);
+        BountyRewardIcons.Coin(f.Geometry, IconAt(this.SureX(in f, c, in sure), in sure), dimmed: false);
         RectangleF extras = BountyBoardLayout.Reward(in panel);
         Span<float> at = stackalloc float[3];
         this.Measure(in f, c, in extras, at);
@@ -39,7 +39,7 @@ internal sealed class BountyRewardRow
     {
         float text = BountyRewardIcons.Side + IconGap;
         RectangleF sure = BountyBoardLayout.SureReward(in panel);
-        Write(in f, _reward.Gold(in c), SureX(in f, c, in sure) + text, in sure, UiPalette.GoldText);
+        Write(in f, _reward.Gold(in c), this.SureX(in f, c, in sure) + text, in sure, UiPalette.GoldText);
 
         Centered(in f, GameText.Get("bounty.may_also_bring"), BountyBoardLayout.RewardCaption(in panel));
         RectangleF extras = BountyBoardLayout.Reward(in panel);

@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Tests;
 [Collection(GameTextGroup.Name)]
 public sealed class BountyPaidLineTests : IDisposable
 {
-    private readonly Localizer _previous = GameText.Current;
+    private readonly ILocalizer _previous = GameText.Current;
 
     public void Dispose() => GameText.Current = _previous;
 
@@ -29,6 +29,6 @@ public sealed class BountyPaidLineTests : IDisposable
         _ = words.SetLanguage(language);
         GameText.Current = words;
 
-        BountyPaidText.Of(args.Split(',')).Should().Be(line);
+        BountyPaidText.Of((args ?? string.Empty).Split(',')).Should().Be(line);
     }
 }
