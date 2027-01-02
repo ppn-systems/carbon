@@ -406,6 +406,14 @@
       "level": 20,
       "accentColor": "#2DD4BF",
       "file": "monsters/crypt_warden.cvg.json"
+    },
+    {
+      "archetypeId": 146,
+      "id": "glowcap_brute",
+      "title": "Glowcap Brute",
+      "level": 34,
+      "accentColor": "#5EEAD4",
+      "file": "monsters/glowcap_brute.cvg.json"
     }
   ],
   "npcs": [
