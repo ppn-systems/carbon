@@ -1,6 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
+using System.Numerics;
+using Carbon.Application.World.Blasts;
+using Carbon.Application.World.Players;
+using Carbon.Items.Containers;
+using Carbon.Items.Catalog;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Maps.Weather;
 using Carbon.Testing;
@@ -43,6 +49,49 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(
             MaxBytesPerTick,
             $"the fixed tick is a hot path (AGENTS.md rule 4): no LINQ, closures, boxing or per-tick arrays ({window})");
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(LitCharges.Capacity)] // Every player throws on the same tick, so the buffer fills and empties at once.
+    public void StepFixedTick_WithChargesGoingOffAllTheTime_StaysWithinAllocationBudget(int players)
+    {
+        ItemSlot stack = new((ushort)ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("ember_charge"), 20);
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        bag.SetSlot(0, in stack);
+        using TickAllocationHarness harness = TickAllocationHarness.Create(players, inventoryBlob: InventoryBinaryCodec.Serialize(bag));
+        PlayerState[] heroes = [.. harness.Connections.Select(connection =>
+            WorldProbe.Players(harness.World).TryGetByConnection(connection, out PlayerState? hero) ? hero : null!)];
+        int thrown = 0;
+        int most = 0;
+        void Step()
+        {
+            int before = thrown;
+            foreach (PlayerState hero in heroes)
+            {
+                // A stack never runs out, so every fuse that is done is followed by another throw.
+                thrown += 20 - hero.Inventory.GetSlot(0).Quantity;
+                hero.Inventory.SetSlot(0, in stack);
+                Vector2 feet = harness.World.Simulation.Entities.GetTransform(hero.Entity).Position;
+                harness.World.EnqueueAttackInput(hero.Session.ConnectionId, 0UL, feet + new Vector2(96f, 0f), 0);
+            }
+
+            most = Math.Max(most, thrown - before);
+            harness.Step();
+        }
+
+        for (int i = 0; i < WarmupTicks; i++)
+        {
+            Step();
+        }
+
+        int warm = thrown;
+        AllocationResult window = AllocationProbe.Measure(MeasuredTicks, warmupIterations: 0, _ => Step());
+        output.WriteLine($"charges: {thrown - warm} thrown, {most} at once, {window.BytesPerIteration:F1} B/tick ({window})");
+
+        (thrown - warm).Should().BeGreaterThan(5 * players, "charges went off through the whole run");
+        most.Should().Be(players);
+        window.BytesPerIteration.Should().BeLessThanOrEqualTo(MaxBytesPerTick, $"charges are part of the hot path ({window})");
     }
 
     [Fact]

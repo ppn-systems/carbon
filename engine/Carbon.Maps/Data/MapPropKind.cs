@@ -251,4 +251,9 @@ public enum MapPropKind : byte
     /// A mine's motherlode: a mass of one ore three tiles wide that breaks in four stages (ADR-194 D7, D8).
     /// </summary>
     Motherlode = 46,
+
+    /// <summary>
+    /// A large rock of a mine: nobody knows what is in it before it breaks (ADR-228 D1, D2).
+    /// </summary>
+    GreatRock = 67,
 }

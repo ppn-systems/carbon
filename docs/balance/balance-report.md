@@ -197,6 +197,16 @@ Expected kills of one solo player to the first piece by the direct drop or by cr
 | gnoll_warchief | warchief_fang_talisman | 4 | 50.0 | 18.9 | 15.7 | shadeclaw_ring | 1.04 |
 | boss_crypt_warden | warden_grave_axe | 5 | 50.0 | 26.3 | 20.2 | emberite_saber | 1.03 |
 
+## Great rocks: what one holds against two ore veins (ADR-228 D3)
+
+Sale value of what a rock holds besides its stone, a monster counted as the ore given when none can come. An ore vein is the mean of the band's veins in the kind of mine where that is least. A miner who seeks rocks out breaks 8 an hour of mining; the rough gems from them stay under 1 an hour.
+
+| From tier | Rock | Two ore veins | Rocks an hour | Rough gems an hour |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 9.9 | 12.5 | 8 | 0.32 |
+| 1 | 23.8 | 24.0 | 8 | 0.56 |
+| 3 | 39.9 | 49.0 | 8 | 0.72 |
+
 ## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)
 
 | Event | Tokens | Kills per hour | Hours |
@@ -226,6 +236,12 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | fishing | 35–54 | 407 | 2,047 | 0.20 | yes | silverthorn_rod, best water, hour and biome |
 | fishing | 55–74 | 645 | 3,469 | 0.19 | yes | emberite_rod, best water, hour and biome |
 | fishing | 75–155 | 896 | 4,931 | 0.18 | yes | starfall_rod, best water, hour and biome |
+| mining with charges | 1–7 | 190 | 348 | 0.55 | yes | small_charge on CopperVein, 2 x the veins of a pick |
+| mining with charges | 8–19 | 190 | 1,268 | 0.15 | yes | small_charge on CopperVein, 2 x the veins of a pick |
+| mining with charges | 20–34 | 573 | 1,141 | 0.50 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 35–54 | 573 | 2,047 | 0.28 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 55–74 | 573 | 3,469 | 0.17 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 75–155 | 573 | 4,931 | 0.12 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
 | bounties | 1–7 | 516 | 348 | 1.48 | yes | best tier Wood |
 | bounties | 8–19 | 1,263 | 1,268 | 1.00 | yes | best tier Bronze |
 | bounties | 20–34 | 1,698 | 1,141 | 1.49 | yes | best tier Silver |

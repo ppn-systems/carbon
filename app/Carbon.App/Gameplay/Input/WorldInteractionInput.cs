@@ -50,7 +50,7 @@ internal sealed class WorldInteractionInput
         _pointer = new PointerOverHud(session, hud);
         _building = new BuildGesture(session.Building, session, session, hud);
         _skills = new SkillCasting(session, session, session);
-        _striking = new Striking(session, session, session, session, hud, _pointer);
+        _striking = new Striking(session, session, session, session, session.Duels, hud, _pointer);
         _demolish = new DemolishPress(session.Building);
         _left = PressOrder.Left(session, hud, _pointer, traders, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);

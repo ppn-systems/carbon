@@ -32,6 +32,9 @@ public interface ICombatEventSink
         float aimX,
         float aimY);
 
+    /// <summary>Tells of a lit charge (ADR-228 D10).</summary>
+    void SendChargeLitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in ChargeLitSnapshot charge);
+
     /// <summary>Broadcasts the start of a monster attack phase to AoI observers.</summary>
     void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot);
 }

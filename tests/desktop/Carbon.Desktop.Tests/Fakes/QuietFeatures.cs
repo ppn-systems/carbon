@@ -26,7 +26,9 @@ internal sealed class QuietFeatures :
     IFarmingSession,
     ITreasureSession,
     IDefenceSession,
+    IHazardSessions,
     ILightningSession,
+    IChargeSession,
     IWorldBossSession,
     IDeathSession,
     ISeasonSession,
@@ -67,9 +69,21 @@ internal sealed class QuietFeatures :
 
     DefenceView IDefenceSession.View => default;
 
+    ILightningSession IHazardSessions.Lightning => this;
+
+    IChargeSession IHazardSessions.Charges => this;
+
     int ILightningSession.Copy(Span<LightningView> destination) => 0;
 
     (uint Count, Vector2 Position) ILightningSession.Landed() => default;
+
+    bool IChargeSession.IsOwnBurning => false;
+
+    void IChargeSession.Thrown(Vector2 from)
+    {
+    }
+
+    int IChargeSession.Copy(Span<ChargeView> destination) => 0;
 
     WorldBossView IWorldBossSession.View => default;
 

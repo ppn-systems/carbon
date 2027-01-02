@@ -150,7 +150,7 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
             (prop.Destructibility.HealthPercentage < 0.99f || struck || aimed))
         {
             _damaged.Add(new DamagedPropOverlayMarker(
-                prop.WorldPosition + new Vector2(0f, prop.Type == MapPropKind.Motherlode ? -76f : prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
+                prop.WorldPosition + new Vector2(0f, prop.Type == MapPropKind.Motherlode ? -76f : prop.Type == MapPropKind.GreatRock ? -58f : prop.Category == PropCategory.Flora && prop.HasCanopy ? -prop.Radius - 22f : -prop.Radius - 10f),
                 prop.Destructibility.CurrentDurability,
                 prop.Destructibility.MaxDurability,
                 prop.Category == PropCategory.Mineral,

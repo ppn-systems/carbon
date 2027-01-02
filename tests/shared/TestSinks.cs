@@ -134,6 +134,8 @@ internal class TestSinks :
 
     public virtual void SendWalletChangedEvent(ulong connectionId, long gold, long diamonds, ulong sequence) => this.OnSend();
 
+    public virtual void SendChargeLitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in ChargeLitSnapshot charge) => this.OnSend();
+
     public virtual void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot) => this.OnSend();
 
     public virtual void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) => this.OnSend();

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
 using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.App.Gameplay.Input.WorldPresses;
@@ -20,6 +21,7 @@ internal sealed class Striking(
     IWorldTerrainView terrain,
     IWorldCombatView combat,
     IHeroRequests hero,
+    IDuelSession duels,
     HudOverlay hud,
     PointerOverHud pointer) : IPressHandler
 {
@@ -77,12 +79,15 @@ internal sealed class Striking(
     private void Strike(Vector2 aim)
     {
         ItemSlot held = inventory.GetInventorySlot(inventory.SelectedHotbarSlot);
-        if (ItemUseRules.Refusal(inventory, terrain, combat, in held) is { } refusal)
+        if (ItemUseRules.Refusal(inventory, terrain, combat, in held, duels.Current) is { } refusal)
         {
             hud.Toasts.Push(refusal.Text, refusal.Tone);
             return;
         }
 
-        _ = hero.TryTriggerPrimaryAction(aim);
+        if (hero.TryTriggerPrimaryAction(aim) && inventory.TryGetHeld(out ItemArchetype? item) && item.Charge is not null)
+        {
+            terrain.Hazards.Charges.Thrown(terrain.LocalPlayerInterpolatedPosition);
+        }
     }
 }
