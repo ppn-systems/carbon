@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.FastTravel;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
@@ -21,19 +22,21 @@ internal static class TransferRecords
     /// <param name="snapshot">The traveller's record as they left.</param>
     /// <param name="left">Where they stood.</param>
     /// <param name="journey">The journey.</param>
-    /// <param name="cave">The cave mouth used, when the journey goes through one.</param>
+    /// <param name="way">The way used, when the journey goes by one of a mine.</param>
     public static CharacterRecord Next(
         AuthoritativeWorld source,
         AuthoritativeWorld target,
         CharacterRecord snapshot,
         Vector2 left,
         in WorldJourney journey,
-        in CaveEntranceSite cave)
+        in CaveWay way)
     {
         CharacterRecord next = journey.Destination is { } explicitPosition
             ? At(snapshot, target, explicitPosition)
-            : cave.Exists
-                ? ThroughCave(source, target, snapshot, in cave)
+            : way.Site.Exists
+                ? way.Structure is StructureKind.DeepShaft or StructureKind.DeepAscent
+                    ? ThroughShaft(target, snapshot, in way)
+                    : ThroughCave(source, target, snapshot, way.Site)
                 : ByDefault(source, target, snapshot, left, journey.Purpose);
 
         // ADR-187 D7: asked of every journey into the town, whatever its purpose.
@@ -80,6 +83,22 @@ internal static class TransferRecords
         return At(snapshot, target, new Vector2(exitX, exitY));
     }
 
+    // ADR-227 D2, D4: the same tile of the other world. The way home is kept going down, and set to the mouth of the mine
+    // one comes up in.
+    private static CharacterRecord ThroughShaft(AuthoritativeWorld target, CharacterRecord snapshot, in CaveWay way)
+    {
+        CharacterRecord next = target.TryGetDeepLanding(way.Site, out Vector2 landing)
+            ? At(snapshot, target, landing)
+            : At(snapshot, target, target.DefaultSpawnWorldPosition);
+        if (way.SurfaceWorldId is not { } surface)
+        {
+            return next;
+        }
+
+        (float x, float y) = way.Site.GetSurfaceReturnPosition(target.TileSize);
+        return next with { ReturnWorldId = surface, ReturnPositionX = x, ReturnPositionY = y, HasReturnPosition = true };
+    }
+
     private static CharacterRecord ByDefault(
         AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, Vector2 left, WorldTransferPurpose purpose)
     {
@@ -88,6 +107,12 @@ internal static class TransferRecords
             (int fromX, int fromY) = TileSpace.TileOf(left, MathF.Max(1f, source.TileSize));
             if (target.TryFindNearestCaveSite(fromX, fromY, out CaveEntranceSite nearest))
             {
+                // Beside the ladder of a mine, or beside the ascent under it.
+                if (target.IsDeep && target.TryGetDeepLanding(in nearest, out Vector2 ascent))
+                {
+                    return At(snapshot, target, ascent);
+                }
+
                 return ThroughCave(source, target, snapshot, in nearest);
             }
         }

@@ -53,6 +53,15 @@
       "portals": []
     },
     {
+      "worldId": "underworld",
+      "worldKind": "Dungeon",
+      "generatorKind": "underworld",
+      "tileSize": 32,
+      "frequency": 0.0008,
+      "isStarterDefault": false,
+      "portals": []
+    },
+    {
       "worldId": "tower",
       "worldKind": "Dungeon",
       "generatorKind": "tower",

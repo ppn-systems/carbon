@@ -403,4 +403,10 @@ public enum StructureKind : byte
 
     /// <summary>The long counter of a wayfarer inn (ADR-212 D2), one piece; players cannot build it.</summary>
     InnCounter = 87,
+
+    /// <summary>The shaft of a mine that leads further down (ADR-227 D1). Only the world builds it.</summary>
+    DeepShaft = 88,
+
+    /// <summary>The way back up from the underworld, above the shaft it leads to (ADR-227 D2). Only the world builds it.</summary>
+    DeepAscent = 89,
 }

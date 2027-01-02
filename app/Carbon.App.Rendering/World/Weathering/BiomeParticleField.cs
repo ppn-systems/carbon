@@ -104,7 +104,7 @@ internal sealed class BiomeParticleField
         _quads = 0;
         _lights = 0;
         Roofs roofs = new(null, 0f, null);
-        foreach (ParticleShed shed in BiomeParticles.ShedUnder(spot.Place, spot.Mine))
+        foreach (ParticleShed shed in BiomeParticles.ShedUnder(spot.Place, spot.Mine, spot.Region))
         {
             // Low holds a third of the air and none of the wisps.
             if (shed.Kind == AmbientParticleKind.Wisp && scene.Quality == GraphicsQuality.Low)

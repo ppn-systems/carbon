@@ -18,12 +18,12 @@ public static class BiomeMoods
     /// <exception cref="ArgumentOutOfRangeException">The biome has no entry.</exception>
     public static BiomeMoodGroup GroupOf(BiomeKind biome) => biome switch
     {
-        BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.LushPlains or BiomeKind.Savanna or BiomeKind.SkyAbyss or BiomeKind.Cavern => BiomeMoodGroup.Plains,
-        BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.BlossomWoods => BiomeMoodGroup.Forest,
+        BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.LushPlains or BiomeKind.Savanna or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore => BiomeMoodGroup.Plains,
+        BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest => BiomeMoodGroup.Forest,
         BiomeKind.MistySwamp => BiomeMoodGroup.Swamp,
         BiomeKind.DuneDesert or BiomeKind.RedMesa => BiomeMoodGroup.Desert,
-        BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => BiomeMoodGroup.Cold,
-        BiomeKind.VolcanicAshland => BiomeMoodGroup.Ashland,
+        BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.CrystalForest => BiomeMoodGroup.Cold,
+        BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => BiomeMoodGroup.Ashland,
         _ => throw new ArgumentOutOfRangeException(nameof(biome), biome, "The biome has no mood group."),
     };
 

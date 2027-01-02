@@ -103,4 +103,10 @@ public enum InteractionKind : byte
 
     /// <summary>Read the board of a wayfarer inn (ADR-212).</summary>
     InnBoard = 33,
+
+    /// <summary>Go down the deep shaft of a mine to the underworld (ADR-227).</summary>
+    DescendShaft = 34,
+
+    /// <summary>Climb an ascent of the underworld into its mine (ADR-227).</summary>
+    ClimbAscent = 35,
 }

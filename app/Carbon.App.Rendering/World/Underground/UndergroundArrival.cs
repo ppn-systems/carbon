@@ -22,7 +22,7 @@ internal sealed class UndergroundArrival
         {
             UndergroundPlace.None => 0,
             UndergroundPlace.RiftRoom => 1 + spot.Room,
-            UndergroundPlace.Cave or UndergroundPlace.Crypt or UndergroundPlace.TowerArena or _ => 1,
+            UndergroundPlace.Cave or UndergroundPlace.Crypt or UndergroundPlace.TowerArena or UndergroundPlace.Deep or _ => 1,
         };
         this.Spot = spot;
         if (where != _where)

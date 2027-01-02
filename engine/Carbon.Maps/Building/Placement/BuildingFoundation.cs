@@ -22,7 +22,8 @@ public static class BuildingFoundation
         BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.RedMesa or
         BiomeKind.TropicalJungle or BiomeKind.FrozenTundra or BiomeKind.VolcanicAshland or
         BiomeKind.AlpinePeaks or BiomeKind.Savanna or BiomeKind.BlossomWoods or
-        BiomeKind.Cavern => TerrainAffordance.Heavy,
+        BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or
+        BiomeKind.SeaOfFire => TerrainAffordance.Heavy,
         _ => TerrainAffordance.Heavy
     };
 

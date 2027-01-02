@@ -16,6 +16,7 @@ internal readonly record struct CodexAtlasLayout(CodexModalLayout Modal)
     public const float TileHeight = 86f;
 
     private const float GridTop = 28f;
+    private const int Rows = (CodexBiomeNames.Count + Columns - 1) / Columns;
     public const float DescriptionTop = 66f;
     public const float DescriptionLines = 5f;
     public const float PictureHeight = 40f;
@@ -26,7 +27,7 @@ internal readonly record struct CodexAtlasLayout(CodexModalLayout Modal)
     {
         RectangleF pane = this.Modal.LeftPane;
         float width = MathF.Floor((pane.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space1 * (Columns - 1))) / Columns);
-        float height = MathF.Min(TileHeight, MathF.Floor((pane.Height - UiMetrics.CardInset - GridTop - UiMetrics.CardInset - (UiMetrics.Space2 * 3f)) / 4f));
+        float height = MathF.Min(TileHeight, MathF.Floor((pane.Height - UiMetrics.CardInset - GridTop - UiMetrics.CardInset - (UiMetrics.Space2 * (Rows - 1))) / Rows));
         return new RectangleF(
             pane.X + UiMetrics.CardInset + (index % Columns * (width + UiMetrics.Space1)),
             pane.Y + UiMetrics.CardInset + GridTop + (index / Columns * (height + UiMetrics.Space2)),
