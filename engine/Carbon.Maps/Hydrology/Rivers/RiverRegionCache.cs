@@ -17,6 +17,9 @@ internal sealed class RiverRegionCache
     // whose residents keep sampling tiles after everyone left, searches and admin commands.
     internal const int PinMargin = 64;
 
+    // ADR-045: background builds running at once, so that new land never takes every processor from the tick.
+    private const int MaxBuilds = 2;
+
     private readonly record struct CacheKey(int X, int Y);
 
     // A stream's latest prewarm rectangle, in regions (ADR-045 D7).
@@ -34,8 +37,12 @@ internal sealed class RiverRegionCache
     private readonly Dictionary<CacheKey, int> _pinCounts = [];
     private int _pinnedRegions;
 
-    // ADR-045 D10: background builds started by Prewarm, each observed; StopBackgroundBuilds waits for them.
-    private readonly ConcurrentDictionary<Task, byte> _builds = new();
+    // Regions Prewarm asked for that no thread builds yet, and the workers that build them. All under _pinGate. A queued
+    // region is pinned and is in _regions: one nobody pins leaves both, one a caller asks for leaves the queue.
+    private readonly Dictionary<CacheKey, Lazy<RiverRegion>> _queue = [];
+    private readonly List<Task> _workers = [];
+    private int _runningWorkers;
+    private int _building;
     private int _stopped;
 
     private readonly RiverRegionBuilder _builder;
@@ -59,8 +66,38 @@ internal sealed class RiverRegionCache
     /// <summary>Gets the number of regions cached (tests: the bound and the pins).</summary>
     internal int CachedRegions => _regions.Count;
 
-    /// <summary>Gets the number of background builds not finished yet (tests).</summary>
-    internal int PendingBuilds => _builds.Count;
+    /// <summary>Gets the number of background builds queued or running (tests).</summary>
+    internal int PendingBuilds
+    {
+        get
+        {
+            lock (_pinGate)
+            {
+                return _queue.Count + _building;
+            }
+        }
+    }
+
+    /// <summary>Gets the number of background workers, each building one region at a time (tests).</summary>
+    internal int RunningWorkers
+    {
+        get
+        {
+            lock (_pinGate)
+            {
+                return _runningWorkers;
+            }
+        }
+    }
+
+    /// <summary>Gets whether the region waits for a background worker (tests).</summary>
+    internal bool IsQueued(int rx, int ry)
+    {
+        lock (_pinGate)
+        {
+            return _queue.ContainsKey(new CacheKey(rx, ry));
+        }
+    }
 
     /// <summary>Gets the region at (<paramref name="rx"/>, <paramref name="ry"/>), building it on this thread when it is not cached.</summary>
     /// <param name="rx">Region X.</param>
@@ -71,6 +108,15 @@ internal sealed class RiverRegionCache
         CacheKey key = new(rx, ry);
         if (_regions.TryGetValue(key, out Lazy<RiverRegion>? existing))
         {
+            // The caller does not wait for a worker: it builds a queued region itself and takes it off the queue.
+            if (!existing.IsValueCreated)
+            {
+                lock (_pinGate)
+                {
+                    _ = _queue.Remove(key);
+                }
+            }
+
             return existing.Value;
         }
 
@@ -93,7 +139,8 @@ internal sealed class RiverRegionCache
     }
 
     /// <summary>
-    /// Pins the regions of the rectangle for <paramref name="stream"/> and starts building those not cached on the thread pool.
+    /// Pins the regions of the rectangle for <paramref name="stream"/> and queues those not cached for the background
+    /// workers, which build the ones nearest the middle of a pinning rectangle first.
     /// </summary>
     /// <param name="rx0">First region X.</param>
     /// <param name="ry0">First region Y.</param>
@@ -118,13 +165,20 @@ internal sealed class RiverRegionCache
                     continue;
                 }
 
-                Lazy<RiverRegion> lazy = this.GetOrRegisterRegionLazy(key, rx, ry);
-                if (!lazy.IsValueCreated)
+                // Registered and queued in one step, so that a caller who finds it also finds it queued.
+                lock (_pinGate)
                 {
-                    this.StartBuild(lazy);
+                    Lazy<RiverRegion> lazy = this.GetOrRegisterRegionLazy(key, rx, ry);
+                    if (!lazy.IsValueCreated && Volatile.Read(ref _stopped) == 0)
+                    {
+                        _queue[key] = lazy;
+                    }
                 }
             }
         }
+
+        // After the whole rectangle is queued, so that the first pick already sees the nearest region.
+        this.StartWorkers();
     }
 
     /// <summary>Unpins the regions of <paramref name="stream"/> (a player left the world).</summary>
@@ -136,27 +190,34 @@ internal sealed class RiverRegionCache
             if (_pins.Remove(stream, out PinRect old))
             {
                 this.CountPinsLocked(old, -1);
+                this.DropUnpinnedLocked();
             }
         }
     }
 
     /// <summary>
-    /// ADR-045 D10: stops background builds on shutdown. Builds not started yet are skipped, running ones stop at their
-    /// next check, and every one is awaited, so none is left running or unobserved.
+    /// ADR-045 D10: stops background builds on shutdown. Queued builds are dropped, running ones stop at their next
+    /// check, and every worker is awaited, so none is left running or unobserved.
     /// </summary>
     /// <param name="timeout">How long to wait for running builds.</param>
     /// <returns><see langword="true"/> if every build finished within <paramref name="timeout"/>.</returns>
     public bool StopBackgroundBuilds(TimeSpan timeout)
     {
-        _ = Interlocked.Exchange(ref _stopped, 1);
-        Task[] pending = [.. _builds.Keys];
+        Task[] pending;
+        lock (_pinGate)
+        {
+            _ = Interlocked.Exchange(ref _stopped, 1);
+            _queue.Clear();
+            pending = [.. _workers];
+        }
+
         try
         {
             return Task.WaitAll(pending, timeout);
         }
         catch (AggregateException)
         {
-            // A cancelled or failed build already ran its observing continuation; nothing is left unobserved.
+            // Waiting observed the failure, which only a fatal error can be: a worker catches every other.
             return true;
         }
     }
@@ -177,6 +238,31 @@ internal sealed class RiverRegionCache
 
             _pins[stream] = rect;
             this.CountPinsLocked(rect, 1);
+            this.DropUnpinnedLocked();
+        }
+    }
+
+    // Call under _pinGate. Only a queued region goes: one being built, by a worker or by a caller, stays cached.
+    private void DropUnpinnedLocked()
+    {
+        bool dropped = false;
+        foreach ((CacheKey key, _) in _queue)
+        {
+            if (!_pinCounts.ContainsKey(key))
+            {
+                _ = _queue.Remove(key);
+                _ = _regions.TryRemove(key, out _);
+                dropped = true;
+            }
+        }
+
+        // Their places in the trim order go too, or a region queued again would be trimmed by its old age.
+        for (int i = dropped ? _regionOrder.Count : 0; i > 0 && _regionOrder.TryDequeue(out CacheKey key); i--)
+        {
+            if (_regions.ContainsKey(key))
+            {
+                _regionOrder.Enqueue(key);
+            }
         }
     }
 
@@ -211,22 +297,91 @@ internal sealed class RiverRegionCache
         }
     }
 
-    // Kept out of Prewarm: a lambda capturing a loop local makes the compiler allocate its closure at the top of every
-    // loop iteration, including the common already-cached case. Here it is allocated only when a build actually starts.
-    private void StartBuild(Lazy<RiverRegion> lazy)
+    private void StartWorkers()
     {
-        Task build = Task.Run(() => _ = lazy.Value);
-        _ = _builds.TryAdd(build, 0);
-        _ = build.ContinueWith(
-            static (t, state) =>
+        lock (_pinGate)
+        {
+            while (_runningWorkers < MaxBuilds && _runningWorkers < _queue.Count + _building)
             {
-                _ = t.Exception; // observed: a build stopped by StopBackgroundBuilds never surfaces as unobserved
-                _ = ((ConcurrentDictionary<Task, byte>)state!).TryRemove(t, out _);
-            },
-            _builds,
-            CancellationToken.None,
-            TaskContinuationOptions.ExecuteSynchronously,
-            TaskScheduler.Default);
+                _runningWorkers++;
+                _ = _workers.RemoveAll(static worker => worker.IsCompleted);
+                _workers.Add(Task.Run(this.Work));
+            }
+        }
+    }
+
+    // Builds queued regions one at a time until none waits.
+    private void Work()
+    {
+        while (true)
+        {
+            Lazy<RiverRegion> next;
+            lock (_pinGate)
+            {
+                if (!this.TryTakeNearestLocked(out next!))
+                {
+                    _runningWorkers--;
+                    return;
+                }
+
+                _building++;
+            }
+
+            try
+            {
+                _ = next.Value;
+            }
+            catch (OperationCanceledException)
+            {
+                // Stopped under this build (ADR-045 D10).
+            }
+            catch (Exception failure) when (failure is not OutOfMemoryException)
+            {
+                // The region keeps its failure: the caller that asks for it meets the error.
+            }
+            finally
+            {
+                lock (_pinGate)
+                {
+                    _building--;
+                }
+            }
+        }
+    }
+
+    // Call under _pinGate. Picked when a worker is free, not when queued: the players have moved since.
+    private bool TryTakeNearestLocked(out Lazy<RiverRegion>? nearest)
+    {
+        CacheKey best = default;
+        long bestDistance = long.MaxValue;
+        nearest = null;
+        foreach ((CacheKey key, Lazy<RiverRegion> lazy) in _queue)
+        {
+            long distance = this.DistanceToPinsLocked(key);
+            if (distance < bestDistance)
+            {
+                (best, bestDistance, nearest) = (key, distance, lazy);
+            }
+        }
+
+        return nearest is not null && _queue.Remove(best);
+    }
+
+    // Call under _pinGate. Squared distance to the middle of the nearest rectangle pinning the region, in half regions.
+    private long DistanceToPinsLocked(CacheKey key)
+    {
+        long nearest = long.MaxValue - 1;
+        foreach ((_, PinRect rect) in _pins)
+        {
+            if (key.X >= rect.X0 && key.X <= rect.X1 && key.Y >= rect.Y0 && key.Y <= rect.Y1)
+            {
+                long dx = (2L * key.X) - rect.X0 - rect.X1;
+                long dy = (2L * key.Y) - rect.Y0 - rect.Y1;
+                nearest = Math.Min(nearest, (dx * dx) + (dy * dy));
+            }
+        }
+
+        return nearest;
     }
 
     // First in, first out, skipping pinned regions and the one being added. One insert may walk the whole queue: most of it

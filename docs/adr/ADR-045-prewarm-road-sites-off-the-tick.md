@@ -19,3 +19,7 @@ When players entered unexplored chunks, `RoadStage` called `RoadNetwork.Query` s
 - **D7 — Per-world, pinned hydrology cache**: Moved `RiverNetwork` region/block caches from static globals into each generator's `RiverNetwork` instance. Regions inside any online player's prewarm radius are pinned against eviction, and cache capacity scales to `max(128, coveredRegions + margin)`.
 - **D8 — Guards**: Automated tests verify 0 road builds on the calling thread and 0 B `RoadStage` allocations after prewarm settles, including at top sprint speed (`RoadPrewarmTests`, `RoadPrewarmCoverageTests`).
 - **D9, D10 — Lock-free & clean shutdown**: Background builds read only pure seed/terrain inputs and never take `AuthoritativeWorld` locks or `ChunkWorld2D` gates. `AuthoritativeWorld.StopBackgroundBuilds` cancels queued builds via a stop flag and awaits running tasks cleanly (zero `UnobservedTaskException`).
+
+## Note (2027-01-02): river builds are capped
+
+The cap of D5, two builds at once, now holds for the river regions too: before it, a player on cold land started one build per missing region, nine at once. `RiverRegionCache` queues them and its two workers take the region nearest the middle of a pinning rectangle first. A queued region nobody pins any more is dropped. A caller that needs a queued region builds it itself, as D2 has it. Stopping drops the queue and waits for the running builds (D10). Rivers do not depend on the order of the builds.

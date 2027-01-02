@@ -210,6 +210,92 @@ public sealed class HydrologyCacheTests
     }
 
     [Fact]
+    public void Prewarm_ColdThreeByThree_RunsTwoBuildsAtOnceNearestFirst()
+    {
+        using GatedTerrain terrain = new(new ElevationStage(Seed, Frequency));
+        RiverNetwork network = new(Seed, terrain, maxCachedRegions: 128);
+        try
+        {
+            PrewarmThreeByThree(network, region: 200, stream: 1UL);
+
+            network.Regions.RunningWorkers.Should().Be(2);
+            SpinWait.SpinUntil(() => network.Regions.RegionBuilds == 2, s_timeout).Should().BeTrue("two builds start");
+            network.Regions.IsQueued(200, 200).Should().BeFalse("the region the player stands in is built first");
+            network.Regions.IsQueued(199, 199).Should().BeTrue("a corner is farther than a side");
+            network.Regions.IsQueued(201, 201).Should().BeTrue("a corner is farther than a side");
+            network.Regions.PendingBuilds.Should().Be(9);
+        }
+        finally
+        {
+            terrain.Open();
+        }
+
+        SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("the queue drains");
+        network.Regions.RegionBuilds.Should().Be(9);
+    }
+
+    [Fact]
+    public void Prewarm_UnpinnedWhileQueuedAndPinnedAgain_DropsItThenBuildsItInTheBackground()
+    {
+        using GatedTerrain terrain = new(new ElevationStage(Seed, Frequency));
+        RiverNetwork network = new(Seed, terrain, maxCachedRegions: 128);
+        try
+        {
+            PrewarmThreeByThree(network, region: 200, stream: 1UL);
+            SpinWait.SpinUntil(() => network.Regions.RegionBuilds == 2, s_timeout).Should().BeTrue("two builds start");
+
+            PrewarmThreeByThree(network, region: 400, stream: 1UL);
+            network.Regions.PendingBuilds.Should().Be(2 + 9, "the seven queued regions nobody pins are dropped");
+            network.Regions.CachedRegions.Should().Be(2 + 9);
+
+            network.ReleaseStream(1UL);
+            network.Regions.PendingBuilds.Should().Be(2, "a player who left wants nothing");
+            network.Regions.CachedRegions.Should().Be(2);
+
+            PrewarmThreeByThree(network, region: 200, stream: 1UL);
+            network.Regions.PendingBuilds.Should().Be(9);
+            network.Regions.IsQueued(199, 199).Should().BeTrue("a dropped region is queued again");
+        }
+        finally
+        {
+            terrain.Open();
+        }
+
+        SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("the queue drains");
+        network.Regions.RegionBuilds.Should().Be(9, "no dropped region was built");
+        _ = network.GetDistance(RegionCentre(199), RegionCentre(199));
+        network.Regions.RegionBuilds.Should().Be(9, "the corner was built in the background");
+    }
+
+    [Fact]
+    public void GetDistance_QueuedRegion_IsBuiltByTheCallerAndLeavesTheQueue()
+    {
+        // Land from region 300 on passes the gate: the caller's build there, and the pool threads helping it, go through
+        // while the workers wait, far enough away to share no relief block with it.
+        using GatedTerrain terrain = new(new ElevationStage(Seed, Frequency), openFromX: RegionCentre(300));
+        RiverNetwork network = new(Seed, terrain, maxCachedRegions: 128);
+        try
+        {
+            PrewarmThreeByThree(network, region: 200, stream: 1UL);
+            SpinWait.SpinUntil(() => network.Regions.RegionBuilds == 2, s_timeout).Should().BeTrue("two builds start");
+            network.Prewarm(RegionCentre(400), RegionCentre(400), radiusTiles: 0, stream: 2UL);
+            network.Regions.IsQueued(400, 400).Should().BeTrue("both workers are busy");
+
+            _ = network.GetDistance(RegionCentre(400), RegionCentre(400));
+
+            network.Regions.IsQueued(400, 400).Should().BeFalse("the caller took it");
+            network.Regions.RegionBuilds.Should().Be(3);
+        }
+        finally
+        {
+            terrain.Open();
+        }
+
+        SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("the queue drains");
+        network.Regions.RegionBuilds.Should().Be(10, "the region the caller built is not built again");
+    }
+
+    [Fact]
     public void StopBackgroundBuilds_WithBuildsQueuedAndRunning_StopsThemAllAndLeavesNoUnobservedException()
     {
         // ADR-045 D10. A task that faulted and was never observed is raised when it is collected. Only the failures of
@@ -245,58 +331,41 @@ public sealed class HydrologyCacheTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void StopWithBuildsQueuedAndRunning()
     {
-        // Every build waits at the gate. The first set all start; the pool is then capped below what is already running,
-        // so the second set waits for a thread when the stop arrives. A worker busy elsewhere may still take one of the
-        // second set before that, so what had started is read at the stop.
-        int cap = Environment.ProcessorCount;
-        int rings = 1;
-        while (((2 * rings) + 1) * ((2 * rings) + 1) <= cap)
-        {
-            rings++;
-        }
-
-        int perSet = ((2 * rings) + 1) * ((2 * rings) + 1);
-        ThreadPool.GetMinThreads(out int minWorkers, out int minIo);
-        ThreadPool.GetMaxThreads(out int maxWorkers, out int maxIo);
+        // Every build waits at the gate, so two run and the other seven of the three by three are queued at the stop.
         using GatedTerrain terrain = new(new ElevationStage(Seed, Frequency));
         try
         {
-            ThreadPool.SetMinThreads(Math.Max(minWorkers, perSet * 4), minIo).Should().BeTrue();
             RiverNetwork network = new(Seed, terrain, maxCachedRegions: 128);
-            network.Prewarm(RegionCentre(200), RegionCentre(200), RiverNetwork.RegionSize * rings, stream: 1UL);
-            SpinWait.SpinUntil(() => network.Regions.RegionBuilds == perSet, s_timeout).Should().BeTrue("every build of the first set starts");
-
-            ThreadPool.SetMinThreads(cap, minIo).Should().BeTrue();
-            ThreadPool.SetMaxThreads(cap, maxIo).Should().BeTrue();
-            network.Prewarm(RegionCentre(400), RegionCentre(400), RiverNetwork.RegionSize * rings, stream: 2UL);
-            network.Regions.PendingBuilds.Should().Be(perSet * 2);
+            PrewarmThreeByThree(network, region: 200, stream: 1UL);
+            SpinWait.SpinUntil(() => network.Regions.RegionBuilds == 2, s_timeout).Should().BeTrue("two builds start");
+            network.Regions.PendingBuilds.Should().Be(9);
 
             network.StopBackgroundBuilds(TimeSpan.Zero).Should().BeFalse("the running builds are still at the gate");
-            int started = network.Regions.RegionBuilds;
-            started.Should().BeLessThan(perSet * 2, "builds of the second set still wait for a thread");
-            _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
+            network.Regions.PendingBuilds.Should().Be(2, "the queued builds are dropped");
             terrain.Open();
 
-            SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("every build finishes or is skipped");
-            network.Regions.RegionBuilds.Should().Be(started, "no build that had not started is started after the stop");
             network.StopBackgroundBuilds(s_timeout).Should().BeTrue();
+            network.Regions.PendingBuilds.Should().Be(0);
+            network.Regions.RegionBuilds.Should().Be(2, "no build that had not started is started after the stop");
         }
         finally
         {
             terrain.Open();
-            _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
-            _ = ThreadPool.SetMinThreads(minWorkers, minIo);
         }
     }
 
     // The relief the builds route over, held back until the test opens it.
-    private sealed class GatedTerrain(IRoutingTerrain relief) : IRoutingTerrain, IDisposable
+    private sealed class GatedTerrain(IRoutingTerrain relief, int openFromX = int.MaxValue) : IRoutingTerrain, IDisposable
     {
         private readonly ManualResetEventSlim _open = new();
 
         public float SampleRoutingElevation(int worldX, int worldY)
         {
-            _open.Wait(s_timeout);
+            if (worldX < openFromX)
+            {
+                _ = _open.Wait(s_timeout);
+            }
+
             return relief.SampleRoutingElevation(worldX, worldY);
         }
 
@@ -314,6 +383,10 @@ public sealed class HydrologyCacheTests
         network.Prewarm(centreX, RegionCentre(0), radius, stream);
         SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("the prewarm builds finish");
     }
+
+    // The nine regions around one, on the diagonal of the world; their builds are not waited for.
+    private static void PrewarmThreeByThree(RiverNetwork network, int region, ulong stream) =>
+        network.Prewarm(RegionCentre(region), RegionCentre(region), RiverNetwork.RegionSize, stream);
 
     private static int RegionCentre(int region) => (region * RiverNetwork.RegionSize) + (RiverNetwork.RegionSize / 2);
 }
