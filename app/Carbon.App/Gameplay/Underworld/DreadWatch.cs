@@ -28,6 +28,9 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
     private const float FightTiles = 8f;
     private const float FireTiles = 5;
 
+    // Faster than this, in tiles a second, the hero walks.
+    private const float WalkingTiles = 1.5f;
+
     // A blow taken keeps the fight on this long.
     private const float FightSeconds = 8f;
 
@@ -73,7 +76,8 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
 
         Vector2 step = hero - _before;
         _before = hero;
-        bool walking = seconds > 0f && step.LengthSquared() > 0.04f * tile * tile * seconds * seconds * 60f;
+        float stride = WalkingTiles * tile * seconds;
+        bool walking = seconds > 0f && step.LengthSquared() > stride * stride;
         if (walking)
         {
             _facing = Vector2.Normalize(step);
