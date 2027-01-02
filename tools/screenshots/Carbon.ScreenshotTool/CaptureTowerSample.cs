@@ -14,7 +14,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// The challenge tower with sample contents where the server would send them: the keeper's window for a climber at a given
 /// floor, and the arena's display in a fight, in its last seconds, in a rest and with a chest just opened. The heights
-/// follow the first of <c>tower.json</c> and one as full as its fullest.
+/// follow <c>tower.json</c> up to the height from floor 71.
 /// </summary>
 internal static class CaptureTowerSample
 {
@@ -34,12 +34,14 @@ internal static class CaptureTowerSample
         List<TowerItemWire> chest = [];
         TowerHeightWire[] heights =
         [
-            Height(catalog, chest, 1, 2, 12, 1, s_firstGems, 1, ["iron_ingot", "rough_gem", "lucky_spin_ticket"]),
-            Height(catalog, chest, 11, 16, 36, 2, s_secondGems, 1, ["enchant_scroll_minor", "steel_ingot", "rough_gem", "lucky_spin_ticket"]),
-            Height(catalog, chest, 31, 30, 80, 2, s_thirdGems, 2, ["enchant_scroll_minor", "enchant_scroll_greater", "silverthorn_ingot", "rough_gem"]),
+            Height(catalog, chest, 1, 2, 12, 1, s_firstGems, 1, [1], ["iron_ingot", "rough_gem", "lucky_spin_ticket"]),
+            Height(catalog, chest, 11, 16, 36, 2, s_secondGems, 1, [1], ["enchant_scroll_minor", "steel_ingot", "rough_gem", "lucky_spin_ticket"]),
             Height(
-                catalog, chest, 51, 42, 110, 3, s_firstGems, 3,
-                ["enchant_scroll_greater", "enchant_scroll_ancient", "emberite_ingot", "starfall_ingot", "rough_gem", "lucky_spin_ticket", "ruby_2", "topaz_2", "garnet_2"]),
+                catalog, chest, 31, 18, 44, 2, s_thirdGems, 2, [1, 2],
+                ["enchant_scroll_minor", "enchant_scroll_greater", "silverthorn_ingot", "rough_gem", "lucky_spin_ticket"]),
+            Height(
+                catalog, chest, 71, 20, 50, 3, s_firstGems, 3, [2],
+                ["enchant_scroll_greater", "emberite_ingot", "rough_gem", "lucky_spin_ticket"]),
         ];
         bool waits = highest >= 50;
         using TowerChangedEvent status = new()
@@ -85,19 +87,21 @@ internal static class CaptureTowerSample
         using TowerChangedEvent pay = new()
         {
             PaidFloor = 30,
-            Gold = 52,
+            Gold = 36,
             Items = [Stack(catalog, "sapphire_1", 1), Stack(catalog, "steel_ingot", 2), Stack(catalog, "enchant_scroll_minor", 1)],
         };
         tower.OnStatus(pay);
     }
 
+    // A height lists the gems a tenth floor holds for certain, then everything else its chests draw.
     private static TowerHeightWire Height(
-        ItemCatalog catalog, List<TowerItemWire> chest, ushort from, int gold, int chestGold, byte picks, string[] kinds, int level, string[] others)
+        ItemCatalog catalog, List<TowerItemWire> chest, ushort from, int gold, int chestGold, byte picks,
+        string[] kinds, int sureLevel, int[] drawnLevels, string[] others)
     {
         int first = chest.Count;
         foreach (string kind in kinds)
         {
-            chest.Add(Stack(catalog, $"{kind}_{level}", 1));
+            chest.Add(Stack(catalog, $"{kind}_{sureLevel}", 1));
         }
 
         foreach (string code in others)
@@ -105,9 +109,12 @@ internal static class CaptureTowerSample
             chest.Add(Stack(catalog, code, 1));
         }
 
-        foreach (string kind in kinds)
+        foreach (int level in drawnLevels)
         {
-            chest.Add(Stack(catalog, $"{kind}_{level}", 1));
+            foreach (string kind in kinds)
+            {
+                chest.Add(Stack(catalog, $"{kind}_{level}", 1));
+            }
         }
 
         return new TowerHeightWire
