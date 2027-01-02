@@ -70,3 +70,7 @@ Before, after and after with a torch, from one spot:
 Five frames of each region, one row each:
 
 ![Motion of the four lands](../screenshots/460-the-look-of-the-deep/motion.jpg)
+
+The water of each land has a curved shore with a bank in the land's own colours, and two lands meet in ragged patches, not along the sides of tiles (top row Glowcap Forest and Sunless Shore, below Crystal Forest and the seam of Sunless Shore and Glowcap Forest).
+
+![Three shores and one seam of the underworld](../screenshots/460-the-look-of-the-deep/shores.jpg)

@@ -2,6 +2,10 @@
 
 using System;
 using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Terrain.Seams;
+using Carbon.App.Rendering.World.Terrain.Shores.Edges;
+using Carbon.App.Rendering.World.Terrain.Underground;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -25,6 +29,10 @@ internal sealed class DeepGround
     private const int Step = 2;
     private const int Side = ((Chunk2D.Size + (2 * Border)) / Step) + 1;
     private const uint JitterSalt = 79u;
+
+    // How far the waves and the ripples of a border move it, in picture units.
+    private const float Wave = 88f;
+    private const float Ripple = 26f;
 
     private readonly BiomeKind[] _lands = new BiomeKind[Side * Side];
     private int _left;
@@ -66,6 +74,21 @@ internal sealed class DeepGround
         4 => this.At(cornerX - (Spread / 2), cornerY + Spread),
         _ => this.At(cornerX, cornerY),
     };
+
+    /// <summary>
+    /// Gets the land at a point of the floor, in the units the pictures are drawn in. The point is moved by waves of a few
+    /// tiles and by the line of a seam before the land is read, so that the border of two lands lies in ragged patches and
+    /// never along the sides of tiles.
+    /// </summary>
+    public BiomeKind Under(float x, float y)
+    {
+        int pixelX = (int)MathF.Floor(x / ArtPixels.Size);
+        int pixelY = (int)MathF.Floor(y / ArtPixels.Size);
+        float line = SeamLine.Offset(pixelX, pixelY) * ArtPixels.Size;
+        float movedX = x + (Wave * ShoreLine.Noise(pixelX, pixelY, 48, 0xDEE1u)) + (Ripple * ShoreLine.Noise(pixelX, pixelY, 14, 0xDEE2u)) + line;
+        float movedY = y + (Wave * ShoreLine.Noise(pixelX, pixelY, 48, 0xDEE3u)) + (Ripple * ShoreLine.Noise(pixelX, pixelY, 14, 0xDEE4u)) - line;
+        return this.At((int)MathF.Floor(movedX / TileCanvas.Side), (int)MathF.Floor(movedY / TileCanvas.Side));
+    }
 
     /// <summary>
     /// Gets the land a tile takes its marks and its rock from: that of a place a few tiles off, its own for each tile, so

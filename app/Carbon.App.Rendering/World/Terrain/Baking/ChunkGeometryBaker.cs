@@ -323,7 +323,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                     marked = lands.Mixed(wtx, wty);
                     if (!tile.IsSolid)
                     {
-                        DeepFloorPainter.Paint(new TileCanvas(builder, wtx, wty, tileSize), marked);
+                        DeepFloorPainter.Paint(new TileCanvas(builder, wtx, wty, tileSize), lands, marked);
                     }
                 }
 

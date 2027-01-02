@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.World.Terrain.Baking;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 
@@ -9,12 +10,12 @@ namespace Carbon.App.Rendering.World.Terrain.Underground;
 
 /// <summary>
 /// The floor of each land of the underworld over its ground colour: broad patches of a darker and a paler tone, laid in
-/// world space so that they cross tiles, and the marks of the land on them: mats of moss with their specks, the ripple lines
+/// world space so that they cross tiles and end in ragged lines where two lands meet, and the marks of the land on them: mats of moss with their specks, the ripple lines
 /// of a shore that was, slivers of crystal in the stone, the joints of cooled basalt.
 /// </summary>
 internal static class DeepFloorPainter
 {
-    private const float Patch = 16f;
+    private const float Patch = 8f;
     private const float Field = 128f;
     private const uint ToneSalt = 83u;
     private const uint MarkSalt = 89u;
@@ -42,56 +43,82 @@ internal static class DeepFloorPainter
     private static readonly ColorRgba s_joint = new(0x02, 0x01, 0x01, 0xB0);
     private static readonly ColorRgba s_jointLit = new(0x44, 0x30, 0x32, 0x80);
 
-    /// <summary>Paints the floor tile of <paramref name="canvas"/> as the floor of <paramref name="land"/>.</summary>
-    public static void Paint(in TileCanvas canvas, BiomeKind land)
+    /// <summary>
+    /// Paints the floor tile of <paramref name="canvas"/>. Tones and lines take their land from the place they lie on
+    /// (<see cref="DeepGround.Under"/>), the single things on the floor from <paramref name="marked"/>, the tile's own.
+    /// </summary>
+    public static void Paint(in TileCanvas canvas, DeepGround lands, BiomeKind marked)
     {
-        if (land == BiomeKind.GlowcapForest)
+        ArgumentNullException.ThrowIfNull(lands);
+        Patches(in canvas, lands);
+        Ripples(in canvas, lands);
+        Joints(in canvas, lands);
+        if (marked == BiomeKind.GlowcapForest)
         {
-            Patches(in canvas, s_mossDark, s_mossPale);
             Moss(in canvas);
         }
-        else if (land == BiomeKind.SunlessShore)
+        else if (marked == BiomeKind.SunlessShore)
         {
-            Patches(in canvas, s_wetDark, s_sandPale);
-            Ripples(in canvas);
+            Shell(in canvas);
         }
-        else if (land == BiomeKind.CrystalForest)
+        else if (marked == BiomeKind.CrystalForest)
         {
-            Patches(in canvas, s_glassDark, s_glassPale);
             Facets(in canvas);
-        }
-        else if (land == BiomeKind.SeaOfFire)
-        {
-            Patches(in canvas, s_soot, s_ashPale);
-            Joints(in canvas);
         }
     }
 
+    // The darker or the paler of the three tones, as a land has it.
+    private static ColorRgba ToneOf(BiomeKind land, int tone)
+    {
+        if (land == BiomeKind.GlowcapForest)
+        {
+            return tone < 0 ? s_mossDark : s_mossPale;
+        }
+
+        if (land == BiomeKind.SunlessShore)
+        {
+            return tone < 0 ? s_wetDark : s_sandPale;
+        }
+
+        if (land == BiomeKind.CrystalForest)
+        {
+            return tone < 0 ? s_glassDark : s_glassPale;
+        }
+
+        return tone < 0 ? s_soot : s_ashPale;
+    }
+
     // Two of the three tones: where the field is low the dark one, where it is high the pale one, the ground's own between.
-    private static void Patches(in TileCanvas canvas, ColorRgba dark, ColorRgba pale)
+    private static void Patches(in TileCanvas canvas, DeepGround lands)
     {
         const int Across = (int)(TileCanvas.Side / Patch);
         for (int row = 0; row < Across; row++)
         {
             int from = 0;
-            int tone = ToneAt(canvas.Left + (Patch * 0.5f), canvas.Top + ((row + 0.5f) * Patch));
-            for (int column = 1; column <= Across; column++)
+            ColorRgba run = default;
+            float y = canvas.Top + ((row + 0.5f) * Patch);
+            for (int column = 0; column <= Across; column++)
             {
-                int here = column == Across
-                    ? int.MinValue
-                    : ToneAt(canvas.Left + ((column + 0.5f) * Patch), canvas.Top + ((row + 0.5f) * Patch));
-                if (here == tone)
+                ColorRgba here = default;
+                if (column < Across)
+                {
+                    float x = canvas.Left + ((column + 0.5f) * Patch);
+                    int tone = ToneAt(x, y);
+                    here = tone == 0 ? default : ToneOf(lands.Under(x, y), tone);
+                }
+
+                if (column > 0 && here.Equals(run) && column < Across)
                 {
                     continue;
                 }
 
-                if (tone != 0)
+                if (run.A != 0)
                 {
-                    canvas.Local(from * Patch, row * Patch, (column - from) * Patch, Patch, tone < 0 ? dark : pale);
+                    canvas.Local(from * Patch, row * Patch, (column - from) * Patch, Patch, run);
                 }
 
                 from = column;
-                tone = here;
+                run = here;
             }
         }
     }
@@ -139,8 +166,8 @@ internal static class DeepFloorPainter
         }
     }
 
-    // Lines the water left, running on from tile to tile and breaking off now and then, with a shell here and there.
-    private static void Ripples(in TileCanvas canvas)
+    // Lines the water left, running on from tile to tile and breaking off now and then.
+    private static void Ripples(in TileCanvas canvas, DeepGround lands)
     {
         const float Apart = 18f;
         int first = (int)MathF.Floor(canvas.Top / Apart) - 1;
@@ -152,17 +179,22 @@ internal static class DeepFloorPainter
             {
                 float x = canvas.Left + (half * TileCanvas.Side * 0.5f);
                 int piece = (int)MathF.Floor(x / 48f);
-                if (CellHash.Of(piece, line, MarkSalt + 1u) % 3u == 0u)
+                float y = (line * Apart) + (MathF.Round(MathF.Sin((x * 0.045f) + (line * 1.9f)) * 2f) * 1.5f);
+                if (CellHash.Of(piece, line, MarkSalt + 1u) % 3u == 0u ||
+                    lands.Under(x + (TileCanvas.Side * 0.25f), y) != BiomeKind.SunlessShore)
                 {
                     continue;
                 }
 
-                float y = (line * Apart) + (MathF.Round(MathF.Sin((x * 0.045f) + (line * 1.9f)) * 2f) * 1.5f);
                 canvas.Fill(x, y, x + (TileCanvas.Side * 0.5f), y + 1.5f, s_ripple);
                 canvas.Fill(x, y + 1.5f, x + (TileCanvas.Side * 0.5f), y + 3f, s_rippleShade);
             }
         }
 
+    }
+
+    private static void Shell(in TileCanvas canvas)
+    {
         uint draw = CellHash.Of(canvas.TileX, canvas.TileY, MarkSalt + 2u);
         if (draw % 100u < 7u)
         {
@@ -201,7 +233,7 @@ internal static class DeepFloorPainter
     }
 
     // Cooled basalt breaks into columns: their joints cross tiles, drawn from a lattice wider than a tile.
-    private static void Joints(in TileCanvas canvas)
+    private static void Joints(in TileCanvas canvas, DeepGround lands)
     {
         const float Wide = 42f;
         const float Deep = 36f;
@@ -215,7 +247,8 @@ internal static class DeepFloorPainter
             for (int column = firstColumn; column <= lastColumn; column++)
             {
                 uint draw = CellHash.Of(column, row, MarkSalt + 3u);
-                if (draw % 3u == 0u)
+                if (draw % 3u == 0u ||
+                    lands.Under((column * Wide) + offset + (Wide * 0.5f), (row * Deep) + (Deep * 0.5f)) != BiomeKind.SeaOfFire)
                 {
                     continue;
                 }
