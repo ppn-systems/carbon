@@ -3,7 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/`, `server/`, `desktop/`, `resources/`
-- **Amended by**: [ADR-225](ADR-225-a-tower-without-a-top.md) (2027-01-02: no last floor, rewards above floor 30, the rest can be skipped)
+- **Amended by**: [ADR-225](ADR-225-a-tower-without-a-top.md) (2027-01-02: no last floor, one level a floor, each floor pays once, the rest can be skipped)
 
 ## Context
 
