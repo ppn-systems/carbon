@@ -17,7 +17,6 @@ namespace Carbon.App.Hud.Codex;
 internal sealed class CodexProse
 {
     public const float LineHeight = 18f;
-    public const float ParagraphGap = 6f;
 
     private readonly List<CodexProseLine> _lines = new(32);
 
@@ -26,6 +25,9 @@ internal sealed class CodexProse
     public CodexProseLine this[int index] => _lines[index];
 
     public void Clear() => _lines.Clear();
+
+    /// <summary>Leaves a line empty, between one paragraph and the next.</summary>
+    public void AddGap() => _lines.Add(new CodexProseLine(string.Empty, 0, 0, 0f, null));
 
     /// <summary>
     /// Breaks <paramref name="text"/> into lines no wider than <paramref name="width"/> units, each <paramref name="indent"/>

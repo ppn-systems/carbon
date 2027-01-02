@@ -3,11 +3,14 @@
 using System;
 using System.Numerics;
 using Carbon.App.Hud.Minimap;
+using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.World.Structures.Lighting;
 using Carbon.App.VectorArt;
 using Carbon.App.VectorArt.Biomes;
 using Carbon.App.VectorArt.Compiled;
 using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.App.VectorArt.Interface;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -26,15 +29,24 @@ internal static class CodexScenePainter
     private const float PersonWidth = 32f;
 
     // A picture of a few small things is not blown up past this, so they keep their size beside the big ones.
-    private const float LeastTiles = 2.6f;
+    private const float LeastTiles = 1.8f;
+
+    // The lighthouse's art is its footing: the game paints the tower in cells of this many art units, from the middle of
+    // the south edge of its three by two tiles (ADR-210).
+    private const float TowerCell = 2f;
+    private static readonly Vector2 s_towerFoot = new(Tile * 1.5f, Tile * 2f);
 
     // Where the ground's own details lie, in parts of the box.
     private static readonly Vector2[] s_details = [new(0.08f, 0.12f), new(0.62f, 0.06f), new(0.34f, 0.52f), new(0.78f, 0.6f), new(0.1f, 0.72f)];
 
     private static readonly ColorRgba s_dim = new(0x0E, 0x13, 0x1F, 190);
 
-    /// <summary>Draws the picture; <paramref name="dim"/> lays a veil over one of a thing not yet found.</summary>
-    public static void Draw(GeometryBatch batch, IVectorArtLibrary? art, CodexScene scene, in RectangleF box, bool dim)
+    /// <summary>
+    /// Draws the picture; <paramref name="dim"/> lays a veil over one of a thing not yet found, and
+    /// <paramref name="cells"/> paints what the game paints in cells on the same batch.
+    /// </summary>
+    public static void Draw(
+        GeometryBatch batch, IVectorArtLibrary? art, CodexScene scene, in RectangleF box, bool dim, GeometryCellCanvas? cells = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(scene);
@@ -48,7 +60,7 @@ internal static class CodexScenePainter
                 DrawDetails(batch, ground, in box);
             }
 
-            DrawStamps(batch, art, scene, in box);
+            DrawStamps(batch, art, scene, in box, cells);
         }
 
         if (dim)
@@ -75,6 +87,12 @@ internal static class CodexScenePainter
 
             Grow(ShapesOf(art, stamp, out CompiledVectorShape[] crown), origin, ref min, ref max);
             Grow(crown, origin, ref min, ref max);
+            if (stamp.Structure == StructureKind.Lighthouse)
+            {
+                Vector2 foot = origin + s_towerFoot;
+                min = Vector2.Min(min, foot + (new Vector2(-LighthousePainter.HalfWidth, LighthousePainter.TopRow) * TowerCell));
+                max = Vector2.Max(max, foot + (new Vector2(LighthousePainter.HalfWidth, 0f) * TowerCell));
+            }
         }
 
         return min.X <= max.X;
@@ -113,7 +131,7 @@ internal static class CodexScenePainter
         return art.TryGetStructure((byte)stamp.Structure, out CompiledStructureArt? structure) ? structure.Shapes : [];
     }
 
-    private static void DrawStamps(GeometryBatch batch, IVectorArtLibrary art, CodexScene scene, in RectangleF box)
+    private static void DrawStamps(GeometryBatch batch, IVectorArtLibrary art, CodexScene scene, in RectangleF box, GeometryCellCanvas? cells)
     {
         if (!TryMeasure(art, scene, out Vector2 min, out Vector2 max))
         {
@@ -145,6 +163,13 @@ internal static class CodexScenePainter
             if (crown.Length > 0)
             {
                 InterfaceArt.Shapes(batch, crown, origin, scale);
+            }
+
+            if (stamp.Structure == StructureKind.Lighthouse && cells is not null)
+            {
+                cells.CellSize = TowerCell * scale;
+                cells.Origin = origin + (s_towerFoot * scale);
+                LighthousePainter.Paint(cells, lit: false);
             }
         }
     }

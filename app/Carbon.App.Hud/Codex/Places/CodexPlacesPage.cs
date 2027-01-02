@@ -8,6 +8,7 @@ using Carbon.App.Hud.Codex.Scenery;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Minimap.Exploration;
 using Carbon.App.Hud.Minimap.Pins;
+using Carbon.App.Rendering.Cells;
 using Carbon.App.Ui.Controls;
 using Carbon.App.Ui.Controls.Layout;
 using Carbon.App.Ui.Controls.Text;
@@ -39,6 +40,9 @@ internal sealed class CodexPlacesPage : ICodexPage, IFocusSlider
     private (int Place, int Version, float Width, BitmapFont? Font) _broken = (-1, -1, 0f, null);
     private ScrollRange? _textScroll;
 
+    // Made once for the batch the pictures are drawn on.
+    private (GeometryBatch Batch, GeometryCellCanvas Canvas)? _cells;
+
     public CodexPlacesPage(ExploredChunks? explored) => _explored = explored;
 
     /// <summary>Gets the lines of the chosen place's page.</summary>
@@ -68,17 +72,22 @@ internal sealed class CodexPlacesPage : ICodexPage, IFocusSlider
     public void DrawGeometry(GeometryBatch batch, in CodexFrame frame)
     {
         CodexPlacesLayout layout = new(frame.Layout);
+        if (_cells is not { } made || !ReferenceEquals(made.Batch, batch))
+        {
+            _cells = made = (batch, new GeometryCellCanvas(batch));
+        }
+
         CodexCellGrid wall = layout.Wall(frame.State.PlaceScroll);
         for (int c = 0; wall.TryGet(c, CodexPlaces.All.Length, out int index, out RectangleF cell); c++)
         {
             CodexPlace place = CodexPlaces.All[index];
             RectangleF inside = new(cell.X + 4f, cell.Y + 4f, cell.Width - 8f, cell.Height - 8f);
-            CodexScenePainter.Draw(batch, frame.Art, place.Scene, in inside, this.IsUnseen(place));
+            CodexScenePainter.Draw(batch, frame.Art, place.Scene, in inside, this.IsUnseen(place), made.Canvas);
         }
 
         CodexPlace chosen = CodexPlaces.All[Chosen(frame.State)];
         RectangleF picture = layout.Picture;
-        CodexScenePainter.Draw(batch, frame.Art, chosen.Scene, in picture, this.IsUnseen(chosen));
+        CodexScenePainter.Draw(batch, frame.Art, chosen.Scene, in picture, this.IsUnseen(chosen), made.Canvas);
     }
 
     public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -258,6 +267,7 @@ internal sealed class CodexPlacesPage : ICodexPage, IFocusSlider
         CodexPlace place = CodexPlaces.All[chosen];
         _prose.Clear();
         _prose.Add(font, GameText.Format(s_aboutKeys[chosen], place.Numbers), width);
+        _prose.AddGap();
         float indent = 0f;
         for (int l = 0; l < s_labelKeys.Length; l++)
         {
