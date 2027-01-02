@@ -19,6 +19,7 @@ using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Monsters.Stalking;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -69,6 +70,8 @@ internal static class WorldProbe
     public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Parts(world).Creatures;
 
     public static DerivedStats DerivedStatsOf(AuthoritativeWorld world) => Parts(world).DerivedStats;
+
+    public static StalkingStep? Stalking(AuthoritativeWorld world) => Parts(world).Stalking;
 
     public static PlayerRegistry Players(AuthoritativeWorld world) => Parts(world).Players;
 

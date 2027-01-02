@@ -2723,8 +2723,8 @@
       },
       "preferredBiomes": [
         "GlowcapForest",
-        "CrystalHollow",
-        "RootDeep",
+        "SunlessShore",
+        "CrystalForest",
         "SeaOfFire"
       ],
       "attacks": [

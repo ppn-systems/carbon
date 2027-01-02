@@ -106,6 +106,15 @@ internal sealed class StalkingStep
     /// <summary>Gets the creature that follows the character, or <see cref="Entity.Null"/>.</summary>
     public Entity StalkerOf(Guid characterId) => _hunts.TryGetValue(characterId, out Hunt? hunt) ? hunt.Stalker : Entity.Null;
 
+    /// <summary>Gets the record of the character, or <see langword="null"/> before the step has met them.</summary>
+    public Hunt? HuntOf(Guid characterId) => _hunts.GetValueOrDefault(characterId);
+
+    /// <summary>Gets the places of a hunt in this world.</summary>
+    public StalkGround Ground => _ground;
+
+    /// <summary>Gets the light that stands in this world.</summary>
+    public StalkLighting Lighting => _lighting;
+
     public void StepLocked()
     {
         ulong tick = _clock.CurrentTick;
