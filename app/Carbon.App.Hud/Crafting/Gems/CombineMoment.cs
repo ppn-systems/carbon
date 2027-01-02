@@ -21,6 +21,9 @@ internal sealed class CombineMoment
     /// <summary>Gets when it was made, in seconds of the window.</summary>
     public double At { get; private set; }
 
+    /// <summary>Gets whether the gems of a combination are still on their way.</summary>
+    public bool IsPlaying(double now) => this.Made.IsValid && now - this.At < GemMotion.RunSeconds + GemMotion.LightSeconds;
+
     public void Forget()
     {
         _seen = false;

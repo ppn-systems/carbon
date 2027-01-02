@@ -70,12 +70,23 @@ internal static class GemPlanner
         return Gem.Of(kind, 1);
     }
 
-    /// <summary>Gets the gem the shelf shows: the picked one, else the best of the first kind the bag holds.</summary>
+    /// <summary>
+    /// Gets the gem the shelf shows: the picked one while the bag holds it, else the best of its kind, else the best of the
+    /// first kind the bag holds.
+    /// </summary>
     public static Gem Shown(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem picked)
     {
         if (picked.IsValid)
         {
-            return picked;
+            if (Carried(slots, rules.Gems.ItemOf(picked)) > 0)
+            {
+                return picked;
+            }
+
+            if (CarriedOfKind(rules, slots, picked.Kind) > 0)
+            {
+                return Best(rules, slots, picked.Kind);
+            }
         }
 
         for (int kind = 0; kind < Gem.Kinds; kind++)

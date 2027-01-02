@@ -61,12 +61,22 @@ internal sealed class CombineCaptureDriver(CaptureSetup setup) : CaptureDriver
         return _spec is not null && !this.Played && view.Frame < GiveUpFrame;
     }
 
+    // The tab lists the carried kinds only, in the order of the kinds.
+    private int PlaceOf(GemKind kind)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(slots);
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(_session.Items.Rules, slots, kinds);
+        return Math.Max(0, kinds[..carried].IndexOf(kind));
+    }
+
     private void Press()
     {
         string[] words = _spec!.Split(':');
         GemKind kind = Enum.Parse<GemKind>(words[0], ignoreCase: true);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(_width, _height);
-        _ = _hud.ForgeWindow.Widget.Click(ForgeAnvilLayout.Center(CombineLayout.KindRect(ox, oy, kind)), _width, _height);
+        _ = _hud.ForgeWindow.Widget.Click(ForgeAnvilLayout.Center(CombineLayout.KindRect(ox, oy, this.PlaceOf(kind))), _width, _height);
         Vector2 at = ForgeAnvilLayout.Center(words.Length > 1 ? CombineLayout.AllRect(ox, oy) : CombineLayout.OneRect(ox, oy));
         if (_hud.ForgeWindow.Widget.Click(at, _width, _height) is { } request && request.TrySend(_session.Forge))
         {

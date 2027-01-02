@@ -45,16 +45,19 @@ internal static class SocketLayout
     /// <summary>The word of socket <paramref name="index"/>, beside the stage.</summary>
     internal static RectangleF SocketWordRect(float ox, float oy, int index) => GetNoteRect(ox, oy, SocketWordTop + (index * SocketWordPitch), SocketWordHeight);
 
-    /// <summary>Gets the cell of <paramref name="kind"/> in the grid of kinds.</summary>
-    internal static RectangleF KindRect(float ox, float oy, GemKind kind) => new(
-        ox + ColumnX + ((int)kind % KindColumns * GemPitch),
-        oy + UnderStageY + GemTop + ((int)kind / KindColumns * GemPitch),
+    /// <summary>The cell of a carried kind, by its place among the kinds the bag holds.</summary>
+    internal static RectangleF KindRect(float ox, float oy, int place) => new(
+        ox + ColumnX + (place % KindColumns * GemPitch),
+        oy + UnderStageY + GemTop + (place / KindColumns * GemPitch),
         ItemCell.Medium,
         ItemCell.Medium);
 
-    /// <summary>Gets the cell of level <paramref name="level"/> of the shown kind, under the grid.</summary>
-    internal static RectangleF LevelRect(float ox, float oy, int level) =>
-        new(ox + ColumnX + ((level - 1) * GemPitch), oy + UnderStageY + LevelTop, ItemCell.Medium, ItemCell.Medium);
+    /// <summary>The cell of a carried level of the shown kind, under the grid.</summary>
+    internal static RectangleF LevelRect(float ox, float oy, int place) =>
+        new(ox + ColumnX + (place * GemPitch), oy + UnderStageY + LevelTop, ItemCell.Medium, ItemCell.Medium);
+
+    /// <summary>Where the shelf says that the bag holds no gem.</summary>
+    internal static RectangleF NoGemRect(float ox, float oy) => new(ox + ColumnX, oy + UnderStageY + GemTop, ColumnW, 40f);
 
     /// <summary>Beside the grid: which kind is shown and how many of it the bag holds.</summary>
     internal static RectangleF KindWordRect(float ox, float oy)

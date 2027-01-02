@@ -133,7 +133,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         this.Press(Tab(2), "gem tab");
         this.Press(ActionButton, "insert without a gem");
-        this.Press(Kind(GemKind.Ruby), "ruby");
+        this.Press(Kind(0), "ruby");
         this.Press(ActionButton, "insert");
         this.Press(Socket(1), "set socket");
         this.Press(ActionButton, "remove");
@@ -153,15 +153,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
         this.Press(All, "combine all");
         this.Press(Cut, "cut");
         this.Keys("keys");
-        this.Press(Kind3(GemKind.Sapphire), "sapphire");
-        this.Press(One, "combine without gems");
-        this.Press(All, "combine all without gems");
+        _world.Inventory[3] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Sapphire, 2)), 1);
+        this.Press(Kind3(1), "sapphire");
+        this.Press(One, "combine without enough gems");
+        this.Press(All, "combine all without enough gems");
         this.Keys("keys");
-        this.Press(Kind3(GemKind.Ruby), "ruby");
-        this.Press(Ring(2), "level II");
-        this.Press(One, "combine without enough of level II");
+        this.Press(Kind3(0), "ruby");
         _world.Inner.LocalPlayerGold.Returns(0L);
-        this.Press(Ring(1), "level I with no gold");
+        this.Press(Ring(0, 1), "level I with no gold");
         this.Press(One, "combine with no gold");
         this.Press(All, "combine all with no gold");
         this.Keys("keys");
@@ -290,28 +289,18 @@ public sealed class ForgeWindowRecordTests : IDisposable
             names[Socket(i)] = $"socket{i}";
         }
 
-        foreach (GemKind kind in Enum.GetValues<GemKind>())
-        {
-            names[Kind(kind)] = $"kind{(int)kind}";
-        }
-
-        for (int level = 1; level <= Carbon.Items.Containers.Gem.Levels; level++)
-        {
-            names[Level(level)] = $"level{level}";
-        }
+        // The bag holds rubies of one level, once they are put there.
+        names[Kind(0)] = "kind";
+        names[Level(0)] = "level";
 
         if (this.Window.Widget.Tab == ForgeTab.Combine)
         {
-            foreach (GemKind kind in Enum.GetValues<GemKind>())
-            {
-                names[Kind3(kind)] = $"gem{(int)kind}";
-            }
-
-            for (int level = 1; level <= Carbon.Items.Containers.Gem.Levels; level++)
-            {
-                names[Ring(level)] = $"ring{level}";
-            }
-
+            names.Remove(Kind(0));
+            names.Remove(Level(0));
+            // The two carried kinds, and the one carried level of the kind that is chosen.
+            names[Kind3(0)] = "kind0";
+            names[Kind3(1)] = "kind1";
+            names[Ring(0, 1)] = "level";
             names[One] = "combine";
             names[All] = "all";
             names[Cut] = "cut";
@@ -340,9 +329,9 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
     private static RectangleF Cut => At(CombineLayout.CutRect);
 
-    private static RectangleF Ring(int level) => At((ox, oy) => CombineLayout.LevelRect(ox, oy, level));
+    private static RectangleF Ring(int place, int count) => At((ox, oy) => CombineLayout.LevelRect(ox, oy, place, count));
 
-    private static RectangleF Kind3(GemKind kind) => At((ox, oy) => CombineLayout.KindRect(ox, oy, kind));
+    private static RectangleF Kind3(int place) => At((ox, oy) => CombineLayout.KindRect(ox, oy, place));
 
     private static RectangleF At(Func<float, float, RectangleF> rect)
     {
@@ -355,18 +344,16 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "combine one: TryCombineGems(1) slot -1\n" +
         "combine all: TryCombineAllGems(Ruby) slot -1\n" +
         "cut: TryCutGem(2) slot -1\n" +
-        "keys: tab0 tab1 tab2 tab3 gem0 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 ring1 ring2 ring3 ring4 ring5 combine all cut close toCrafting toForge\n" +
+        "keys: tab0 tab1 tab2 tab3 kind0 level combine all cut close toCrafting toForge\n" +
         "sapphire: slot -1\n" +
-        "combine without gems: slot -1\n" +
-        "combine all without gems: slot -1\n" +
-        "keys: tab0 tab1 tab2 tab3 gem0 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 ring1 ring2 ring3 ring4 ring5 cut close toCrafting toForge\n" +
+        "combine without enough gems: slot -1\n" +
+        "combine all without enough gems: slot -1\n" +
+        "keys: tab0 tab1 tab2 tab3 kind0 kind1 level cut close toCrafting toForge\n" +
         "ruby: slot -1\n" +
-        "level II: slot -1\n" +
-        "combine without enough of level II: slot -1\n" +
         "level I with no gold: slot -1\n" +
         "combine with no gold: slot -1\n" +
         "combine all with no gold: slot -1\n" +
-        "keys: tab0 tab1 tab2 tab3 gem0 gem1 gem2 gem3 gem4 gem5 gem6 gem7 gem8 gem9 gem10 gem11 ring1 ring2 ring3 ring4 ring5 cut close toCrafting toForge\n";
+        "keys: tab0 tab1 tab2 tab3 kind0 kind1 level cut close toCrafting toForge\n";
 
     private const string Enhance =
         "open: slot 36\n" +
@@ -400,7 +387,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "insert: TrySetGem(0,0,1) slot 0\n" +
         "set socket: slot 0\n" +
         "remove: TryRemoveGem(0,1) slot 0\n" +
-        "keys: tab0 tab1 tab2 tab3 piece0 toCombine socket0 socket1 kind0 kind1 kind2 kind3 kind4 kind5 kind6 kind7 kind8 kind9 kind10 kind11 level1 level2 level3 level4 level5 action close toCrafting toForge\n";
+        "keys: tab0 tab1 tab2 tab3 piece0 toCombine socket0 socket1 kind level action close toCrafting toForge\n";
 
     // A notch of the wheel is one row of the grid: four pieces.
     private const string Wheels =

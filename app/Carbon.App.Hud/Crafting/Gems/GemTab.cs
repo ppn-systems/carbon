@@ -141,7 +141,7 @@ internal sealed class GemTab : IForgeTab
 
         if (plan.Sockets > 0)
         {
-            GemShelf.CollectFocus(targets, in context);
+            GemShelf.CollectFocus(targets, in context, this.Shown(in context));
         }
 
         if (plan.Enabled)

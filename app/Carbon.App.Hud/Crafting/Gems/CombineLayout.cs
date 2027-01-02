@@ -4,14 +4,13 @@ using System;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Containers;
 using static Carbon.App.Hud.Crafting.Forge.ForgeAnvilLayout;
 
 namespace Carbon.App.Hud.Crafting.Gems;
 
 /// <summary>
-/// The rectangles of the combine tab (ADR-226): the kinds and the rough gems on the left; on the right the levels of the
-/// chosen kind, three gems running into the next, what the gem gives now and after, and the two buttons.
+/// The rectangles of the combine tab (ADR-226): the carried kinds and rough gems on the left; on the right the carried
+/// levels of the chosen kind, three gems running into the next, what the gem gives now and after, and the two buttons.
 /// </summary>
 internal static class CombineLayout
 {
@@ -32,8 +31,9 @@ internal static class CombineLayout
     private const float ButtonWidth = 232f;
     private const float ButtonHeight = 32f;
 
-    internal static RectangleF KindRect(float ox, float oy, GemKind kind) =>
-        At(ox, oy, Inset + ((int)kind % KindColumns * KindPitch), Inset + ((int)kind / KindColumns * KindPitch), ItemCell.Medium, ItemCell.Medium);
+    /// <summary>The cell of a carried kind, by its place among the kinds the bag holds.</summary>
+    internal static RectangleF KindRect(float ox, float oy, int place) =>
+        At(ox, oy, Inset + (place % KindColumns * KindPitch), Inset + (place / KindColumns * KindPitch), ItemCell.Medium, ItemCell.Medium);
 
     internal static RectangleF RoughWordRect(float ox, float oy) => At(ox, oy, Inset, RoughTop, KindsWidth, 20f);
 
@@ -46,12 +46,15 @@ internal static class CombineLayout
 
     internal static RectangleF TitleRect(float ox, float oy) => At(ox, oy, RightLeft, Inset, RightWidth(ox, oy), 22f);
 
-    internal static RectangleF LevelRect(float ox, float oy, int level)
+    /// <summary>The cell of a carried level: <paramref name="count"/> cells stand centred in a row.</summary>
+    internal static RectangleF LevelRect(float ox, float oy, int place, int count)
     {
-        float width = (Gem.Levels * LevelPitch) - UiMetrics.Space3;
+        float width = (count * LevelPitch) - UiMetrics.Space3;
         float left = MathF.Floor(RightLeft + ((RightWidth(ox, oy) - width) * 0.5f));
-        return At(ox, oy, left + ((level - 1) * LevelPitch), LevelTop, ItemCell.Medium, ItemCell.Medium);
+        return At(ox, oy, left + (place * LevelPitch), LevelTop, ItemCell.Medium, ItemCell.Medium);
     }
+
+    internal static RectangleF EmptyRect(float ox, float oy) => At(ox, oy, RightLeft, StageTop, RightWidth(ox, oy), 40f);
 
     internal static RectangleF StageRect(float ox, float oy) => At(ox, oy, RightLeft, StageTop, RightWidth(ox, oy), StageHeight);
 

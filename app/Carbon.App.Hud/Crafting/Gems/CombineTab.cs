@@ -34,9 +34,23 @@ internal sealed class CombineTab : IForgeTab
     /// <summary>Gets the combination the tab plays.</summary>
     public CombineMoment Moment { get; } = new();
 
-    /// <summary>Gets the gem the tab is about.</summary>
-    public Gem Picked(in ForgeContext context) =>
-        _picked.IsValid ? _picked : CombineBag.Opening(context.Rules, context.Slots, _economy.LocalPlayerGold);
+    /// <summary>Gets the gem the tab is about: the one chosen while the bag holds it, and while its combination plays.</summary>
+    public Gem Picked(in ForgeContext context)
+    {
+        if (!_picked.IsValid)
+        {
+            return CombineBag.Opening(context.Rules, context.Slots, _economy.LocalPlayerGold);
+        }
+
+        if (this.Moment.IsPlaying(context.Now) || CombineBag.Count(context.Rules, context.Slots, _picked) > 0)
+        {
+            return _picked;
+        }
+
+        return GemPlanner.CarriedOfKind(context.Rules, context.Slots, _picked.Kind) > 0
+            ? Gem.Of(_picked.Kind, CombineBag.DefaultLevel(context.Rules, context.Slots, _picked.Kind))
+            : CombineBag.Opening(context.Rules, context.Slots, _economy.LocalPlayerGold);
+    }
 
     /// <summary>Shows <paramref name="gem"/>.</summary>
     public void Choose(Gem gem) => _picked = gem;
@@ -49,28 +63,32 @@ internal sealed class CombineTab : IForgeTab
 
     public void Step(float dt, in ForgeContext context, bool reduceMotion)
     {
-        // The choice is made once: what a combination leaves behind must not move the tab while it plays.
-        _picked = this.Picked(in context);
+        // The combination is noticed first, so that what it takes from the bag does not move the tab while it plays.
         this.Moment.Watch(context.Rules, context.Slots, context.Now);
+        _picked = this.Picked(in context);
     }
 
     public IForgeRequest? Click(Vector2 mouse, in ForgeContext context)
     {
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        for (int place = 0; place < carried; place++)
         {
-            if (KindRect(context.Ox, context.Oy, (GemKind)kind).Contains(mouse))
+            if (KindRect(context.Ox, context.Oy, place).Contains(mouse))
             {
-                _picked = Gem.Of((GemKind)kind, CombineBag.DefaultLevel(context.Rules, context.Slots, (GemKind)kind));
+                _picked = Gem.Of(kinds[place], CombineBag.DefaultLevel(context.Rules, context.Slots, kinds[place]));
                 return null;
             }
         }
 
         Gem picked = this.Picked(in context);
-        for (int level = 1; level <= Gem.Levels; level++)
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(context.Rules, context.Slots, picked.Kind, levels);
+        for (int place = 0; place < held; place++)
         {
-            if (LevelRect(context.Ox, context.Oy, level).Contains(mouse))
+            if (LevelRect(context.Ox, context.Oy, place, held).Contains(mouse))
             {
-                _picked = Gem.Of(picked.Kind, level);
+                _picked = Gem.Of(picked.Kind, levels[place]);
                 return null;
             }
         }
@@ -105,14 +123,18 @@ internal sealed class CombineTab : IForgeTab
     public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        for (int place = 0; place < carried; place++)
         {
-            targets.Add(KindRect(context.Ox, context.Oy, (GemKind)kind));
+            targets.Add(KindRect(context.Ox, context.Oy, place));
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(context.Rules, context.Slots, this.Picked(in context).Kind, levels);
+        for (int place = 0; place < held; place++)
         {
-            targets.Add(LevelRect(context.Ox, context.Oy, level));
+            targets.Add(LevelRect(context.Ox, context.Oy, place, held));
         }
 
         if (this.CanCombineOne(in context))

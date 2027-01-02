@@ -40,59 +40,88 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         Gem picked = tab.Picked(in forge);
         RectangleF card = GetWideCardRect(forge.Ox, forge.Oy);
         UiSurface.DrawCard(frame.Window.SpriteBatch, frame.Window.Skin, in card);
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
+        for (int place = 0; place < carried; place++)
         {
-            RectangleF cell = KindRect(forge.Ox, forge.Oy, (GemKind)kind);
-            Cell(in frame, in cell, KindState(in forge, (GemKind)kind), (GemKind)kind == picked.Kind);
+            RectangleF cell = KindRect(forge.Ox, forge.Oy, place);
+            Cell(in frame, in cell, KindState(in forge, kinds[place]), kinds[place] == picked.Kind);
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels);
+        for (int place = 0; place < held; place++)
         {
-            RectangleF cell = LevelRect(forge.Ox, forge.Oy, level);
-            Cell(in frame, in cell, State(in forge, Gem.Of(picked.Kind, level)), level == picked.Level);
+            RectangleF cell = LevelRect(forge.Ox, forge.Oy, place, held);
+            Cell(in frame, in cell, State(in forge, Gem.Of(picked.Kind, levels[place])), levels[place] == picked.Level);
         }
 
-        Cell(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge), chosen: false);
-        RectangleF stage = StageRect(forge.Ox, forge.Oy);
-        ThingStage.DrawWell(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
-        Button(in frame, OneRect(forge.Ox, forge.Oy), UiButtonKind.Primary, tab.CanCombineOne(in forge));
-        Button(in frame, AllRect(forge.Ox, forge.Oy), UiButtonKind.Secondary, tab.CanCombineAll(in forge));
-        Button(in frame, CutRect(forge.Ox, forge.Oy), UiButtonKind.Secondary, tab.CanCut(in forge));
+        if (HasRough(in forge))
+        {
+            Cell(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge), chosen: false);
+            Button(in frame, CutRect(forge.Ox, forge.Oy), UiButtonKind.Secondary, tab.CanCut(in forge));
+        }
+
+        if (carried > 0)
+        {
+            RectangleF stage = StageRect(forge.Ox, forge.Oy);
+            ThingStage.DrawWell(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
+            Button(in frame, OneRect(forge.Ox, forge.Oy), UiButtonKind.Primary, tab.CanCombineOne(in forge));
+            Button(in frame, AllRect(forge.Ox, forge.Oy), UiButtonKind.Secondary, tab.CanCombineAll(in forge));
+        }
     }
 
     public void DrawGeometry(in ForgeFrame frame, CombineTab tab)
     {
         ForgeContext forge = frame.Forge;
         Gem picked = tab.Picked(in forge);
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
+        for (int place = 0; place < carried; place++)
         {
-            Icon(in frame, KindRect(forge.Ox, forge.Oy, (GemKind)kind), KindState(in forge, (GemKind)kind));
+            Icon(in frame, KindRect(forge.Ox, forge.Oy, place), KindState(in forge, kinds[place]));
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels);
+        for (int place = 0; place < held; place++)
         {
-            Icon(in frame, LevelRect(forge.Ox, forge.Oy, level), State(in forge, Gem.Of(picked.Kind, level)));
+            Icon(in frame, LevelRect(forge.Ox, forge.Oy, place, held), State(in forge, Gem.Of(picked.Kind, levels[place])));
         }
 
-        Icon(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge));
-        this.Stage(in frame, tab, picked);
+        if (HasRough(in forge))
+        {
+            Icon(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge));
+        }
+
+        if (carried > 0)
+        {
+            this.Stage(in frame, tab, picked);
+        }
     }
 
     public static void DrawCellText(in ForgeFrame frame, CombineTab tab)
     {
         ForgeContext forge = frame.Forge;
         Gem picked = tab.Picked(in forge);
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
+        for (int place = 0; place < carried; place++)
         {
-            Amount(in frame, KindRect(forge.Ox, forge.Oy, (GemKind)kind), KindState(in forge, (GemKind)kind));
+            Amount(in frame, KindRect(forge.Ox, forge.Oy, place), KindState(in forge, kinds[place]));
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels);
+        for (int place = 0; place < held; place++)
         {
-            Amount(in frame, LevelRect(forge.Ox, forge.Oy, level), State(in forge, Gem.Of(picked.Kind, level)));
+            Amount(in frame, LevelRect(forge.Ox, forge.Oy, place, held), State(in forge, Gem.Of(picked.Kind, levels[place])));
         }
 
-        Amount(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge));
+        if (HasRough(in forge))
+        {
+            Amount(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge));
+        }
     }
 
     public void DrawText(in ForgeFrame frame, UiGlyphQueue signs, CombineTab tab)
@@ -104,6 +133,16 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         int rough = GemPlanner.Carried(forge.Slots, forge.Rules.Gems.RoughGemItemId);
         CombineQuote all = CombineBag.QuoteAll(forge.Rules, forge.Slots, picked.Kind, gold);
         _words.Read(forge.Rules, picked, held, all, rough);
+        if (rough > 0)
+        {
+            this.RoughText(in frame, tab);
+        }
+
+        if (!CombineBag.HoldsAny(forge.Rules, forge.Slots))
+        {
+            Words(in frame, GameText.Get("forge.combine.none"), EmptyRect(forge.Ox, forge.Oy), UiPalette.TextMuted, UiMetrics.BodyScale);
+            return;
+        }
 
         Words(in frame, _words.Title, TitleRect(forge.Ox, forge.Oy), UiPalette.TextWarm, UiMetrics.BodyScale);
         Words(in frame, GameText.Get("forge.combine.now"), EffectRect(forge.Ox, forge.Oy, 0, 0), UiPalette.TextMuted, UiMetrics.CaptionScale);
@@ -118,21 +157,9 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
             signs.Add(UiPixelGlyph.ArrowRight, Between(forge.Ox, forge.Oy), UiPalette.TextMuted);
         }
 
-        Words(in frame, _words.Rough, RoughWordRect(forge.Ox, forge.Oy), rough > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.CaptionScale);
-        _ = TwoLineText.Draw(
-            frame.Window.SpriteBatch, frame.Window.Font, GameText.Get("forge.socket.cut_hint"), CutHintRect(forge.Ox, forge.Oy), UiPalette.TextMuted, scale: UiMetrics.CaptionScale);
-
         long fee = top ? 0L : forge.Rules.Gems.GetCombineGold(picked.Level + 1);
         Price(in frame, signs, GameText.Get("forge.combine.single"), fee, gold >= fee, OneRect(forge.Ox, forge.Oy), tab.CanCombineOne(in forge));
         Price(in frame, signs, _words.All, all.Gold, affordable: true, AllRect(forge.Ox, forge.Oy), tab.CanCombineAll(in forge));
-        RectangleF cut = CutRect(forge.Ox, forge.Oy);
-        UiButton.DrawLabel(
-            frame.Window.SpriteBatch,
-            frame.Window.Font,
-            GameText.Get("forge.socket.cut"),
-            in cut,
-            UiButton.Resolve(in cut, frame.Window.Mouse, frame.PointerDown, tab.CanCut(in forge)));
-
         string? reason = !economy.IsNearForgeStation() ? "forge.station_missing"
             : top ? "forge.combine.top"
             : held < forge.Rules.Gems.CombineCount ? "forge.socket.need_gems"
@@ -151,31 +178,50 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         }
     }
 
+    private void RoughText(in ForgeFrame frame, CombineTab tab)
+    {
+        ForgeContext forge = frame.Forge;
+        Words(in frame, _words.Rough, RoughWordRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, UiMetrics.CaptionScale);
+        _ = TwoLineText.Draw(
+            frame.Window.SpriteBatch, frame.Window.Font, GameText.Get("forge.socket.cut_hint"), CutHintRect(forge.Ox, forge.Oy), UiPalette.TextMuted, scale: UiMetrics.CaptionScale);
+        RectangleF cut = CutRect(forge.Ox, forge.Oy);
+        UiButton.DrawLabel(
+            frame.Window.SpriteBatch,
+            frame.Window.Font,
+            GameText.Get("forge.socket.cut"),
+            in cut,
+            UiButton.Resolve(in cut, frame.Window.Mouse, frame.PointerDown, tab.CanCut(in forge)));
+    }
+
     /// <summary>Gets the gem under <paramref name="mouse"/>, for its card.</summary>
     public static bool TryHover(Vector2 mouse, in ForgeContext context, Gem picked, out ItemSlot item, out RectangleF anchor)
     {
         uint id = 0U;
         anchor = default;
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        for (int place = 0; place < carried; place++)
         {
-            RectangleF cell = KindRect(context.Ox, context.Oy, (GemKind)kind);
+            RectangleF cell = KindRect(context.Ox, context.Oy, place);
             if (cell.Contains(mouse))
             {
-                (id, anchor) = (context.Rules.Gems.ItemOf(GemPlanner.Best(context.Rules, context.Slots, (GemKind)kind)), cell);
+                (id, anchor) = (context.Rules.Gems.ItemOf(GemPlanner.Best(context.Rules, context.Slots, kinds[place])), cell);
             }
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(context.Rules, context.Slots, picked.Kind, levels);
+        for (int place = 0; place < held; place++)
         {
-            RectangleF cell = LevelRect(context.Ox, context.Oy, level);
+            RectangleF cell = LevelRect(context.Ox, context.Oy, place, held);
             if (cell.Contains(mouse))
             {
-                (id, anchor) = (context.Rules.Gems.ItemOf(Gem.Of(picked.Kind, level)), cell);
+                (id, anchor) = (context.Rules.Gems.ItemOf(Gem.Of(picked.Kind, levels[place])), cell);
             }
         }
 
         RectangleF made = MadeRect(context.Ox, context.Oy);
-        if (picked.Level < Gem.Levels && made.Contains(mouse))
+        if (carried > 0 && picked.Level < Gem.Levels && made.Contains(mouse))
         {
             (id, anchor) = (context.Rules.Gems.ItemOf(Gem.Of(picked.Kind, picked.Level + 1)), made);
         }
@@ -191,7 +237,7 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         Gem made = tab.Moment.Made;
         float age = (float)(forge.Now - tab.Moment.At);
         bool still = frame.Window.ReduceMotion;
-        bool playing = made.IsValid && made.Kind == picked.Kind && age < GemMotion.RunSeconds + GemMotion.LightSeconds;
+        bool playing = made.Kind == picked.Kind && tab.Moment.IsPlaying(forge.Now);
         Gem result = playing ? made : picked.Level < Gem.Levels ? Gem.Of(picked.Kind, picked.Level + 1) : picked;
         Gem taken = playing ? Gem.Of(made.Kind, made.Level - 1) : picked;
         bool landed = !playing || still || age >= GemMotion.RunSeconds;
@@ -237,25 +283,27 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         return new Vector2(MathF.Floor((last.Right + made.X) * 0.5f), MathF.Floor(made.Y + (made.Height * 0.5f)));
     }
 
-    // A kind shows its best carried level (level I when none) and all of it the bag holds.
+    private static bool HasRough(in ForgeContext forge) => GemPlanner.Carried(forge.Slots, forge.Rules.Gems.RoughGemItemId) > 0;
+
+    // A kind shows its best carried level and all of it the bag holds.
     private static ItemCellState KindState(in ForgeContext forge, GemKind kind)
     {
         int owned = GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, kind);
         uint itemId = forge.Rules.Gems.ItemOf(GemPlanner.Best(forge.Rules, forge.Slots, kind));
-        return ItemCellState.OfStack(forge.Rules, itemId, owned) with { Refused = owned == 0 };
+        return ItemCellState.OfStack(forge.Rules, itemId, owned);
     }
 
     private static ItemCellState State(in ForgeContext forge, Gem gem)
     {
         int held = CombineBag.Count(forge.Rules, forge.Slots, gem);
-        return ItemCellState.OfStack(forge.Rules, forge.Rules.Gems.ItemOf(gem), held) with { Refused = held == 0 };
+        return ItemCellState.OfStack(forge.Rules, forge.Rules.Gems.ItemOf(gem), held);
     }
 
     private static ItemCellState RoughState(in ForgeContext forge)
     {
         uint itemId = forge.Rules.Gems.RoughGemItemId;
         int held = GemPlanner.Carried(forge.Slots, itemId);
-        return ItemCellState.OfStack(forge.Rules, itemId, held) with { Refused = held == 0 };
+        return ItemCellState.OfStack(forge.Rules, itemId, held);
     }
 
     private static void Cell(in ForgeFrame frame, in RectangleF cell, ItemCellState state, bool chosen) => ItemCell.Draw(

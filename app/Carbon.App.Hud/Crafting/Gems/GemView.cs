@@ -174,7 +174,11 @@ internal sealed class GemView
             return;
         }
 
-        if (plan.Sockets > 0)
+        if (plan.Sockets > 0 && !CombineBag.HoldsAny(forge.Rules, forge.Slots))
+        {
+            Words(in frame, GameText.Get("forge.combine.none"), NoGemRect(forge.Ox, forge.Oy), UiPalette.TextMuted, UiMetrics.BodyScale);
+        }
+        else if (plan.Sockets > 0)
         {
             RectangleF kind = KindWordRect(forge.Ox, forge.Oy);
             Words(in frame, _words.Kind, kind with { Height = 40f }, UiPalette.TextWarm, UiMetrics.BodyScale);

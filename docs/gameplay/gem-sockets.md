@@ -40,7 +40,7 @@ Gold is ledgered as `CurrencyReason.Socketing`. Vendors do not buy gems.
 
 ## The combine tab
 
-It shows the kinds with how many of each the bag holds, the five levels of the chosen kind, three gems of a level running
+It shows only what the bag holds: the kinds with how many of each, the levels of the chosen kind, three gems of a level running
 into the next, and what the chosen gem and the next give in a weapon and in armour. It opens on a gem that can be combined
 and paid for, and its tab wears a mark while there is one. The socket tab leads to it with the gem it shows. The bag's
 answer plays the combination: the three run together and a light grows with the level; Reduce Motion, Reduce Flashes and
