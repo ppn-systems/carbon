@@ -4185,8 +4185,8 @@
               "scaleY": 0.86
             },
             "tail": {
-              "dy": 4.0,
-              "rotDeg": -34.0
+              "dy": 10.0,
+              "rotDeg": -26.0
             },
             "cape": {
               "scaleX": 0.0,
@@ -4235,8 +4235,8 @@
               "scaleY": 0.76
             },
             "tail": {
-              "dy": 6.6,
-              "rotDeg": -52.0
+              "dy": 14.6,
+              "rotDeg": -38.0
             },
             "cape": {
               "scaleX": 0.0,
@@ -4380,8 +4380,8 @@
               "scaleY": 0.86
             },
             "tail": {
-              "dy": 4.0,
-              "rotDeg": 34.0
+              "dy": 10.0,
+              "rotDeg": 26.0
             },
             "cape": {
               "scaleX": 0.0,
@@ -4430,8 +4430,8 @@
               "scaleY": 0.76
             },
             "tail": {
-              "dy": 6.6,
-              "rotDeg": 52.0
+              "dy": 14.6,
+              "rotDeg": 38.0
             },
             "cape": {
               "scaleX": 0.0,

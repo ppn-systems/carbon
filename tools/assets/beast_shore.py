@@ -231,8 +231,8 @@ def snapper_clips():
         return once(1.0, [
             frame(0),
             frame(0.32, lift=-1.5, gape=0.55, fin=(0, 0, sign * 12), flip=12, ease="in"),
-            frame(0.66, lift=2.0, sx=1.06, sy=0.86, gape=0.2, fin=(0, 2, sign * 34), flip=30),
-            frame(1, lift=2.6, sx=1.12, sy=0.76, gape=0.34, fin=(0, 4, sign * 52), flip=42),
+            frame(0.66, lift=2.0, sx=1.06, sy=0.86, gape=0.2, fin=(0, 8, sign * 26), flip=30),
+            frame(1, lift=2.6, sx=1.12, sy=0.76, gape=0.34, fin=(0, 12, sign * 38), flip=42),
         ])
 
     return {"idle": idle, "walk": walk, "attack": bite, "hidden": hidden, "emerge": emerge,
@@ -342,8 +342,37 @@ def wader():
 
     rig.clips = wader_clips() | gestures(
         ("look_round", "shift_weight"), ("body", "head", "headgear", "armBack", "armFront", "cape", "aura", "tail"),
-        head=("headgear", "armBack"), legs=("legLeft", "legRight"))
+        head=("headgear", "armBack"), legs=("legLeft", "legRight")) | wader_fall()
     return rig
+
+
+def wader_fall():
+    """The stilts fold under it, the body comes down on them and the long neck droops until the head lies in the silt."""
+    # The head of the profile rides a limb's bone, which a fall may not slide forward: the neck swings right round under
+    # its base, to the one angle that sets its end straight down, so the head only drops.
+    end = (NECK_END[0] - NECK_BASE[0], NECK_END[1] - NECK_BASE[1])
+
+    def fall(sign):
+        def at(t, share, neck, ease=None):
+            a = math.radians(neck)
+            moved = (end[0] * math.cos(a) - end[1] * math.sin(a), end[0] * math.sin(a) + end[1] * math.cos(a))
+            drop = 22 * share
+            return key(t, {
+                "body tail": pose(dy=drop, rot=sign * 5 * share),
+                "cape": pose(dy=drop, rot=-14 * share),
+                "aura": pose(dy=drop, sx=1 + 0.35 * share, sy=1 - 0.2 * share),
+                "armFront": pose(dy=drop, rot=neck),
+                "armBack": pose(min(0.0, moved[0] - end[0]), drop + moved[1] - end[1], -14 * min(1.0, share)),
+                "head": pose(dy=drop + 3 * share, sy=1 - 0.6 * share),
+                "headgear": pose(dx=sign * 7 * share, dy=drop + 15 * share, rot=sign * 62 * share),
+                "legLeft": pose(dy=19 * share, rot=16 * share, sx=1 + 0.9 * share, sy=1 - 0.76 * share),
+                "legRight": pose(dy=19 * share, rot=-16 * share, sx=1 + 0.9 * share, sy=1 - 0.76 * share),
+            }, ease)
+
+        return once(1.0, [at(0, 0, 0), at(0.34, 0.4, 24, "in"), at(0.66, 1.06, 152, "in"), at(0.82, 0.98, 146),
+                          at(1, 1.0, 150)])
+
+    return {"fallen_front": fall(-1), "fallen_back": fall(1)}
 
 
 def wader_clips():
