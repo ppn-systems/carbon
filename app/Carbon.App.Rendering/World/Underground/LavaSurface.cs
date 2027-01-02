@@ -26,6 +26,8 @@ internal static class LavaSurface
 
     // The side of the square of tiles that shares one light.
     private const int Patch = 4;
+    private const int HeatBands = 7;
+    private const float BandWidth = 2f;
     private const float LightSpan = 200f;
 
     private static readonly ColorRgba s_melt = new(0xFF, 0x9A, 0x22, 255);
@@ -132,7 +134,7 @@ internal static class LavaSurface
         }
     }
 
-    // Three bands of heat on the ground along each side that lava lies against, fading away from it.
+    // Bands of heat on the ground along each side that lava lies against, fading away from it.
     private static void Warm(GeometryBatch batch, ChunkWorld2D world, int tx, int ty, float size, float time)
     {
         bool north = IsLava(world, tx, ty - 1);
@@ -147,28 +149,28 @@ internal static class LavaSurface
         float scale = size / 32f;
         Vector2 corner = new(tx * size, ty * size);
         float breath = 0.85f + (0.15f * MathF.Sin((time * 1.7f) + tx + ty));
-        for (int band = 0; band < 3; band++)
+        for (int band = 0; band < HeatBands; band++)
         {
-            ColorRgba heat = s_warmth with { A = (byte)((96 - (band * 30)) * breath) };
-            float from = band * 3f;
+            ColorRgba heat = s_warmth with { A = (byte)(150f * (HeatBands - band) / HeatBands * (HeatBands - band) / HeatBands * breath) };
+            float from = band * BandWidth;
             if (north)
             {
-                Fill(batch, corner, scale, 0f, from, 32f, 3f, heat);
+                Fill(batch, corner, scale, 0f, from, 32f, BandWidth, heat);
             }
 
             if (south)
             {
-                Fill(batch, corner, scale, 0f, 29f - from, 32f, 3f, heat);
+                Fill(batch, corner, scale, 0f, 32f - BandWidth - from, 32f, BandWidth, heat);
             }
 
             if (west)
             {
-                Fill(batch, corner, scale, from, 0f, 3f, 32f, heat);
+                Fill(batch, corner, scale, from, 0f, BandWidth, 32f, heat);
             }
 
             if (east)
             {
-                Fill(batch, corner, scale, 29f - from, 0f, 3f, 32f, heat);
+                Fill(batch, corner, scale, 32f - BandWidth - from, 0f, BandWidth, 32f, heat);
             }
         }
     }

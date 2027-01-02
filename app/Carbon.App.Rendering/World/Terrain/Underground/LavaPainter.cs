@@ -108,6 +108,18 @@ internal static class LavaPainter
             return s_heat;
         }
 
+        // Slow waves across the lake: where they run high the skin has broken up, where low it has cooled into rafts.
+        float heat = (MathF.Sin((x * 0.021f) + (2f * MathF.Sin(y * 0.013f))) + MathF.Sin((y * 0.017f) - (x * 0.008f))) * 0.5f;
+        if (heat > 0.45f)
+        {
+            return skin < 0.55f ? s_open : s_heat;
+        }
+
+        if (heat < -0.4f)
+        {
+            return s_plateDark;
+        }
+
         return skin < OpenShare ? s_open : skin < 0.6f ? s_plate : s_plateDark;
     }
 
