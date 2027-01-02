@@ -54,7 +54,7 @@ A bonus roll, from a monster's rank (`spawning.json:ranks`) or a Blood Moon (`sp
 
 **The scheduled world boss** pays each qualified character once per turn ([world-boss.md](world-boss.md), [ADR-102](../adr/ADR-102-scheduled-world-boss.md)).
 
-**The challenge tower** pays gold and a chest for a floor passed for the first time, never again ([challenge-tower.md](challenge-tower.md), [ADR-225](../adr/ADR-225-a-tower-without-a-top.md)).
+**The challenge tower** pays gold for a floor passed for the first time, and bags on every fifth and tenth one, never again ([challenge-tower.md](challenge-tower.md), [ADR-225](../adr/ADR-225-a-tower-without-a-top.md)). What is in a bag is drawn when it is opened, from `item_bags.json` ([ADR-230](../adr/ADR-230-a-bag-to-open.md)).
 
 **Party rifts** pay each member gold for a cleared run, a limited number of times a day; monsters inside pay nothing ([rifts.md](rifts.md), [ADR-106](../adr/ADR-106-party-rifts.md)).
 

@@ -9,8 +9,11 @@ using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.VectorArt.Interface;
+using Carbon.App.VectorArt.Compiled;
 using Carbon.App.Ui.Controls.Layout;
 using Carbon.App.Ui.Controls.Text;
 using Carbon.App.Ui.Skin;
@@ -19,9 +22,11 @@ using Carbon.App.Ui.Skin.Panels;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Items.Tower;
 
 namespace Carbon.App.Hud.Activities.Tower;
@@ -199,7 +204,7 @@ internal sealed class TowerModalWidget
 
         if (!this.IsTaken(in view) && pay.Bag != 0U)
         {
-            RectangleF chest = TowerWindowLayout.Chest(in panel);
+            RectangleF chest = TowerWindowLayout.Chest(in panel, view.HasWaiting);
             _bagCount = pay.GemBag != 0U ? MostBags : 1;
             _cells[_cellCount++] = (TowerWindowLayout.Bag(in chest, 0, _bagCount), pay.Bag, 1);
             if (pay.GemBag != 0U)
@@ -230,8 +235,16 @@ internal sealed class TowerModalWidget
             return;
         }
 
-        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        RectangleF chest = TowerWindowLayout.Chest(in panel, view.HasWaiting);
         UiSurface.DrawCard(spriteBatch, skin, in chest);
+        RectangleF badge = TowerWindowLayout.Difficulty(in panel);
+        ColorRgba strength = this.Strength(out _);
+        skin.DrawFill(spriteBatch, in badge, new ColorRgba(strength.R, strength.G, strength.B, 56));
+        skin.DrawEdge(spriteBatch, in badge, UiSide.Left, 3f, strength);
+        if (!this.IsTaken(in view))
+        {
+            skin.DrawFill(spriteBatch, new RectangleF(chest.X + UiMetrics.CardInset, chest.Bottom - 36f, chest.Width - (UiMetrics.CardInset * 2f), 1f), UiPalette.BorderSubtle);
+        }
         RectangleF up = TowerWindowLayout.Up(in panel);
         UiButton.Draw(spriteBatch, skin, in up, UiButtonKind.Secondary, UiButton.Resolve(in up, f.Mouse, pointerDown));
         RectangleF down = TowerWindowLayout.Down(in panel);
@@ -247,7 +260,7 @@ internal sealed class TowerModalWidget
         RectangleF climb = TowerWindowLayout.Climb(in panel);
         bool open = TowerRules.CanStartAt(this.Chosen, view.HighestFloor);
         UiButton.Draw(spriteBatch, skin, in climb, UiButtonKind.Primary, UiButton.Resolve(in climb, f.Mouse, pointerDown, open));
-        for (int i = 0; i < _cellCount; i++)
+        for (int i = _bagCount; i < _cellCount; i++)
         {
             RectangleF cell = _cells[i].Rect;
             ItemCell.Draw(spriteBatch, skin, in cell, this.State(i) with { Hover = f.Mouse is { } point && cell.Contains(point) });
@@ -279,11 +292,50 @@ internal sealed class TowerModalWidget
         TowerPillar.DrawArrow(f.Geometry, up.Center, up: true, UiPalette.TextPrimary);
         RectangleF down = TowerWindowLayout.Down(in panel);
         TowerPillar.DrawArrow(f.Geometry, down.Center, up: false, this.Chosen > 1 ? UiPalette.TextPrimary : UiPalette.TextDisabled);
-        for (int i = 0; i < _cellCount; i++)
+        this.DrawMarksToBag(f.Geometry, in view, in panel);
+        for (int i = 0; i < _bagCount; i++)
+        {
+            RectangleF picture = _cells[i].Rect;
+            TowerBagStand.Draw(f.Geometry, in picture, ItemRarityColors.GetTitle(this.Rarity(i)));
+            RectangleF now = TowerBagStand.Breathing(in picture, time, i);
+            if (f.Art is not null && f.Art.TryGetItem(_cells[i].Id, out CompiledItemVectorArt? bag))
+            {
+                InterfaceArt.Gear(f.Geometry, bag, now.Center, now.Width, 0, default, time, f.Quality);
+            }
+        }
+
+        for (int i = _bagCount; i < _cellCount; i++)
         {
             RectangleF cell = _cells[i].Rect;
             ItemCell.DrawIcon(f.Geometry, f.Art, in cell, this.State(i), f.AnimTime, f.Quality);
         }
+    }
+
+    // Five marks for the five floors up to the next bag: passed ones filled, the chosen one ringed, the bag's own larger.
+    private void DrawMarksToBag(GeometryBatch batch, in TowerView view, in RectangleF panel)
+    {
+        RectangleF chest = TowerWindowLayout.Chest(in panel, view.HasWaiting);
+        int first = (this.Chosen - 1) / TowerWindowLayout.Marks * TowerWindowLayout.Marks;
+        for (int i = 0; i < TowerWindowLayout.Marks; i++)
+        {
+            int floor = first + i + 1;
+            RectangleF mark = TowerWindowLayout.Mark(in chest, i);
+            Vector2 middle = mark.Center;
+            float reach = mark.Width * (i == TowerWindowLayout.Marks - 1 ? 0.75f : 0.5f);
+            if (floor == this.Chosen)
+            {
+                Diamond(batch, middle, reach + 3f, UiPalette.TextWarm);
+            }
+
+            Diamond(batch, middle, reach + 1f, UiPalette.TextOutline);
+            Diamond(batch, middle, reach - 1f, floor <= view.HighestFloor ? UiPalette.Ember : UiPalette.BorderSubtle);
+        }
+    }
+
+    private static void Diamond(GeometryBatch batch, Vector2 middle, float reach, ColorRgba color)
+    {
+        batch.FillTriangle(middle + new Vector2(-reach, 0f), middle + new Vector2(0f, -reach), middle + new Vector2(reach, 0f), color);
+        batch.FillTriangle(middle + new Vector2(-reach, 0f), middle + new Vector2(reach, 0f), middle + new Vector2(0f, reach), color);
     }
 
     private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerFloorPay pay, bool pointerDown)
@@ -303,7 +355,7 @@ internal sealed class TowerModalWidget
         this.DrawChestText(in f, in view, in panel, in pay);
         this.DrawWaitingText(in f, in view, in panel, pointerDown);
         this.DrawClimbText(in f, in view, in panel, pointerDown);
-        for (int i = 0; i < _cellCount; i++)
+        for (int i = _bagCount; i < _cellCount; i++)
         {
             RectangleF cell = _cells[i].Rect;
             ItemCell.DrawText(spriteBatch, f.Skin, f.Fonts, in cell, this.State(i));
@@ -350,17 +402,22 @@ internal sealed class TowerModalWidget
             UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.window.boss"), in boss, boss.Width, UiPalette.DangerText, outline, UiMetrics.BodyScale);
         }
 
-        int level = TowerRules.LevelOf(this.Chosen);
-        int stage = _combat.Progression?.Current?.StagePower.GetEquivalentStage(_combat.LocalPlayerPower) ?? 1;
+        ColorRgba strength = this.Strength(out int stage);
         RectangleF line = TowerWindowLayout.Level(in panel);
         string levels = _level.Get(
             (this.Chosen, stage, version),
             static k => GameText.Format("tower.window.level", TextArg.Ungrouped("level", TowerRules.LevelOf(k.Floor)), TextArg.Ungrouped("stage", k.Stage)));
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, levels, new Vector2(line.X, line.Y), line.Width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        RectangleF word = TowerWindowLayout.Difficulty(in panel);
-        UiText.DrawTruncatedOutlinedString(
-            spriteBatch, font, GameText.Get(TowerText.DifficultyKey(level, stage)), new Vector2(word.X, word.Y), word.Width, TowerText.DifficultyColor(level, stage), outline,
+        RectangleF badge = TowerWindowLayout.Difficulty(in panel);
+        UiText.DrawCenteredTruncatedText(
+            spriteBatch, font, GameText.Get(TowerText.DifficultyKey(TowerRules.LevelOf(this.Chosen), stage)), in badge, badge.Width - UiMetrics.Space2, strength, outline,
             UiMetrics.BodyScale);
+    }
+
+    private ColorRgba Strength(out int stage)
+    {
+        stage = _combat.Progression?.Current?.StagePower.GetEquivalentStage(_combat.LocalPlayerPower) ?? 1;
+        return TowerText.DifficultyColor(TowerRules.LevelOf(this.Chosen), stage);
     }
 
     private void DrawChestText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerFloorPay pay)
@@ -374,7 +431,7 @@ internal sealed class TowerModalWidget
             "tower.window.time", new TextArg("minutes", k.Seconds / 60), new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, limit, new Vector2(time.X, time.Y), time.Width, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
 
-        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        RectangleF chest = TowerWindowLayout.Chest(in panel, view.HasWaiting);
         float x = chest.X + UiMetrics.CardInset;
         float width = chest.Width - (UiMetrics.CardInset * 2f);
         if (this.IsTaken(in view))
@@ -393,17 +450,16 @@ internal sealed class TowerModalWidget
         {
             RectangleF name = TowerWindowLayout.BagName(in _cells[i].Rect);
             UiText.DrawCenteredTruncatedText(
-                spriteBatch, font, _inventory.Items.GetDisplayName(_cells[i].Id), in name, name.Width, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+                spriteBatch, font, _inventory.Items.GetDisplayName(_cells[i].Id), in name, name.Width, ItemRarityColors.GetTitle(this.Rarity(i)), outline, UiMetrics.BodyScale);
         }
 
-        RectangleF hint = new(x, chest.Bottom - 64f, width, 18f);
-        UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.window.open_hint"), in hint, width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         // The gold of this floor stands on the card's foot, apart from the bags that may be another floor's.
+        string pays = GameText.Get("tower.window.pays");
         float money = MoneyText.Measure(f.Skin, font, pay.Gold);
-        Vector2 at = new(MathF.Floor(chest.Right - UiMetrics.CardInset - money), chest.Bottom - 16f);
-        UiText.DrawTruncatedOutlinedString(
-            spriteBatch, font, GameText.Get("tower.window.pays"), new Vector2(x, chest.Bottom - 24f), width - money - UiMetrics.Space3, UiPalette.TextPrimary, outline,
-            UiMetrics.BodyScale);
+        float words = MathF.Min(font.MeasureString(pays).Width * UiMetrics.BodyScale, width - money - UiMetrics.Space2);
+        float start = MathF.Floor(chest.Center.X - ((words + UiMetrics.Space2 + money) * 0.5f));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, pays, new Vector2(start, chest.Bottom - 26f), words + 1f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        Vector2 at = new(MathF.Floor(start + words + UiMetrics.Space2), chest.Bottom - 18f);
         MoneyText.DrawSign(spriteBatch, f.Skin, at, diamond: false);
         MoneyText.DrawText(spriteBatch, f.Skin, font, pay.Gold, at, diamond: false);
     }
@@ -452,14 +508,11 @@ internal sealed class TowerModalWidget
             : GameText.Get("tower.window.climb_off");
         UiButton.DrawLabel(spriteBatch, font, label, in climb, UiButton.Resolve(in climb, f.Mouse, pointerDown, open));
         RectangleF line = TowerWindowLayout.Reason(in panel);
-        string? reason = view.Error != TowerError.None ? GameText.Get(TowerText.ErrorKey(view.Error))
-            : open ? null
+        string reason = view.Error != TowerError.None ? GameText.Get(TowerText.ErrorKey(view.Error))
+            : open ? GameText.Get("tower.window.open_hint")
             : (this.Chosen - 1) % TowerRules.ChestFloors != 0 ? GameText.Get("tower.window.not_start")
             : _reason.Get((this.Chosen - 1, version), static k => GameText.Format("tower.window.locked", TextArg.Ungrouped("floor", k.Value)));
-        if (reason is not null)
-        {
-            UiText.DrawCenteredTruncatedText(spriteBatch, font, reason, in line, line.Width, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
-        }
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, reason, in line, line.Width, open ? UiPalette.TextMuted : UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 
     private void DrawCard(in WindowFrame f)
@@ -477,6 +530,8 @@ internal sealed class TowerModalWidget
 
         _card.Hide();
     }
+
+    private ItemRarity Rarity(int index) => ItemRarities.Of(_inventory.Items.Rules, _cells[index].Id);
 
     private ItemCellState State(int index) => ItemCellState.OfStack(_inventory.Items.Rules, _cells[index].Id, _cells[index].Count);
 }

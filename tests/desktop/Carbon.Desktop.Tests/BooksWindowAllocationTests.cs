@@ -205,7 +205,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
-        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        RectangleF chest = TowerWindowLayout.Chest(in panel, waiting: true);
         WindowFrame frame = this.Frame(TowerWindowLayout.Bag(in chest, 0, 1).Center);
 
         this.Allocated(() => widget.Render(in frame, pointerDown: false)).Should().Be(0L);

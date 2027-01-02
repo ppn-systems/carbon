@@ -68,11 +68,23 @@ internal static class TowerWindowLayout
 
     public static RectangleF Level(in RectangleF panel) => Line(in panel, 78f, 18f);
 
-    public static RectangleF Difficulty(in RectangleF panel) => Line(in panel, 98f, 18f);
+    /// <summary>Gets the badge of the floor's strength.</summary>
+    public static RectangleF Difficulty(in RectangleF panel)
+    {
+        RectangleF line = Line(in panel, 100f, 22f);
+        return new RectangleF(line.X, line.Y, BadgeW, line.Height);
+    }
 
-    public static RectangleF Time(in RectangleF panel) => Line(in panel, 118f, 18f);
+    public static RectangleF Time(in RectangleF panel)
+    {
+        RectangleF badge = Difficulty(in panel);
+        RectangleF line = Line(in panel, 102f, 18f);
+        float left = badge.Right + UiMetrics.Space3;
+        return new RectangleF(left, line.Y, line.Right - left, line.Height);
+    }
 
-    public static RectangleF Chest(in RectangleF panel) => Line(in panel, 142f, 212f);
+    /// <summary>Gets the card of the chosen floor's pay: down to the waiting card, or to the climb's reason when nothing waits.</summary>
+    public static RectangleF Chest(in RectangleF panel, bool waiting) => Line(in panel, 132f, waiting ? 222f : 320f);
 
     public static RectangleF Waiting(in RectangleF panel) => Line(in panel, 362f, 90f);
 
@@ -86,25 +98,41 @@ internal static class TowerWindowLayout
         return new RectangleF(waiting.Right - ClaimW - UiMetrics.Space2, waiting.Y + 40f, ClaimW, ClaimH);
     }
 
-    /// <summary>Where the bags stand below the chest card's top.</summary>
-    public const float BagsTop = 56f;
-
     /// <summary>The room under one bag for its name.</summary>
-    public const float BagNameW = 150f;
+    public const float BagNameW = 180f;
+
+    private const float BadgeW = 150f;
+
+    // A card this high or higher shows its bags large.
+    private const float TallCard = 260f;
+
+    /// <summary>How many marks show the way to the next bag.</summary>
+    public const int Marks = 5;
+
+    private const float MarkSide = 12f;
+    private const float MarkStep = 24f;
 
     /// <summary>Where the cells of what waits start below their card's top.</summary>
     public const float WaitingTop = 34f;
 
-    /// <summary>Gets the cell of bag <paramref name="index"/> of <paramref name="count"/>, each over the middle of its share of the card.</summary>
+    /// <summary>Gets the picture of bag <paramref name="index"/> of <paramref name="count"/>, each over the middle of its share of the card.</summary>
     public static RectangleF Bag(in RectangleF chest, int index, int count)
     {
-        float side = ItemCell.Side(ItemCellSize.Large);
+        bool tall = chest.Height >= TallCard;
+        float side = tall ? 144f : 96f;
         float middle = chest.X + (chest.Width * ((index * 2) + 1) / (count * 2));
-        return new RectangleF(MathF.Floor(middle - (side * 0.5f)), chest.Y + BagsTop, side, side);
+        return new RectangleF(MathF.Floor(middle - (side * 0.5f)), chest.Y + (tall ? 58f : 32f), side, side);
     }
 
-    /// <summary>Gets the line of the name under a bag.</summary>
-    public static RectangleF BagName(in RectangleF cell) => new(MathF.Floor(cell.Center.X - (BagNameW * 0.5f)), cell.Bottom + UiMetrics.Space2, BagNameW, 20f);
+    /// <summary>Gets the line of the name under a bag and its plinth.</summary>
+    public static RectangleF BagName(in RectangleF picture) => new(MathF.Floor(picture.Center.X - (BagNameW * 0.5f)), picture.Bottom + 10f, BagNameW, 20f);
+
+    /// <summary>Gets mark <paramref name="index"/> of the five on the way to the next bag.</summary>
+    public static RectangleF Mark(in RectangleF chest, int index)
+    {
+        float left = chest.Center.X - ((((Marks - 1) * MarkStep) + MarkSide) * 0.5f);
+        return new RectangleF(MathF.Floor(left + (index * MarkStep)), chest.Bottom - 54f, MarkSide, MarkSide);
+    }
 
     /// <summary>Gets cell <paramref name="index"/> of what waits, in one line from <paramref name="card"/>'s left.</summary>
     public static RectangleF Cell(in RectangleF card, float top, int index)
