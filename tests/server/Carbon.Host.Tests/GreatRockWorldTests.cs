@@ -45,6 +45,20 @@ public sealed class GreatRockWorldTests
     }
 
     [Fact]
+    public void WithTheSameSeedAndAnotherSecret_TheRocksStandTheSame()
+    {
+        Fixture one = new(secret: 1UL);
+        Fixture other = new(secret: 2UL);
+        one.Enter();
+        other.Enter();
+
+        MapProp[] rocks = one.Rocks();
+
+        rocks.Should().NotBeEmpty();
+        other.Rocks().Should().Equal(rocks, "nothing of a standing rock knows what it will hold");
+    }
+
+    [Fact]
     public void EveryItemOfThePlacesBand_LiesThereSooner_OrLater_AndNothingElse()
     {
         Fixture f = new(secret: 1UL);
@@ -124,6 +138,17 @@ public sealed class GreatRockWorldTests
             this.World.TryEnterWorld(Digger, hero).Status.Should().Be(OpStatus.Ok);
             this.World.Chunks.UpdateAroundPosition(at, chunkRadius: 2, evictionRadius: 16);
             this.Step(1);
+        }
+
+        public MapProp[] Rocks()
+        {
+            List<MapProp> rocks = [];
+            foreach (Chunk2D chunk in this.World.Chunks.Chunks.Active)
+            {
+                rocks.AddRange(chunk.Props.Where(prop => prop.Type == MapPropKind.GreatRock));
+            }
+
+            return [.. rocks.OrderBy(prop => prop.WorldPositionX).ThenBy(prop => prop.WorldPositionY)];
         }
 
         // Rocks of one place, told apart by their tiles, so each has a draw of its own.
