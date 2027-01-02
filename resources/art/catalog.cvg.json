@@ -422,6 +422,14 @@
       "level": 32,
       "accentColor": "#BEF264",
       "file": "monsters/spore_drifter.cvg.json"
+    },
+    {
+      "archetypeId": 148,
+      "id": "gloom_snapper",
+      "title": "Gloom Snapper",
+      "level": 38,
+      "accentColor": "#CBD5E1",
+      "file": "monsters/gloom_snapper.cvg.json"
     }
   ],
   "npcs": [
