@@ -33,9 +33,6 @@ public static class WorldGeneratorFactory
     public static bool IsProcedural(string generatorKind) =>
         string.Equals(generatorKind, WorldGeneratorKinds.Procedural, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Gets whether there is a generator of this kind.</summary>
-    public static bool IsKnown(string generatorKind) => generatorKind is not null && s_builders.ContainsKey(generatorKind);
-
     /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
     /// <param name="generatorKind">Configured zone generator kind.</param>
     /// <param name="seed">Deterministic world seed.</param>

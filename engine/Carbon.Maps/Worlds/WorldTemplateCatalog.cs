@@ -6,7 +6,6 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Travel;
 
 namespace Carbon.Maps.Worlds;
@@ -39,7 +38,7 @@ public sealed class WorldTemplateCatalog
                 throw new InvalidDataException($"World '{template.WorldId}' must specify positive TileSize and Frequency.");
             }
 
-            if (!WorldGeneratorFactory.IsKnown(template.GeneratorKind))
+            if (!WorldGeneratorKinds.IsKnown(template.GeneratorKind))
             {
                 throw new InvalidDataException($"World '{template.WorldId}' names the unknown generator '{template.GeneratorKind}'.");
             }

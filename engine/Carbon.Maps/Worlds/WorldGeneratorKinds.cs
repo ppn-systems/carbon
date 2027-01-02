@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 
 namespace Carbon.Maps.Worlds;
 
@@ -24,6 +25,23 @@ public static class WorldGeneratorKinds
 
     /// <summary>Generator kind identifier for the guild war battlefield (ADR-097).</summary>
     public const string Warfield = "warfield";
+
+    /// <summary>Gets every kind there is; <c>WorldGeneratorFactory</c> builds each.</summary>
+    public static IReadOnlyList<string> All { get; } = [Procedural, Skyhaven, Cavern, Tower, Rift, Warfield];
+
+    /// <summary>Gets whether there is a generator of this kind.</summary>
+    public static bool IsKnown(string kind)
+    {
+        for (int i = 0; i < All.Count; i++)
+        {
+            if (string.Equals(kind, All[i], StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Gets whether a world of this generator lies under the ground of another world (ADR-227).</summary>
     public static bool IsUnderground(string kind) => string.Equals(kind, Cavern, StringComparison.OrdinalIgnoreCase);

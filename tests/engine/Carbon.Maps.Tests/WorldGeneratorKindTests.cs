@@ -25,7 +25,18 @@ public sealed class WorldGeneratorKindTests
         IWorldGenerator generator = WorldGeneratorFactory.Create(kind!, 7UL, 0.01f, 32f, StructureCatalog.LoadEmbedded());
 
         WorldGeneratorFactory.IsProcedural(kind!).Should().Be(generator is ProceduralWorldGenerator);
-        WorldGeneratorFactory.IsKnown(kind!).Should().BeTrue();
+        WorldGeneratorKinds.IsKnown(kind!).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Create_BuildsEveryKindThereIs()
+    {
+        StructureCatalog structures = StructureCatalog.LoadEmbedded();
+
+        foreach (string kind in WorldGeneratorKinds.All)
+        {
+            WorldGeneratorFactory.Create(kind, 7UL, 0.01f, 32f, structures).Should().NotBeNull(kind);
+        }
     }
 
     [Theory]
@@ -37,6 +48,6 @@ public sealed class WorldGeneratorKindTests
         Action create = () => WorldGeneratorFactory.Create(kind!, 7UL, 0.01f, 32f, StructureCatalog.LoadEmbedded());
 
         create.Should().Throw<ArgumentException>();
-        WorldGeneratorFactory.IsKnown(kind!).Should().BeFalse();
+        WorldGeneratorKinds.IsKnown(kind!).Should().BeFalse();
     }
 }
