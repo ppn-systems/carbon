@@ -162,11 +162,11 @@ internal static class WorldSoundCues
         PropCategory.Structure => material == StructureMaterial.Wood ? AudioCueIds.HarvestChop : AudioCueIds.HarvestMine,
         PropCategory.None or PropCategory.Flora or _ => prop switch
         {
-            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster => AudioCueIds.HarvestPick,
+            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster or MapPropKind.GlowcapBed => AudioCueIds.HarvestPick,
             MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or MapPropKind.SilverVein or MapPropKind.CrystalCluster or MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.AncientShrine or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.GlacialCrystal or MapPropKind.LooseStones or MapPropKind.EmberiteVein or MapPropKind.StarfallVein or MapPropKind.BonePile or MapPropKind.SoulBrazier or MapPropKind.StalagmiteSpire or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent or MapPropKind.Motherlode
                 or MapPropKind.IcicleCluster or MapPropKind.FrozenBones or MapPropKind.BuriedPillar or MapPropKind.SandDrift or MapPropKind.CaveRoots or MapPropKind.GlowCaps
                 or MapPropKind.EmberCrack or MapPropKind.BasaltShards or MapPropKind.FrostRimeTrap or MapPropKind.SandBladeTrap or MapPropKind.EmberVent or
-                MapPropKind.GiantGlowcap or MapPropKind.MossyBoulder or MapPropKind.SporePods or MapPropKind.DripstoneCluster or MapPropKind.GlowcapBed or
+                MapPropKind.GiantGlowcap or MapPropKind.MossyBoulder or MapPropKind.SporePods or MapPropKind.DripstoneCluster or
                 MapPropKind.DrownedPillar or MapPropKind.LightReeds or MapPropKind.WaveWornRock or MapPropKind.ShellHeap or MapPropKind.PearlClam or
                 MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.GeodeBoulder or MapPropKind.SingingShards or MapPropKind.ResonantVein or
                 MapPropKind.CinderChimney or MapPropKind.ObsidianBlades or MapPropKind.CooledFlow or MapPropKind.EmberGeode or MapPropKind.SlagheartVein or MapPropKind.GreatRock or MapPropKind.CrackedWall or _ => AudioCueIds.HarvestChop,

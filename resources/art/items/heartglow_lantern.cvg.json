@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "itemId": 592,
+  "id": "heartglow_lantern",
+  "displayName": "Heartglow Lantern",
+  "tier": 4,
+  "categoryLabel": "Light Source",
+  "accentColor": "#FFC27A",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -5.59,
+      "rx": 2.44,
+      "ry": 2.44,
+      "thickness": 2.44,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -5.59,
+      "rx": 2.44,
+      "ry": 2.44,
+      "thickness": 1.32,
+      "color": "#F59E0B"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.26,
+          -3.9
+        ],
+        [
+          5.26,
+          -3.9
+        ],
+        [
+          3.76,
+          -1.83
+        ],
+        [
+          -3.76,
+          -1.83
+        ]
+      ],
+      "color": "#B45309",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 2.3,
+      "rx": 6.01,
+      "ry": 5.07,
+      "color": "#F59E0B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 2.3,
+      "rx": 4.51,
+      "ry": 3.95,
+      "color": "#FFD27A"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 2.87,
+      "rx": 2.63,
+      "ry": 2.63,
+      "color": "#FFF3C4"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.76,
+      "y": -1.83,
+      "x2": -4.7,
+      "y2": 7.0,
+      "thickness": 1.32,
+      "color": "#7C2D12"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.76,
+      "y": -1.83,
+      "x2": 4.7,
+      "y2": 7.0,
+      "thickness": 1.32,
+      "color": "#7C2D12"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.01,
+          6.81
+        ],
+        [
+          6.01,
+          6.81
+        ],
+        [
+          4.7,
+          9.25
+        ],
+        [
+          -4.7,
+          9.25
+        ]
+      ],
+      "color": "#B45309",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -8.83,
+      "y": 2.3,
+      "x2": -7.33,
+      "y2": 2.3,
+      "thickness": 0.94,
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.33,
+      "y": 2.3,
+      "x2": 8.83,
+      "y2": 2.3,
+      "thickness": 0.94,
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.89,
+      "y": -2.4,
+      "x2": -6.58,
+      "y2": -1.27,
+      "thickness": 0.94,
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.89,
+      "y": -2.4,
+      "x2": 6.58,
+      "y2": -1.27,
+      "thickness": 0.94,
+      "color": "#FDE68A"
+    }
+  ]
+}
