@@ -20,7 +20,7 @@ namespace Carbon.Maps.Generators;
 /// Pairs 1:1 with the Overworld's <see cref="CaveEntranceResolver"/> using the shared <see cref="Seed"/> and
 /// frequency so every surface <c>CaveEntrance</c> opens into an isolated, 100%-connected multi-chamber cavern.
 /// </summary>
-public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
+public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites, IDeepShaftSites
 {
     private const int MaxCachedPockets = 384;
 
@@ -140,6 +140,14 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
 
     /// <inheritdoc/>
     public MotherlodeSite? MotherlodeOf(int cellX, int cellY) => this.TryGetPocket(cellX, cellY)?.Motherlode;
+
+    /// <inheritdoc/>
+    public bool TryGetDeepShaft(int cellX, int cellY, out (int TileX, int TileY) tile)
+    {
+        (int TileX, int TileY)? shaft = this.TryGetPocket(cellX, cellY)?.DeepShaft;
+        tile = shaft.GetValueOrDefault();
+        return shaft.HasValue;
+    }
 
     /// <inheritdoc/>
     public HiddenChamberSite? HiddenChamberOf(int cellX, int cellY) => this.TryGetPocket(cellX, cellY)?.HiddenChamber;

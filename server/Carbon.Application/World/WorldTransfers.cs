@@ -83,9 +83,10 @@ internal sealed class WorldTransfers : IWorldJourneys
         }
 
         Carbon.Maps.Caverns.CaveEntranceSite caveSite = default;
+        StructureKind way = default;
         if (journey.PortalTile is { } portal)
         {
-            OpStatus refusal = this.CheckPassage(connectionId, source, target, portal, out caveSite);
+            OpStatus refusal = this.CheckPassage(connectionId, source, target, portal, out caveSite, out way);
             if (refusal != OpStatus.Ok)
             {
                 return WorldTransferOutcome.Failed(refusal);
@@ -98,13 +99,26 @@ internal sealed class WorldTransfers : IWorldJourneys
         CharacterWrite write;
         lock (_sessions.Gate)
         {
+            // Asked again under the gate: whoever stepped away while it was waited for stays where they are.
+            if (journey.PortalTile is { } held)
+            {
+                OpStatus refusal = this.CheckPassage(connectionId, source, target, held, out caveSite, out way);
+                if (refusal != OpStatus.Ok)
+                {
+                    return WorldTransferOutcome.Failed(refusal);
+                }
+            }
+
             if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, purpose == WorldTransferPurpose.Operator, refuseDead)
                 || snapshot is null)
             {
                 return WorldTransferOutcome.Failed(refuseDead && source.IsPlayerDead(connectionId) ? OpStatus.Forbidden : OpStatus.NotFound);
             }
 
-            nextRecord = TransferRecords.Next(source, target, snapshot, new Vector2(leaveX, leaveY), in journey, in caveSite);
+            // ADR-227 D4: whoever comes up into a mine has that mine's mouth as their place on the surface.
+            string? surface = way == StructureKind.DeepAscent && _passages.TryFindSurface(target.WorldId, out string above) ? above : null;
+            nextRecord = TransferRecords.Next(
+                source, target, snapshot, new Vector2(leaveX, leaveY), in journey, new CaveWay(caveSite, way, surface));
 
             // A war fighter's saved record stays the one from before the war (ADR-097 D5); they enter rested and clean.
             saved = nextRecord;
@@ -191,9 +205,11 @@ internal sealed class WorldTransfers : IWorldJourneys
         AuthoritativeWorld source,
         AuthoritativeWorld target,
         (int X, int Y) tile,
-        out Carbon.Maps.Caverns.CaveEntranceSite caveSite)
+        out Carbon.Maps.Caverns.CaveEntranceSite caveSite,
+        out StructureKind way)
     {
         caveSite = default;
+        way = default;
         if (!_passages.TryFind(source.WorldId, target.WorldId, out WorldPassage passage))
         {
             return OpStatus.Invalid;
@@ -206,15 +222,18 @@ internal sealed class WorldTransfers : IWorldJourneys
                 : OpStatus.OutOfRange;
         }
 
+        way = passage.Structure;
+        bool deep = way is StructureKind.DeepShaft or StructureKind.DeepAscent;
         return !source.IsNearPortalTile(connectionId, tile.X, tile.Y) ? OpStatus.OutOfRange
-            : source.TryResolveCavePortalAt(tile.X, tile.Y, out caveSite) ? OpStatus.Ok
-            : OpStatus.NotFound;
+            : (deep ? source.TryResolveDeepWayAt(tile.X, tile.Y, out caveSite) : source.TryResolveCavePortalAt(tile.X, tile.Y, out caveSite))
+                ? OpStatus.Ok
+                : OpStatus.NotFound;
     }
 
     /// <inheritdoc/>
     public OpStatus CheckBalloon(ulong connectionId, string targetWorldId, int tileX, int tileY) =>
         !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target) ? OpStatus.NotFound
-        : this.CheckPassage(connectionId, _sessions.WorldOf(connectionId), target, (tileX, tileY), out _);
+        : this.CheckPassage(connectionId, _sessions.WorldOf(connectionId), target, (tileX, tileY), out _, out _);
 
     private readonly struct CharacterWrite(Persistence.Characters.CharacterWriteLedger writes, Guid characterId) : IDisposable
     {

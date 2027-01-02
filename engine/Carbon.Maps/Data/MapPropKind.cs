@@ -252,6 +252,66 @@ public enum MapPropKind : byte
     /// </summary>
     Motherlode = 46,
 
+    /// <summary>A cap far taller than a hero (Glowcap Forest).</summary>
+    GiantGlowcap = 47,
+
+    /// <summary>A boulder under moss (Glowcap Forest).</summary>
+    MossyBoulder = 48,
+
+    /// <summary>Pods full of spores (Glowcap Forest).</summary>
+    SporePods = 49,
+
+    /// <summary>Drips of stone (Glowcap Forest).</summary>
+    DripstoneCluster = 50,
+
+    /// <summary>A bed of small caps, gathered later (Glowcap Forest).</summary>
+    GlowcapBed = 51,
+
+    /// <summary>A pillar of a drowned building (Sunless Shore).</summary>
+    DrownedPillar = 52,
+
+    /// <summary>Reeds that give light (Sunless Shore).</summary>
+    LightReeds = 53,
+
+    /// <summary>A rock the water wore (Sunless Shore).</summary>
+    WaveWornRock = 54,
+
+    /// <summary>A heap of shells (Sunless Shore).</summary>
+    ShellHeap = 55,
+
+    /// <summary>A clam with a pearl, gathered later (Sunless Shore).</summary>
+    PearlClam = 56,
+
+    /// <summary>A spire of crystal (Crystal Forest).</summary>
+    CrystalSpire = 57,
+
+    /// <summary>A fan of crystal (Crystal Forest).</summary>
+    CrystalFan = 58,
+
+    /// <summary>A boulder split on crystal (Crystal Forest).</summary>
+    GeodeBoulder = 59,
+
+    /// <summary>Shards that ring (Crystal Forest).</summary>
+    SingingShards = 60,
+
+    /// <summary>A ringing vein, gathered later (Crystal Forest).</summary>
+    ResonantVein = 61,
+
+    /// <summary>A chimney that smokes (Sea of Fire).</summary>
+    CinderChimney = 62,
+
+    /// <summary>Blades of black glass (Sea of Fire).</summary>
+    ObsidianBlades = 63,
+
+    /// <summary>A flow gone cold (Sea of Fire).</summary>
+    CooledFlow = 64,
+
+    /// <summary>A stone with an ember inside (Sea of Fire).</summary>
+    EmberGeode = 65,
+
+    /// <summary>A vein of the fire below, gathered later (Sea of Fire).</summary>
+    SlagheartVein = 66,
+
     /// <summary>
     /// A large rock of a mine: nobody knows what is in it before it breaks (ADR-228 D1, D2).
     /// </summary>

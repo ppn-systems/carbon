@@ -7,6 +7,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 
@@ -76,7 +77,27 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         (_caveExitSafeMarginTiles > 0 &&
             _world.Generator.CavePortalKind == StructureKind.CaveExit &&
             _world.Generator.Caves is { } caves &&
-            caves.TryGetNearTile(tx, ty, _caveExitSafeMarginTiles, out _));
+            caves.TryGetNearTile(tx, ty, _caveExitSafeMarginTiles, out _)) ||
+        this.IsNearShaft(tx, ty);
+
+    // A shaft is as safe to come up at as the ladder.
+    private bool IsNearShaft(int tx, int ty)
+    {
+        if (_caveExitSafeMarginTiles <= 0 || _world.Generator is not IDeepShaftSites shafts)
+        {
+            return false;
+        }
+
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tx, ty);
+        if (!shafts.TryGetDeepShaft(cellX, cellY, out (int TileX, int TileY) way))
+        {
+            return false;
+        }
+
+        long dx = tx - way.TileX;
+        long dy = ty - way.TileY;
+        return (dx * dx) + (dy * dy) <= (long)_caveExitSafeMarginTiles * _caveExitSafeMarginTiles;
+    }
 
     private bool IsBlockedByBuilding(int tx, int ty) =>
         _world.Buildings.TryGetStructure(tx, ty, out _) ||

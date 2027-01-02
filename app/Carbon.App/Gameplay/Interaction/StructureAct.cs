@@ -19,6 +19,8 @@ internal static class StructureAct
         structure is StructureKind.AirshipBalloon ? InteractionKind.Portal
         : structure is StructureKind.CaveEntrance ? InteractionKind.EnterCave
         : structure is StructureKind.CaveExit ? InteractionKind.ExitCave
+        : structure is StructureKind.DeepShaft ? InteractionKind.DescendShaft
+        : structure is StructureKind.DeepAscent ? InteractionKind.ClimbAscent
         : structure is StructureKind.Waystone ? InteractionKind.Waystone
         : structure is StructureKind.Mailbox ? InteractionKind.Mailbox
         : structure is StructureKind.BountyBoard ? InteractionKind.BountyBoard

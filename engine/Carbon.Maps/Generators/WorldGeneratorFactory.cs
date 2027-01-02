@@ -21,6 +21,7 @@ public static class WorldGeneratorFactory
             new ProceduralWorldGenerator(new WorldGenerationConfig(seed, frequency, tileSize), structures: structures),
         [WorldGeneratorKinds.Skyhaven] = static (seed, frequency, tileSize, structures, _) => new SkyhavenGenerator(seed, frequency, tileSize, structures),
         [WorldGeneratorKinds.Cavern] = static (seed, frequency, tileSize, structures, caves) => new CavernWorldGenerator(seed, frequency, tileSize, structures, caves),
+        [WorldGeneratorKinds.Underworld] = static (seed, frequency, tileSize, structures, caves) => new UnderworldWorldGenerator(seed, frequency, tileSize, structures, caves),
         [WorldGeneratorKinds.Tower] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures),
         [WorldGeneratorKinds.Rift] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures, rift: true),
         [WorldGeneratorKinds.Warfield] = static (seed, frequency, tileSize, structures, _) => new WarfieldGenerator(seed, frequency, tileSize, structures),
