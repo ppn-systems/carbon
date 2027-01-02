@@ -56,6 +56,8 @@ internal sealed class OutboundBatch
         this.Despawns = this.Kind<OutboundDespawn>(512, BodySends.Despawn);
         this.Deltas = this.Kind<OutboundDelta>(64, BodySends.Delta);
         this.SlotChanges = this.Kind<OutboundSlotChange>(32, PlayerSends.SlotChange);
+        // After the slot changes: what a bag gave is in the bag when the client pictures it (ADR-230 D7).
+        this.BagOpenings = this.Kind<OutboundBagOpened>(4, PlayerSends.BagOpened);
         // After the slot changes, so the client already holds the emptied slot when it shows the break (ADR-035).
         this.TreasureStatuses = this.Kind<OutboundTreasureStatus>(8, ContestSends.Treasure);
         this.DefenceStatuses = this.Kind<OutboundDefenceStatus>(8, ContestSends.Defence);
@@ -133,6 +135,8 @@ internal sealed class OutboundBatch
     public OutboundKind<OutboundDespawn> Despawns { get; }
     public OutboundKind<OutboundDelta> Deltas { get; }
     public OutboundKind<OutboundSlotChange> SlotChanges { get; }
+    /// <summary>Gets what opened bags gave (ADR-230).</summary>
+    public OutboundKind<OutboundBagOpened> BagOpenings { get; }
     public OutboundKind<OutboundTreasureStatus> TreasureStatuses { get; }
     public OutboundKind<OutboundDefenceStatus> DefenceStatuses { get; }
     public OutboundKind<OutboundQuestStatus> QuestStatuses { get; }

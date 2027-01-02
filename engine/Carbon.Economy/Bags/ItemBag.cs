@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using Carbon.Primitives.Random;
 
@@ -38,6 +39,47 @@ public sealed record ItemBag(uint ItemId, int Picks, IReadOnlyList<ItemBagLine> 
         }
 
         return [.. drops];
+    }
+
+    /// <summary>
+    /// Writes other things this bag can hold into <paramref name="others"/>: each once, none of <paramref name="drops"/>,
+    /// beginning at a place <paramref name="start"/> chooses. The order and the choice say nothing of how likely one is.
+    /// </summary>
+    /// <returns>How many were written.</returns>
+    public int Others(ReadOnlySpan<ItemBagDrop> drops, ulong start, Span<uint> others)
+    {
+        List<uint> all = [];
+        foreach (ItemBagLine line in this.Contents)
+        {
+            foreach (uint item in line.Items)
+            {
+                if (!all.Contains(item) && !Holds(drops, item))
+                {
+                    all.Add(item);
+                }
+            }
+        }
+
+        int written = Math.Min(all.Count, others.Length);
+        for (int i = 0; i < written; i++)
+        {
+            others[i] = all[(int)((start + (ulong)i) % (ulong)all.Count)];
+        }
+
+        return written;
+    }
+
+    private static bool Holds(ReadOnlySpan<ItemBagDrop> drops, uint item)
+    {
+        foreach (ItemBagDrop drop in drops)
+        {
+            if (drop.ItemId == item)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void Add(List<ItemBagDrop> drops, uint item, int count)
