@@ -2218,6 +2218,50 @@
           "procChance": 0.25
         }
       ]
+    },
+    {
+      "id": "root_fire_keeper",
+      "minLevel": 1,
+      "maxLevel": 100,
+      "archetypeId": 154,
+      "displayName": "Keeper of the Root Fire",
+      "visualArchetype": "root_fire_keeper",
+      "lootTableId": "boss_root_fire_keeper",
+      "isBoss": true,
+      "enrage": {
+        "speedMultiplier": 1.2,
+        "damageMultiplier": 1.2
+      },
+      "radius": 28,
+      "stats": {
+        "hp": 4200,
+        "damage": 56,
+        "armor": 28,
+        "speed": 90
+      },
+      "aggroRange": 360,
+      "leashRange": 700,
+      "engageRange": 150,
+      "retreatRange": 0,
+      "patrolRadius": 64,
+      "behavior": {
+        "role": "Melee",
+        "giveUpTicks": 600,
+        "threatSwitchMargin": 1.25
+      },
+      "preferredBiomes": [
+        "GlowcapForest",
+        "SunlessShore",
+        "CrystalForest",
+        "SeaOfFire"
+      ],
+      "attacks": [
+        { "kind": "Melee", "minRange": 0, "maxRange": 84, "windupTicks": 33, "travelTicks": 4, "activeTicks": 4, "recoveryTicks": 24, "cooldownTicks": 90, "damageMultiplier": 1.3, "areaRadius": 110, "halfAngleDegrees": 70, "visualVfxId": 2, "procEffectKey": "burning" },
+        { "kind": "Melee", "minRange": 0, "maxRange": 110, "windupTicks": 42, "travelTicks": 4, "activeTicks": 4, "recoveryTicks": 30, "cooldownTicks": 240, "damageMultiplier": 2.0, "areaRadius": 130, "halfAngleDegrees": 180, "visualVfxId": 41, "procEffectKey": "stunned" },
+        { "kind": "Spell", "minRange": 0, "maxRange": 360, "windupTicks": 45, "activeTicks": 30, "recoveryTicks": 24, "cooldownTicks": 300, "damageMultiplier": 1.4, "areaRadius": 96, "shape": "Circle", "visualVfxId": 14, "lingerTicks": 240, "lingerPulseTicks": 30, "lingerDamageMultiplier": 0.3, "procEffectKey": "burning" },
+        { "kind": "Spell", "maxHpFraction": 0.7, "minRange": 0, "maxRange": 360, "windupTicks": 66, "activeTicks": 30, "recoveryTicks": 30, "cooldownTicks": 600, "damageMultiplier": 1.8, "areaRadius": 150, "shape": "Circle", "visualVfxId": 14, "lingerTicks": 360, "lingerPulseTicks": 30, "lingerDamageMultiplier": 0.35, "procEffectKey": "burning" },
+        { "kind": "Melee", "maxHpFraction": 0.45, "minRange": 0, "maxRange": 150, "windupTicks": 57, "travelTicks": 4, "activeTicks": 4, "recoveryTicks": 36, "cooldownTicks": 420, "damageMultiplier": 2.4, "areaRadius": 180, "halfAngleDegrees": 180, "visualVfxId": 41, "procEffectKey": "stunned" }
+      ]
     }
   ]
 }

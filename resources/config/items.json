@@ -6863,6 +6863,24 @@
         "gem"
       ],
       "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 621,
+      "code": "root_fire_heart",
+      "name": "Heart of the Root Fire",
+      "category": "accessory",
+      "rarity": "legendary",
+      "tier": 6,
+      "requiredLevel": 75,
+      "maxStack": 1,
+      "basePrice": 6000,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [],
+      "equipSlot": "Accessory1",
+      "armorDefense": 9.0,
+      "bonusHealth": 32.0,
+      "actionHint": "Accessory | +9 DEF, +32 HP"
     }
   ]
 }

@@ -26,6 +26,7 @@ public sealed class AttackSystem : ISimulationSystem
     private readonly ProjectileAttackRule _projectile;
     private readonly SpellAttackRule _spell;
     private readonly LeapAttackRule _leap;
+    private readonly BurningGround _burning;
 
     // The attackers of the running tick: effects may despawn some, which reorders the pool.
     private Entity[] _busy = new Entity[64];
@@ -42,7 +43,8 @@ public sealed class AttackSystem : ISimulationSystem
         AttackStrikes strikes = new(effects);
         _melee = new MeleeAttackRule(strikes);
         _projectile = new ProjectileAttackRule(effects);
-        _spell = new SpellAttackRule(strikes);
+        _burning = new BurningGround(effects);
+        _spell = new SpellAttackRule(strikes, _burning);
         _leap = new LeapAttackRule(strikes);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(profiles.Length, ushort.MaxValue + 1);
         for (int i = 0; i < profiles.Length; i++)
@@ -58,6 +60,9 @@ public sealed class AttackSystem : ISimulationSystem
 
     /// <summary>Gets the number of registered profiles.</summary>
     public int ProfileCount => _profiles.Length;
+
+    /// <summary>Gets the circles that still burn.</summary>
+    public int BurningCount => _burning.Count;
 
     /// <summary>
     /// Gets a registered profile by index.
@@ -185,6 +190,9 @@ public sealed class AttackSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(world);
 
         EntityRegistry entities = world.Entities;
+
+        // Before the attacks, so that a circle lit on this tick first pulses a whole pulse later.
+        _burning.Step(world);
         int count = this.CollectBusy(entities);
         for (int i = 0; i < count; i++)
         {

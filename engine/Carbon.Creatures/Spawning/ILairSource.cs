@@ -30,4 +30,12 @@ public interface ILairSource
     /// <param name="cellX">Lair cell X.</param>
     /// <param name="cellY">Lair cell Y.</param>
     void Prepare(int cellX, int cellY);
+
+    /// <summary>
+    /// Whether <see cref="TryGetLair"/> can answer for a cell without searching. A scan leaves a cell that is not known yet
+    /// to a later one, having asked for it with <see cref="Prepare"/>.
+    /// </summary>
+    /// <param name="cellX">Lair cell X.</param>
+    /// <param name="cellY">Lair cell Y.</param>
+    bool IsKnown(int cellX, int cellY) => true;
 }

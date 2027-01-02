@@ -84,6 +84,15 @@ public readonly record struct AttackProfile
     /// <summary>Optional minion spawn count triggered on active tick (ADR-048).</summary>
     public byte SummonCount { get; init; }
 
+    /// <summary>Gets how long the circle of a spell stays alight after it struck, in ticks; 0 leaves nothing behind.</summary>
+    public uint LingerTicks { get; init; }
+
+    /// <summary>Gets the ticks between two strikes of the burning circle.</summary>
+    public uint LingerPulseTicks { get; init; }
+
+    /// <summary>Gets the share of the attacker's damage one strike of the burning circle deals.</summary>
+    public float LingerDamageMultiplier { get; init; }
+
     /// <summary>
     /// Gets whether this is a slam (ADR-158): a blow of the body that strikes all around the attacker, which has no side to
     /// turn to.
@@ -148,6 +157,15 @@ public readonly record struct AttackProfile
         if (!float.IsFinite(this.SelfHealFraction) || this.SelfHealFraction < 0f || this.SelfHealFraction > 1f)
         {
             throw new ArgumentException($"{this.Kind} attack selfHealFraction must be in [0, 1].");
+        }
+
+        if (this.LingerTicks > 0 &&
+            (this.Kind != AttackKind.Spell || this.Shape != AttackAreaShape.Circle || this.AreaRadius <= 0f ||
+             this.LingerPulseTicks == 0 || this.LingerPulseTicks > this.LingerTicks ||
+             !float.IsFinite(this.LingerDamageMultiplier) || this.LingerDamageMultiplier <= 0f))
+        {
+            throw new ArgumentException(
+                $"{this.Kind} attack that lingers needs a circle spell, a pulse within lingerTicks and a positive linger damage.");
         }
 
         if (this.ProjectileCount > 9)

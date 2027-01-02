@@ -116,6 +116,12 @@ public sealed class ItemReachabilityTests
                 {
                     Add(entry.GetProperty("item").GetString()!, "monster:" + monster);
                 }
+
+                // A boss's signature piece drops by its own chance, beside the weighted entries (prompt 127).
+                if (table.TryGetProperty("signature", out JsonElement signature))
+                {
+                    Add(signature.GetProperty("item").GetString()!, "monster:" + monster);
+                }
             }
         }
 

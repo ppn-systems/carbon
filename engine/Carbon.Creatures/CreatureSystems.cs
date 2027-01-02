@@ -28,7 +28,8 @@ public sealed class CreatureSystems
         MonsterSpawnerSystem spawner,
         BossLairSystem? bossLairs,
         IReadOnlyList<BossLairSystem> landBossLairs,
-        BossLairSystem? cavernBossLairs)
+        BossLairSystem? cavernBossLairs,
+        BossLairSystem? underworldBossLairs)
     {
         this.Ai = ai;
         this.Brain = brain;
@@ -37,6 +38,7 @@ public sealed class CreatureSystems
         this.BossLairs = bossLairs;
         this.LandBossLairs = landBossLairs;
         this.CavernBossLairs = cavernBossLairs;
+        this.UnderworldBossLairs = underworldBossLairs;
     }
 
     /// <summary>Gets the AI behavior system.</summary>
@@ -59,6 +61,9 @@ public sealed class CreatureSystems
 
     /// <summary>Gets the subterranean cavern boss lair system (ADR-077), or <see langword="null"/> when no cavern lair source or <c>cavernBossLairs</c> config was supplied.</summary>
     public BossLairSystem? CavernBossLairs { get; }
+
+    /// <summary>Gets the lair system of the keeper of the Root Fire (ADR-227 D10), or <see langword="null"/> above ground.</summary>
+    public BossLairSystem? UnderworldBossLairs { get; }
 
     /// <summary>
     /// Creates and registers the creature systems on <paramref name="world"/>.
@@ -84,7 +89,7 @@ public sealed class CreatureSystems
         ArgumentNullException.ThrowIfNull(catalog);
         (ISpawnSurface surface, Vector2 worldOrigin) = ground;
         (IAttackEffects effects, Func<IAiBody, AiBehaviorSystem>? ai, Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalog) = hooks;
-        (ILairSource? abyssLairs, Func<BossLairConfig, ILairSource>? landLairFactory, ILairSource? cavernLairs) = lairs;
+        (ILairSource? abyssLairs, Func<BossLairConfig, ILairSource>? landLairFactory, ILairSource? cavernLairs, ILairSource? underworldLairs) = lairs;
         ArgumentNullException.ThrowIfNull(effects, nameof(hooks));
 
         CreatureAiBody body = new(catalog, statusCatalog);
@@ -114,6 +119,15 @@ public sealed class CreatureSystems
             world.RegisterSystem(cavernBossLairs);
         }
 
+        BossLairSystem? underworldBossLairs = underworldLairs is not null && config.Underworld?.BossLair is { } underworldLairConfig
+            ? new BossLairSystem(
+                catalog, config, underworldLairConfig, spawner.Scaling, underworldLairs, worldOrigin, UnderworldSpawningConfig.LevelOffset)
+            : null;
+        if (underworldBossLairs is not null)
+        {
+            world.RegisterSystem(underworldBossLairs);
+        }
+
         List<BossLairSystem> landLairs = [];
         if (landLairFactory is not null && config.LandBossLairs.Count > 0)
         {
@@ -127,6 +141,6 @@ public sealed class CreatureSystems
             }
         }
 
-        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs, cavernBossLairs);
+        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs, cavernBossLairs, underworldBossLairs);
     }
 }

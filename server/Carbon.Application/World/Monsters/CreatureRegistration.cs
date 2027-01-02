@@ -53,6 +53,9 @@ internal static class CreatureRegistration
             Land: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
             Cavern: chunkWorld.Generator is Carbon.Maps.Caverns.ICavernPocketSites sites
                 ? new CavernBossLairSource(sites, tileSize)
+                : null,
+            Underworld: chunkWorld.Generator is Carbon.Maps.Generators.UnderworldWorldGenerator underworld
+                ? new UnderworldBossLairSource(chunkWorld, underworld.Lairs)
                 : null);
 
         return CreatureSystems.Register(simulation, content.Catalog, content.Spawning, in ground, entropy, in hooks, in lairSources);

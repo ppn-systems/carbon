@@ -3633,6 +3633,14 @@
       "tier": 1,
       "accentColor": "#CBD5E1",
       "file": "items/steady_bait.cvg.json"
+    },
+    {
+      "itemId": 621,
+      "id": "root_fire_heart",
+      "displayName": "Heart of the Root Fire",
+      "tier": 6,
+      "accentColor": "#FBBF24",
+      "file": "items/root_fire_heart.cvg.json"
     }
   ],
   "props": [

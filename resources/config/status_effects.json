@@ -116,6 +116,8 @@
     { "monster": "abyss_gazer", "effect": "weakness", "chance": 0.25 },
     { "monster": "crypt_warden", "effect": "bleeding", "chance": 0.55, "level": 3 },
     { "monster": "crypt_warden", "effect": "weakness", "chance": 0.4, "level": 2 },
-    { "monster": "crypt_warden", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 }
+    { "monster": "crypt_warden", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "root_fire_keeper", "effect": "burning", "chance": 0.6, "level": 3 },
+    { "monster": "root_fire_keeper", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 }
   ]
 }

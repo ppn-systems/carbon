@@ -38,7 +38,10 @@ internal static class MonsterAttackCompiler
             ProjectileCount = definition.ProjectileCount,
             SpreadDegrees = definition.SpreadDegrees,
             SelfHealFraction = definition.SelfHealFraction,
-            SummonCount = definition.SummonCount
+            SummonCount = definition.SummonCount,
+            LingerTicks = definition.LingerTicks,
+            LingerPulseTicks = definition.LingerPulseTicks,
+            LingerDamageMultiplier = definition.LingerDamageMultiplier
         };
         profile.Validate();
         return profile;

@@ -56,6 +56,11 @@ internal static class SpawnTableRules
             RequireBossLair(config.LandBossLairs[b] ?? throw SpawningCompiler.RefuseNull($"landBossLairs[{b}]"), $"landBossLairs[{b}]");
         }
 
+        if (config.Underworld?.BossLair is { } underworldLair)
+        {
+            RequireBossLair(underworldLair, "underworld.bossLair");
+        }
+
         if (config.CavernBossLairs is { } cavernLairs)
         {
             RequireBossLair(cavernLairs, "cavernBossLairs");

@@ -10,7 +10,7 @@ namespace Carbon.Combat.Attacks;
 /// A spell: the caster stands still and it goes off once. It is marked where the cast starts, circle or cone, and never
 /// follows.
 /// </summary>
-internal sealed class SpellAttackRule(AttackStrikes strikes) : AttackKindRule
+internal sealed class SpellAttackRule(AttackStrikes strikes, BurningGround ground) : AttackKindRule
 {
     public override float LeadSeconds(in AttackProfile profile, float distance, float secondsLeft) =>
         profile.Shape == AttackAreaShape.Cone
@@ -29,8 +29,16 @@ internal sealed class SpellAttackRule(AttackStrikes strikes) : AttackKindRule
             return state;
         }
 
-        return profile.Shape == AttackAreaShape.Cone
-            ? strikes.Arc(world, attacker, in state, world.Entities.GetTransform(attacker).Position, profile.AreaRadius, profile.HalfAngleRadians)
-            : strikes.Circle(world, attacker, in state, state.TargetPosition, profile.AreaRadius);
+        if (profile.Shape == AttackAreaShape.Cone)
+        {
+            return strikes.Arc(world, attacker, in state, world.Entities.GetTransform(attacker).Position, profile.AreaRadius, profile.HalfAngleRadians);
+        }
+
+        if (profile.LingerTicks > 0)
+        {
+            ground.Light(attacker, state.TargetPosition, state.Damage, state.TargetLayerMask, in profile);
+        }
+
+        return strikes.Circle(world, attacker, in state, state.TargetPosition, profile.AreaRadius);
     }
 }

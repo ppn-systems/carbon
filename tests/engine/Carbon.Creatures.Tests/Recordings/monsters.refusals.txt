@@ -46,7 +46,7 @@ monsters[0].attacks[0] = {"kind":"Spell","maxRange":10,"areaRadius":5,"shape":"C
 monsters[0].eliteVariant = "nope" => InvalidDataException: monsters.json: Monster 'wild_slime' references unknown or non-elite variant 'nope'.
 monsters[0].eliteVariant = "rock_golem" => InvalidDataException: monsters.json: Monster 'wild_slime' references unknown or non-elite variant 'rock_golem'.
 monsters[0].attacks[0].summonMonsterId = "nope" => InvalidDataException: monsters.json: Attack profile #0 references unknown summonMonsterId 'nope'.
-monsters += @monsters[0] => InvalidDataException: monsters.json monsters[45] repeats the id 'wild_slime'.
+monsters += @monsters[0] => InvalidDataException: monsters.json monsters[46] repeats the id 'wild_slime'.
 monsters[0] = null => InvalidDataException: monsters.json monsters[0] is null.
 monsters[0].attacks[0] = null => InvalidDataException: monsters.json monsters[0].attacks[0] is null.
 # A key left out keeps its default.

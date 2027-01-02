@@ -40,7 +40,15 @@
     "maxPackExtra": 1
   },
   "underworld": {
-    "monsters": false
+    "monsters": false,
+    "bossLair": {
+      "monster": "root_fire_keeper",
+      "lairChance": 1.0,
+      "activationRadius": 1280,
+      "respawnTicks": 54000,
+      "idleDespawnTicks": 3600,
+      "combatGraceTicks": 600
+    }
   },
   "level": {
     "bands": [

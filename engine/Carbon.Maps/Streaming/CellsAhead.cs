@@ -27,6 +27,12 @@ public sealed class CellsAhead<TValue>(ChunkWorld2D world, int capacity, Func<in
     /// <returns>What <c>find</c> says of the cell.</returns>
     public TValue Get(int cellX, int cellY) => _cells.GetOrCompute(cellX, cellY, () => find(cellX, cellY));
 
+    /// <summary>Gets what is known of a cell only once it is worked out: one still in the making is not waited for.</summary>
+    /// <param name="cellX">Cell X.</param>
+    /// <param name="cellY">Cell Y.</param>
+    /// <param name="value">What is known of the cell.</param>
+    public bool TryGetFinished(int cellX, int cellY, out TValue value) => _cells.TryGetFinished(cellX, cellY, out value);
+
     /// <summary>
     /// Has a cell worked out in the background unless it is known already, which costs no allocation. A generator without
     /// background workers leaves it to <see cref="Get"/>.

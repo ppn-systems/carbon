@@ -91,6 +91,15 @@ public sealed class AttackProfileDefinition
     /// <summary>Gets optional minion summon count.</summary>
     public byte SummonCount { get; init; }
 
+    /// <summary>Gets how long the circle of a spell stays alight after it struck, in ticks.</summary>
+    public uint LingerTicks { get; init; }
+
+    /// <summary>Gets the ticks between two strikes of the burning circle.</summary>
+    public uint LingerPulseTicks { get; init; }
+
+    /// <summary>Gets the share of the monster's damage one strike of the burning circle deals.</summary>
+    public float LingerDamageMultiplier { get; init; }
+
     /// <summary>Gets optional per-attack status effect key override.</summary>
     public string? ProcEffectKey { get; init; }
 
