@@ -144,7 +144,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         // The ring closes on the hero once the sheet lies open.
         WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened - MapUnfold.Seconds);
         WorldMapGhostPin.Draw(batch, state, in plot, mouse);
-        MapRim.Around(batch, in layout.MapViewport);
+        MapRim.Around(batch, in layout.MapViewport, skin.Mood);
         batch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

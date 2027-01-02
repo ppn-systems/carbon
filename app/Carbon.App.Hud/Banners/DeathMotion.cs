@@ -22,6 +22,9 @@ internal sealed class DeathMotion
     /// <summary>Gets or sets the ReduceMotion setting: the window only fades.</summary>
     public bool ReduceMotion { get; set; }
 
+    /// <summary>Gets the seconds since the fall; 0 while the hero stands.</summary>
+    public float Age => _down ? _age : 0f;
+
     /// <summary>Gets how far the veil has closed, 0 to 1.</summary>
     public float VeilOpacity => _down ? Math.Clamp(_age / FallSeconds, 0f, 1f) : 0f;
 
@@ -38,6 +41,13 @@ internal sealed class DeathMotion
     public float WindowOffsetY => this.ReduceMotion
         ? 0f
         : MathF.Round(RisePixels * (1f - UiMotion.EaseOutBack((_age - FallSeconds) / RiseSeconds)));
+
+    /// <summary>Holds the fall at <paramref name="age"/> seconds (screenshot tool only).</summary>
+    internal void Hold(float age)
+    {
+        _down = true;
+        _age = age;
+    }
 
     /// <summary>Advances while <paramref name="down"/>; the frame that brings the fall counts for nothing.</summary>
     public void Step(float frameDt, bool down)

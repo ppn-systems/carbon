@@ -10,6 +10,7 @@ namespace Carbon.App.Hud.Banners;
 /// <param name="SpawnSubtext">Sub-label under the free spawn button.</param>
 /// <param name="ReviveHereButton">The in-place diamond revive button label.</param>
 /// <param name="ReviveHereSubtext">Cost label under the diamond revive button ("1 Diamond").</param>
+/// <param name="Title">The line over the cause under the ground; empty elsewhere.</param>
 internal readonly record struct DeathScreenText(
     string Cause,
     string LootLine,
@@ -17,4 +18,5 @@ internal readonly record struct DeathScreenText(
     string Button,
     string SpawnSubtext,
     string ReviveHereButton,
-    string ReviveHereSubtext);
+    string ReviveHereSubtext,
+    string Title = "");
