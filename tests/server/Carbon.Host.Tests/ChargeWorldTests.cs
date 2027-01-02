@@ -150,7 +150,7 @@ public sealed class ChargeWorldTests
         f.Lay(MapPropKind.CrackedWall, 3, 0);
         f.Lay(MapPropKind.CrackedWall, 3, 1);
 
-        f.ThrowAt(2, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.Broken(3, 0).Should().Be(opens);
