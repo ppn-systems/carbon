@@ -33,7 +33,7 @@ public sealed class TileWalkabilityRecordedRunTests
     [Theory]
     [InlineData("open-12345", "tiles=be4cf121c116c836", "paths=743749796036e52a")]
     [InlineData("open-777", "tiles=7d895cbdb1112606", "paths=c95531e1b29e6fef")]
-    [InlineData("cavern", "tiles=22c851e1c5c04ded", "paths=cb9ff09c04660ec8")]
+    [InlineData("cavern", "tiles=6af78de26a12f8b1", "paths=4595684d1225b57e")]
     [InlineData("skyhaven", "tiles=621ddb25bce40c73", "paths=a230662f2019ea0e")]
     [InlineData("village", "tiles=ffb290c518286cac", "paths=85fa59a663d4d4af")]
     public void Grid_OverRealWorlds_KeepsEveryAnswer(string name, string tiles, string paths)

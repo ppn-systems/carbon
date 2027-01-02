@@ -315,7 +315,7 @@ public sealed class CavernGenerationTests
             Chunk2D.ToChunkCoord(site.TileX),
             Chunk2D.ToChunkCoord(site.TileY));
 
-        placed.Should().Be(2 + cavern.MinerCachesOf(site.CellX, site.CellY).Length, "the ladder, the chest and the miner's caches");
+        placed.Should().Be(3 + cavern.MinerCachesOf(site.CellX, site.CellY).Length, "the ladder, the chest, the shaft and the miner's caches");
         callbackChest.Should().Be(chestTile);
         world.Buildings.TryGetStructure(chestTile.TileX, chestTile.TileY, out StructureTile chest).Should().BeTrue();
         chest.Type.Should().Be(StructureKind.CryptChest);

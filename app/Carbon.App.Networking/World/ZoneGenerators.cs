@@ -52,22 +52,26 @@ internal sealed class ZoneGenerators(SyncedStructureCatalog structures)
     public IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
         StructureCatalog structures = this.Synced();
-        if (MathF.Abs(frequency - ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
-            MathF.Abs(tileSize - WorldGenerationConfig.DefaultTileSize) < 1e-4f)
+        if (WorldGeneratorFactory.IsProcedural(generatorKind) && IsOfTheKept(frequency, tileSize))
         {
-            if (WorldGeneratorFactory.IsProcedural(generatorKind))
-            {
-                return this.CreateWorldGenerator(seed);
-            }
+            return this.CreateWorldGenerator(seed);
+        }
 
-            if (string.Equals(generatorKind, WorldGeneratorKinds.Cavern, StringComparison.OrdinalIgnoreCase))
-            {
-                return new CavernWorldGenerator(this.CreateWorldGenerator(seed));
-            }
+        // A world under the ground takes the entrances of the surface above it, so that no second surface is built.
+        if (WorldGeneratorKinds.IsUnderground(generatorKind) && IsOfTheKept(frequency, tileSize))
+        {
+            ProceduralWorldGenerator surface = this.CreateWorldGenerator(seed);
+            return string.Equals(generatorKind, WorldGeneratorKinds.Underworld, StringComparison.OrdinalIgnoreCase)
+                ? new UnderworldWorldGenerator(surface)
+                : new CavernWorldGenerator(surface);
         }
 
         return WorldGeneratorFactory.Create(generatorKind, seed, frequency, tileSize, structures);
     }
+
+    // The kept surface is built with the defaults; only a zone of exactly those values lies over or on it.
+    private static bool IsOfTheKept(float frequency, float tileSize) =>
+        frequency.Equals(ProceduralWorldGenerator.DefaultFrequency) && tileSize.Equals(WorldGenerationConfig.DefaultTileSize);
 
     private StructureCatalog Synced() =>
         _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
