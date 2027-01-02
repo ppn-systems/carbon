@@ -4897,6 +4897,48 @@
       "id": "deep_ascent",
       "displayName": "Deep Ascent",
       "file": "structures/deep_ascent.cvg.json"
+    },
+    {
+      "structureType": 90,
+      "id": "home_hearth",
+      "displayName": "Fallen Gable and Hearth",
+      "file": "structures/home_hearth.cvg.json"
+    },
+    {
+      "structureType": 91,
+      "id": "root_column",
+      "displayName": "Root Column",
+      "file": "structures/root_column.cvg.json"
+    },
+    {
+      "structureType": 92,
+      "id": "ember_bowl",
+      "displayName": "Ember Bowl",
+      "file": "structures/ember_bowl.cvg.json"
+    },
+    {
+      "structureType": 93,
+      "id": "gate_pillar",
+      "displayName": "Gate Pillar",
+      "file": "structures/gate_pillar.cvg.json"
+    },
+    {
+      "structureType": 94,
+      "id": "miners_shelter",
+      "displayName": "Miners' Shelter",
+      "file": "structures/miners_shelter.cvg.json"
+    },
+    {
+      "structureType": 95,
+      "id": "left_thing",
+      "displayName": "Left Belongings",
+      "file": "structures/left_thing.cvg.json"
+    },
+    {
+      "structureType": 96,
+      "id": "kneeling_figure",
+      "displayName": "Kneeling Figure",
+      "file": "structures/kneeling_figure.cvg.json"
     }
   ],
   "houses": [
