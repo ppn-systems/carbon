@@ -18,6 +18,7 @@ internal static class BodyLavaPainter
     /// <summary>How slowly the lava takes a body's rings, against water.</summary>
     public const float RingPace = 0.45f;
 
+    private const float Bend = 4f;
     private const int Flames = 3;
     private const int Sparks = 5;
     private const float SparkSeconds = 1.3f;
@@ -26,22 +27,33 @@ internal static class BodyLavaPainter
     private static readonly ColorRgba s_melt = new(0xFF, 0x96, 0x20, 255);
     private static readonly ColorRgba s_deep = new(0xD8, 0x3C, 0x0A, 255);
 
-    /// <summary>Paints the bright broken line at the height <paramref name="height"/>, one cell high.</summary>
+    /// <summary>
+    /// Paints the bright line about the body at the height <paramref name="height"/>: one cell high, bent as the near side of
+    /// a ring is, and broken into pieces.
+    /// </summary>
     public static void Line(GeometryBatch batch, in WaterLine line, float height)
     {
         float px = PixelGround.Pixel(batch);
-        int row = (int)MathF.Floor(height / px);
+        int second = line.From + ((line.To - line.From) * 2 / 3);
         for (int column = line.From; column < line.To; column++)
         {
-            // Open in the wandering gap of a waterline, and in a cell of every five besides.
-            if ((column >= line.Gap && column < line.GapEnd) || (column - line.From) % 5 == 3)
+            if ((column >= line.Gap && column < line.GapEnd) || column == second)
             {
                 continue;
             }
 
             bool end = column < line.From + WaterLine.Beyond || column >= line.To - WaterLine.Beyond;
-            PixelGround.Block(batch, px, column, row, 1, 1, end ? s_melt : s_bright);
+            PixelGround.Block(batch, px, column, Row(in line, column, height, px), 1, 1, end ? s_melt : s_bright);
         }
+    }
+
+    // The row the line lies in at a column: lowest in the middle, before the body, and higher toward its ends.
+    private static int Row(in WaterLine line, int column, float height, float px)
+    {
+        float half = MathF.Max(1f, (line.To - line.From) * 0.5f);
+        float across = (column + 0.5f - line.From - half) / half;
+        float near = MathF.Sqrt(MathF.Max(0f, 1f - (across * across)));
+        return (int)MathF.Floor(height / px) + (int)MathF.Round((near - 0.6f) * Bend);
     }
 
     /// <summary>
@@ -76,11 +88,11 @@ internal static class BodyLavaPainter
     public static void Fire(GeometryBatch batch, in WaterLine line, float height, float time, uint seed, bool still)
     {
         float px = PixelGround.Pixel(batch);
-        int row = (int)MathF.Floor(height / px);
         int span = Math.Max(1, line.To - line.From);
         for (int i = 0; i < Flames; i++)
         {
             int column = line.From + (((i * span) + (int)(seed % 3)) / Flames);
+            int row = Row(in line, column, height, px);
             int tall = still ? 1 : 1 + (int)(1f * (1f + MathF.Sin((time * 7f) + (i * 2.4f) + (seed % 11))));
             PixelGround.Block(batch, px, column, row - tall, 1, tall, s_melt);
             PixelGround.Block(batch, px, column, row - tall - 1, 1, 1, s_bright);
@@ -98,7 +110,7 @@ internal static class BodyLavaPainter
             int column = line.From + ((int)((i * 5) + (seed % 7) + (MathF.Floor(turn) * 3f)) % span);
             column += (int)MathF.Round(MathF.Sin((age * 5f) + i) * 2f);
             ColorRgba spark = age < 0.5f ? s_bright : s_melt;
-            PixelGround.Block(batch, px, column, row - (int)(age * 22f), 1, 1, spark with { A = (byte)(255f * (1f - age)) });
+            PixelGround.Block(batch, px, column, Row(in line, column, height, px) - (int)(age * 22f), 1, 1, spark with { A = (byte)(255f * (1f - age)) });
         }
     }
 }

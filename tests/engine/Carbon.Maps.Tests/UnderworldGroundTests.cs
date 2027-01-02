@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Underworld;
@@ -56,6 +57,9 @@ public sealed class UnderworldGroundTests
     [InlineData(1337UL)]
     [InlineData(4242UL)]
     [InlineData(987654321UL)]
+    [InlineData(7UL)]
+    [InlineData(99UL)]
+    [InlineData(20260101UL)]
     public void Ways_AcrossSeveralCells_LeadFromOneHubToEveryOther(ulong seed)
     {
         UnderworldRig rig = new(seed);
@@ -188,6 +192,68 @@ public sealed class UnderworldGroundTests
 
         shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.GlowcapForest), "the largest lakes lie there");
         shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.CrystalForest));
+    }
+
+    // A circle's rim, counted in tile sides, is 4.5 times the root of its area; bays, spits and islands make it longer.
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    [InlineData(7UL)]
+    public void Lakes_OfTheUnderworld_AreUnevenInShape(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        const int Span = 900;
+        bool[] water = new bool[Span * Span];
+        for (int y = 0; y < Span; y++)
+        {
+            for (int x = 0; x < Span; x++)
+            {
+                water[(y * Span) + x] = rig.Ground.SampleTile(x - (Span / 2), y - (Span / 2)).Soil
+                    is UnderworldSoil.ShallowWater or UnderworldSoil.DeepWater;
+            }
+        }
+
+        bool[] seen = new bool[water.Length];
+        List<double> unevenness = [];
+        for (int at = 0; at < water.Length; at++)
+        {
+            if (!water[at] || seen[at])
+            {
+                continue;
+            }
+
+            bool[] body = Flood(water, Span, at);
+            int area = 0;
+            int rim = 0;
+            bool whole = true;
+            for (int i = 0; i < body.Length; i++)
+            {
+                if (!body[i])
+                {
+                    continue;
+                }
+
+                seen[i] = true;
+                area++;
+                int x = i % Span;
+                int y = i / Span;
+                if (x == 0 || y == 0 || x == Span - 1 || y == Span - 1)
+                {
+                    whole = false;
+                    continue;
+                }
+
+                rim += (water[i - 1] ? 0 : 1) + (water[i + 1] ? 0 : 1) + (water[i - Span] ? 0 : 1) + (water[i + Span] ? 0 : 1);
+            }
+
+            if (whole && area >= 300)
+            {
+                unevenness.Add(rim / Math.Sqrt(area));
+            }
+        }
+
+        unevenness.Should().NotBeEmpty();
+        unevenness.Average().Should().BeGreaterThan(5.4);
     }
 
     // A lake cut off by the border would put deep water right against the Sea of Fire.
