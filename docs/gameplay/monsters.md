@@ -62,6 +62,8 @@ stand higher step by step, and the dead sink. What they drop there lies on the n
 ![Kiln Hound: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_kiln_hound.png)
 ![The Magma Tortoise and the Kiln Hound in lava, lit: hidden, coming up, slam, gliding, climbing out, death](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts.png)
 
+![The Magma Tortoise up close: gliding and about to slam](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts_close.png)
+
 ### World, Abyss & Crypt Bosses
 
 Every boss (`isBoss`) scales across open stages, tells a heavy hit long enough to react (`WorldBossTests` holds the

@@ -222,6 +222,21 @@ internal static class WadingRenderer
         }
     }
 
+    // A swimmer is cut off along a shallow curve as wide as the body is there: what lies under it is not drawn at all.
+    private static void DrawSwimmer(
+        GeometryBatch batch, int mark, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
+    {
+        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, 0f);
+        bool meets = left <= right;
+        Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
+        SurfaceCurve.Fill(curve, meets ? left : foot.X, meets ? right : foot.X, foot.Y, time, seed, feel.Still);
+        (float from, float to) = batch.CutBelow(mark, curve);
+        if (from <= to)
+        {
+            BodyLavaPainter.Swim(batch, curve, from, to, velocity, time, seed, feel.Still, wade.Splash);
+        }
+    }
+
     // The glow from below takes the body first, then what is under the surface takes the lava's colour.
     private static void DrawInLava(
         GeometryBatch batch, int mark, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
@@ -232,13 +247,13 @@ internal static class WadingRenderer
             _ = batch.TintBelow(mark, foot.Y - (wade.BodyHeight * GlowHeight * step / GlowSteps), s_glow, GlowMix);
         }
 
-        // A swimmer is cut off at the surface: the triangles are split there, and what lies under is folded onto the line.
-        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, wade.Swims ? 0f : MoltenMix);
         if (wade.Swims)
         {
-            batch.EndVeil(mark, float.NegativeInfinity, foot.Y, s_molten, 0f);
+            DrawSwimmer(batch, mark, foot, in wade, velocity, time, seed, feel);
+            return;
         }
 
+        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, MoltenMix);
         if (left > right)
         {
             return;
@@ -246,12 +261,6 @@ internal static class WadingRenderer
 
         WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
         BodyLavaPainter.Line(batch, in line, foot.Y);
-        if (wade.Swims)
-        {
-            BodyLavaPainter.Swim(batch, in line, foot, velocity, time, feel.Still, wade.Splash);
-            return;
-        }
-
         if (!feel.Plain)
         {
             DrawRings(batch, foot, in wade, velocity, time, seed, feel, near: true);

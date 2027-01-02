@@ -22,7 +22,9 @@ internal static class BodyLavaPainter
     private const int Sparks = 5;
     private const float SparkSeconds = 1.3f;
     private const float SwimMoving = 6f;
-    private const int WakeCells = 8;
+    private const int WakeCells = 24;
+    private const int NoseWaves = 3;
+    private const int WaveCells = 7;
     private const int SplashDrops = 12;
 
     private static readonly ColorRgba s_bright = new(0xFF, 0xE8, 0x7A, 255);
@@ -73,35 +75,21 @@ internal static class BodyLavaPainter
     }
 
     /// <summary>
-    /// Paints what a swimming beast makes of the lava: a bow wave before it and a short wake of broken bright cells behind
-    /// when it moves, and the splash of its fall when <paramref name="splash"/>.
+    /// Paints what a swimming beast makes of the lava along <paramref name="curve"/>, where it is cut off: a glowing rim
+    /// from <paramref name="left"/> to <paramref name="right"/>, uneven in length and strength; short curved waves running
+    /// back from the nose and a fading wake when it moves; and the splash of its fall when <paramref name="splash"/>.
     /// </summary>
-    public static void Swim(GeometryBatch batch, in WaterLine line, Vector2 foot, Vector2 velocity, float time, bool still, bool splash)
+    public static void Swim(
+        GeometryBatch batch, ReadOnlySpan<Vector2> curve, float left, float right, Vector2 velocity, float time, uint seed, bool still,
+        bool splash)
     {
         float px = PixelGround.Pixel(batch);
-        int row = (int)MathF.Floor(foot.Y / px);
+        float clock = still ? 0f : time;
+        Rim(batch, curve, left, right, clock, seed);
         if (velocity.LengthSquared() > SwimMoving * SwimMoving)
         {
-            Vector2 ahead = Vector2.Normalize(velocity);
-            Vector2 aside = new(-ahead.Y, ahead.X);
-            float half = (line.To - line.From) * px * 0.5f;
-            Vector2 middle = new((line.From + line.To) * px * 0.5f, foot.Y);
-            for (int i = -3; i <= 3; i++)
-            {
-                Vector2 bow = middle + (ahead * (half + (3f * px) - (MathF.Abs(i) * 2f * px))) + (aside * (i * 3f * px));
-                PixelGround.Block(batch, px, (int)MathF.Floor(bow.X / px), (int)MathF.Floor(bow.Y / px), 2, 1, s_bright);
-            }
-
-            float drift = still ? 0f : (time * 2f) - MathF.Floor(time * 2f);
-            for (int i = 0; i < WakeCells; i++)
-            {
-                float back = half + ((i + drift) * 4f * px);
-                float spread = ((i % 2 == 0) ? 1f : -1f) * (2f + (i * 0.9f)) * px;
-                Vector2 cell = middle - (ahead * back) + (aside * spread);
-                ColorRgba colour = i < WakeCells / 2 ? s_bright : s_melt;
-                PixelGround.Block(batch, px, (int)MathF.Floor(cell.X / px), (int)MathF.Floor(cell.Y / px), 3 - (i / 4), 1,
-                    colour with { A = (byte)(255 - (i * 22)) });
-            }
+            Waves(batch, curve, left, right, velocity.X >= 0f ? 1f : -1f, clock);
+            Wake(batch, curve, left, right, Vector2.Normalize(velocity));
         }
 
         if (!splash)
@@ -109,13 +97,76 @@ internal static class BodyLavaPainter
             return;
         }
 
-        int span = Math.Max(1, line.To - line.From);
+        int from = (int)MathF.Floor(left / px);
+        int span = Math.Max(1, (int)MathF.Ceiling(right / px) - from);
+        int row = (int)MathF.Floor(SurfaceCurve.At(curve, (left + right) * 0.5f) / px);
         for (int i = 0; i < SplashDrops; i++)
         {
-            int column = line.From - 4 + (i * (span + 8) / SplashDrops);
+            int column = from - 4 + (i * (span + 8) / SplashDrops);
             int up = 3 + (((i * 5) + 2) % 7);
             PixelGround.Block(batch, px, column, row - up, 2, 2, s_melt);
             PixelGround.Block(batch, px, column, row - up - 1, 1, 1, s_bright);
+        }
+    }
+
+    // Lit only where the body meets the melt: its strength wanders along it, so it breaks and gathers slowly.
+    private static void Rim(GeometryBatch batch, ReadOnlySpan<Vector2> curve, float left, float right, float time, uint seed)
+    {
+        float px = PixelGround.Pixel(batch);
+        int to = (int)MathF.Ceiling(right / px);
+        for (int column = (int)MathF.Floor(left / px); column < to; column++)
+        {
+            float strength = 0.75f + (0.55f * MathF.Sin((column * 0.55f) + (time * 1.3f) + (seed % 11)))
+                + (0.4f * MathF.Sin((column * 0.21f) - (time * 0.8f)));
+            if (strength < 0.3f)
+            {
+                continue;
+            }
+
+            int row = (int)MathF.Floor(SurfaceCurve.At(curve, (column + 0.5f) * px) / px);
+            ColorRgba colour = strength > 1f ? s_bright : s_melt;
+            byte alpha = (byte)(255f * MathF.Min(1f, 0.45f + (strength * 0.4f)));
+            PixelGround.Block(batch, px, column, row, 1, strength > 1.35f ? 2 : 1, colour with { A = alpha });
+        }
+    }
+
+    // Short arcs that are born at the nose and run back down the flanks, fading.
+    private static void Waves(GeometryBatch batch, ReadOnlySpan<Vector2> curve, float left, float right, float heading, float time)
+    {
+        float px = PixelGround.Pixel(batch);
+        float nose = heading > 0f ? right : left;
+        float run = (right - left) * 0.6f;
+        for (int wave = 0; wave < NoseWaves; wave++)
+        {
+            float turn = (time * 0.8f) + (wave / (float)NoseWaves);
+            float age = turn - MathF.Floor(turn);
+            float head = nose + (heading * ((2f * px) - (age * run)));
+            byte alpha = (byte)(255f * (1f - (age * age)));
+            for (int cell = 0; cell < WaveCells; cell++)
+            {
+                float x = head - (heading * cell * px);
+                float y = SurfaceCurve.At(curve, x) + (px * (1f + (age * 3f) + (cell * cell * 0.08f)));
+                ColorRgba colour = cell < WaveCells / 2 ? s_bright : s_melt;
+                PixelGround.Block(batch, px, (int)MathF.Floor(x / px), (int)MathF.Floor(y / px), 2, 1, colour with { A = alpha });
+            }
+        }
+    }
+
+    // Two lines that open behind it and fade into the lake.
+    private static void Wake(GeometryBatch batch, ReadOnlySpan<Vector2> curve, float left, float right, Vector2 ahead)
+    {
+        float px = PixelGround.Pixel(batch);
+        Vector2 aside = new(-ahead.Y, ahead.X);
+        float end = ahead.X >= 0f ? left : right;
+        Vector2 stern = new(end, SurfaceCurve.At(curve, end));
+        for (int cell = 0; cell < WakeCells; cell++)
+        {
+            Vector2 middle = stern - (ahead * cell * px);
+            Vector2 open = aside * (px * (1f + (cell * 0.28f)));
+            float age = cell / (float)WakeCells;
+            ColorRgba colour = (age < 0.4f ? s_bright : s_melt) with { A = (byte)(255f * (1f - age)) };
+            PixelGround.Block(batch, px, (int)MathF.Floor((middle.X + open.X) / px), (int)MathF.Floor((middle.Y + open.Y) / px), 2, 1, colour);
+            PixelGround.Block(batch, px, (int)MathF.Floor((middle.X - open.X) / px), (int)MathF.Floor((middle.Y - open.Y) / px), 2, 1, colour);
         }
     }
 

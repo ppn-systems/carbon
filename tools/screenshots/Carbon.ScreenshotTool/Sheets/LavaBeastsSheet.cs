@@ -39,9 +39,6 @@ namespace Carbon.ScreenshotTool.Sheets;
 internal sealed class LavaBeastsSheet : IShowcaseSheet
 {
     private const float TileSize = 32f;
-    private const float Zoom = 2.2f;
-    private const int Columns = 4;
-    private const int Rows = 4;
     private const float Deep = 7f * TileSize;
     private const ushort Tortoise = 152;
     private const ushort Hound = 153;
@@ -69,6 +66,12 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
         new("kiln hound dying", Hound, Deep, Act.Death, 0.15f),
     ];
 
+    private static readonly Panel[] s_close =
+    [
+        new("gliding", Tortoise, Deep, Act.Glide, 0.4f),
+        new("the slam", Tortoise, Deep, Act.Windup, 0.85f),
+    ];
+
     private enum Act
     {
         Hidden,
@@ -82,27 +85,33 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
 
     public void Draw(SheetSurface surface)
     {
+        Page(surface, s_panels, 4, 4, 2.2f, "underworld_lava_beasts.bmp");
+        Page(surface, s_close, 2, 1, 6f, "underworld_lava_beasts_close.bmp");
+    }
+
+    private static void Page(SheetSurface surface, Panel[] panels, int columns, int rows, float zoom, string file)
+    {
         ChunkWorld2D below = new(new UnderworldWorldGenerator(1337UL, 0.0008f, TileSize), tileSize: TileSize);
         using ChunkTerrainRenderer terrain = new(surface.Device, surface.Art);
         using Texture2D glows = WorldLightingPass.CreateGlowTexture(surface.Device);
         HeroFigures hero = new(surface);
         Vector2 shore = Shore(below);
         DeepGlows deep = new();
-        int width = surface.Width / Columns;
-        int height = surface.Height / Rows;
+        int width = surface.Width / columns;
+        int height = surface.Height / rows;
         surface.Clear(new Vector4(0f, 0f, 0f, 1f));
-        for (int i = 0; i < s_panels.Length; i++)
+        for (int i = 0; i < panels.Length; i++)
         {
-            Panel panel = s_panels[i];
+            Panel panel = panels[i];
             if (!surface.Art.TryGetMonster(panel.Archetype, out CompiledVectorRig? rig))
             {
                 continue;
             }
 
-            int px = i % Columns * width;
-            int py = i / Columns * height;
+            int px = i % columns * width;
+            int py = i / columns * height;
             surface.Device.SetViewport(px + 1, surface.Height - py - height + 1, (uint)(width - 2), (uint)(height - 2));
-            Vector2 size = new Vector2(width - 2, height - 2) / Zoom;
+            Vector2 size = new Vector2(width - 2, height - 2) / zoom;
             Vector2 foot = shore + new Vector2(panel.FromShore, 0f);
             RectangleF view = new(foot.X - (size.X * 0.5f), foot.Y - (size.Y * 0.7f), size.X, size.Y);
             UndergroundSheet.Render(terrain, below, in view);
@@ -112,13 +121,13 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
 
         surface.Device.SetViewport(0, 0, (uint)surface.Width, (uint)surface.Height);
         surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-        for (int i = 0; i < s_panels.Length; i++)
+        for (int i = 0; i < panels.Length; i++)
         {
-            surface.Label(s_panels[i].Title, new Vector2((i % Columns * width) + 6f, (i / Columns * height) + 3f), SheetColours.White, 0.65f);
+            surface.Label(panels[i].Title, new Vector2((i % columns * width) + 6f, (i / columns * height) + 3f), SheetColours.White, 0.65f);
         }
 
         surface.Sprites.End();
-        surface.Save("underworld_lava_beasts.bmp");
+        surface.Save(file);
     }
 
     // Dry floor with lava twelve tiles east of it: the place where the floor ends.

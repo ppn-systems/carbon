@@ -265,6 +265,16 @@ public sealed class GeometryBatch : IDisposable
         _shapes.TintBelow(mark, line, colour.PackedValue, mix);
 
     /// <summary>
+    /// Removes what was drawn since <paramref name="mark"/> below <paramref name="curve"/> (screen space: larger is
+    /// lower). The curve is straight between its points, which run left to right, and level beyond its ends. It adds no
+    /// draw call while the group still fits, and shapes outside the group are untouched.
+    /// </summary>
+    /// <param name="mark">What <see cref="BeginVeil"/> returned.</param>
+    /// <param name="curve">A few points of the curve, left to right.</param>
+    /// <returns>Where the solid shapes meet the curve; left above right when none does.</returns>
+    public (float Left, float Right) CutBelow(int mark, ReadOnlySpan<Vector2> curve) => _shapes.CutBelow(mark, curve);
+
+    /// <summary>
     /// Gets the box around what was drawn since <paramref name="mark"/>, which <see cref="BeginVeil"/> returned; empty when
     /// nothing was.
     /// </summary>

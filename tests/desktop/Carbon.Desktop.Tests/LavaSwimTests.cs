@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.App.Abstractions.World.Combat;
 using Carbon.App.Abstractions.World.Views;
+using Carbon.App.Rendering.Water;
 using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
@@ -43,6 +45,17 @@ public sealed class LavaSwimTests
         LavaSwim.Posed(in deep, in hidden, 0f, still: true).Sink.Should().Be(0f);
         LavaSwim.Posed(in deep, in rearing, 0f, still: true).Sink.Should().BeApproximately(deep.Sink * 0.8f, 0.001f);
         LavaSwim.Posed(in deep, in view, 0f, still: true).Sink.Should().Be(deep.Sink);
+    }
+
+    [Fact]
+    public void SurfaceCurve_IsLowestInTheMiddle_AndHigherAtBothEnds()
+    {
+        System.Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
+        SurfaceCurve.Fill(curve, 10f, 50f, 100f, 0f, 1U, still: true);
+
+        SurfaceCurve.At(curve, 30f).Should().BeGreaterThan(SurfaceCurve.At(curve, 10f) + 4f);
+        SurfaceCurve.At(curve, 10f).Should().BeApproximately(SurfaceCurve.At(curve, 50f), 0.001f);
+        SurfaceCurve.At(curve, 0f).Should().Be(SurfaceCurve.At(curve, 10f));
     }
 
     [Theory]
