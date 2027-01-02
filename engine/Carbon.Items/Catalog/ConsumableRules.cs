@@ -23,7 +23,7 @@ public static class ConsumableRules
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(entry);
-        if (item.Category != ItemCategory.Consumable || item.Firework > 0)
+        if (item.Category != ItemCategory.Consumable || item.Firework > 0 || item.Charge is not null)
         {
             return ConsumableUseKind.None;
         }

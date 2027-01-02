@@ -3633,6 +3633,30 @@
       "tier": 1,
       "accentColor": "#CBD5E1",
       "file": "items/steady_bait.cvg.json"
+    },
+    {
+      "itemId": 578,
+      "id": "small_charge",
+      "displayName": "Small Charge",
+      "tier": 1,
+      "accentColor": "#C0392B",
+      "file": "items/small_charge.cvg.json"
+    },
+    {
+      "itemId": 579,
+      "id": "iron_charge",
+      "displayName": "Iron Charge",
+      "tier": 3,
+      "accentColor": "#94A3B8",
+      "file": "items/iron_charge.cvg.json"
+    },
+    {
+      "itemId": 580,
+      "id": "ember_charge",
+      "displayName": "Ember Charge",
+      "tier": 4,
+      "accentColor": "#FB923C",
+      "file": "items/ember_charge.cvg.json"
     }
   ],
   "props": [

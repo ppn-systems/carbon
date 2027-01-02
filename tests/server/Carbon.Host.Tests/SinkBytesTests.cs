@@ -176,6 +176,7 @@ public sealed partial class SinkBytesTests
         pin("CombatHitEvent", () => combat.SendCombatHitEvent(to, new CombatHitSnapshot(1UL, 2UL, 12.5f, 40f, true, false, 3, 2)));
         pin("SkillCastEvent", () => combat.SendSkillCastEvent(to, 1UL, 2, 0.5f, -0.5f, 3));
         pin("PlayerActedEvent", () => combat.SendPlayerActedEvent(to, 1UL, (PlayerAct)1, 8, 0.25f, 0.75f));
+        pin("ChargeLitEvent", () => combat.SendChargeLitEvent(to, new ChargeLitSnapshot(1f, 2f, 3f, 4f, 2.5f, 90UL)));
         pin("EntityAttackPhaseEvent", () => combat.SendEntityAttackPhaseEvent(to, new AttackPhaseSnapshot(
             9UL, (AttackKind)1, (AttackPhase)1, (AttackAreaShape)1, 1f, 2f, 3f, 4f, 5f, 0.5f, 20, 0.5f, 2)));
         pin("StatusEffectsChangedEvent", () => statuses.SendStatusEffects(Connection, [new(1, 2, 300U, 400U, 1.5f, 1, 7, 3), new(4, 1, 5U, 6U, 2f, 2, 9)]));

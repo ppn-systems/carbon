@@ -70,6 +70,7 @@ internal static class WorldFeaturesAssembly
         WeatherSchedule = built.Environment.WeatherSchedule,
         RainOnFire = built.Environment.RainOnFire,
         Lightning = built.Action.Lightning,
+        Blasts = built.Action.Blasts,
         Rain = built.Ground.Rain,
         TreasureGuards = built.Treasure.TreasureGuards,
         Night = built.Lifecycle.Night,

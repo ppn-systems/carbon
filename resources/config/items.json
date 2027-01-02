@@ -6863,6 +6863,81 @@
         "gem"
       ],
       "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 578,
+      "code": "small_charge",
+      "name": "Small Charge",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 20,
+      "basePrice": 12,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "charge"
+      ],
+      "charge": {
+        "burnSeconds": 3,
+        "throwTiles": 5,
+        "reachTiles": 1.5,
+        "rockDamage": 900,
+        "rockTier": 1,
+        "monsterDamage": 45,
+        "selfHarmShare": 0.25
+      },
+      "actionHint": "Charge | Throw it, then stand clear"
+    },
+    {
+      "id": 579,
+      "code": "iron_charge",
+      "name": "Iron Charge",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 30,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "charge"
+      ],
+      "charge": {
+        "burnSeconds": 3,
+        "throwTiles": 5,
+        "reachTiles": 2,
+        "rockDamage": 1900,
+        "rockTier": 3,
+        "monsterDamage": 90,
+        "selfHarmShare": 0.35
+      },
+      "actionHint": "Charge | Throw it, then stand clear"
+    },
+    {
+      "id": 580,
+      "code": "ember_charge",
+      "name": "Ember Charge",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 20,
+      "basePrice": 75,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "charge"
+      ],
+      "charge": {
+        "burnSeconds": 4,
+        "throwTiles": 5,
+        "reachTiles": 2.5,
+        "rockDamage": 2400,
+        "rockTier": 4,
+        "monsterDamage": 140,
+        "selfHarmShare": 0.5
+      },
+      "actionHint": "Charge | Throw it, then stand clear"
     }
   ]
 }
