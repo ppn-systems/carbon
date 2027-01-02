@@ -21,6 +21,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Underworld;
+using Carbon.Physics.Obstacles;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -71,6 +72,42 @@ public sealed class LavaWorldTests
 
         Health(world, hero).Current.Should().Be(Health(world, hero).Max);
         sink.CombatHits.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void StepFixedTick_InCreativeMode_APlayerWalksThroughALakeAndIntoAPool_AndNothingStopsThem()
+    {
+        foreach ((BiomeKind land, (int X, int Y) shore, int lake) in Lakes(s_ground))
+        {
+            (AuthoritativeWorld world, _) = CreateWorld();
+            _ = world.TryEnterWorld(Conn, Character(TileSpace.Middle(shore.X - 1, shore.Y, Tile)));
+            world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
+            hero!.IsGodMode = true;
+            float goal = (shore.X + lake + 0.5f) * Tile;
+
+            for (uint i = 0; i < TickRate * 20 && Position(world, hero).X < goal; i++)
+            {
+                world.EnqueueMoveInput(Conn, i + 1U, new Vector2(1f, 0f), sprint: false);
+                world.StepFixedTick();
+            }
+
+            Position(world, hero).X.Should().BeGreaterThanOrEqualTo(goal, $"nothing stops one in the lava of {land}");
+        }
+    }
+
+    [Fact]
+    public void GetMoveSpeedMultiplier_InLava_IsSlowerTheDeeperOneStands_ButNotForACreatureOfTheFire()
+    {
+        Vector2 atShore = TileSpace.Middle(s_shore.X, s_shore.Y, Tile) - new Vector2((Tile * 0.5f) - 1f, 0f);
+        Vector2 furtherIn = TileSpace.Middle(s_shore.X + 2, s_shore.Y, Tile);
+        uint firewalker = uint.MaxValue & ~TerrainMask.Lava;
+
+        float edge = s_ground.Physics.GetMoveSpeedMultiplier(atShore);
+        float deep = s_ground.Physics.GetMoveSpeedMultiplier(furtherIn);
+
+        edge.Should().BeLessThan(1f);
+        deep.Should().BeLessThan(edge);
+        s_ground.Physics.GetMoveSpeedMultiplier(furtherIn, firewalker).Should().Be(1f);
     }
 
     [Theory]
@@ -260,6 +297,45 @@ public sealed class LavaWorldTests
             Entropy = TestGameplayEntropy.Create(7UL),
         });
         return (world, sink);
+    }
+
+    // In each land of the underworld, the widest run of lava with level, dry, walkable ground at both ends of it, west and east.
+    private static IEnumerable<(BiomeKind Land, (int X, int Y) Shore, int Width)> Lakes(ChunkWorld2D world)
+    {
+        Dictionary<BiomeKind, ((int X, int Y) Shore, int Width)> found = [];
+        for (int y = -600; y < 600; y += 2)
+        {
+            for (int x = -600; x < 600; x++)
+            {
+                MapTile floor = world.Ground.PeekTile(x - 1, y);
+                if (!floor.IsDryGround || floor.HeightLevel != 0 || !world.NavGrid.IsWalkable(x - 1, y))
+                {
+                    continue;
+                }
+
+                int width = 0;
+                while (width < 40 && IsLavaTile(world, x + width, y))
+                {
+                    width++;
+                }
+
+                BiomeKind land = world.Ground.PeekTile(x, y).Biome;
+                MapTile far = world.Ground.PeekTile(x + width, y);
+                if (width >= 3 && far.IsDryGround && far.HeightLevel == 0 && world.NavGrid.IsWalkable(x + width, y) && (!found.TryGetValue(land, out ((int X, int Y) Shore, int Width) best) || width > best.Width))
+                {
+                    found[land] = ((x, y), width);
+                }
+            }
+        }
+
+        found.Should().HaveCount(4, "each land of the underworld has lava");
+        return found.Select(f => (f.Key, f.Value.Shore, f.Value.Width));
+    }
+
+    private static bool IsLavaTile(ChunkWorld2D world, int x, int y)
+    {
+        MapTile tile = world.Ground.PeekTile(x, y);
+        return BiomeLand.IsLava(in tile);
     }
 
     // The west end of a stretch of lava with dry, level, empty floor before it.
