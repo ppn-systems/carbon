@@ -60,6 +60,7 @@ internal sealed class AchievementRecorder : IStoryEnd
             AchievementDeed.GuildWarWon => AchievementCounter.WarWins,
             AchievementDeed.DefenceWon => AchievementCounter.DefencesWon,
             AchievementDeed.WorldBossWon => AchievementCounter.WorldBossWins,
+            AchievementDeed.WentBelow => AchievementCounter.Descents,
             AchievementDeed.StoryEnded => subject == 1U ? AchievementCounter.FireKept : AchievementCounter.FireReturned,
             // Recorded for a quest or an achievement to come (ADR-205 D6); nothing counts it yet.
             AchievementDeed.OutpostFreed => null,
@@ -74,6 +75,13 @@ internal sealed class AchievementRecorder : IStoryEnd
         if (deed == AchievementDeed.MonsterKilled && subject == RootFireKeeper.ArchetypeId)
         {
             achievements.Add(state.SourceCharacter.Id, AchievementCounter.KeepersSlain, amount);
+        }
+
+        // The regions of the underworld are counted again from the lands the codex holds, so none counts twice.
+        if (deed == AchievementDeed.BiomeDiscovered)
+        {
+            achievements.Reach(
+                state.SourceCharacter.Id, AchievementCounter.DeepRegions, StoredAchievementHistory.DeepRegionsIn(state.Codex.DiscoveredBiomeMask));
         }
     }
 }

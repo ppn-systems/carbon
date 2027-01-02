@@ -3,8 +3,10 @@
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Networking.Core;
 using Carbon.App.Networking.Core.Transport;
+using Carbon.Contracts.Items.Bags.S2C;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Items.Containers;
 using Nalix.SDK.Transport;
@@ -33,6 +35,24 @@ internal sealed class InventorySession(
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+
+    /// <summary>Gets the last bag opened (ADR-230).</summary>
+    public BagOpeningView? BagOpening { get; private set; }
+
+    public void OnBagOpened(ItemBagOpenedEvent pkt)
+    {
+        lock (_bag.Gate)
+        {
+            for (int i = 0; i < pkt.Drops.Length; i++)
+            {
+                _news.NoteRevealedLocked(pkt.Drops[i].ItemId, pkt.Drops[i].Count);
+            }
+
+            // The packet goes back to its pool: the view keeps copies.
+            this.BagOpening = new BagOpeningView(
+                (this.BagOpening?.Serial ?? 0U) + 1U, pkt.BagItemId, [.. pkt.Drops], [.. pkt.Passing]);
+        }
+    }
 
     public void OnSlotChanged(InventorySlotChangedEvent pkt)
     {
@@ -71,5 +91,6 @@ internal sealed class InventorySession(
     {
         subscriptions.Add(tcp.On<InventorySlotChangedEvent>(this.OnSlotChanged));
         subscriptions.Add(tcp.On<ItemDurabilityAlertEvent>(this.OnDurabilityAlert));
+        subscriptions.Add(tcp.On<ItemBagOpenedEvent>(this.OnBagOpened));
     }
 }

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -22,7 +23,8 @@ internal sealed class PlayerPulses(
     BoutPulse bouts,
     CombatAnnouncer announcer,
     PlayerDeath death,
-    OxygenService oxygen)
+    OxygenService oxygen,
+    IWorldClock clock)
 {
     public void PulseLocked(PlayerState state, in StatusPulseEvent pulse)
     {
@@ -64,9 +66,20 @@ internal sealed class PlayerPulses(
         {
             // A lethal pulse (bleeding) enters the same dead state as a hit (ADR-031), which also clears every effect.
             Vector2 deathPos = simulation.Entities.GetTransform(state.Entity).Position;
-            DeathCause cause = oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
+            DeathCause cause = this.CauseOf(state, (ushort)pulse.EffectId, fromNobody: attackerNetId == victimNetId);
             death.KillPlayerLocked(state, attackerNetId, deathPos, cause);
             announcer.QueueCombatHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
         }
+    }
+
+    // A pulse of nobody's while the fire of the lava still burns is the lava's.
+    private DeathCause CauseOf(PlayerState state, ushort effectId, bool fromNobody)
+    {
+        if (oxygen.IsDrowningEffect(effectId))
+        {
+            return DeathCause.Drowning;
+        }
+
+        return fromNobody && clock.CurrentTick <= state.LavaFireUntilTick ? DeathCause.Lava : DeathCause.Monster;
     }
 }

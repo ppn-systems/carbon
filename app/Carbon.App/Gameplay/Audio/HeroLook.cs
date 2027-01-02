@@ -18,6 +18,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Underworld;
 
 namespace Carbon.App.Gameplay.Audio;
 
@@ -36,7 +37,13 @@ internal static class HeroLook
         SoundOf(figure.Inventory, own.Combat.Pose.Action.EquippedItemId),
         EffectsOn(own.Combat, economy),
         BoatAboard.IsLocal(in figure, in own),
-        RiddenBy(in figure, in own, player));
+        RiddenBy(in figure, in own, player),
+        InLava(in figure, in own, player));
+
+    // A jump or a flight over it is not being in it.
+    private static bool InLava(in FigureViews figure, in HeroViews own, Vector2 player) =>
+        !own.Combat.IsLocalPlayerFlying && figure.Terrain.LocalPlayerJumpHeight <= 0.01f &&
+        LavaShore.IsInLava(figure.Terrain.ChunkWorld, player);
 
     // The pool of a hot spring sounds like the cobbles about it: no snow underfoot, and no water (ADR-213).
     internal static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>

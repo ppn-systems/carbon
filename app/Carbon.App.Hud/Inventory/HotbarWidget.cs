@@ -295,6 +295,8 @@ internal sealed class HotbarWidget
 
     private void Observe(IWorldInventoryView inventory, float animTime)
     {
+        // The gains are watched on the real slots: a thing landing in a reveal is no gain of its own.
+        inventory = inventory is IDrawnInventory drawn ? drawn.Real : inventory;
         _reactions.Step(animTime);
         Span<uint> ids = stackalloc uint[SlotCount];
         Span<int> counts = stackalloc int[SlotCount];

@@ -44,6 +44,12 @@ internal static class ShoreLine
     }
 
     /// <summary>
+    /// Gets how far the waves and the jitter push a coast at an art pixel, -<see cref="Bound"/> to <see cref="Bound"/>:
+    /// for a coast that is not drawn edge by edge.
+    /// </summary>
+    public static float Wave(int pixelX, int pixelY) => Math.Clamp(Raw(pixelX, pixelY), -Bound, Bound);
+
+    /// <summary>
     /// Gets how far, in art pixels from the line, a band ends at an art pixel: between <paramref name="least"/> and
     /// <paramref name="most"/> on its own long wave, so no band stays parallel to a tile edge.
     /// </summary>

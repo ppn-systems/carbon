@@ -228,6 +228,29 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 | 55–74 | 327 | 1,054 | 1,140 | 1.21 |
 | 75–155 | 429 | 1,597 | 1,645 | 1.23 |
 
+## Gathering below: an hour in the underworld vs an hour on the surface (ADR-227 D11)
+
+Measured: the mix of veins the generator puts in each region, the yields of `props.json` and the sale prices. Assumed: how many veins of each kind a hero finishes an hour, the same below as on the surface; walking between veins is not measured, and veins below stand thinner than in a mine. The region's own material counts at its sale price only, not for what is made of it.
+
+| Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |
+| --- | ---: | ---: | ---: | ---: |
+| GlowcapForest | 18 | 172 | 162 | 1.06 |
+| SunlessShore | 18 | 172 | 162 | 1.06 |
+| CrystalForest | 18 | 162 | 162 | 1.00 |
+| SeaOfFire | 18 | 174 | 162 | 1.07 |
+| GlowcapForest | 34 | 199 | 204 | 0.97 |
+| SunlessShore | 34 | 192 | 204 | 0.94 |
+| CrystalForest | 34 | 224 | 204 | 1.10 |
+| SeaOfFire | 34 | 198 | 204 | 0.97 |
+| GlowcapForest | 56 | 212 | 208 | 1.02 |
+| SunlessShore | 56 | 193 | 208 | 0.93 |
+| CrystalForest | 56 | 222 | 208 | 1.07 |
+| SeaOfFire | 56 | 204 | 208 | 0.98 |
+| GlowcapForest | 76 | 253 | 262 | 0.97 |
+| SunlessShore | 76 | 251 | 262 | 0.96 |
+| CrystalForest | 76 | 257 | 262 | 0.98 |
+| SeaOfFire | 76 | 247 | 262 | 0.94 |
+
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 
 | Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |

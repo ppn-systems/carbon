@@ -3659,6 +3659,118 @@
       "file": "items/ember_charge.cvg.json"
     },
     {
+      "itemId": 581,
+      "id": "lumen_cap",
+      "displayName": "Lumen Cap",
+      "tier": 2,
+      "accentColor": "#35B3AC",
+      "file": "items/lumen_cap.cvg.json"
+    },
+    {
+      "itemId": 582,
+      "id": "black_pearl",
+      "displayName": "Black Pearl",
+      "tier": 3,
+      "accentColor": "#B9B2E0",
+      "file": "items/black_pearl.cvg.json"
+    },
+    {
+      "itemId": 583,
+      "id": "resonant_shard",
+      "displayName": "Resonant Shard",
+      "tier": 3,
+      "accentColor": "#5FC8E8",
+      "file": "items/resonant_shard.cvg.json"
+    },
+    {
+      "itemId": 584,
+      "id": "slagheart",
+      "displayName": "Slagheart",
+      "tier": 4,
+      "accentColor": "#E0521C",
+      "file": "items/slagheart.cvg.json"
+    },
+    {
+      "itemId": 585,
+      "id": "blindfin",
+      "displayName": "Blindfin",
+      "tier": 2,
+      "accentColor": "#E8B7C0",
+      "file": "items/blindfin.cvg.json"
+    },
+    {
+      "itemId": 586,
+      "id": "pale_eel",
+      "displayName": "Pale Eel",
+      "tier": 4,
+      "accentColor": "#BFD8D2",
+      "file": "items/pale_eel.cvg.json"
+    },
+    {
+      "itemId": 587,
+      "id": "cinder_salve",
+      "displayName": "Cinder Salve",
+      "tier": 3,
+      "accentColor": "#5EEAD4",
+      "file": "items/cinder_salve.cvg.json"
+    },
+    {
+      "itemId": 588,
+      "id": "hearthcap_stew",
+      "displayName": "Hearthcap Stew",
+      "tier": 3,
+      "accentColor": "#35B3AC",
+      "file": "items/hearthcap_stew.cvg.json"
+    },
+    {
+      "itemId": 589,
+      "id": "pearl_broth",
+      "displayName": "Pearl Broth",
+      "tier": 3,
+      "accentColor": "#B9B2E0",
+      "file": "items/pearl_broth.cvg.json"
+    },
+    {
+      "itemId": 590,
+      "id": "deep_glow_tonic",
+      "displayName": "Deep Glow Tonic",
+      "tier": 3,
+      "accentColor": "#5EE6C4",
+      "file": "items/deep_glow_tonic.cvg.json"
+    },
+    {
+      "itemId": 591,
+      "id": "resonant_draught",
+      "displayName": "Resonant Draught",
+      "tier": 3,
+      "accentColor": "#60A5FA",
+      "file": "items/resonant_draught.cvg.json"
+    },
+    {
+      "itemId": 592,
+      "id": "heartglow_lantern",
+      "displayName": "Heartglow Lantern",
+      "tier": 4,
+      "accentColor": "#FFC27A",
+      "file": "items/heartglow_lantern.cvg.json"
+    },
+    {
+      "itemId": 593,
+      "id": "tide_pearl_charm",
+      "displayName": "Tide Pearl Charm",
+      "tier": 5,
+      "accentColor": "#CFE8FF",
+      "file": "items/tide_pearl_charm.cvg.json"
+    },
+    {
+      "itemId": 594,
+      "id": "slagheart_brooch",
+      "displayName": "Slagheart Brooch",
+      "tier": 6,
+      "accentColor": "#FF7A45",
+      "file": "items/slagheart_brooch.cvg.json"
+    },
+    {
       "itemId": 621,
       "id": "root_fire_heart",
       "displayName": "Heart of the Root Fire",

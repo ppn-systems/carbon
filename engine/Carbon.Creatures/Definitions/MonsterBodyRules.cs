@@ -73,6 +73,11 @@ internal static class MonsterBodyRules
             return $"Monster '{id}' habitat must run from a shallower to a deeper water tier (Shore..Abyss).";
         }
 
+        if (def.WalksInLava && def.Habitat is not null)
+        {
+            return $"Monster '{id}' lives in water, so it cannot walk in lava.";
+        }
+
         if (def.MinLevel < 1 || def.MaxLevel < def.MinLevel)
         {
             return $"Monster '{id}' must satisfy 1 <= minLevel <= maxLevel.";

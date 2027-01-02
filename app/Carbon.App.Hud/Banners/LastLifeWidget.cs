@@ -102,6 +102,7 @@ internal sealed class LastLifeWidget
         DeathCause.Starvation => GameText.Get("death.cause.starvation"),
         DeathCause.Drowning => GameText.Get("death.cause.drowning"),
         DeathCause.Explosion => GameText.Get("death.cause.explosion"),
+        DeathCause.Lava => GameText.Get("death.cause.lava"),
         DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.final_cause"),
         _ => GameText.Get("death.final_cause"),
     };

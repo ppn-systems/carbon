@@ -2108,6 +2108,23 @@
       "maxDistance": 480
     },
     {
+      "id": "lava_bubble",
+      "files": [
+        "sfx/world/lava_loop.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.6,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 30,
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 480
+    },
+    {
       "id": "rain_loop",
       "files": [
         "sfx/world/rain_loop.ogg"
@@ -2652,6 +2669,348 @@
       "stream": true
     },
     {
+      "id": "amb_glowcap",
+      "files": [
+        "ambience/glowcap.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "amb_sunless",
+      "files": [
+        "ambience/sunless.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "amb_crystal",
+      "files": [
+        "ambience/crystal.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "amb_firesea",
+      "files": [
+        "ambience/firesea.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "dread_steps",
+      "files": [
+        "sfx/world/dread_steps_1.ogg",
+        "sfx/world/dread_steps_2.ogg",
+        "sfx/world/dread_steps_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.5,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1280
+    },
+    {
+      "id": "dread_stone",
+      "files": [
+        "sfx/world/dread_stone_1.ogg",
+        "sfx/world/dread_stone_2.ogg",
+        "sfx/world/dread_stone_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.5,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1280
+    },
+    {
+      "id": "dread_drag",
+      "files": [
+        "sfx/world/dread_drag_1.ogg",
+        "sfx/world/dread_drag_2.ogg",
+        "sfx/world/dread_drag_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1600
+    },
+    {
+      "id": "dread_breath",
+      "files": [
+        "sfx/world/dread_breath_1.ogg",
+        "sfx/world/dread_breath_2.ogg",
+        "sfx/world/dread_breath_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.45,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1000
+    },
+    {
+      "id": "dread_knock",
+      "files": [
+        "sfx/world/dread_knock_1.ogg",
+        "sfx/world/dread_knock_2.ogg",
+        "sfx/world/dread_knock_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1600
+    },
+    {
+      "id": "dread_whisper",
+      "files": [
+        "sfx/world/dread_whisper_1.ogg",
+        "sfx/world/dread_whisper_2.ogg",
+        "sfx/world/dread_whisper_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.4,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1280
+    },
+    {
+      "id": "dread_groan",
+      "files": [
+        "sfx/world/dread_groan_1.ogg",
+        "sfx/world/dread_groan_2.ogg",
+        "sfx/world/dread_groan_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1600
+    },
+    {
+      "id": "dread_pass",
+      "files": [
+        "sfx/world/dread_pass_1.ogg",
+        "sfx/world/dread_pass_2.ogg",
+        "sfx/world/dread_pass_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.45,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1000
+    },
+    {
+      "id": "dread_gutter",
+      "files": [
+        "sfx/world/dread_gutter_1.ogg",
+        "sfx/world/dread_gutter_2.ogg",
+        "sfx/world/dread_gutter_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.4,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 800
+    },
+    {
+      "id": "dread_wilt",
+      "files": [
+        "sfx/world/dread_wilt_1.ogg",
+        "sfx/world/dread_wilt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.45,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1000
+    },
+    {
+      "id": "dread_drip",
+      "files": [
+        "sfx/world/dread_drip_1.ogg",
+        "sfx/world/dread_drip_2.ogg",
+        "sfx/world/dread_drip_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.45,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 1000
+    },
+    {
+      "id": "dread_chime",
+      "files": [
+        "sfx/world/dread_chime_1.ogg",
+        "sfx/world/dread_chime_2.ogg",
+        "sfx/world/dread_chime_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 800
+    },
+    {
+      "id": "dread_hidden",
+      "files": [
+        "sfx/world/dread_hidden_1.ogg",
+        "sfx/world/dread_hidden_2.ogg",
+        "sfx/world/dread_hidden_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.4,
+      "pitchMin": 0.94,
+      "pitchMax": 1.06,
+      "volumeJitter": 0.15,
+      "maxInstances": 2,
+      "cooldownMs": 0,
+      "priority": 35,
+      "spatial": true,
+      "maxDistance": 520
+    },
+    {
+      "id": "dread_layer",
+      "files": [
+        "sfx/world/dread_layer.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.8,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 40,
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 1000
+    },
+    {
+      "id": "mine_shaft_wind",
+      "files": [
+        "sfx/world/shaft_wind_loop.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.8,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 40,
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 640
+    },
+    {
+      "id": "music_underworld_thin",
+      "files": [
+        "music/underworld_thin.ogg"
+      ],
+      "bus": "music",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
       "id": "music_arid_day",
       "files": [
         "music/arid_day.ogg"
@@ -2685,6 +3044,21 @@
       "id": "music_boss",
       "files": [
         "music/boss.ogg"
+      ],
+      "bus": "music",
+      "volume": 1.0,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "music_underworld",
+      "files": [
+        "music/underworld.ogg"
       ],
       "bus": "music",
       "volume": 1.0,

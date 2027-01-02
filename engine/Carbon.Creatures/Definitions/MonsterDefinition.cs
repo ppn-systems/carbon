@@ -101,6 +101,12 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     /// </summary>
     public WaterHabitat? Habitat { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the species does not mind lava (ADR-227 D8): it walks in it and chooses its way
+    /// through it. A water creature cannot.
+    /// </summary>
+    public bool WalksInLava { get; init; }
+
     /// <summary>Gets the tactical personality (positioning role, pack, flee, give-up, night aggression).</summary>
     [JsonInclude]
     public MonsterBehaviorDefinition Behavior { get; internal set; } = new();

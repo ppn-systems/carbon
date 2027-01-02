@@ -10,7 +10,7 @@ Achievements in groups (combat, exploration, crafting, life, social, challenge, 
 
 ## Counting
 
-- The server counts where the event succeeds: kills, codex discoveries, power stage, tower floor, rift tiers cleared for the first time, scheduled world boss wins, treasure, crafting, finished construction jobs, enhancement, socketing, fishing, harvesting, bounty claims, friends, guild membership, trades, guild war wins, duels, base defences and the answer that ends the story.
+- The server counts where the event succeeds: kills, codex discoveries, power stage, tower floor, rift tiers cleared for the first time, scheduled world boss wins, treasure, crafting, finished construction jobs, enhancement, socketing, fishing, harvesting, bounty claims, friends, guild membership, the way down a shaft and the regions of the land below, trades, guild war wins, duels, base defences and the answer that ends the story.
 - Creative Mode counts nothing.
 - A character made before achievements is filled in once from what was already stored (codex kills, bosses, species, biomes and items, highest tower floor), plus its power stage, friends and guild, without banners. Guild war wins are not filled in, because stored results do not name the fighters.
 - Progress is kept in memory for all worlds and written with the periodic flush to `character_achievements`, so it survives leaving before a save.
