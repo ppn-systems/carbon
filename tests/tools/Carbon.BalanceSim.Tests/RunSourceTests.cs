@@ -3,8 +3,6 @@
 using System;
 using System.Linq;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Economy.Tower;
-using Carbon.Items.Tower;
 using Carbon.Progression.Quests;
 using Carbon.Testing;
 using FluentAssertions;
@@ -61,22 +59,21 @@ public sealed class RunSourceTests
     }
 
     [Fact]
-    public void Tower_AStrongHero_ClaimsEveryMilestoneOnceAWeek()
+    public void Tower_AStrongHero_IsPaidForEveryFloorOnce()
     {
-        Rig rig = new(s_content.Value, explicitStage: 250);
-        TowerWeek tower = new(s_content.Value, BalanceProfile.Fast, rig.State, new TowerFloorClock(s_content.Value, rig.Combat));
-        TowerTable table = s_content.Value.Economy.Tower!;
-        long week = table.Bands.Sum(b => b.Gold);
+        Rig rig = new(s_content.Value, explicitStage: 60);
+        TowerClimb tower = new(s_content.Value, BalanceProfile.Fast, rig.State, new TowerFloorClock(s_content.Value, rig.Combat));
 
         tower.Collect();
-        tower.Collect();
+        int passed = tower.HighestCleared;
         long first = rig.State.Wallet.Gold - rig.StartGold;
         rig.State.Seconds += BalanceProfile.Fast.HoursPerWeek * 3600d;
         tower.Collect();
 
-        tower.HighestCleared.Should().Be(TowerRules.FloorCount);
-        first.Should().Be(week);
-        (rig.State.Wallet.Gold - rig.StartGold).Should().Be(2L * week);
+        passed.Should().BeGreaterThan(30, "the tower has no top");
+        first.Should().BePositive();
+        tower.HighestCleared.Should().Be(passed, "the same hero gets no further");
+        (rig.State.Wallet.Gold - rig.StartGold).Should().Be(first, "a floor passed before pays nothing");
     }
 
     [Fact]
@@ -84,7 +81,7 @@ public sealed class RunSourceTests
     {
         BalanceContent content = EditedConfig.Load("tower.json", json => json["floorSeconds"] = 1);
         Rig rig = new(content);
-        TowerWeek tower = new(content, BalanceProfile.Fast, rig.State, new TowerFloorClock(content, rig.Combat));
+        TowerClimb tower = new(content, BalanceProfile.Fast, rig.State, new TowerFloorClock(content, rig.Combat));
 
         tower.Collect();
 

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Tower;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
@@ -123,14 +123,46 @@ internal sealed class TowerWorldFixture : IDisposable
     }
 
     public async Task<TowerStatusSnapshot> SendAsync(Climber climber, WorldAsks.Tower action, int floor = 0) =>
-        await this.Directory.SubmitTowerCommandAsync(climber.Connection, action, this.KeeperNetworkId, (byte)floor).ConfigureAwait(false);
+        await this.Directory.SubmitTowerCommandAsync(climber.Connection, action, this.KeeperNetworkId, (ushort)floor).ConfigureAwait(false);
 
-    /// <summary>Claims a milestone and runs the tick that pays it.</summary>
-    public async Task<TowerStatusSnapshot> ClaimAsync(Climber climber, int floor)
+    /// <summary>Takes what waits and runs the tick that hands it over.</summary>
+    public async Task<TowerStatusSnapshot> ClaimAsync(Climber climber)
     {
-        Task<TowerStatusSnapshot> claim = this.SendAsync(climber, WorldAsks.Tower.Claim, floor);
+        Task<TowerStatusSnapshot> claim = this.SendAsync(climber, WorldAsks.Tower.Claim);
         this.Town.StepFixedTick();
         return await claim.ConfigureAwait(false);
+    }
+
+    /// <summary>Records floors as passed already, without pay.</summary>
+    public async Task PassedAsync(Climber climber, int floor) =>
+        _ = await this.Store.PassAsync(climber.Record.Id, floor, static (_, _) => default).ConfigureAwait(false);
+
+    /// <summary>Records floors as passed, so what they pay waits at the keeper.</summary>
+    public async Task WaitingAsync(Climber climber, int floor, TowerProgressRecord pay) =>
+        _ = await this.Store.PassAsync(climber.Record.Id, floor, (_, at) => at == floor ? pay : default).ConfigureAwait(false);
+
+    /// <summary>The pay pushes one climber has had, oldest first.</summary>
+    public List<TowerStatusSnapshot> Pays(Climber climber) =>
+        [.. this.Sink.TowerStatuses.Where(s => s.ConnectionId == climber.Connection && s.Status.PaidFloor > 0).Select(s => s.Status)];
+
+    /// <summary>Ticks the tower until the floor's pay was handed over; it is stored off the tick.</summary>
+    public async Task<TowerStatusSnapshot> PaidAsync(Climber climber, int floor)
+    {
+        for (int tick = 0; tick < 500; tick++)
+        {
+            foreach (TowerStatusSnapshot pay in this.Pays(climber))
+            {
+                if (pay.PaidFloor == floor)
+                {
+                    return pay;
+                }
+            }
+
+            this.Tower.StepFixedTick();
+            await Task.Delay(2).ConfigureAwait(false);
+        }
+
+        throw new TimeoutException($"floor {floor} was never paid");
     }
 
     /// <summary>Enters at <paramref name="floor"/> and ticks until its wave stands.</summary>
@@ -189,15 +221,11 @@ internal sealed class TowerWorldFixture : IDisposable
         this.Step(1);
     }
 
-    /// <summary>
-    /// Clears the current floor and waits out the pause: until the next wave stands, or after the top floor until the
-    /// climber is home.
-    /// </summary>
+    /// <summary>Clears the current floor and waits out the rest, until the next wave stands.</summary>
     public void ClimbOneFloor()
     {
-        bool top = this.Sink.TowerStatuses[^1].Status.Floor >= TowerRules.FloorCount;
         this.ClearWave();
-        this.Step(((top ? TowerRules.FarewellSeconds : BreakSeconds) * TickRate) + 1);
+        this.Step((BreakSeconds * TickRate) + 1);
     }
 
     /// <summary>Leaves a monster one hit from death.</summary>

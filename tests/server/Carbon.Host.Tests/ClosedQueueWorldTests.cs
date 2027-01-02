@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Abstractions.World.Activities;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Snapshots.Combat;
@@ -82,19 +83,19 @@ public sealed class ClosedQueueWorldTests
     }
 
     [Fact]
-    public async Task ClaimTowerReward_AfterTheWorldClosed_PaysNothingAndGivesTheMarkBack()
+    public async Task ClaimTowerReward_AfterTheWorldClosed_PaysNothingAndKeepsItWaiting()
     {
         using TowerWorldFixture f = new();
         TowerWorldFixture.Climber hero = f.Join();
-        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5).ConfigureAwait(true);
+        await f.WaitingAsync(hero, 5, new TowerProgressRecord(0, 40L, null)).ConfigureAwait(true);
         long gold = f.State(hero).Wallet.Gold;
         f.Town.FailPendingCommands();
 
-        TowerStatusSnapshot reply = await Answer(f.SendAsync(hero, WorldAsks.Tower.Claim, 5)).ConfigureAwait(true);
+        TowerStatusSnapshot reply = await Answer(f.SendAsync(hero, WorldAsks.Tower.Claim)).ConfigureAwait(true);
 
         reply.Error.Should().Be(TowerError.Unavailable);
         f.State(hero).Wallet.Gold.Should().Be(gold);
-        (await f.Store.LoadAsync(hero.Record.Id).ConfigureAwait(true)).ClaimedMask.Should().Be(0, "a claim that was not paid can be made again");
+        (await f.Store.LoadAsync(hero.Record.Id).ConfigureAwait(true)).WaitingGold.Should().Be(40L, "what was not paid still waits");
     }
 
     private static WorldFeatures Closed()

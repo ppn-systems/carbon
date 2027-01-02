@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
@@ -13,6 +14,9 @@ namespace Carbon.BalanceSim;
 /// </summary>
 internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile, CharacterState state, TowerFloorClock clock)
 {
+    // An evening's climb: two chests of new floors. A hero who comes back far stronger does not climb it all at once.
+    private const int NewFloorsAVisit = 2 * TowerRules.ChestFloors;
+
     private DeterministicRandom _random = new(225UL);
     private int _week = -1;
 
@@ -31,8 +35,9 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
         _week = week;
         int floor = TowerRules.HighestStart(this.HighestCleared);
         double seconds = 0d;
+        int last = Math.Min(TowerRules.HighestNamedFloor, this.HighestCleared + NewFloorsAVisit);
         bool paid = false;
-        while (floor <= TowerRules.HighestNamedFloor)
+        while (floor <= last)
         {
             double fight = clock.Floor(state.Hero, table, floor);
             if (!TowerFloorClock.IsInTime(fight, table.FloorSeconds))

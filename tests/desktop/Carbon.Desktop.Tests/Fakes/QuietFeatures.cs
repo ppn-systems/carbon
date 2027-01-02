@@ -216,11 +216,13 @@ internal sealed class QuietFeatures :
 
     bool ITowerSession.TryView(ulong npcNetworkId) => false;
 
-    bool ITowerSession.TryEnter(ulong npcNetworkId, byte floor) => false;
+    bool ITowerSession.TryEnter(ulong npcNetworkId, ushort floor) => false;
 
     bool ITowerSession.TryLeave() => false;
 
-    bool ITowerSession.TryClaimReward(ulong npcNetworkId, byte floor) => false;
+    bool ITowerSession.TryClaimReward(ulong npcNetworkId) => false;
+
+    bool ITowerSession.TryStartNextFloor() => false;
 
     NightSleepView IHeroSleep.Night => default;
 

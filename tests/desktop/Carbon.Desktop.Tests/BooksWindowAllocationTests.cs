@@ -162,24 +162,23 @@ public sealed class BooksWindowAllocationTests : IDisposable
     }
 
     [Fact]
-    public void Tower_WithAHoveredRow_AllocatesNothing()
+    public void Tower_WithAHoveredCell_AllocatesNothing()
     {
         using TowerChangedEvent status = new()
         {
             IsReply = true,
             HighestFloor = 12,
-            ClaimedMask = 1,
-            Rewards =
-            [
-                new TowerRewardWire { Gold = 200, FirstItemId = 1, FirstItemCount = 5 },
-                new TowerRewardWire { Gold = 500, FirstItemId = 1, FirstItemCount = 4, SecondItemId = 1, SecondItemCount = 10 },
-            ],
+            LimitSeconds = 180,
+            Gold = 120,
+            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Picks = 2, Items = 2, SureGems = 1 }],
+            ChestItems = [new TowerItemWire { ItemId = 1, Count = 1 }, new TowerItemWire { ItemId = 1, Count = 1 }],
+            Items = [new TowerItemWire { ItemId = 1, Count = 3 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
-        TowerModalWidget widget = new(_world.Tower, _world, new ItemCardFactory(_world, _world));
+        TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
-        RectangleF row = TowerWindowLayout.Row(in panel, 1);
-        WindowFrame frame = this.Frame(new Vector2(row.X + 20f, row.Y + 12f));
+        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        WindowFrame frame = this.Frame(TowerWindowLayout.Cell(in chest, TowerWindowLayout.CellsTop, 0).Center);
 
         this.Allocated(() => widget.Render(in frame, pointerDown: false)).Should().Be(0L);
     }
@@ -343,16 +342,17 @@ public sealed class BooksWindowAllocationTests : IDisposable
         {
             IsReply = true,
             HighestFloor = 12,
-            Rewards = [new TowerRewardWire { Gold = 200, FirstItemId = 1, FirstItemCount = 5 }],
+            LimitSeconds = 180,
+            Gold = 120,
+            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Picks = 2, Items = 2, SureGems = 1 }],
+            ChestItems = [new TowerItemWire { ItemId = 1, Count = 1 }, new TowerItemWire { ItemId = 1, Count = 1 }],
+            Items = [new TowerItemWire { ItemId = 1, Count = 3 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
-        TowerModalWidget widget = new(_world.Tower, _world, new ItemCardFactory(_world, _world));
+        TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
-        RectangleF row = TowerWindowLayout.Row(in panel, 0);
-        RewardCells cells = new(_world, new ItemCardFactory(_world, _world));
-        cells.Begin(TowerWindowLayout.Reward(in row), ItemCellSize.Small);
-        cells.Add(1, 5);
-        Vector2 mouse = cells.CellRect(0).Center;
+        RectangleF waiting = TowerWindowLayout.Waiting(in panel);
+        Vector2 mouse = TowerWindowLayout.Cell(in waiting, TowerWindowLayout.WaitingTop, 0).Center;
 
         for (float time = 0f; time < 1f; time += 0.1f)
         {
