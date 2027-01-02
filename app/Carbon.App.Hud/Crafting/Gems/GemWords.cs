@@ -92,7 +92,8 @@ internal sealed class GemWords
                 : GameText.Get(plan.Target.Sockets.IsDrilled(i) ? "tooltip.socket_empty" : "forge.socket.not_drilled");
         }
 
-        this.Effect = plan.Action == SocketAction.Remove ? GameText.Get("forge.socket.remove_hint") : Describe(rules, gem, inWeapon);
+        // The shelf names the gem beside this line and rings its level, so the line says only what it gives.
+        this.Effect = plan.Action == SocketAction.Remove ? GameText.Get("forge.socket.remove_hint") : GemText.Effect(rules, gem, inWeapon);
     }
 
     private static string Describe(ItemRules rules, Gem gem, bool inWeapon) =>

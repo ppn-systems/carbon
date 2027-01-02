@@ -66,7 +66,9 @@ public sealed class MakingWindowTextTests
     [InlineData("vi")]
     public void GemEffect_OfEveryGem_StandsOnTwoLines(string code) => In(code, (font, items) =>
     {
-        float room = SocketLayout.EffectRect(0f, 0f).Width;
+        // Twelve kinds leave the words their narrowest room.
+        float room = SocketLayout.EffectRect(0f, 0f, new ShelfShape(12, Gem.Levels)).Width;
+        float socket = SocketLayout.SocketWordRect(0f, 0f, 0).Width;
         foreach (GemKind kind in Enum.GetValues<GemKind>())
         {
             for (int level = 1; level <= Gem.Levels; level++)
@@ -74,8 +76,10 @@ public sealed class MakingWindowTextTests
                 Gem gem = Gem.Of(kind, level);
                 for (int side = 0; side < 2; side++)
                 {
-                    string line = GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(items.Rules, gem)), new TextArg("effect", GemText.Effect(items.Rules, gem, side == 0)));
-                    FitsTwoLines(font, line, room, UiMetrics.BodyScale).Should().BeTrue(line);
+                    string effect = GemText.Effect(items.Rules, gem, side == 0);
+                    string line = GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(items.Rules, gem)), new TextArg("effect", effect));
+                    FitsTwoLines(font, effect, room, UiMetrics.CaptionScale).Should().BeTrue(effect);
+                    FitsTwoLines(font, line, socket, UiMetrics.CaptionScale).Should().BeTrue(line);
                 }
             }
         }

@@ -69,7 +69,7 @@ internal sealed class GemView
         Vector2? mouse = frame.Window.Mouse;
         RectangleF stage = GetStageRect(forge.Ox, forge.Oy);
         ThingStage.DrawWell(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
-        RectangleF open = CombineOpenRect(forge.Ox, forge.Oy);
+        RectangleF open = GemTab.OpenRect(in forge, in plan);
         UiButton.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in open, UiButtonKind.Secondary, UiButton.Resolve(in open, mouse, frame.PointerDown));
         for (int i = 0; i < plan.Sockets; i++)
         {
@@ -149,7 +149,7 @@ internal sealed class GemView
         ForgeContext forge = frame.Forge;
         int held = plan.Sockets > 0 ? GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, shown.Kind) : 0;
         _words.Read(forge.Rules, _inventory, in plan, shown, held);
-        RectangleF open = CombineOpenRect(forge.Ox, forge.Oy);
+        RectangleF open = GemTab.OpenRect(in forge, in plan);
         UiButton.DrawLabel(
             frame.Window.SpriteBatch,
             frame.Window.Font,
@@ -166,7 +166,7 @@ internal sealed class GemView
         Words(in frame, _words.Name, in name, UiPalette.TextPrimary, UiMetrics.BodyScale);
         for (int i = 0; i < plan.Sockets && i < _words.Sockets.Length; i++)
         {
-            Words(in frame, _words.Sockets[i], SocketWordRect(forge.Ox, forge.Oy, i), plan.Target.Sockets[i].IsValid ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.BodyScale);
+            Words(in frame, _words.Sockets[i], SocketWordRect(forge.Ox, forge.Oy, i), plan.Target.Sockets[i].IsValid ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.CaptionScale);
         }
 
         if (plan.Drill.IsOffered)
@@ -180,10 +180,10 @@ internal sealed class GemView
         }
         else if (plan.Sockets > 0)
         {
-            RectangleF kind = KindWordRect(forge.Ox, forge.Oy);
-            Words(in frame, _words.Kind, kind with { Height = 40f }, UiPalette.TextWarm, UiMetrics.BodyScale);
-            Words(in frame, _words.Carried, new RectangleF(kind.X, kind.Y + 40f, kind.Width, 22f), held > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.CaptionScale);
-            Words(in frame, _words.Effect, EffectRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, UiMetrics.BodyScale);
+            ShelfShape shape = GemShelf.Shape(in forge);
+            Words(in frame, _words.Kind, KindWordRect(forge.Ox, forge.Oy, shape), UiPalette.TextWarm, UiMetrics.BodyScale);
+            Words(in frame, _words.Carried, CarriedRect(forge.Ox, forge.Oy, shape), held > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.CaptionScale);
+            Words(in frame, _words.Effect, EffectRect(forge.Ox, forge.Oy, shape), UiPalette.TextPrimary, UiMetrics.CaptionScale);
         }
 
         if (plan.Reason is { } reason)

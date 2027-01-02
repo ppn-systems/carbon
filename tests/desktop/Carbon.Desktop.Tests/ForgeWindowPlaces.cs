@@ -35,5 +35,6 @@ internal static class ForgeWindowPlaces
 
     public static RectangleF Kind(int place) => SocketLayout.KindRect(Origin.Ox, Origin.Oy, place);
 
-    public static RectangleF Level(int place) => SocketLayout.LevelRect(Origin.Ox, Origin.Oy, place);
+    /// <summary>The cell of a level, under the one row of kinds the record's bag fills.</summary>
+    public static RectangleF Level(int place) => SocketLayout.LevelRect(Origin.Ox, Origin.Oy, new ShelfShape(1, 1), place);
 }

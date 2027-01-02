@@ -17,6 +17,21 @@ namespace Carbon.App.Hud.Crafting.Gems;
 /// </summary>
 internal static class GemShelf
 {
+    /// <summary>Gets what the shelf has to hold; it does not change with the kind that is shown, so its words stay put.</summary>
+    public static ShelfShape Shape(in ForgeContext context)
+    {
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int most = 0;
+        for (int place = 0; place < carried; place++)
+        {
+            most = Math.Max(most, CombineBag.CarriedLevels(context.Rules, context.Slots, kinds[place], levels));
+        }
+
+        return new ShelfShape(carried, most);
+    }
+
     /// <summary>Gets the gem under <paramref name="mouse"/>: a kind gives its best carried level, a level itself.</summary>
     public static bool TryPick(Vector2 mouse, in ForgeContext context, Gem shown, out Gem picked)
     {
@@ -35,7 +50,7 @@ internal static class GemShelf
 
         for (int place = 0; place < held; place++)
         {
-            if (LevelRect(context.Ox, context.Oy, place).Contains(mouse))
+            if (LevelRect(context.Ox, context.Oy, Shape(in context), place).Contains(mouse))
             {
                 picked = Gem.Of(shown.Kind, levels[place]);
                 return true;
@@ -59,7 +74,7 @@ internal static class GemShelf
 
         for (int place = 0; place < held; place++)
         {
-            targets.Add(LevelRect(context.Ox, context.Oy, place));
+            targets.Add(LevelRect(context.Ox, context.Oy, Shape(in context), place));
         }
     }
 
@@ -78,7 +93,7 @@ internal static class GemShelf
 
         for (int place = 0; place < held; place++)
         {
-            Cell(in frame, LevelRect(forge.Ox, forge.Oy, place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])), shown.Level == levels[place]);
+            Cell(in frame, LevelRect(forge.Ox, forge.Oy, Shape(in forge), place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])), shown.Level == levels[place]);
         }
     }
 
@@ -96,7 +111,7 @@ internal static class GemShelf
 
         for (int place = 0; place < held; place++)
         {
-            Icon(in frame, LevelRect(forge.Ox, forge.Oy, place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])));
+            Icon(in frame, LevelRect(forge.Ox, forge.Oy, Shape(in forge), place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])));
         }
     }
 
@@ -114,7 +129,7 @@ internal static class GemShelf
 
         for (int place = 0; place < held; place++)
         {
-            Amount(in frame, LevelRect(forge.Ox, forge.Oy, place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])));
+            Amount(in frame, LevelRect(forge.Ox, forge.Oy, Shape(in forge), place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])));
         }
     }
 
@@ -137,7 +152,7 @@ internal static class GemShelf
 
         for (int place = 0; place < held; place++)
         {
-            anchor = LevelRect(context.Ox, context.Oy, place);
+            anchor = LevelRect(context.Ox, context.Oy, Shape(in context), place);
             if (anchor.Contains(mouse))
             {
                 itemId = context.Rules.Gems.ItemOf(Gem.Of(shown.Kind, levels[place]));

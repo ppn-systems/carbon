@@ -160,7 +160,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         this.Keys("keys");
         this.Press(Kind3(0), "ruby");
         _world.Inner.LocalPlayerGold.Returns(0L);
-        this.Press(Ring(0, 1), "level I with no gold");
+        this.Press(Ring(0), "level I with no gold");
         this.Press(One, "combine with no gold");
         this.Press(All, "combine all with no gold");
         this.Keys("keys");
@@ -300,7 +300,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
             // The two carried kinds, and the one carried level of the kind that is chosen.
             names[Kind3(0)] = "kind0";
             names[Kind3(1)] = "kind1";
-            names[Ring(0, 1)] = "level";
+            names[Ring(0)] = "level";
             names[One] = "combine";
             names[All] = "all";
             names[Cut] = "cut";
@@ -308,6 +308,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
         (float left, float top) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         names[SocketLayout.CombineOpenRect(left, top)] = "toCombine";
+        names[SocketLayout.ShelfOpenRect(left, top, new ShelfShape(1, 1))] = "toCombine";
         names[ActionButton] = "action";
         names[EnhanceButton] = "action";
         for (int i = 0; i < AttemptChoice.Counts.Length; i++)
@@ -327,9 +328,9 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
     private static RectangleF All => At(CombineLayout.AllRect);
 
-    private static RectangleF Cut => At(CombineLayout.CutRect);
+    private static RectangleF Cut => At((ox, oy) => CombineLayout.CutRect(ox, oy, 1));
 
-    private static RectangleF Ring(int place, int count) => At((ox, oy) => CombineLayout.LevelRect(ox, oy, place, count));
+    private static RectangleF Ring(int place) => At((ox, oy) => CombineLayout.LevelRect(ox, oy, place));
 
     private static RectangleF Kind3(int place) => At((ox, oy) => CombineLayout.KindRect(ox, oy, place));
 
@@ -387,7 +388,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "insert: TrySetGem(0,0,1) slot 0\n" +
         "set socket: slot 0\n" +
         "remove: TryRemoveGem(0,1) slot 0\n" +
-        "keys: tab0 tab1 tab2 tab3 piece0 toCombine socket0 socket1 kind level action close toCrafting toForge\n";
+        "keys: tab0 tab1 tab2 tab3 piece0 socket0 socket1 kind level toCombine action close toCrafting toForge\n";
 
     // A notch of the wheel is one row of the grid: four pieces.
     private const string Wheels =

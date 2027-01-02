@@ -18,12 +18,11 @@ internal static class CombineLayout
     private const float KindPitch = ItemCell.Medium + ItemCell.Gap;
     private const int KindColumns = 3;
     private const float KindsWidth = (KindColumns * KindPitch) - ItemCell.Gap;
-    private const float RoughTop = 212f;
     private const float RightLeft = Inset + KindsWidth + 20f;
-    private const float LevelPitch = ItemCell.Medium + UiMetrics.Space3;
-    private const float LevelTop = 36f;
-    private const float StageTop = 88f;
-    private const float StageHeight = 164f;
+    private const float LevelPitch = ItemCell.Medium + ItemCell.Gap;
+    private const float StageTop = 68f;
+    private const float StageHeight = 180f;
+    private const float ArrowHeight = 40f;
     private const float TakenSize = ItemCell.Large;
     private const float MadeSize = 92f;
     private const float EffectTop = 260f;
@@ -35,23 +34,34 @@ internal static class CombineLayout
     internal static RectangleF KindRect(float ox, float oy, int place) =>
         At(ox, oy, Inset + (place % KindColumns * KindPitch), Inset + (place / KindColumns * KindPitch), ItemCell.Medium, ItemCell.Medium);
 
-    internal static RectangleF RoughWordRect(float ox, float oy) => At(ox, oy, Inset, RoughTop, KindsWidth, 20f);
+    /// <summary>The word over the rough gems, which stand right under the last row of <paramref name="kinds"/> kinds.</summary>
+    internal static RectangleF RoughWordRect(float ox, float oy, int kinds) => At(ox, oy, Inset, RoughTop(kinds), KindsWidth, 20f);
 
-    internal static RectangleF RoughRect(float ox, float oy) => At(ox, oy, Inset, RoughTop + 24f, ItemCell.Medium, ItemCell.Medium);
+    internal static RectangleF RoughRect(float ox, float oy, int kinds) => At(ox, oy, Inset, RoughTop(kinds) + 24f, ItemCell.Medium, ItemCell.Medium);
 
-    internal static RectangleF CutRect(float ox, float oy) =>
-        At(ox, oy, Inset + ItemCell.Medium + UiMetrics.Space2, RoughTop + 30f, KindsWidth - ItemCell.Medium - UiMetrics.Space2, ButtonHeight);
+    internal static RectangleF CutRect(float ox, float oy, int kinds) => At(
+        ox, oy, Inset + ItemCell.Medium + UiMetrics.Space2, RoughTop(kinds) + 30f, KindsWidth - ItemCell.Medium - UiMetrics.Space2, ButtonHeight);
 
-    internal static RectangleF CutHintRect(float ox, float oy) => At(ox, oy, Inset, RoughTop + 76f, KindsWidth, 34f);
+    internal static RectangleF CutHintRect(float ox, float oy, int kinds) => At(ox, oy, Inset, RoughTop(kinds) + 76f, KindsWidth, 34f);
 
-    internal static RectangleF TitleRect(float ox, float oy) => At(ox, oy, RightLeft, Inset, RightWidth(ox, oy), 22f);
-
-    /// <summary>The cell of a carried level: <paramref name="count"/> cells stand centred in a row.</summary>
-    internal static RectangleF LevelRect(float ox, float oy, int place, int count)
+    /// <summary>The picked gem and its count, on one line with the <paramref name="levels"/> level cells before it.</summary>
+    internal static RectangleF TitleRect(float ox, float oy, int levels)
     {
-        float width = (count * LevelPitch) - UiMetrics.Space3;
-        float left = MathF.Floor(RightLeft + ((RightWidth(ox, oy) - width) * 0.5f));
-        return At(ox, oy, left + (place * LevelPitch), LevelTop, ItemCell.Medium, ItemCell.Medium);
+        float left = RightLeft + (levels * LevelPitch) - ItemCell.Gap + UiMetrics.Space3;
+        return At(ox, oy, left, Inset, RightLeft + RightWidth(ox, oy) - left, ItemCell.Medium);
+    }
+
+    /// <summary>The cell of a carried level: they stand in a row from the edge the page's words start at.</summary>
+    internal static RectangleF LevelRect(float ox, float oy, int place) =>
+        At(ox, oy, RightLeft + (place * LevelPitch), Inset, ItemCell.Medium, ItemCell.Medium);
+
+    /// <summary>The arrow on the stage, from the gems that are taken to the one that is made.</summary>
+    internal static RectangleF ArrowRect(float ox, float oy)
+    {
+        RectangleF stage = StageRect(ox, oy);
+        float left = TakenRect(ox, oy, 2).Right + UiMetrics.Space4;
+        float right = MadeRect(ox, oy).X - UiMetrics.Space4;
+        return new RectangleF(left, MathF.Floor(stage.Y + ((stage.Height - ArrowHeight) * 0.5f)), right - left, ArrowHeight);
     }
 
     /// <summary>The two lines of the tab with no gem, centred in the card: what is missing and where it comes from.</summary>
@@ -79,8 +89,8 @@ internal static class CombineLayout
     internal static RectangleF EffectRect(float ox, float oy, int column, int line)
     {
         float width = MathF.Floor((RightWidth(ox, oy) - UiMetrics.Space3) * 0.5f);
-        float top = EffectTop + (line == 0 ? 0f : 18f + ((line - 1) * 34f));
-        return At(ox, oy, RightLeft + (column * (width + UiMetrics.Space3)), top, width, line == 0 ? 18f : 34f);
+        float top = EffectTop + (line == 0 ? 0f : 18f + ((line - 1) * 30f));
+        return At(ox, oy, RightLeft + (column * (width + UiMetrics.Space3)), top, width, line == 0 ? 18f : 30f);
     }
 
     internal static RectangleF OneRect(float ox, float oy) => Button(ox, oy, 0);
@@ -94,6 +104,8 @@ internal static class CombineLayout
         float gap = RightWidth(ox, oy) - (ButtonWidth * 2f);
         return At(ox, oy, RightLeft + (index * (ButtonWidth + gap)), ButtonTop, ButtonWidth, ButtonHeight);
     }
+
+    private static float RoughTop(int kinds) => Inset + ((kinds + KindColumns - 1) / KindColumns * KindPitch) + UiMetrics.Space3;
 
     private static float RightWidth(float ox, float oy) => GetWideCardRect(ox, oy).Width - RightLeft - Inset;
 

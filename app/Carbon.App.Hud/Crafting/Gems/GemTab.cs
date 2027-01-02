@@ -74,14 +74,14 @@ internal sealed class GemTab : IForgeTab
 
     public IForgeRequest? Click(Vector2 mouse, in ForgeContext context)
     {
-        if (CombineOpenRect(context.Ox, context.Oy).Contains(mouse))
+        this.Follow(in context);
+        GemPlan plan = this.Plan(in context);
+        if (OpenRect(in context, in plan).Contains(mouse))
         {
             _wanted = this.Shown(in context);
             return null;
         }
 
-        this.Follow(in context);
-        GemPlan plan = this.Plan(in context);
         for (int i = 0; i < plan.Sockets; i++)
         {
             if (SocketRect(context.Ox, context.Oy, i, plan.Sockets).Contains(mouse))
@@ -126,8 +126,13 @@ internal sealed class GemTab : IForgeTab
     public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
-        targets.Add(CombineOpenRect(context.Ox, context.Oy));
         GemPlan plan = this.Plan(in context);
+        bool shelf = HasShelf(in plan);
+        if (!shelf)
+        {
+            targets.Add(OpenRect(in context, in plan));
+        }
+
         for (int i = 0; i < plan.Sockets; i++)
         {
             targets.Add(SocketRect(context.Ox, context.Oy, i, plan.Sockets));
@@ -142,6 +147,7 @@ internal sealed class GemTab : IForgeTab
         if (plan.Sockets > 0)
         {
             GemShelf.CollectFocus(targets, in context, this.Shown(in context));
+            targets.Add(OpenRect(in context, in plan));
         }
 
         if (plan.Enabled)
@@ -179,6 +185,13 @@ internal sealed class GemTab : IForgeTab
         return DrillPaneView.TryHover(mouse, in context, in plan, out item, out anchor) ||
             GemView.TryHover(mouse, in context, in plan, this.Shown(in context), out item, out anchor);
     }
+
+    /// <summary>Gets where the way to the combine tab stands: beside the shelf while there is one.</summary>
+    internal static RectangleF OpenRect(in ForgeContext context, in GemPlan plan) => HasShelf(in plan)
+        ? ShelfOpenRect(context.Ox, context.Oy, GemShelf.Shape(in context))
+        : CombineOpenRect(context.Ox, context.Oy);
+
+    private static bool HasShelf(in GemPlan plan) => plan.Sockets > 0 && !plan.Drill.IsOffered;
 
     // Another piece is shown at the socket that has something to do: an open one, else the next to drill.
     private void Follow(in ForgeContext context)
