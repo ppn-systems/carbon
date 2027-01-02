@@ -347,6 +347,7 @@ public sealed class AudioEngineTests
             _ = engine.PlayAt("hit", new Vector2(frame % 70, 0f));
             _ = engine.Play("ui");
             engine.Update(0.016f);
+            backend.Advance(0.016);
         });
 
         window.Bytes.Should().Be(0, $"the mixer updates every frame ({window})");
