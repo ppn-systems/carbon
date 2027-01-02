@@ -11,9 +11,9 @@ namespace Carbon.App.Hud.Codex.Places;
 /// <summary>Where the places page draws and is hit.</summary>
 internal readonly record struct CodexPlacesLayout(CodexModalLayout Modal)
 {
-    public const int Columns = 4;
-    public const float CellWidth = 76f;
-    public const float CellHeight = 60f;
+    public const int Columns = 5;
+    public const float CellWidth = 62f;
+    public const float CellHeight = 63f;
     public const float PictureWidth = 208f;
     public const float PictureHeight = 136f;
 

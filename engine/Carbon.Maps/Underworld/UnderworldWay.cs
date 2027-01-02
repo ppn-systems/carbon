@@ -10,7 +10,8 @@ namespace Carbon.Maps.Underworld;
 /// </summary>
 internal sealed class UnderworldWay
 {
-    private const int Lengths = 32;
+    /// <summary>The straight lengths a way is kept as.</summary>
+    public const int Lengths = 32;
 
     private readonly Vector2[] _points = new Vector2[Lengths + 1];
     private readonly Vector2 _min;
@@ -30,6 +31,9 @@ internal sealed class UnderworldWay
             _max = Vector2.Max(_max, point);
         }
     }
+
+    /// <summary>Gets where one of the straight lengths starts, and the way it runs.</summary>
+    public (Vector2 From, Vector2 Along) At(int length) => (_points[length], _points[length + 1] - _points[length]);
 
     /// <summary>Gets whether a place lies within <paramref name="reach"/> tiles of the way.</summary>
     public bool Passes(Vector2 place, float reach)

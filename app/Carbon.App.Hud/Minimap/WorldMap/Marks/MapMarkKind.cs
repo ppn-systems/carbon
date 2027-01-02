@@ -56,4 +56,16 @@ internal enum MapMarkKind : byte
 
     /// <summary>An ascent of the underworld (ADR-227).</summary>
     DeepAscent,
+
+    /// <summary>A home of those left below (ADR-227 D12).</summary>
+    LeftHome,
+
+    /// <summary>A camp of miners below (ADR-227 D12).</summary>
+    MinersCamp,
+
+    /// <summary>A small temple of the Root Fire (ADR-227 D12).</summary>
+    RootTemple,
+
+    /// <summary>A great temple of the Root Fire (ADR-227 D12).</summary>
+    GreatTemple,
 }

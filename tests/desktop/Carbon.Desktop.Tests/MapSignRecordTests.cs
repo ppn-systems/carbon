@@ -103,6 +103,14 @@ public sealed class MapSignRecordTests : IDisposable
             "DeepShaft rim: Village 220 fbb0fdb6e1268e21",
             "DeepAscent: Village 180 74a30df6256cf5b9",
             "DeepAscent rim: Village 12 8c41799b02571c3d",
+            "LeftHome: Village 140 675afa9f08559605",
+            "LeftHome rim: Village 140 675afa9f08559605",
+            "MinersCamp: Village 140 234156ebc9b7bef5",
+            "MinersCamp rim: Village 140 234156ebc9b7bef5",
+            "RootTemple: Village 136 43b2e5780da9eaf5",
+            "RootTemple rim: Village 136 43b2e5780da9eaf5",
+            "GreatTemple: Village 220 e1f0cca5e3501ba1",
+            "GreatTemple rim: Village 220 e1f0cca5e3501ba1",
             "KeeperLair: Village 136 742beeac2660d86d",
             "KeeperLair rim: Village 136 742beeac2660d86d");
     }
@@ -152,7 +160,7 @@ public sealed class MapSignRecordTests : IDisposable
             "HotSpring 16: 152 491a0d74b7a2b531",
             "Shipwreck 17: 196 203a8a5900df9f7d",
             "SunkenTemple 18: 244 4d782cd9b9374e89",
-            "KeeperLair 21: 136 393f52a7fe1ab3e5",
+            "KeeperLair 25: 136 393f52a7fe1ab3e5",
             "Party 0: 92 701582988a298fd5",
             "Boss 0: 176 f2df957e1f33e7c5",
             "Quest 0: 21 855087eea81e573e",
@@ -164,7 +172,11 @@ public sealed class MapSignRecordTests : IDisposable
             "Waystone 0: 148 c4d8c3cfae856f49",
             "HomeBed 0: 160 d153534750b25065",
             "DeepShaft 19: 220 7f1e384b684eada9",
-            "DeepAscent 20: 180 df2e95f1feeef921");
+            "DeepAscent 20: 180 df2e95f1feeef921",
+            "LeftHome 21: 140 66b7223c066067dd",
+            "MinersCamp 22: 140 6457b9f7b2306a0d",
+            "RootTemple 23: 136 c02004659d4ac135",
+            "GreatTemple 24: 220 3ee4714121fc99d9");
     }
 
     [Fact]
@@ -175,8 +187,8 @@ public sealed class MapSignRecordTests : IDisposable
 
         WorldMapLegend.DrawGlyphs(geometry.Batch, in layout);
 
-        Picture(geometry).Should().Be("3825 4f57ea7d764f1dc8");
-        WorldMapLayout.LegendRowCount.Should().Be(27);
+        Picture(geometry).Should().Be("4461 2d2ea9d9c1766eec");
+        WorldMapLayout.LegendRowCount.Should().Be(31);
     }
 
     [Fact]
@@ -216,6 +228,10 @@ public sealed class MapSignRecordTests : IDisposable
             "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11",
             "DeepShaft: lasting True, world_map.landmark_deep_shaft, minimap DeepShaft Village, map DeepShaft 14x11",
             "DeepAscent: lasting True, world_map.landmark_deep_ascent, minimap DeepAscent Village, map DeepAscent 14x12",
+            "LeftHome: lasting True, world_map.landmark_left_home, minimap LeftHome Village, map LeftHome 16x9",
+            "MinersCamp: lasting True, world_map.landmark_miners_camp, minimap MinersCamp Village, map MinersCamp 14x10",
+            "RootTemple: lasting True, world_map.landmark_root_temple, minimap RootTemple Village, map RootTemple 14x10",
+            "GreatTemple: lasting True, world_map.landmark_great_temple, minimap GreatTemple Village, map GreatTemple 14x11",
             "KeeperLair: lasting True, world_map.landmark_keeper_lair, minimap KeeperLair Village, map KeeperLair 12x10");
     }
 
@@ -263,6 +279,10 @@ public sealed class MapSignRecordTests : IDisposable
         MapMarkKind.HotSpring => [(byte)MapLandmarkKind.HotSpring],
         MapMarkKind.Shipwreck => [(byte)MapLandmarkKind.Shipwreck],
         MapMarkKind.SunkenTemple => [(byte)MapLandmarkKind.SunkenTemple],
+        MapMarkKind.LeftHome => [(byte)MapLandmarkKind.LeftHome],
+        MapMarkKind.MinersCamp => [(byte)MapLandmarkKind.MinersCamp],
+        MapMarkKind.RootTemple => [(byte)MapLandmarkKind.RootTemple],
+        MapMarkKind.GreatTemple => [(byte)MapLandmarkKind.GreatTemple],
         MapMarkKind.Pin or MapMarkKind.Death or MapMarkKind.Party or MapMarkKind.Boss or MapMarkKind.Quest or MapMarkKind.Ping or
             MapMarkKind.Hero or MapMarkKind.HeroRim or MapMarkKind.Rim or MapMarkKind.Label or MapMarkKind.Waystone or
             MapMarkKind.HomeBed or _ => [0],
