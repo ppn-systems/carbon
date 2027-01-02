@@ -3647,6 +3647,126 @@
       "id": "motherlode",
       "displayName": "Motherlode",
       "file": "props/motherlode.cvg.json"
+    },
+    {
+      "propType": 47,
+      "id": "giant_glowcap",
+      "displayName": "Giant Glowcap",
+      "file": "props/giant_glowcap.cvg.json"
+    },
+    {
+      "propType": 48,
+      "id": "rootfall_stump",
+      "displayName": "Rootfall Stump",
+      "file": "props/rootfall_stump.cvg.json"
+    },
+    {
+      "propType": 49,
+      "id": "spore_pods",
+      "displayName": "Spore Pods",
+      "file": "props/spore_pods.cvg.json"
+    },
+    {
+      "propType": 50,
+      "id": "puffball_ring",
+      "displayName": "Puffball Ring",
+      "file": "props/puffball_ring.cvg.json"
+    },
+    {
+      "propType": 51,
+      "id": "glowcap_bed",
+      "displayName": "Glowcap Bed",
+      "file": "props/glowcap_bed.cvg.json"
+    },
+    {
+      "propType": 52,
+      "id": "drowned_root",
+      "displayName": "Drowned Root",
+      "file": "props/drowned_root.cvg.json"
+    },
+    {
+      "propType": 53,
+      "id": "light_reeds",
+      "displayName": "Light Reeds",
+      "file": "props/light_reeds.cvg.json"
+    },
+    {
+      "propType": 54,
+      "id": "pale_driftwood",
+      "displayName": "Pale Driftwood",
+      "file": "props/pale_driftwood.cvg.json"
+    },
+    {
+      "propType": 55,
+      "id": "shell_heap",
+      "displayName": "Shell Heap",
+      "file": "props/shell_heap.cvg.json"
+    },
+    {
+      "propType": 56,
+      "id": "pearl_clam",
+      "displayName": "Pearl Clam",
+      "file": "props/pearl_clam.cvg.json"
+    },
+    {
+      "propType": 57,
+      "id": "crystal_spire",
+      "displayName": "Crystal Spire",
+      "file": "props/crystal_spire.cvg.json"
+    },
+    {
+      "propType": 58,
+      "id": "crystal_fan",
+      "displayName": "Crystal Fan",
+      "file": "props/crystal_fan.cvg.json"
+    },
+    {
+      "propType": 59,
+      "id": "geode_boulder",
+      "displayName": "Geode Boulder",
+      "file": "props/geode_boulder.cvg.json"
+    },
+    {
+      "propType": 60,
+      "id": "singing_shards",
+      "displayName": "Singing Shards",
+      "file": "props/singing_shards.cvg.json"
+    },
+    {
+      "propType": 61,
+      "id": "resonant_vein",
+      "displayName": "Resonant Vein",
+      "file": "props/resonant_vein.cvg.json"
+    },
+    {
+      "propType": 62,
+      "id": "cinder_chimney",
+      "displayName": "Cinder Chimney",
+      "file": "props/cinder_chimney.cvg.json"
+    },
+    {
+      "propType": 63,
+      "id": "obsidian_blades",
+      "displayName": "Obsidian Blades",
+      "file": "props/obsidian_blades.cvg.json"
+    },
+    {
+      "propType": 64,
+      "id": "cooled_flow",
+      "displayName": "Cooled Flow",
+      "file": "props/cooled_flow.cvg.json"
+    },
+    {
+      "propType": 65,
+      "id": "charred_roots",
+      "displayName": "Charred Roots",
+      "file": "props/charred_roots.cvg.json"
+    },
+    {
+      "propType": 66,
+      "id": "slagheart_vein",
+      "displayName": "Slagheart Vein",
+      "file": "props/slagheart_vein.cvg.json"
     }
   ],
   "biomes": [
@@ -3745,6 +3865,30 @@
       "id": "cavern",
       "displayName": "Subterranean Cavern",
       "file": "biomes/cavern.cvg.json"
+    },
+    {
+      "biomeId": 16,
+      "id": "glowcap_forest",
+      "displayName": "Glowcap Forest",
+      "file": "biomes/glowcap_forest.cvg.json"
+    },
+    {
+      "biomeId": 17,
+      "id": "sunless_shore",
+      "displayName": "Sunless Shore",
+      "file": "biomes/sunless_shore.cvg.json"
+    },
+    {
+      "biomeId": 18,
+      "id": "crystal_forest",
+      "displayName": "Crystal Forest",
+      "file": "biomes/crystal_forest.cvg.json"
+    },
+    {
+      "biomeId": 19,
+      "id": "sea_of_fire",
+      "displayName": "Sea of Fire",
+      "file": "biomes/sea_of_fire.cvg.json"
     }
   ],
   "structures": [
@@ -4257,6 +4401,18 @@
       "id": "spring_bench",
       "displayName": "Bathing Bench",
       "file": "structures/spring_bench.cvg.json"
+    },
+    {
+      "structureType": 88,
+      "id": "deep_shaft",
+      "displayName": "Deep Shaft",
+      "file": "structures/deep_shaft.cvg.json"
+    },
+    {
+      "structureType": 89,
+      "id": "deep_ascent",
+      "displayName": "Deep Ascent",
+      "file": "structures/deep_ascent.cvg.json"
     }
   ],
   "houses": [
