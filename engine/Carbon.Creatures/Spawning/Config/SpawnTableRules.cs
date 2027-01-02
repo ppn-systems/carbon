@@ -67,6 +67,13 @@ internal static class SpawnTableRules
         {
             throw SpawningCompiler.Refuse("Dungeon spawning overrides need a non-negative budget, margin and pack values, a positive fill time and burst.");
         }
+
+        if (config.Underworld is { } under &&
+            (under.LevelOffset < 0 || under.ExitSafeMarginTiles < 0 || under.PlayerBudget < 0 || under.FillHalfTicks == 0 ||
+             under.RefillPerMinute < 0f || under.RefillBurst < 1 || !SpawningCompiler.IsProbability(under.PackSpawnChance) || under.MaxPackExtra < 0))
+        {
+            throw SpawningCompiler.Refuse("The underworld block needs a non-negative level offset, budget, margin and pack values, a positive fill time and burst.");
+        }
     }
 
     private static void RequireBossLair(BossLairConfig lairs, string fieldName)

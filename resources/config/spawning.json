@@ -40,7 +40,15 @@
     "maxPackExtra": 1
   },
   "underworld": {
-    "monsters": false
+    "monsters": false,
+    "levelOffset": 10,
+    "exitSafeMarginTiles": 10,
+    "playerBudget": 22,
+    "fillHalfTicks": 900,
+    "refillPerMinute": 7,
+    "refillBurst": 6,
+    "packSpawnChance": 0.25,
+    "maxPackExtra": 2
   },
   "level": {
     "bands": [

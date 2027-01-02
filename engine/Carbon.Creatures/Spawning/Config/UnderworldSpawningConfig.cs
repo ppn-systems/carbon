@@ -13,4 +13,39 @@ public sealed record UnderworldSpawningConfig
     /// </summary>
     [JsonInclude]
     public bool Monsters { get; internal set; }
+
+    /// <summary>
+    /// Gets how many levels a monster there stands above one on the surface at the same tile, in the choice of its species
+    /// as in its numbers (ADR-227 D9).
+    /// </summary>
+    [JsonInclude]
+    public int LevelOffset { get; internal set; } = 10;
+
+    /// <summary>Gets the tile radius kept monster-free around a shaft and an ascent.</summary>
+    [JsonInclude]
+    public int ExitSafeMarginTiles { get; internal set; } = 10;
+
+    /// <summary>Gets the monsters a lone player has around them there.</summary>
+    [JsonInclude]
+    public int PlayerBudget { get; internal set; } = 22;
+
+    /// <summary>Gets the ticks in which an empty area fills to half.</summary>
+    [JsonInclude]
+    public uint FillHalfTicks { get; internal set; } = 900;
+
+    /// <summary>Gets how many killed monsters a minute are replaced for one player on one spot.</summary>
+    [JsonInclude]
+    public float RefillPerMinute { get; internal set; } = 7f;
+
+    /// <summary>Gets how many kills on one spot are replaced before the cap.</summary>
+    [JsonInclude]
+    public int RefillBurst { get; internal set; } = 6;
+
+    /// <summary>Gets the pack spawn probability there.</summary>
+    [JsonInclude]
+    public float PackSpawnChance { get; internal set; } = 0.25f;
+
+    /// <summary>Gets the maximum extra packmates there.</summary>
+    [JsonInclude]
+    public int MaxPackExtra { get; internal set; } = 2;
 }

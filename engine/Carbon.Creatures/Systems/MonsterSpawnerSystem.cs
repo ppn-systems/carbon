@@ -27,6 +27,7 @@ namespace Carbon.Creatures.Systems;
 public sealed class MonsterSpawnerSystem : ISimulationSystem
 {
     private readonly SpawningConfig _config;
+    private bool _isBloodMoon;
     private readonly MonsterScaling _scaling;
     private readonly ISpawnSurface _surface;
     private readonly Vector2 _worldOrigin;
@@ -83,7 +84,11 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     public bool IsNight => _config.Night.IsNight(this.TimeOfDayHours);
 
     /// <summary>Gets or sets whether a Blood Moon nocturnal event is currently active (ADR-068).</summary>
-    public bool IsBloodMoon { get; set; }
+    public bool IsBloodMoon
+    {
+        get => _isBloodMoon;
+        set => _isBloodMoon = value && _config.HasBloodMoon;
+    }
 
     /// <summary>
     /// Gets or sets how far on each axis the host sends entities to a player, exit margin included. No monster appears or
