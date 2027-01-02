@@ -44,7 +44,7 @@ public sealed class RiftFallLiveTests
 
             Task<WorldAdminOutcome> kill = live.Worlds.Operator.SubmitAdminActionAsync(
                 new WorldAdminRequest(WorldAdminActionKind.KillTarget, live.ConnectionOf(alice), live.ConnectionOf(alice))).AsTask();
-            await live.UntilAsync(() => alice.Client.Death.IsDown, "the client hears of the fall").ConfigureAwait(true);
+            await live.UntilAsync(() => alice.Client.Rift.View.IsSelfDown, "the client hears of the fall").ConfigureAwait(true);
             (await kill.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
             alice.Client.Death.View.Should().BeNull("a fall in a rift is no death");
 
@@ -54,12 +54,12 @@ public sealed class RiftFallLiveTests
             await live.UntilAsync(
                 () =>
                 {
-                    if (alice.Client.Death.IsDown)
+                    if (alice.Client.Rift.View.IsSelfDown)
                     {
                         alice.Position.Should().Be(lying, "one who lies takes no step");
                     }
 
-                    return !alice.Client.Death.IsDown;
+                    return !alice.Client.Rift.View.IsSelfDown;
                 },
                 "the hero stands up",
                 limit: TimeSpan.FromSeconds(60)).ConfigureAwait(true);
