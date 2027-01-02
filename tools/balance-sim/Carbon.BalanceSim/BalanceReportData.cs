@@ -60,6 +60,12 @@ internal sealed record BalanceReportData(
     /// <summary>Gets the boss signature items.</summary>
     public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];
 
+    /// <summary>Gets the hunting of the underworld against the surface's, level by level (ADR-227).</summary>
+    public IReadOnlyList<UnderworldRow> Underworld { get; init; } = [];
+
+    /// <summary>Gets the levels a monster below is above the tile over it.</summary>
+    public int UnderworldLevelOffset { get; init; }
+
     /// <summary>Gets the critical violations: the tool and CI fail on any of them.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);
 }

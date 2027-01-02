@@ -21,6 +21,10 @@ public sealed record UnderworldSpawningConfig
     [JsonInclude]
     public int LevelOffset { get; internal set; } = 10;
 
+    /// <summary>Gets what a kill there pays in experience for each one the same kill pays on the surface.</summary>
+    [JsonInclude]
+    public float ExperienceMultiplier { get; internal set; } = 1f;
+
     /// <summary>Gets the tile radius kept monster-free around a shaft and an ascent.</summary>
     [JsonInclude]
     public int ExitSafeMarginTiles { get; internal set; } = 10;

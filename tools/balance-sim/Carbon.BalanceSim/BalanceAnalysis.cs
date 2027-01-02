@@ -91,6 +91,8 @@ internal static class BalanceAnalysis
             .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, ticketValue),
         ];
         IncomeSourceRow.Check(income, violations);
+        IReadOnlyList<UnderworldRow> underworld = UnderworldModel.Measure(content, profile, simulator.Combat, run);
+        UnderworldModel.Check(underworld, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
@@ -104,6 +106,8 @@ internal static class BalanceAnalysis
             TicketValue = ticketValue,
             Income = income,
             Rifts = rifts,
+            Underworld = underworld,
+            UnderworldLevelOffset = content.Creatures.Spawning.ForUnderworld().LevelOffset,
             Signatures = signatures,
         };
     }

@@ -69,7 +69,7 @@ internal static class SpawnTableRules
         }
 
         if (config.Underworld is { } under &&
-            (under.LevelOffset < 0 || under.ExitSafeMarginTiles < 0 || under.PlayerBudget < 0 || under.FillHalfTicks == 0 ||
+            (under.LevelOffset < 0 || under.ExperienceMultiplier <= 0f || under.ExitSafeMarginTiles < 0 || under.PlayerBudget < 0 || under.FillHalfTicks == 0 ||
              under.RefillPerMinute < 0f || under.RefillBurst < 1 || !SpawningCompiler.IsProbability(under.PackSpawnChance) || under.MaxPackExtra < 0))
         {
             throw SpawningCompiler.Refuse("The underworld block needs a non-negative level offset, budget, margin and pack values, a positive fill time and burst.");

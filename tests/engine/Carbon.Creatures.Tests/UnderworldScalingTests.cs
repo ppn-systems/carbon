@@ -67,5 +67,7 @@ public sealed class UnderworldScalingTests
         below.PackSpawnChance.Should().Be(block.PackSpawnChance);
         below.RefillPerMinute.Should().Be(block.RefillPerMinute);
         below.MaxPackExtra.Should().Be(block.MaxPackExtra);
+        below.ExperienceMultiplier.Should().Be(block.ExperienceMultiplier);
+        _surface.ExperienceMultiplier.Should().Be(1f);
     }
 }

@@ -42,6 +42,7 @@
   "underworld": {
     "monsters": true,
     "levelOffset": 10,
+    "experienceMultiplier": 1.75,
     "exitSafeMarginTiles": 10,
     "playerBudget": 22,
     "fillHalfTicks": 900,

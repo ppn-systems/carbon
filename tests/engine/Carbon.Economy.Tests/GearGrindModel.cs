@@ -82,7 +82,7 @@ internal sealed class GearGrindModel
         int goldTables = 0;
         foreach (LootTable table in ShippedConfig.Loot.All)
         {
-            if (table.Kind != LootSourceKind.Monster || table.MinLevel > this.FarmLevel + ReachLevels)
+            if (table.Kind != LootSourceKind.Monster || table.IsUnderworld || table.MinLevel > this.FarmLevel + ReachLevels)
             {
                 continue;
             }

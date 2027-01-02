@@ -181,6 +181,13 @@ public sealed record SpawningConfig
     [JsonIgnore]
     public int LevelOffset { get; private init; }
 
+    /// <summary>
+    /// Gets what a kill in this world pays in experience for each one on the surface: one, but under the ground of the
+    /// underworld.
+    /// </summary>
+    [JsonIgnore]
+    public float ExperienceMultiplier { get; private init; } = 1f;
+
     /// <summary>Gets whether a Blood Moon reaches the monsters of this world; not under the ground of the underworld.</summary>
     [JsonIgnore]
     public bool HasBloodMoon { get; private init; } = true;
@@ -240,6 +247,7 @@ public sealed record SpawningConfig
         SpawningConfig below = (this with { Dungeon = deep }).ForDungeon() with
         {
             LevelOffset = u.LevelOffset,
+            ExperienceMultiplier = u.ExperienceMultiplier,
             HasBloodMoon = false,
 
             // Water species are chosen by water alone: the lakes below would fill with creatures of the sea.

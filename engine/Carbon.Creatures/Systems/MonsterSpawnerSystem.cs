@@ -105,6 +105,9 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     /// <summary>Gets the rank table, rank rolls and champion affixes.</summary>
     public MonsterRanksConfig Ranks => _config.Ranks;
 
+    /// <summary>Gets what a kill in this world pays in experience for each one on the surface.</summary>
+    public float ExperienceMultiplier => _config.ExperienceMultiplier;
+
     /// <summary>Gets the number of live monsters owned by this spawner.</summary>
     public int LiveMonsterCount => _monsters.Count;
 

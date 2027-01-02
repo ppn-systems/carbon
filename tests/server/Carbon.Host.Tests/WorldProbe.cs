@@ -68,6 +68,8 @@ internal static class WorldProbe
 
     public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Parts(world).Creatures;
 
+    public static DerivedStats DerivedStatsOf(AuthoritativeWorld world) => Parts(world).DerivedStats;
+
     public static PlayerRegistry Players(AuthoritativeWorld world) => Parts(world).Players;
 
     public static MonsterCatalog Creatures(AuthoritativeWorld world) => Parts(world).CreatureCatalog;

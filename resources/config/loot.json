@@ -2637,12 +2637,12 @@
       ]
     },
     {
-      "id": "glowcap_brute",
-      "theme": "lurker",
+      "id": "glowcap_brute", "underworld": true,
+      "theme": "plant",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 55,
@@ -2652,12 +2652,12 @@
       ]
     },
     {
-      "id": "spore_drifter",
+      "id": "spore_drifter", "underworld": true,
       "theme": "lurker",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 60,
@@ -2667,12 +2667,12 @@
       ]
     },
     {
-      "id": "gloom_snapper",
-      "theme": "lurker",
+      "id": "gloom_snapper", "underworld": true,
+      "theme": "water",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 55,
@@ -2682,12 +2682,12 @@
       ]
     },
     {
-      "id": "pale_wader",
-      "theme": "lurker",
+      "id": "pale_wader", "underworld": true,
+      "theme": "beast",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 60,
@@ -2697,29 +2697,27 @@
       ]
     },
     {
-      "id": "shard_stag",
+      "id": "shard_stag", "underworld": true,
       "theme": "lurker",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 70,
-      "guaranteed": [
-        { "item": "rough_gem", "min": 1, "max": 1, "minLevel": 1 }
-      ],
+      "guaranteed": [],
       "entries": [
         { "item": "rough_gem", "weight": 30, "min": 1, "max": 1, "minLevel": 1 }
       ]
     },
     {
-      "id": "prism_weaver",
-      "theme": "lurker",
+      "id": "prism_weaver", "underworld": true,
+      "theme": "moth",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 55,
@@ -2729,12 +2727,12 @@
       ]
     },
     {
-      "id": "magma_tortoise",
-      "theme": "lurker",
+      "id": "magma_tortoise", "underworld": true,
+      "theme": "salamander",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 55,
@@ -2744,12 +2742,12 @@
       ]
     },
     {
-      "id": "kiln_hound",
-      "theme": "lurker",
+      "id": "kiln_hound", "underworld": true,
+      "theme": "hound",
       "kind": "monster",
       "minLevel": 11,
       "maxLevel": 100,
-      "goldBase": 2,
+      "goldBase": 3,
       "diamondBasePpm": 10,
       "rolls": 1,
       "nothingWeight": 60,
