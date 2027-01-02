@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.App.Rendering.Camera;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Maps.Biomes;
@@ -42,7 +43,8 @@ namespace Carbon.ScreenshotTool.Sheets;
 /// <summary>
 /// The keeper of the Root Fire beside the hero at its lair under the ground (<c>keeper_attacks_N.bmp</c> and
 /// <c>keeper_death.bmp</c>): each of its blows as the server announces it, then its fall. <c>keeper_dark.bmp</c> is the blows
-/// about to land as the game lights them with no torch near: by the hero's own lantern alone.
+/// about to land as the game lights them with no torch near: by the hero's own lantern alone; <c>keeper_dark_low.bmp</c> is
+/// the same on the Low preset, which has no light map.
 /// </summary>
 internal sealed class KeeperFilmstrip : IShowcaseSheet
 {
@@ -51,6 +53,10 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
     private const float RowHeight = 232f;
     private const float Top = 30f;
     private const int RowsPerPage = 3;
+
+    // WorldLightingPass's shares for a place under the ground without a light map.
+    private const float UnveiledShare = 0.6f;
+    private const float UnmappedLift = 1.6f;
 
     private static readonly (string Label, AttackPhase Phase, float Progress, float Seconds)[] s_moments =
     [
@@ -107,17 +113,20 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
         Label(surface, "FALL", 0, [.. s_deathAges.Select(static a => string.Create(CultureInfo.InvariantCulture, $"{a:0.00} S"))]);
         surface.Save("keeper_death.bmp");
 
-        Dark(surface, generator, stage, [.. rows.Select(r => (r.Name, keeper.Attacks[r.Attack], r.Overlay))]);
+        (string, AttackProfileDefinition, RigOverlay)[] blows = [.. rows.Select(r => (r.Name, keeper.Attacks[r.Attack], r.Overlay))];
+        Dark(surface, generator, stage, blows, GraphicsQuality.High, "keeper_dark.bmp");
+        Dark(surface, generator, stage, blows, GraphicsQuality.Low, "keeper_dark_low.bmp");
     }
 
     // The blows through the game's own light pass: the dark of the deep region, and the lantern an empty-handed hero has.
     private static void Dark(
         SheetSurface surface, UnderworldWorldGenerator generator, Stage stage,
-        (string Name, AttackProfileDefinition Blow, RigOverlay Overlay)[] blows)
+        (string Name, AttackProfileDefinition Blow, RigOverlay Overlay)[] blows,
+        GraphicsQuality quality, string file)
     {
         const int columns = 3;
         const float cellHeight = 330f;
-        PostPassPlan plan = PostPassPlan.For(GraphicsQuality.High);
+        PostPassPlan plan = PostPassPlan.For(quality);
         BiomeKind region = generator.SampleTile((int)(stage.Lair.X / TileSize), (int)(stage.Lair.Y / TileSize)).Biome;
         BiomeMoodField field = new();
         field.Observe(region);
@@ -130,7 +139,15 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
         using Texture2D glows = WorldLightingPass.CreateGlowTexture(surface.Device);
         List<PointLight> lights = new(blows.Length * 3);
         Vector4 clear = new(0f, 0f, 0f, 1f);
-        post.BeginScene(in plan, surface.Width, surface.Height, 1, in clear);
+        if (plan.UsesOffscreenScene)
+        {
+            post.BeginScene(in plan, surface.Width, surface.Height, 1, in clear);
+        }
+        else
+        {
+            surface.Clear(clear);
+        }
+
         for (int i = 0; i < blows.Length; i++)
         {
             Cell cell = new(
@@ -141,7 +158,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
                 stage.Blow(batch, blows[i].Blow, blows[i].Overlay, AttackPhase.Windup, 0.92f, 0f, 2);
             batch.End();
             int first = lights.Count;
-            KeeperFireLight.Add(lights, foot, in attack);
+            KeeperFireLight.Add(lights, foot, in attack, plan.UsesLightMap);
             for (int at = first; at < lights.Count; at++)
             {
                 Vector2 panel = new(cell.X, cell.Y);
@@ -153,17 +170,44 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
             }
 
             Vector2 held = heroFoot + new Vector2(0f, -14f) - new Vector2(view.X, view.Y);
-            lights.Add(new PointLight(new Vector2(cell.X, cell.Y) + (held * Zoom), 130f * Zoom, new ColorRgba(255, 206, 150), 0.6f));
+            lights.Add(new PointLight(new Vector2(cell.X, cell.Y) + (held * Zoom), 130f * Zoom, new ColorRgba(255, 206, 150), plan.UsesLightMap ? 0.6f : 0.6f * UnveiledShare));
         }
 
         surface.Device.SetViewport(0, 0, (uint)surface.Width, (uint)surface.Height);
-        post.BeginLightMap(ambient);
-        surface.Sprites.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: surface.Screen);
-        LampQuads.DrawLightMap(surface.Sprites, glows, lights, sky.Night);
-        surface.Sprites.End();
-        post.Composite(
-            in plan, mood.Apply(TimeOfDayGrading.For(underground: true, 12f, 0f, 1f, 0f, 0f)), ambient,
-            surface.Width, surface.Height, 1);
+        if (plan.UsesLightMap)
+        {
+            post.BeginLightMap(ambient);
+            surface.Sprites.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: surface.Screen);
+            LampQuads.DrawLightMap(surface.Sprites, glows, lights, sky.Night);
+            surface.Sprites.End();
+            post.Composite(
+                in plan, mood.Apply(TimeOfDayGrading.For(underground: true, 12f, 0f, 1f, 0f, 0f)), ambient,
+                surface.Width, surface.Height, 1);
+        }
+        else
+        {
+            // As WorldLightingPass does without a light map: the dark is multiplied on, lifted under the ground, and the
+            // lamps are added straight onto the picture.
+            surface.Geometry.Begin(surface.Screen, AmbientWash.Multiply);
+            ViewBounds all = new(0f, 0f, surface.Width, surface.Height);
+            AmbientWash.Draw(surface.Geometry, ambient * UnmappedLift, in all);
+            surface.Geometry.End();
+            surface.Sprites.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: surface.Screen);
+            LampQuads.Draw(surface.Sprites, glows, lights, sky.Night);
+            surface.Sprites.End();
+        }
+
+        // The lamps reach past their panels; the page between them stays black.
+        surface.Geometry.Begin(surface.Screen);
+        for (int i = blows.Length; i < columns * 2; i++)
+        {
+            surface.Geometry.FillRectangle(
+                new RectangleF(i % columns * (surface.Width / columns), 0f + (i / columns * cellHeight), surface.Width / columns, cellHeight),
+                SheetColours.Black);
+        }
+
+        surface.Geometry.FillRectangle(new RectangleF(0f, 2 * cellHeight, surface.Width, surface.Height - (2 * cellHeight)), SheetColours.Black);
+        surface.Geometry.End();
 
         surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int i = 0; i < blows.Length; i++)
@@ -173,7 +217,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
         }
 
         surface.Sprites.End();
-        surface.Save("keeper_dark.bmp");
+        surface.Save(file);
     }
 
     private static void Label(SheetSurface surface, string name, int row, string[] columns)

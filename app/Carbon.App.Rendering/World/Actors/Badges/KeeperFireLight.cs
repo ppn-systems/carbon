@@ -25,11 +25,14 @@ internal static class KeeperFireLight
     private const float RaisedIntensity = 0.55f;
     private const float LandingRise = 0.35f;
 
+    // Added straight onto the picture, as without a light map, the fire would lie on all it lights like a veil.
+    private const float UnveiledShare = 0.35f;
+
     private static readonly Vector2 s_chest = new(0f, -40f);
     private static readonly ColorRgba s_fire = new(255, 168, 96);
 
-    /// <summary>Adds the light of every keeper in view.</summary>
-    public static void Collect(List<PointLight> lights, IReadOnlyList<RemoteEntityView> seen)
+    /// <summary>Adds the light of every keeper in view; weaker where there is no <paramref name="lightMap"/>.</summary>
+    public static void Collect(List<PointLight> lights, IReadOnlyList<RemoteEntityView> seen, bool lightMap)
     {
         ArgumentNullException.ThrowIfNull(lights);
         ArgumentNullException.ThrowIfNull(seen);
@@ -38,16 +41,17 @@ internal static class KeeperFireLight
             RemoteEntityView remote = seen[i];
             if (remote.Kind == EntityKind.Monster && remote.ArchetypeId == RootFireKeeper.ArchetypeId)
             {
-                Add(lights, remote.Position, remote.Attack);
+                Add(lights, remote.Position, remote.Attack, lightMap);
             }
         }
     }
 
     /// <summary>Adds the light of one keeper standing at <paramref name="foot"/>.</summary>
-    public static void Add(List<PointLight> lights, Vector2 foot, in AttackPhaseView attack)
+    public static void Add(List<PointLight> lights, Vector2 foot, in AttackPhaseView attack, bool lightMap)
     {
         ArgumentNullException.ThrowIfNull(lights);
-        lights.Add(new PointLight(foot + s_chest, BodyRadius, s_fire, BodyIntensity, Coreless: true));
+        float share = lightMap ? 1f : UnveiledShare;
+        lights.Add(new PointLight(foot + s_chest, BodyRadius, s_fire, BodyIntensity * share, Coreless: true));
         if (!attack.IsActive || attack.Phase is not (AttackPhase.Windup or AttackPhase.Active))
         {
             return;
@@ -57,7 +61,7 @@ internal static class KeeperFireLight
         bool aimed = !attack.IsSlam && attack.AttackKind == AttackKind.Spell && attack.Shape == AttackAreaShape.Circle;
         float rise = attack.Phase == AttackPhase.Windup ? Math.Clamp(attack.PhaseProgress, 0f, 1f) : 1f;
         lights.Add(new PointLight(
-            aimed ? attack.Target : foot, attack.AreaRadius * GlowShare, s_fire, RaisedIntensity + (LandingRise * rise),
+            aimed ? attack.Target : foot, attack.AreaRadius * GlowShare, s_fire, (RaisedIntensity + (LandingRise * rise)) * share,
             Coreless: true));
     }
 }

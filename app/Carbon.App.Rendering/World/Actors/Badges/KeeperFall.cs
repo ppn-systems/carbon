@@ -25,9 +25,9 @@ internal static class KeeperFall
     private static readonly ColorRgba s_glow = new(234, 88, 12, 90);
     private static readonly ColorRgba s_ember = new(255, 190, 80, 255);
 
-    /// <summary>Gets what the keeper wears while it dies: it burns until it lies, where its dead look takes over.</summary>
+    /// <summary>Gets what the keeper wears while it dies: it burns until it lies, where its dead look takes over and no flame of its rage is left.</summary>
     public static RigOverlay Look(RigOverlay overlays, bool landed) =>
-        landed ? overlays : overlays & ~RigOverlay.Fallen;
+        landed ? (overlays & ~RigOverlay.Rage) | RigOverlay.Fallen : overlays & ~RigOverlay.Fallen;
 
     /// <summary>Draws the last ember.</summary>
     /// <param name="batch">The batch to draw into.</param>

@@ -18,7 +18,7 @@ public sealed class KeeperFallTests
         RigOverlay dying = RigOverlay.Rage | RigOverlay.Fallen | RigOverlay.EliteCrown;
 
         KeeperFall.Look(dying, landed: false).Should().Be(RigOverlay.Rage | RigOverlay.EliteCrown);
-        KeeperFall.Look(dying, landed: true).Should().Be(dying, "a dead look wins over rage where the art has one");
+        KeeperFall.Look(dying, landed: true).Should().Be(RigOverlay.Fallen | RigOverlay.EliteCrown);
     }
 
     [Fact]
