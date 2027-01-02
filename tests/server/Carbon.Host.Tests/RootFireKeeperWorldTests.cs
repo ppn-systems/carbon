@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Landmarks.Places;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
@@ -67,6 +69,9 @@ public sealed class RootFireKeeperWorldTests(ITestOutputHelper output)
         WorldSimulation simulation = world.Simulation;
         Entity player = Hero(world);
         const float Yard = RootFireKeeper.YardTiles * Tile;
+        PlaceSites temples = ((UnderworldWorldGenerator)world.Features.ChunkWorld.Generator).Places.Single(static p => p.Kind == PlaceKind.GreatTemple);
+        (int cellX, int cellY) = temples.Grid.CellOfTile((int)MathF.Floor(lair.X / Tile), (int)MathF.Floor(lair.Y / Tile));
+        temples.GetCell(cellX, cellY).Exists.Should().BeTrue("the walk home is tried among the walls of the great temple");
 
         foreach (Vector2 side in new[] { Vector2.UnitX, Vector2.UnitY, -Vector2.UnitX, -Vector2.UnitY })
         {

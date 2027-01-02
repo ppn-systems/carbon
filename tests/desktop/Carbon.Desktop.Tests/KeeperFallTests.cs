@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The keeper of the Root Fire dies dark: nothing of its rage is left once it lies, and it has a dead look of its own.</summary>
+/// <summary>The keeper of the Root Fire burns as it falls and lies dark, in a dead look of its own.</summary>
 public sealed class KeeperFallTests
 {
     [Fact]
@@ -18,7 +18,7 @@ public sealed class KeeperFallTests
         RigOverlay dying = RigOverlay.Rage | RigOverlay.Fallen | RigOverlay.EliteCrown;
 
         KeeperFall.Look(dying, landed: false).Should().Be(RigOverlay.Rage | RigOverlay.EliteCrown);
-        KeeperFall.Look(dying, landed: true).Should().Be(RigOverlay.Fallen | RigOverlay.EliteCrown);
+        KeeperFall.Look(dying, landed: true).Should().Be(dying, "a dead look wins over rage where the art has one");
     }
 
     [Fact]

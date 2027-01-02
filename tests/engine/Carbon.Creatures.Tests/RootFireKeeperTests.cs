@@ -145,6 +145,9 @@ public sealed class RootFireKeeperTests
         config.BossLairs.Should().BeNull();
     }
 
+    [Fact]
+    public void Keeper_WalksInLava_SoNoLakeShieldsAHeroFromIt() => Definition().WalksInLava.Should().BeTrue();
+
     private static MonsterDefinition Definition()
     {
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();

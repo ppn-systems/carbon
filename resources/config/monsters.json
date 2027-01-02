@@ -2707,6 +2707,7 @@
       "visualArchetype": "root_fire_keeper",
       "lootTableId": "boss_root_fire_keeper",
       "isBoss": true,
+      "walksInLava": true,
       "enrage": {
         "speedMultiplier": 1.2,
         "damageMultiplier": 1.2
