@@ -88,7 +88,7 @@ public sealed class HudOverlay : IDisposable
         this.Climb = new DeepClimb();
         this.Stepper = new FrameStepper(
             _surface, this.Elements, this.ForgeWindow, this.Flight, this.Climb, this.Reveal, new BagOpeningWatch(
-                this.Reveal, session, veil, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions), underworld);
+                this.Reveal, session, veil, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions));
         this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Climb, this.Stepper, this.Reveal);
         this.Toasts = toasts;
     }

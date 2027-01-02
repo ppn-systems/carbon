@@ -39,6 +39,7 @@ public sealed class ElementCatalog
         this.LevelUp = new LevelUpBannerElement(surface, world);
         this.Achievement = new AchievementBannerElement(surface, world.Achievements);
         this.Village = new VillageBannerElement(surface, world);
+        this.Underworld = sense;
         this.DeepArrival = new DeepArrivalElement(surface, sense);
         this.Target = new TargetFrameElement(surface, world, world, world);
         this.ModSync = new ModAssetSyncBannerElement(surface, () => world.ModAssetSyncProgress);
@@ -151,6 +152,9 @@ public sealed class ElementCatalog
     internal VillageBannerElement Village { get; }
 
     /// <summary>Gets the name of a land of the underworld.</summary>
+    /// <summary>Gets what makes the underworld's mood, as the elements that show it read it.</summary>
+    internal UnderworldSense Underworld { get; }
+
     internal DeepArrivalElement DeepArrival { get; }
 
     /// <summary>Gets the monster target frame.</summary>

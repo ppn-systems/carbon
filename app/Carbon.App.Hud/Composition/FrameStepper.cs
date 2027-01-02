@@ -39,9 +39,9 @@ public sealed class FrameStepper
 
     internal FrameStepper(
         HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, DeepClimb climb, HudReveal reveal,
-        BagOpeningWatch openings, UnderworldSense underworld)
+        BagOpeningWatch openings)
     {
-        this.Underworld = underworld;
+        this.Underworld = elements.Underworld;
         _reveal = reveal;
         _openings = openings;
         _surface = surface;
