@@ -8,17 +8,23 @@ namespace Carbon.Progression.Quests;
 /// <summary>The rules of a quest's goal (ADR-107 D3), asked by the server and the client.</summary>
 public static class QuestGoalRules
 {
+    /// <summary>The <c>quests.json</c> target of a <see cref="QuestGoalKind.Sleep"/> goal that only an inn bed meets.</summary>
+    public const string InnTarget = "inn";
+
+    /// <summary>The deed target of a sleep in a bed of an inn, and the wanted target of the goal that asks for one.</summary>
+    public const uint InnBed = 1U;
+
     /// <summary>Where a goal of <paramref name="kind"/> gets its progress.</summary>
     /// <exception cref="ArgumentOutOfRangeException">No rule covers the kind.</exception>
     public static QuestGoalSource SourceOf(QuestGoalKind kind) => kind switch
     {
         QuestGoalKind.Gather => QuestGoalSource.Items,
-        QuestGoalKind.Realm => QuestGoalSource.Level,
         QuestGoalKind.Talk => QuestGoalSource.HandIn,
         QuestGoalKind.Kill or QuestGoalKind.Boss or QuestGoalKind.Craft or QuestGoalKind.Build or QuestGoalKind.Reach or
         QuestGoalKind.Sleep or QuestGoalKind.Fish or QuestGoalKind.Enhance or QuestGoalKind.TowerFloor or
         QuestGoalKind.RiftTier or QuestGoalKind.WorldBoss or QuestGoalKind.Socket or QuestGoalKind.Harvest or
-        QuestGoalKind.Tame => QuestGoalSource.Deeds,
+        QuestGoalKind.Tame or QuestGoalKind.Outpost or QuestGoalKind.Treasure or QuestGoalKind.Bounty or
+        QuestGoalKind.SeaChest => QuestGoalSource.Deeds,
         QuestGoalKind.None or _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No rule covers this goal."),
     };
 
@@ -26,7 +32,7 @@ public static class QuestGoalRules
     /// <param name="kind">The goal.</param>
     /// <param name="deed">What was done.</param>
     /// <param name="target">What it was done to.</param>
-    /// <param name="wanted">The target of the goal; 0 when it has none (for a boss: any boss).</param>
+    /// <param name="wanted">The target of the goal; 0 when it has none (for a boss: any boss; for a sleep: any bed).</param>
     /// <param name="targetIsBoss">Whether <paramref name="target"/> is a boss.</param>
     public static bool Counts(QuestGoalKind kind, PlayerDeed deed, uint target, uint wanted, bool targetIsBoss) => kind switch
     {
@@ -35,7 +41,7 @@ public static class QuestGoalRules
         QuestGoalKind.Craft => deed == PlayerDeed.Craft && target == wanted,
         QuestGoalKind.Build => deed == PlayerDeed.Build && target == wanted,
         QuestGoalKind.Reach => deed == PlayerDeed.Reach && target == wanted,
-        QuestGoalKind.Sleep => deed == PlayerDeed.Sleep,
+        QuestGoalKind.Sleep => deed == PlayerDeed.Sleep && (wanted == 0U || target == wanted),
         QuestGoalKind.Fish => deed == PlayerDeed.Fish,
         QuestGoalKind.Enhance => deed == PlayerDeed.Enhance,
         QuestGoalKind.TowerFloor => deed == PlayerDeed.TowerFloor,
@@ -44,7 +50,11 @@ public static class QuestGoalRules
         QuestGoalKind.Socket => deed == PlayerDeed.Socket,
         QuestGoalKind.Harvest => deed == PlayerDeed.Harvest,
         QuestGoalKind.Tame => deed == PlayerDeed.Tame,
-        QuestGoalKind.None or QuestGoalKind.Gather or QuestGoalKind.Talk or QuestGoalKind.Realm or _ => false,
+        QuestGoalKind.Outpost => deed == PlayerDeed.Outpost,
+        QuestGoalKind.Treasure => deed == PlayerDeed.Treasure,
+        QuestGoalKind.Bounty => deed == PlayerDeed.Bounty,
+        QuestGoalKind.SeaChest => deed == PlayerDeed.SeaChest,
+        QuestGoalKind.None or QuestGoalKind.Gather or QuestGoalKind.Talk or _ => false,
     };
 
     /// <summary>Whether the goal is a height reached (a floor, a tier) rather than one more of something.</summary>

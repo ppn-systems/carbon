@@ -21,8 +21,8 @@ using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Persistence.WorldState;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Smelting;
+using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Storage;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
@@ -64,7 +64,8 @@ internal sealed class BuildingRig
         ChestAccess access = new(
             new LivingPlayers(players, simulation), chunks, permissions, halves,
             [new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, new ManualClock())], string.Empty);
-        ChestWindows windows = new(players, access, halves, this.Outbound);
+        // Nobody is in the registry, so no chest is ever opened and no deed told.
+        ChestWindows windows = new(players, access, halves, this.Outbound, new SeaChestOpenings(halves, null!));
         ChestContents contents = new(chunks, halves, windows, static (_, _) => { });
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
         DirtyChunks unsaved = new();

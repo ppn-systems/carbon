@@ -147,6 +147,7 @@ public sealed partial class WordingTests
         "Talk" => $"npc.{target}.name",
         "Build" => GameText.StructureKey(Enum.Parse<StructureKind>(target)),
         "Reach" => GameText.BiomeKey(Enum.Parse<BiomeKind>(target)),
+        "Sleep" when target == "inn" => "world_map.legend_inn",
         _ => throw new InvalidOperationException($"Teach this test where the name of a {kind} target lives."),
     };
 

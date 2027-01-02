@@ -18,7 +18,7 @@ internal sealed class QuestMarkText
 
     /// <summary>Names what <paramref name="marker"/> stands for.</summary>
     /// <param name="marker">The mark.</param>
-    /// <param name="village">The known village it lies near; only an area or a cave says so.</param>
+    /// <param name="village">The known village it lies near; only an area, a cave or a village says so.</param>
     public string Describe(in QuestMarker marker, string? village = null)
     {
         string what = marker.Kind switch
@@ -27,9 +27,10 @@ internal sealed class QuestMarkText
             QuestMarkerKind.Cave => GameText.Get("world_map.quest_cave"),
             QuestMarkerKind.Portal => GameText.Get("world_map.quest_portal"),
             QuestMarkerKind.Npc => GameText.Get("world_map.quest_npc"),
+            QuestMarkerKind.Village => GameText.Get("world_map.quest_village"),
             _ => string.Empty,
         };
-        return village is not null && marker.Kind is QuestMarkerKind.Area or QuestMarkerKind.Cave
+        return village is not null && marker.Kind is QuestMarkerKind.Area or QuestMarkerKind.Cave or QuestMarkerKind.Village
             ? _near.Format("village_place.beside", new TextArg("place", what), new TextArg("village", village))
             : what;
     }

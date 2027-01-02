@@ -11,9 +11,9 @@ public sealed class QuestChainRulesTests
     private static readonly QuestCatalog s_chain = QuestCatalog.LoadFromJson(
         """
         {"version":1,"quests":[
-          {"id":"hunt","chapter":1,"kind":"Kill","target":"wild_slime","count":5},
-          {"id":"talk","chapter":1,"kind":"Talk","target":"elder"},
-          {"id":"together","chapter":1,"kind":"WorldBoss"}]}
+          {"id":"hunt","chapter":1,"kind":"Kill","target":"wild_slime","count":5,"recommendedLevel":1},
+          {"id":"talk","chapter":1,"kind":"Talk","target":"elder","recommendedLevel":1},
+          {"id":"together","chapter":1,"kind":"WorldBoss","recommendedLevel":1}]}
         """);
 
     public enum Stand
