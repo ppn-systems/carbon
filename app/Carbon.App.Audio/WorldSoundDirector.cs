@@ -120,7 +120,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         DreadView dread = frame.Dread;
         _dread.Update(in dread, frame.Listener, dt);
-        _shaftWind.Update(frame.Shaft, frame.Listener);
+        // Nobody hears the shaft on the death screen or over a link that is down.
+        _shaftWind.Update(frame.Health.Dead || frame.Around.Severed ? null : frame.Shaft, frame.Listener);
         _music.Update(frame.Stance.Biome, frame.Around, frame.Health.Dead, _boss.Engaged, dt, dread);
         _previous = frame;
     }

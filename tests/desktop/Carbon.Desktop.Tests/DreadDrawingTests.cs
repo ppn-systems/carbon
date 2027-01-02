@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Abstractions.Connection;
+using Carbon.App.Abstractions.World.Combat;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Gameplay.Underworld;
@@ -13,6 +15,8 @@ using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Composition;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.World.Frame;
+using Carbon.App.VectorArt;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -36,6 +40,7 @@ public sealed class DreadDrawingTests
     private const int HeroY = 144;
 
     private static readonly Vector2 s_hero = new(HeroX * Tile, HeroY * Tile);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     [Fact]
     public void No_sign_stands_by_anyone_on_a_prop_or_where_one_aims()
@@ -62,27 +67,115 @@ public sealed class DreadDrawingTests
     }
 
     [Fact]
+    public void A_warning_of_a_monster_is_occupied_ground()
+    {
+        ChunkWorld2D world = Underworld();
+        DreadGround ground = new();
+        List<RemoteEntityView> others = [];
+        ground.Take(world, others, Vector2.Zero);
+        (int x, int y) = First(ground);
+        Vector2 middle = new((x + 0.5f) * Tile, (y + 0.5f) * Tile);
+
+        // The shooter stands well off; its shot is aimed at the tile.
+        others.Add(Shooter(middle + new Vector2(12f * Tile, 0f), middle, AttackPhase.Windup));
+        ground.Take(world, others, Vector2.Zero);
+        ground.IsClear(x, y).Should().BeFalse();
+        ground.IsWarned(middle).Should().BeTrue();
+
+        others[0] = Shooter(middle + new Vector2(12f * Tile, 0f), middle, AttackPhase.None);
+        ground.IsClear(x, y).Should().BeTrue("nothing is warned of");
+    }
+
+    [Fact]
+    public void A_monster_winding_up_at_the_hero_is_a_fight_however_far_off()
+    {
+        StillWorld below = new(HeroX, HeroY, new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
+        below.Entities.Clear();
+        below.Entities.Add(Shooter(below.LocalPlayerInterpolatedPosition + new Vector2(20f * Tile, 0f),
+            below.LocalPlayerInterpolatedPosition, AttackPhase.Windup));
+        DreadWatch watch = new(below, below, below, below, 3u);
+
+        for (int i = 0; i < 600; i++)
+        {
+            watch.Advance(Vector2.Zero, 0.1f);
+        }
+
+        watch.Current.Level.Should().Be(0f, "the dread is held in a fight");
+    }
+
+    [Fact]
+    public void A_link_that_is_down_ends_the_dread()
+    {
+        StillWorld below = new(HeroX, HeroY, new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
+        below.Entities.Clear();
+        DreadWatch watch = new(below, below, below, below, 3u);
+        for (int i = 0; i < 600; i++)
+        {
+            watch.Advance(Vector2.Zero, 0.1f);
+        }
+
+        watch.Current.Level.Should().BeGreaterThan(0f);
+        below.LinkState = SessionLinkState.Reconnecting;
+        watch.Advance(Vector2.Zero, 0.1f);
+
+        watch.Current.Should().Be(default(Carbon.App.Abstractions.World.Exploration.Dread));
+        watch.View.Should().Be(default(DreadView));
+    }
+
+    [Fact]
     public void Reduced_motion_draws_nothing_that_passes_or_stirs()
     {
         using GeometryCapture capture = new();
-        WorldFrame frame = Frame(Underworld(), new ImpactFeelOptions(ReduceMotion: true));
+        ImpactFeelOptions feel = new(ReduceMotion: true);
+        WorldFrame frame = Frame(Underworld(), feel);
         int floor = capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, default)).Count;
+        DreadView shape = Running(SignKind.Shape, 1f);
 
-        foreach (SignKind kind in new[] { SignKind.Shape, SignKind.Ripple })
+        capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in shape)).Count.Should().Be(floor);
+        Ring(capture, feel).Should().BeEmpty("the ring is only heard");
+        Reflection(capture, feel).Should().BeEmpty("the reflection is only heard");
+    }
+
+    [Fact]
+    public void Without_the_settings_the_ring_and_the_reflection_are_drawn()
+    {
+        using GeometryCapture capture = new();
+
+        Ring(capture, ImpactFeelOptions.Default).Should().NotBeEmpty();
+        Reflection(capture, ImpactFeelOptions.Default).Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void With_both_reduce_settings_no_sign_flickers_or_passes()
+    {
+        using GeometryCapture capture = new();
+        ImpactFeelOptions feel = new(ReduceMotion: true, ReduceFlashes: true);
+        WorldFrame frame = Frame(Underworld(), feel);
+        int floor = capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, default)).Count;
+        PlayerLightProfile light = new(130f, new ColorRgba(255, 206, 150), 0.6f, false, false);
+        PointLight glow = new(s_hero + new Vector2(Tile, 0f), 90f, new ColorRgba(90, 220, 200), 0.8f);
+
+        foreach (SignKind kind in Enum.GetValues<SignKind>())
         {
-            DreadView dread = Running(kind, 1f);
-            capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in dread)).Count.Should().Be(floor, $"{kind} is only heard");
+            DreadView dread = Running(kind, 0.9f);
+            List<PointLight> lights = [glow];
+
+            DreadPainter.DimLights(lights, in dread, Tile, feel);
+
+            lights[0].Should().Be(glow, $"{kind} puts nothing out");
+            DreadPainter.Carried(in light, in dread, feel).Should().Be(light, $"{kind} sinks no light");
+            capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in dread)).Count.Should().Be(floor, $"{kind} passes nothing");
         }
 
-        // The glints begin a pass of their own, which here would fail inside this one.
-        DreadView reflection = Running(SignKind.LateReflection, 1f);
-        capture.Draw(batch => DreadPainter.DrawInCrystals(in frame, batch, in reflection, new HeroEcho(), default, null)).Should().BeEmpty();
+        Ring(capture, feel).Should().BeEmpty();
+        Reflection(capture, feel).Should().BeEmpty();
     }
 
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void Either_reduce_setting_leaves_the_glows_and_eyes_without_lids(bool motion, bool flashes)
+    [InlineData(true, true)]
+    public void Either_reduce_setting_leaves_the_glows_alone_and_the_eyes_to_a_short_fade(bool motion, bool flashes)
     {
         using GeometryCapture capture = new();
         ImpactFeelOptions feel = new(ReduceMotion: motion, ReduceFlashes: flashes);
@@ -93,10 +186,12 @@ public sealed class DreadDrawingTests
         DreadPainter.DimLights(lights, in dark, Tile, feel);
 
         lights[0].Should().Be(glow);
-        Sign opening = Running(SignKind.Eyes, 0.1f).Sign;
-        Sign open = Running(SignKind.Eyes, 3f).Sign;
-        VertexColor[] first = [.. capture.Draw(batch => EyesSign.Draw(batch, in opening, 2f, still: true, 1f))];
-        capture.Draw(batch => EyesSign.Draw(batch, in open, 2f, still: true, 1f)).Should().Equal(first);
+        Sign early = Running(SignKind.Eyes, 0.1f).Sign;
+        Sign soon = Running(SignKind.Eyes, 0.4f).Sign;
+        Sign late = Running(SignKind.Eyes, 3f).Sign;
+        VertexColor[] settled = [.. capture.Draw(batch => EyesSign.Draw(batch, in late, 2f, still: true, 1f))];
+        capture.Draw(batch => EyesSign.Draw(batch, in soon, 2f, still: true, 1f)).Should().Equal(settled, "the fade is short");
+        capture.Draw(batch => EyesSign.Draw(batch, in early, 2f, still: true, 1f)).Should().NotBeEmpty().And.NotEqual(settled, "they do not pop");
     }
 
     [Fact]
@@ -215,6 +310,9 @@ public sealed class DreadDrawingTests
             Running(SignKind.LateReflection, 1f), Running(SignKind.GlowcapsDark, 2f), Running(SignKind.LanternSinks, 0.9f),
         ];
         HeroEcho echo = new();
+        (WorldFrame crystal, DreadView reflection, FigureViews views) = Geode(ImpactFeelOptions.Default);
+        VertexColor[] shown = [.. capture.Draw(batch => DreadPainter.DrawInCrystals(in crystal, batch, in reflection, echo, in views, s_art))];
+        shown.Should().NotBeEmpty("the measured frames draw it");
         capture.Batch.Begin();
 
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, i =>
@@ -223,6 +321,8 @@ public sealed class DreadDrawingTests
             ground.Take(world, others, s_hero);
             _ = ground.IsClear(HeroX + (i % 7), HeroY);
             DreadPainter.DrawGround(in frame, capture.Batch, in dread);
+            echo.Note(s_hero + new Vector2(i % 5, 0f), Vector2.UnitX, moving: true, 0.05f);
+            DreadPainter.DrawInCrystals(in crystal, capture.Batch, in reflection, echo, in views, s_art);
             DreadPainter.DimLights(lights, in dread, Tile, ImpactFeelOptions.Default);
             _ = DreadPainter.Carried(in light, in dread, ImpactFeelOptions.Default);
             capture.Batch.End();
@@ -237,13 +337,13 @@ public sealed class DreadDrawingTests
     public void The_watch_over_a_hero_under_the_ground_allocates_nothing_and_stays_quiet_above_it()
     {
         StillWorld surface = new();
-        DreadWatch above = new(surface, surface, surface, 3u);
+        DreadWatch above = new(surface, surface, surface, surface, 3u);
         above.Advance(Vector2.Zero, 0.05f);
         above.View.Should().Be(default(DreadView));
 
         StillWorld below = new(HeroX, HeroY, new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
         below.Entities.Clear();
-        DreadWatch watch = new(below, below, below, 3u);
+        DreadWatch watch = new(below, below, below, below, 3u);
 
         AllocationResult window = AllocationProbe.Measure(2000, warmupIterations: 2000, _ => watch.Advance(Vector2.Zero, 0.1f));
 
@@ -252,6 +352,43 @@ public sealed class DreadDrawingTests
         watch.View.Level.Should().BeGreaterThan(0f);
         watch.Current.Level.Should().Be(watch.View.Level, "there is one dread");
     }
+
+    private static RemoteEntityView Shooter(Vector2 from, Vector2 at, AttackPhase phase) =>
+        new RemoteEntityView(9UL, EntityKind.Monster, "slime", from, Vector2.Zero, 8f, 30f, 30f) with
+        {
+            Attack = new AttackPhaseView(AttackKind.Projectile, phase, 0.5f, at, Vector2.Normalize(at - from), 24f, 0f, AttackAreaShape.Circle),
+        };
+
+    // The ring on the lake, and only what it adds to the floor.
+    private static VertexColor[] Ring(GeometryCapture capture, ImpactFeelOptions feel)
+    {
+        ChunkWorld2D world = Underworld();
+        Vector2 lake = new(-70f * Tile, 34f * Tile);
+        world.UpdateAroundPosition(lake, chunkRadius: 3, evictionRadius: 5);
+        WorldFrame frame = Frame(world, feel) with { View = Around(lake) };
+        DreadView ring = new(true, 1f, new Sign(SignKind.Ripple, Shore(world, -70, 34), Vector2.UnitX, 1.5f, 8f, 2u), false);
+        int floor = capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, default)).Count;
+        return [.. capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in ring)).Skip(floor)];
+    }
+
+    // The reflection in the geode of the Crystal Forest, with the shipped art.
+    private static VertexColor[] Reflection(GeometryCapture capture, ImpactFeelOptions feel)
+    {
+        (WorldFrame frame, DreadView dread, FigureViews views) = Geode(feel);
+        return [.. capture.Draw(batch => DreadPainter.DrawInCrystals(in frame, batch, in dread, new HeroEcho(), in views, s_art))];
+    }
+
+    private static (WorldFrame Frame, DreadView Dread, FigureViews Views) Geode(ImpactFeelOptions feel)
+    {
+        Vector2 at = new(337.4f * Tile, -48.5f * Tile);
+        ChunkWorld2D world = Underworld();
+        world.UpdateAroundPosition(at, chunkRadius: 3, evictionRadius: 5);
+        StillWorld still = new();
+        DreadView dread = new(true, 1f, new Sign(SignKind.LateReflection, at, Vector2.UnitX, 1.5f, 5f, 2u), false);
+        return (Frame(world, feel) with { View = Around(at) }, dread, new FigureViews(still, still, still, still.Season));
+    }
+
+    private static ViewBounds Around(Vector2 middle) => new(middle.X - 320f, middle.Y - 180f, middle.X + 320f, middle.Y + 180f);
 
     private static ChunkWorld2D Underworld()
     {

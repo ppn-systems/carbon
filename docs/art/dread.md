@@ -30,7 +30,8 @@ The client does not yet know that a creature lies hidden (`DreadView.Creature` s
 
 Signs in ten minutes, as `Signs_stay_rare` measures them over a hundred seeded hours in each region, with the hero
 walking six seconds and standing two. There is never more than one at a time, none in a fight, and never the same one
-twice in a row.
+twice in a row. The test holds all signs to 1.8 to 2.3 at low dread and 9.5 to 11.5 at high, and one kind to at most
+0.5 and 2.1; the table gives what it measures today.
 
 | Sign | Low dread (0.1) | High dread (1.0) |
 | :--- | ---: | ---: |
