@@ -7073,7 +7073,7 @@
       "healHealth": 50.0,
       "restoreStamina": 60.0,
       "grantsStatusEffect": "vigor",
-      "grantsStatusDurationSeconds": 900.0,
+      "grantsStatusDurationSeconds": 600.0,
       "grantsStatusLevel": 1,
       "actionHint": "Fine Food | Use: +50 HP, +60 Stamina & Vigor"
     },
@@ -7094,7 +7094,7 @@
       "healHealth": 30.0,
       "restoreStamina": 50.0,
       "grantsStatusEffect": "focus",
-      "grantsStatusDurationSeconds": 900.0,
+      "grantsStatusDurationSeconds": 600.0,
       "grantsStatusLevel": 1,
       "actionHint": "Fine Food | Use: +30 HP, +50 Stamina & Focus"
     },
