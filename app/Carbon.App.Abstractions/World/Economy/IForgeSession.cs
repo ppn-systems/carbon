@@ -2,6 +2,7 @@
 
 using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Items.Containers;
 
 namespace Carbon.App.Abstractions.World.Economy;
 
@@ -34,6 +35,9 @@ public interface IForgeSession
 
     /// <summary>Asks to combine gems equal to the one in a bag slot (ADR-099).</summary>
     bool TryCombineGems(ushort slotIndex);
+
+    /// <summary>Asks to combine every gem of one kind that can be, level upon level (ADR-226).</summary>
+    bool TryCombineAllGems(GemKind kind);
 
     /// <summary>
     /// Asks for at most <paramref name="attempts"/> attempts at drilling the next socket of the item in a slot (ADR-197).

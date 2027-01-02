@@ -9,7 +9,7 @@ using Carbon.Primitives.Random;
 namespace Carbon.Economy.Gems;
 
 /// <summary>
-/// Runs one forge socket action atomically (ADR-093, ADR-099): insert, remove, cut or combine. Every check passes before
+/// Runs one forge socket action atomically (ADR-093, ADR-099): insert, remove, cut, combine or combine all. Every check passes before
 /// anything is spent, so a refusal keeps every item and all gold. Gems move only between sockets and the bag
 /// (<c>0..35</c>). The caller holds the world lock, checks the forge, persists and replicates.
 /// </summary>
@@ -43,7 +43,12 @@ public static class GemWorkshop
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(inventory);
-        (SocketAction action, int slotIndex, int socketIndex, int gemSlotIndex) = order;
+        (SocketAction action, int slotIndex, int socketIndex, int gemSlotIndex, GemKind kind) = order;
+        if (action == SocketAction.CombineAll)
+        {
+            return CombineAll(rules, wallet, inventory, kind, tick);
+        }
+
         if ((uint)slotIndex >= (uint)inventory.Capacity || inventory.GetSlot(slotIndex).IsEmpty)
         {
             return new SocketAttempt(SocketError.InvalidRequest);
@@ -54,8 +59,8 @@ public static class GemWorkshop
             SocketAction.Insert => Insert(rules, wallet, inventory, slotIndex, socketIndex, gemSlotIndex, tick),
             SocketAction.Remove => Remove(rules, wallet, inventory, slotIndex, socketIndex, tick),
             SocketAction.Cut => Cut(rules, inventory, slotIndex, ref random),
-            SocketAction.Combine => Combine(rules, inventory, slotIndex),
-            _ => new SocketAttempt(SocketError.InvalidRequest),
+            SocketAction.Combine => Combine(rules, wallet, inventory, slotIndex, tick),
+            SocketAction.CombineAll or _ => new SocketAttempt(SocketError.InvalidRequest),
         };
     }
 
@@ -169,7 +174,7 @@ public static class GemWorkshop
         return new SocketAttempt(SocketError.None, cut[0], CutItems: [.. cut]);
     }
 
-    private static SocketAttempt Combine(ItemRules rules, InventoryContainer inventory, int slotIndex)
+    private static SocketAttempt Combine(ItemRules rules, Wallet wallet, InventoryContainer inventory, int slotIndex, ulong tick)
     {
         ItemSlot first = inventory.GetSlot(slotIndex);
         Gem gem = rules.Gems.GemOf(first.ItemId);
@@ -191,6 +196,12 @@ public static class GemWorkshop
             return new SocketAttempt(SocketError.NotEnoughGems);
         }
 
+        long gold = rules.Gems.GetCombineGold(gem.Level + 1);
+        if (gold > 0L && !wallet.CanAfford(CurrencyKind.Gold, gold))
+        {
+            return new SocketAttempt(SocketError.NotEnoughGold);
+        }
+
         Span<ItemSlot> before = stackalloc ItemSlot[PlayerInventoryLayout.BagLimit];
         for (int i = 0; i < bag; i++)
         {
@@ -210,18 +221,92 @@ public static class GemWorkshop
         Gem result = Gem.Of(gem.Kind, gem.Level + 1);
         uint resultItem = rules.Gems.ItemOf(result);
         int target = FindRoom(rules, inventory, resultItem);
-        if (target < 0)
+        if (target < 0 || !Pay(wallet, gold, tick))
         {
             for (int i = 0; i < bag; i++)
             {
                 inventory.SetSlot(i, in before[i]);
             }
 
-            return new SocketAttempt(SocketError.BagFull);
+            return new SocketAttempt(target < 0 ? SocketError.BagFull : SocketError.NotEnoughGold);
         }
 
         AddOne(inventory, target, resultItem);
-        return new SocketAttempt(SocketError.None, resultItem);
+        return new SocketAttempt(SocketError.None, resultItem, gold);
+    }
+
+    // Only the bag's loose gems are touched; when what comes out does not all fit, the bag is put back as it was.
+    private static SocketAttempt CombineAll(ItemRules rules, Wallet wallet, InventoryContainer inventory, GemKind kind, ulong tick)
+    {
+        if ((uint)kind >= Gem.Kinds)
+        {
+            return new SocketAttempt(SocketError.InvalidRequest);
+        }
+
+        int bag = Math.Min(PlayerInventoryLayout.BagLimit, inventory.Capacity);
+        Span<ItemSlot> before = stackalloc ItemSlot[PlayerInventoryLayout.BagLimit];
+        for (int i = 0; i < bag; i++)
+        {
+            before[i] = inventory.GetSlot(i);
+        }
+
+        Span<int> held = stackalloc int[Gem.Levels];
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            held[level - 1] = InventoryContainer.CountItem(before[..bag], rules.Gems.ItemOf(Gem.Of(kind, level)));
+        }
+
+        Span<int> change = stackalloc int[Gem.Levels];
+        CombineQuote quote = GemCombining.Quote(rules.Gems, held, wallet.GetBalance(CurrencyKind.Gold), change);
+        if (quote.Count == 0)
+        {
+            return new SocketAttempt(GemCombining.HasEnough(rules.Gems, held) ? SocketError.NotEnoughGold : SocketError.NotEnoughGems);
+        }
+
+        // Every gem that goes leaves first, so that the slots it frees are free for what comes out.
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            uint item = rules.Gems.ItemOf(Gem.Of(kind, level));
+            for (int i = 0, left = -change[level - 1]; i < bag && left > 0; i++)
+            {
+                if (inventory.GetSlot(i).ItemId == item && !inventory.GetSlot(i).IsEmpty)
+                {
+                    left = Take(inventory, i, left);
+                }
+            }
+        }
+
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            uint item = rules.Gems.ItemOf(Gem.Of(kind, level));
+            for (int made = 0; made < change[level - 1]; made++)
+            {
+                int target = FindRoom(rules, inventory, item);
+                if (target < 0)
+                {
+                    Restore(inventory, before[..bag]);
+                    return new SocketAttempt(SocketError.BagFull);
+                }
+
+                AddOne(inventory, target, item);
+            }
+        }
+
+        if (!Pay(wallet, quote.Gold, tick))
+        {
+            Restore(inventory, before[..bag]);
+            return new SocketAttempt(SocketError.NotEnoughGold);
+        }
+
+        return new SocketAttempt(SocketError.None, rules.Gems.ItemOf(Gem.Of(kind, quote.Highest)), quote.Gold);
+    }
+
+    private static void Restore(InventoryContainer inventory, ReadOnlySpan<ItemSlot> before)
+    {
+        for (int i = 0; i < before.Length; i++)
+        {
+            inventory.SetSlot(i, in before[i]);
+        }
     }
 
     private static bool IsBagSlot(InventoryContainer inventory, int slot) =>

@@ -189,7 +189,7 @@ public sealed class WorldSettingsTests
         return ms.ToArray();
     }
 
-    // The first world of worlds.json that holds the text is the overworld: Skyhaven has its own frequency.
+    // Every world that holds the text takes the replacement: the worlds of one seed share their frequency (ADR-227).
     private static string CopyOfTheConfig(string directory, string text, string replacement)
     {
         string target = Path.Combine(directory, "config");
@@ -202,9 +202,8 @@ public sealed class WorldSettingsTests
 
         string worlds = Path.Combine(target, "worlds.json");
         string json = File.ReadAllText(worlds);
-        int at = json.IndexOf(text, StringComparison.Ordinal);
-        at.Should().BeGreaterThanOrEqualTo(0);
-        File.WriteAllText(worlds, json[..at] + replacement + json[(at + text.Length)..]);
+        json.Should().Contain(text);
+        File.WriteAllText(worlds, json.Replace(text, replacement, StringComparison.Ordinal));
         return target;
     }
 

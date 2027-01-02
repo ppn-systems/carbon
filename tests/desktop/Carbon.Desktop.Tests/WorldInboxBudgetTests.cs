@@ -94,8 +94,8 @@ public sealed class WorldInboxBudgetTests
     {
         this.PostChanges((0, 0), (1, 0), (2, 0), (3, 0));
         _world.Post(transfer
-            ? WorldInboxEvent.ForZoneTransfer(1UL, "meadow", WorldKind.Overworld, "overworld", 1UL, 0.01f, Vector2.Zero)
-            : WorldInboxEvent.ForRejoin(Vector2.Zero, 1UL, 0.01f, "meadow", WorldKind.Overworld, "overworld"));
+            ? WorldInboxEvent.ForZoneTransfer(1UL, "meadow", WorldKind.Overworld, "procedural", 1UL, 0.01f, Vector2.Zero)
+            : WorldInboxEvent.ForRejoin(Vector2.Zero, 1UL, 0.01f, "meadow", WorldKind.Overworld, "procedural"));
         this.PostChanges((4, 0), (5, 0), (6, 0));
 
         this.Frame((0, 0)).Should().Equal(
@@ -172,7 +172,7 @@ public sealed class WorldInboxBudgetTests
             session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
             session.Parts.Core.Avatar.NetworkId = 1UL;
             ReplicatedWorld world = session.ReplicatedWorld;
-            world.Post(WorldInboxEvent.ForRejoin(Vector2.Zero, 1337UL, 0.01f, "meadow", WorldKind.Overworld, "overworld"));
+            world.Post(WorldInboxEvent.ForRejoin(Vector2.Zero, 1337UL, 0.01f, "meadow", WorldKind.Overworld, "procedural"));
             (int X, int Y)[] chunks = [(0, 0), (1, 0), (0, 1), (2, 2), (-2, -2)];
             foreach ((int x, int y) in chunks)
             {

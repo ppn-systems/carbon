@@ -1,0 +1,23 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+
+namespace Carbon.Maps.Biomes;
+
+/// <summary>What kind of land a biome is, asked in one place so that a new biome is classed once (ADR-227).</summary>
+public static class BiomeLand
+{
+    /// <summary>Gets how many biomes there are: the length of an array indexed by <see cref="BiomeKind"/>.</summary>
+    public static int Count { get; } = Enum.GetValues<BiomeKind>().Length;
+
+    /// <summary>Gets whether the land lies under the ground, where no sky is.</summary>
+    public static bool IsUnderground(BiomeKind biome) => biome == BiomeKind.Cavern;
+
+    /// <summary>
+    /// Gets whether the land is open surface land, where something can be set up under the sky: neither under the ground,
+    /// nor water, nor the shore, nor the void around the sky islands.
+    /// </summary>
+    public static bool IsOpenSurface(BiomeKind biome) =>
+        !IsUnderground(biome) &&
+        biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss);
+}

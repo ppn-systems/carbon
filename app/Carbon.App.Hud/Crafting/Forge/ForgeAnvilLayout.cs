@@ -18,7 +18,7 @@ internal static class ForgeAnvilLayout
 {
     internal const float PanelW = 720f;
     internal const float PanelH = 520f;
-    internal const int TabCount = 3;
+    internal const int TabCount = 4;
     internal const int GearColumns = 4;
     internal const int GearRows = 8;
 
@@ -63,6 +63,10 @@ internal static class ForgeAnvilLayout
     internal static RectangleF GetTabRect(float ox, float oy, int index) => UiTabStrip.TabRect(GetTabsRect(ox, oy), index, TabCount);
 
     internal static RectangleF GetListCardRect(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + ContentTop, ListCardW, ContentHeight);
+
+    /// <summary>The one card of a tab that takes the whole window under the tabs.</summary>
+    internal static RectangleF GetWideCardRect(float ox, float oy) =>
+        new(ox + UiMetrics.WindowInset, oy + ContentTop, PanelW - (UiMetrics.WindowInset * 2f), ContentHeight);
 
     /// <summary>The grid of cells, whole rows only.</summary>
     internal static RectangleF GetGridRect(float ox, float oy)

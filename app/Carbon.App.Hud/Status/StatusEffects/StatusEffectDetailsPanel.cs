@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.StatusEffects;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Codex;
 using Carbon.App.Ui.Skin;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
@@ -123,48 +123,29 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
     {
         if (def.Stun)
         {
-            return GameText.Get("status_effects.magnitude.stun");
+            return GameText.Get(StatusEffectValueText.StunKey);
         }
 
         if (def.Root)
         {
-            return GameText.Get("status_effects.magnitude.root");
+            return GameText.Get(StatusEffectValueText.RootKey);
         }
 
         StatusModifiers modifiers = def.ModifiersAt(effect.Level);
         return StatusHeadlineRule.Of(def.MagnitudeAt(effect.Level), in modifiers) switch
         {
-            StatusHeadline.Magnitude => this.FormatDamage(def, effect.Magnitude),
-            StatusHeadline.MoveSpeed => this.FormatMultiplier("status_effects.magnitude.speed", effect.Magnitude),
-            StatusHeadline.DamageDealt => this.FormatMultiplier("status_effects.magnitude.damage_dealt", effect.Magnitude),
-            StatusHeadline.ViewRadius => this.FormatMultiplier("status_effects.magnitude.view", effect.Magnitude),
-            StatusHeadline.HealthRegen => this.FormatMultiplier("status_effects.magnitude.health_regen", effect.Magnitude),
-            StatusHeadline.StaminaRegen => this.FormatMultiplier("status_effects.magnitude.stamina_regen", effect.Magnitude),
+            StatusHeadline.Magnitude => StatusEffectValueText.Damage(_magnitude, _interval, def, effect.Magnitude),
+            StatusHeadline.MoveSpeed => this.FormatMultiplier(StatusEffectValueText.SpeedKey, effect.Magnitude),
+            StatusHeadline.DamageDealt => this.FormatMultiplier(StatusEffectValueText.DamageDealtKey, effect.Magnitude),
+            StatusHeadline.ViewRadius => this.FormatMultiplier(StatusEffectValueText.ViewKey, effect.Magnitude),
+            StatusHeadline.HealthRegen => this.FormatMultiplier(StatusEffectValueText.HealthRegenKey, effect.Magnitude),
+            StatusHeadline.StaminaRegen => this.FormatMultiplier(StatusEffectValueText.StaminaRegenKey, effect.Magnitude),
             // A derived effect without a modifier sends the pace its need leaves.
             StatusHeadline.None or _ => effect.Magnitude is > 0f and < 1f
-                ? this.FormatMultiplier("status_effects.magnitude.speed", effect.Magnitude)
+                ? this.FormatMultiplier(StatusEffectValueText.SpeedKey, effect.Magnitude)
                 : null,
         };
     }
 
-    private string FormatMultiplier(string key, float value) => _magnitude.Format(key, new TextArg("value", value, 2));
-
-    private string FormatDamage(StatusEffectDefinition def, float magnitude)
-    {
-        if (def.IsPercentMaxHealth)
-        {
-            float pct = magnitude * 100f;
-            int decimals = MathF.Abs(pct - MathF.Round(pct)) < 0.005f ? 0
-                : MathF.Abs((pct * 10f) - MathF.Round(pct * 10f)) < 0.005f ? 1 : 2;
-            return _magnitude.Format(
-                "status_effects.magnitude.damage_percent",
-                new TextArg("percent", pct, decimals),
-                new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
-        }
-
-        return _magnitude.Format(
-            "status_effects.magnitude.damage",
-            new TextArg("amount", magnitude, MathF.Round(magnitude) == magnitude ? 0 : 2),
-            new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
-    }
+    private string FormatMultiplier(string key, float value) => StatusEffectValueText.Multiplier(_magnitude, key, value);
 }

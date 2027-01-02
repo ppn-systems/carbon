@@ -14,6 +14,8 @@ using Carbon.App.Hud.Codex;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Codex.Bestiary;
 using Carbon.App.Hud.Codex.Compendium;
+using Carbon.App.Hud.Codex.Effects;
+using Carbon.App.Hud.Codex.Places;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.App.Networking.Activities;
@@ -82,7 +84,7 @@ public sealed class CodexWindowTests : IDisposable
 
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
-        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
+        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments", "status_effects", "skills"));
     }
 
     public void Dispose()
@@ -101,6 +103,8 @@ public sealed class CodexWindowTests : IDisposable
     [Theory]
     [InlineData(CodexModalTab.Bestiary)]
     [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Places)]
+    [InlineData(CodexModalTab.Effects)]
     [InlineData(CodexModalTab.Compendium)]
     [InlineData(CodexModalTab.Achievements)]
     public void Wheel_TowardsThePlayer_ShowsLaterRowsAndStopsAtBothEnds(CodexModalTab tab)
@@ -245,6 +249,8 @@ public sealed class CodexWindowTests : IDisposable
     [Theory]
     [InlineData(CodexModalTab.Bestiary)]
     [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Places)]
+    [InlineData(CodexModalTab.Effects)]
     [InlineData(CodexModalTab.Compendium)]
     [InlineData(CodexModalTab.Achievements)]
     public void HoveredRow_SteadyFrames_AllocateNothing(CodexModalTab tab)
@@ -256,6 +262,8 @@ public sealed class CodexWindowTests : IDisposable
         {
             CodexModalTab.Bestiary => new CodexBestiaryLayout(layout).Wall(Sized()).TryGet(0, 1, out _, out RectangleF cell) ? cell : default,
             CodexModalTab.Biomes => new CodexAtlasLayout(layout).TileRect(0),
+            CodexModalTab.Places => new CodexPlacesLayout(layout).Wall(Sized()).TryGet(0, 1, out _, out RectangleF place) ? place : default,
+            CodexModalTab.Effects => new CodexEffectsLayout(layout).Wall(Sized()).TryGet(0, 1, out _, out RectangleF effect) ? effect : default,
             CodexModalTab.Compendium => new CodexCompendiumLayout(layout).CellRect(0),
             CodexModalTab.Achievements or _ => new CodexAchievementsLayout(layout).GroupRect(0),
         });
@@ -300,6 +308,8 @@ public sealed class CodexWindowTests : IDisposable
     {
         CodexModalTab.Bestiary => state.BestiaryScroll,
         CodexModalTab.Biomes => state.AtlasScroll,
+        CodexModalTab.Places => state.PlaceScroll,
+        CodexModalTab.Effects => state.EffectScroll,
         CodexModalTab.Compendium => state.CompendiumScroll,
         CodexModalTab.Achievements or _ => state.AchievementScroll,
     };

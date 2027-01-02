@@ -204,7 +204,7 @@ public sealed class CaveEntranceResolver
             }
 
             MapTile center = _tiles.SampleTile(tx, ty);
-            if (!IsEligibleSurfaceBiome(center.Biome) || center.IsSolid)
+            if (!BiomeLand.IsOpenSurface(center.Biome) || center.IsSolid)
             {
                 continue;
             }
@@ -267,9 +267,7 @@ public sealed class CaveEntranceResolver
     private bool IsPadTileValid(int x, int y, byte heightLevel)
     {
         MapTile t = _tiles.SampleTile(x, y);
-        return !t.IsSolid && t.HeightLevel == heightLevel && IsEligibleSurfaceBiome(t.Biome);
+        return !t.IsSolid && t.HeightLevel == heightLevel && BiomeLand.IsOpenSurface(t.Biome);
     }
 
-    private static bool IsEligibleSurfaceBiome(BiomeKind biome) =>
-        biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern);
 }
