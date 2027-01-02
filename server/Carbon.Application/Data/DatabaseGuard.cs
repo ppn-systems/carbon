@@ -22,8 +22,12 @@ public static class DatabaseGuard
 
     private const string Remedy = "name an empty database directory";
 
+    // The data source creates it when it opens a directory and leaves it there.
+    private const string LockFileName = "db.lock";
+
     /// <summary>
-    /// Refuses a non-empty directory that contains no <c>Nalix.Database</c> snapshot or WAL files before opening it.
+    /// Refuses a non-empty directory that contains no <c>Nalix.Database</c> snapshot or WAL files before opening it. The
+    /// lock file alone does not count: a start that ended before its first commit leaves only that.
     /// </summary>
     internal static void CheckDirectoryBeforeOpen(string directoryPath)
     {
@@ -35,7 +39,7 @@ public static class DatabaseGuard
         }
 
         string[] files = Directory.GetFiles(fullPath, "*", SearchOption.TopDirectoryOnly);
-        if (files.Length == 0)
+        if (files.Length == 0 || (files.Length == 1 && Path.GetFileName(files[0]) == LockFileName))
         {
             return;
         }
@@ -51,6 +55,25 @@ public static class DatabaseGuard
         }
 
         throw new SchemaVersionException(fullPath, found: null, Version, Remedy);
+    }
+
+    /// <summary>Gets whether <paramref name="directoryPath"/> holds the data source's lock file.</summary>
+    internal static bool HasLockFile(string directoryPath) => File.Exists(Path.Combine(directoryPath, LockFileName));
+
+    /// <summary>
+    /// Takes away the lock file that a refused open created, so the directory is left as it was. Call it after the data
+    /// source is closed.
+    /// </summary>
+    internal static void RemoveLockFile(string directoryPath)
+    {
+        try
+        {
+            File.Delete(Path.Combine(directoryPath, LockFileName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // An empty file stays behind; the refusal on its way out says more than this would.
+        }
     }
 
     /// <summary>
