@@ -83,7 +83,7 @@ internal static class FlightCloudLook
     public const float FullStretchAt = 435f;
 
     /// <summary>The most a faster flight, as a sprint, draws the tail out past that.</summary>
-    public const float MostStretch = 1.3f;
+    public const float MostStretch = 1.2f;
 
     /// <summary>How far a flyer leans into its way at <see cref="FullStretchAt"/>.</summary>
     public const float LeanRadians = 0.16f;
@@ -106,7 +106,7 @@ internal static class FlightCloudLook
     /// <summary>The streams of the tail: where they start, the cells between their puffs, how far apart and how they curl.</summary>
     public const float StreamFrom = 7f;
 
-    public const float StreamStep = 2.4f;
+    public const float StreamStep = 2.1f;
     public const int StreamPuffs = 7;
     public const float StreamSpread = 4f;
     public const float StreamWave = 1.6f;
@@ -116,6 +116,30 @@ internal static class FlightCloudLook
     public const float CurlRadius = 2.9f;
 
     public const float CurlSeconds = 4f;
+
+    /// <summary>How far a puff rolls over its neighbours, in cells, and the seconds of one turn.</summary>
+    public const float RollCells = 0.7f;
+
+    public const float RollSeconds = 3.2f;
+
+    /// <summary>How far, in cells for each cell of stretch, the puffs are drawn out in flight.</summary>
+    public const float StretchShare = 1.4f;
+
+    /// <summary>The puff a sharp turn or a stop throws on ahead: how long it lasts, how far it goes and what counts as sharp.</summary>
+    public const float GustSeconds = 0.4f;
+
+    public const float GustFrom = 20f;
+    public const float GustTo = 40f;
+
+    /// <summary>The cosine between the old way and the new under which a turn is sharp.</summary>
+    public const float SharpTurn = 0.35f;
+
+    /// <summary>The little of the moon a cloud keeps at night: a faint light under the feet.</summary>
+    public const float MoonRadius = 34f;
+
+    public const float MoonStrength = 0.45f;
+
+    public static ColorRgba Moon { get; } = new(0x96, 0xAA, 0xE6);
 
     public const float BreathSeconds = 2.4f;
     public const float BreathCells = 0.8f;
@@ -138,7 +162,7 @@ internal static class FlightCloudLook
     private static readonly CloudShades s_dusk = ShadesOf(SkyPalette.Day, SkyPalette.Twilight, 0.65f);
 
     // The light map darkens the night already, so only a part of the night sky's blue is taken.
-    private static readonly CloudShades s_night = ShadesOf(SkyPalette.Day, SkyPalette.Night, 0.45f);
+    private static readonly CloudShades s_night = ShadesOf(SkyPalette.Day, SkyPalette.Night, 0.3f);
     private static readonly CloudShades s_rain = ShadesOf(SkyPalette.Day, SkyPalette.Rain, 0.6f);
 
     /// <summary>Gets the light the sky's clouds stand in at an hour.</summary>
@@ -167,6 +191,7 @@ internal static class FlightCloudLook
         ColorRgba under = ColorRgba.MixAllChannels(day.CloudUnder, hour.CloudUnder, share);
         ColorRgba ink = new(15, 23, 42);
         return new CloudShades(
+            ColorRgba.MixAllChannels(lit, new(255, 255, 255), 0.6f * (1f - share)),
             lit,
             body,
             ColorRgba.MixAllChannels(body, under, 0.65f),

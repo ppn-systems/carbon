@@ -37,6 +37,7 @@ The owner: flying looks like walking on air. A flyer (ADR-078, double press of t
    - A turn: the cloud banks and swings round behind the figure with a little overshoot. A stop: the tail catches up and bumps gently into the cloud.
    - The figure: knees give a little on take-off and landing, hair and cape follow the wind of the flight, arms a little out for balance at speed.
    - Landing: the cloud flattens under the feet and bursts into a few puffs that roll away and fade.
+   - From the coordinator on the first pictures: put the addition into motion and depth rather than size. Puffs roll slowly over each other, a brighter rim on the lit side, a puff on a sharp turn, on a stop and on landing, a softer stretch at full speed; gathering and parting keep their blue underside, so they show on snow; at night the cloud keeps a little of the moon.
    - `ReduceMotion` and `Low` stay as task 5 says. Everything stays in the art pixels of the figures and within the allocation test; the cloud never hides the legs above the ankle or makes the hero hard to read in a fight.
 4. **Everybody.** Another player who flies is drawn the same way. Flight of a remote player is read from the height that rests at `FlightVisualHeight`, in one named place; a jump never shows a cloud, not for one frame, and a flyer never shows the tuck of a jump.
 5. **Settings.** `ReduceMotion`: a still cloud that fades in and out, with no wisps and no stretch. `Low`: fewer cells and no wisps.

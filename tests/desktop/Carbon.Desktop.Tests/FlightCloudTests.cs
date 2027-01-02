@@ -15,6 +15,7 @@ using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -551,6 +552,68 @@ public sealed class FlightCloudTests
     }
 
     [Fact]
+    public void Draw_ItsPuffsRollOverEachOther()
+    {
+        CloudScene scene = Take(Vector2.Zero, seconds: 2f)[^1];
+
+        // Twelve seconds on, the breath and the curls stand as before; only the roll does not.
+        CloudScene later = scene with { Breath = scene.Breath + (3f * FlightCloudLook.CurlSeconds) };
+
+        Painted(in later).Select(v => v.Position).Should().NotEqual(Painted(in scene).Select(v => v.Position));
+    }
+
+    [Fact]
+    public void Step_OnASharpTurnOrAStop_ThrowsAPuff()
+    {
+        static CloudScene After(Vector2 velocity, ImpactFeelOptions feel)
+        {
+            FlightClouds clouds = Flown(out float time, new Vector2(435f, 0f));
+            return clouds.Step(Other, true, s_soles, velocity, time + Frame, feel, plain: false);
+        }
+
+        After(new Vector2(-435f, 0f), ImpactFeelOptions.Default).GustAge.Should().Be(0f);
+        After(Vector2.Zero, ImpactFeelOptions.Default).GustAge.Should().Be(0f);
+        After(new Vector2(307f, 307f), ImpactFeelOptions.Default).GustAge.Should().BeNegative("a gentle turn throws nothing");
+        After(Vector2.Zero, ImpactFeelOptions.Default with { ReduceMotion = true }).GustAge.Should().BeNegative();
+
+        CloudScene stopped = After(Vector2.Zero, ImpactFeelOptions.Default) with { Wisps = default, GustAge = 0.1f };
+        CloudScene without = stopped with { GustAge = -1f };
+        Painted(in stopped).Length.Should().BeGreaterThan(Painted(in without).Length);
+    }
+
+    [Fact]
+    public void Draw_TheSideOfTheLight_HasTheBrightestRim()
+    {
+        CloudScene scene = Take(Vector2.Zero, seconds: 2f)[^1];
+        uint glint = Packed(FlightCloudLook.Shades(CloudLight.Day).Glint);
+
+        VertexColor[] bright = [.. Painted(in scene).Where(v => (v.Color & 0xFFFFFFu) == glint)];
+
+        bright.Should().NotBeEmpty();
+        bright.Average(v => v.Position.X).Should().BeLessThan(scene.Soles.X);
+    }
+
+    [Fact]
+    public void Draw_WhileItGathers_ShowsItsBlueUndersideAtOnce()
+    {
+        CloudScene scene = Take(Vector2.Zero, seconds: 0.12f)[^1];
+        uint rim = Packed(FlightCloudLook.Shades(CloudLight.Day).Rim);
+
+        scene.Presence.Should().BeLessThan(FlightCloudLook.ScrapsBelow);
+        Lip(in scene).Should().Contain(v => (v.Color & 0xFFFFFFu) == rim);
+    }
+
+    [Fact]
+    public void TryGlow_FollowsTheCloud_ForTheMoonlightItKeeps()
+    {
+        FlightClouds clouds = Flown(out _, Vector2.Zero);
+
+        clouds.TryGlow(Other, out Vector2 at, out float presence).Should().BeTrue();
+        (Vector2.Distance(at, s_soles), presence).Should().Be((0f, 1f));
+        clouds.TryGlow(Other + 1UL, out _, out _).Should().BeFalse();
+    }
+
+    [Fact]
     public void SeveralFlyers_AreDrawnWithoutAllocating()
     {
         const int Flyers = 6;
@@ -717,6 +780,9 @@ public sealed class FlightCloudTests
         painter.DrawFront(geometry.Batch, in scene);
         return geometry.Vertices.ToArray();
     }
+
+    // A colour as a vertex holds it, without its opacity.
+    private static uint Packed(ColorRgba colour) => (uint)(colour.R | (colour.G << 8) | (colour.B << 16));
 
     private static uint Alpha(VertexColor vertex) => vertex.Color >> 24;
 }

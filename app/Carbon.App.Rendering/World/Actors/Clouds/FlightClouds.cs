@@ -109,6 +109,14 @@ internal sealed class FlightClouds
             : 0f;
     }
 
+    /// <summary>Gets where the cloud of <paramref name="key"/> is and how far it has gathered, for the light it keeps.</summary>
+    public bool TryGlow(ulong key, out Vector2 at, out float presence)
+    {
+        bool shows = _tracks.TryGetValue(key, out Track track) && track.Drawn && track.Presence > 0f;
+        (at, presence) = shows ? (track.Soles, track.Presence) : (Vector2.Zero, 0f);
+        return shows;
+    }
+
     /// <summary>
     /// Moves the cloud of <paramref name="key"/> on to this frame and gets what is drawn of it. Nothing is kept for one
     /// who does not fly and has no cloud left.
@@ -169,6 +177,7 @@ internal sealed class FlightClouds
             : MathF.Max(0f, track.Presence - (dt / FlightCloudLook.PartSeconds));
 
         float swing = Swing(ref track, velocity, dt);
+        Gust(ref track, velocity, animTime, flying && !feel.ReduceMotion && !plain);
         bool still = feel.ReduceMotion;
         float age = animTime - track.Since;
         float speed = velocity.Length();
@@ -195,6 +204,8 @@ internal sealed class FlightClouds
             Bank = still ? 0f : Math.Clamp(swing * FlightCloudLook.BankPerTurn, -FlightCloudLook.MostBank, FlightCloudLook.MostBank),
             Breath = still ? 0f : animTime + (key % 11),
             Age = age,
+            GustAge = track.Gusted ? animTime - track.GustAt : -1f,
+            GustWay = track.GustWay,
             Dip = dip,
             Still = still,
             Plain = plain,
@@ -255,11 +266,34 @@ internal sealed class FlightClouds
         return track.Turning;
     }
 
+    // A sharp turn or a stop: the cloud's momentum throws a puff on the way it was going.
+    private static void Gust(ref Track track, Vector2 velocity, float animTime, bool lively)
+    {
+        float speed = velocity.Length();
+        float before = track.Going.Length();
+        if (lively && before >= FlightCloudLook.WispsFrom && (!track.Gusted || animTime - track.GustAt >= FlightCloudLook.GustSeconds))
+        {
+            bool stopped = speed < FlightCloudLook.WispsFrom;
+            if (stopped || Vector2.Dot(velocity / speed, track.Going / before) < FlightCloudLook.SharpTurn)
+            {
+                track.Gusted = true;
+                track.GustAt = animTime;
+                track.GustWay = track.Going / before;
+            }
+        }
+
+        track.Going = velocity;
+    }
+
     private struct Track
     {
         public bool Flying;
         public bool Drawn;
         public bool Stepped;
+        public bool Gusted;
+        public float GustAt;
+        public Vector2 GustWay;
+        public Vector2 Going;
         public int Held;
         public int Turn;
         public float HeldSince;

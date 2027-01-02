@@ -26,6 +26,12 @@ internal readonly record struct CloudScene(ulong Key, Vector2 Soles, float Prese
     /// <summary>Gets how far down the take-off has dipped the figure and its cloud.</summary>
     public float Dip { get; init; }
 
+    /// <summary>Gets the seconds since a sharp turn or a stop threw a puff; negative for none.</summary>
+    public float GustAge { get; init; }
+
+    /// <summary>Gets the way that puff was thrown.</summary>
+    public Vector2 GustWay { get; init; }
+
     /// <summary>Gets whether motion is reduced.</summary>
     public bool Still { get; init; }
 

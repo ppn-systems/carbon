@@ -90,6 +90,11 @@ internal sealed class FlightCloudPainter
             this.DrawSpiral(batch, in scene);
         }
 
+        if (lively && scene.Attached)
+        {
+            this.DrawGust(batch, in scene);
+        }
+
         if (lively && !scene.Attached)
         {
             this.DrawBurst(batch, in scene);
@@ -156,9 +161,17 @@ internal sealed class FlightCloudPainter
 
             // The end that leads rounds up in a fast flight.
             float front = MathF.Max(0f, -(way.X * x / 10f)) * MathF.Min(speed, 1f);
-            float cx = (x * (1f + apart) * wide) + (scene.Stretch.X * 2f * (way.X * x > 0f ? 1f : 0.2f));
+            float cx = (x * (1f + apart) * wide) + (scene.Stretch.X * FlightCloudLook.StretchShare * (way.X * x > 0f ? 1f : 0.2f));
             float cy = y + (apart * (y - 1f)) + (scene.Stretch.Y * (0.4f + (MathF.Abs(x) / 10f))) + (scene.Bank * x)
                 - (front * 0.8f) - (breath * 0.5f) + (flatten * 2f);
+            // And they roll slowly over each other, each on a small round of its own.
+            if (!scene.Still)
+            {
+                float roll = (scene.Breath * MathF.Tau / FlightCloudLook.RollSeconds * (i % 2 == 0 ? 1f : -1f)) + (i * 2.3f);
+                cx += MathF.Cos(roll) * FlightCloudLook.RollCells;
+                cy += MathF.Sin(roll) * FlightCloudLook.RollCells * 0.6f;
+            }
+
             Puff(in grid, cx, cy, (rx + (breath * 0.5f) + front) * size * wide, (ry + breath + front) * size * flat);
         }
 
@@ -262,7 +275,11 @@ internal sealed class FlightCloudPainter
         bool under = mask.At(column, row + 1) == Empty;
         if (scraps)
         {
-            return under ? shades.Shade : shades.Body;
+            // Their blue underside from the first moment, or they are lost on snow.
+            return under ? shades.Rim
+                : mask.At(column, row + (int)MathF.Ceiling(2f * mask.Scale)) == Empty ? shades.Deep
+                : mask.At(column - 1, row) == Empty || mask.At(column + 1, row) == Empty ? shades.Shade
+                : shades.Body;
         }
 
         bool left = mask.At(column - 1, row) == Empty;
@@ -277,10 +294,11 @@ internal sealed class FlightCloudPainter
             return row < 2f * mask.Scale && column < 5f * mask.Scale ? shades.Deep : shades.Rim;
         }
 
-        bool rim = row < 3f * mask.Scale && column < 4f * mask.Scale
+        // The side of the light is brighter than anything else.
+        bool glint = row < 4f * mask.Scale && column < 7f * mask.Scale
             && (mask.At(column - 2, row) == Empty || mask.At(column, row - 2) == Empty);
-        return crest || rim
-            ? shades.Lit
+        return glint ? shades.Glint
+            : crest ? shades.Lit
             : mask.At(column, row) switch
             {
                 Deep => shades.Deep,
@@ -345,7 +363,7 @@ internal sealed class FlightCloudPainter
             GeometryCellCanvas canvas = this.Small(batch, ground + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius * 0.4f));
             canvas.Opacity = (1f - u) * 0.75f;
             canvas.Span(-1, 2, 0, shades.Lit);
-            canvas.Span(-2, 3, 1, shades.Shade);
+            canvas.Span(-2, 3, 1, shades.Deep);
         }
     }
 
@@ -391,6 +409,28 @@ internal sealed class FlightCloudPainter
         }
     }
 
+    // A sharp turn or a stop throws a puff on ahead, which spreads and fades.
+    private void DrawGust(GeometryBatch batch, in CloudScene scene)
+    {
+        float u = scene.GustAge / FlightCloudLook.GustSeconds;
+        if (u is < 0f or >= 1f)
+        {
+            return;
+        }
+
+        CloudShades shades = FlightCloudLook.Shades(scene.Light);
+        float far = float.Lerp(FlightCloudLook.GustFrom, FlightCloudLook.GustTo, 1f - ((1f - u) * (1f - u)));
+        float toward = MathF.Atan2(scene.GustWay.Y, scene.GustWay.X);
+        for (int i = -1; i <= 1; i++)
+        {
+            float angle = toward + (i * 0.55f);
+            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * far, (MathF.Sin(angle) * far * 0.5f) + 3f);
+            GeometryCellCanvas canvas = this.Small(batch, at);
+            canvas.Opacity = 1f - (u * u);
+            Dab(canvas, in shades, i == 0 && u < 0.5f ? 3 : u < 0.75f ? 2 : 1);
+        }
+    }
+
     private void DrawWisps(GeometryBatch batch, in CloudScene scene)
     {
         WispTrail trail = scene.Wisps;
@@ -420,15 +460,17 @@ internal sealed class FlightCloudPainter
                 canvas.Span(-3, 3, -1, shades.Lit);
                 canvas.Span(-4, 4, 0, shades.Body);
                 canvas.Span(-3, 3, 1, shades.Deep);
+                canvas.Span(-2, 2, 2, shades.Rim);
                 break;
             case 2:
                 canvas.Span(-1, 1, -1, shades.Lit);
                 canvas.Span(-2, 3, 0, shades.Body);
                 canvas.Span(-1, 2, 1, shades.Deep);
+                canvas.Span(-1, 1, 2, shades.Rim);
                 break;
             default:
                 canvas.Span(-1, 1, 0, shades.Lit);
-                canvas.Span(-1, 1, 1, shades.Shade);
+                canvas.Span(-1, 1, 1, shades.Deep);
                 break;
         }
     }
