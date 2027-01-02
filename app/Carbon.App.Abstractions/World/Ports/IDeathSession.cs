@@ -13,6 +13,13 @@ public interface IDeathSession
     /// </summary>
     DeathView? View { get; }
 
+    /// <summary>
+    /// Gets whether the hero is down: dead, fallen in a rift or downed in a guild war, and so takes no step and does
+    /// nothing until they stand. Ask this where the question is what the hero can do; ask <see cref="View"/> where it is
+    /// about the death screen.
+    /// </summary>
+    bool IsDown { get; }
+
     /// <summary>Gets whether a respawn was asked for and not yet answered.</summary>
     bool IsRespawnPending { get; }
 

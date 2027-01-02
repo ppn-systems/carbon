@@ -44,6 +44,22 @@ internal sealed class CorrectionReplay
     /// <summary>Drops every predicted tick.</summary>
     public void Clear() => _reconciler.Clear();
 
+    /// <summary>
+    /// Throws the prediction away and puts the hero where the server last had them, standing still: the server took none
+    /// of the steps predicted since they fell. The caller holds the world lock and has a world to predict in.
+    /// </summary>
+    public void DiscardStepsLocked()
+    {
+        _reconciler.Clear();
+        _avatar.VisualOffset = Vector2.Zero;
+        if (_world.Simulation!.Entities.IsAlive(_avatar.Entity) && _world.Simulation.Entities.HasVelocity(_avatar.Entity))
+        {
+            _world.Simulation.Entities.GetVelocity(_avatar.Entity).Linear = Vector2.Zero;
+        }
+
+        _correction.Reopen();
+    }
+
     /// <summary>Keeps a predicted tick until the server acknowledges it.</summary>
     public void Record(in PredictedTickRecord record) => _reconciler.RecordPredictedTick(in record);
 
@@ -101,6 +117,12 @@ internal sealed class CorrectionReplay
                 _avatar.VisualOffset = Vector2.Zero;
                 _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_avatar.Entity, _correction.Position));
             }
+        }
+
+        // One who lies does not glide to where the server has them.
+        if (_body.IsDown)
+        {
+            _avatar.VisualOffset = Vector2.Zero;
         }
 
         _correction.Consume();
