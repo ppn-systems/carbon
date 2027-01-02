@@ -8,6 +8,7 @@ using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Creatures.Definitions;
+using Carbon.Maps.Biomes;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.World.Deeds;
@@ -15,7 +16,14 @@ namespace Carbon.Application.World.Deeds;
 /// <summary>Counts what the codex and the challenge tower already stored (ADR-108 D2).</summary>
 public sealed class StoredAchievementHistory(CodexStore? codex, TowerStore? tower, MonsterCatalog? monsters) : IAchievementHistory
 {
+    private const uint DeepRegionMask =
+        (1u << (int)BiomeKind.GlowcapForest) | (1u << (int)BiomeKind.SunlessShore) |
+        (1u << (int)BiomeKind.CrystalForest) | (1u << (int)BiomeKind.SeaOfFire);
+
     private readonly CodexCatalogMetadata _metadata = Build(monsters);
+
+    /// <summary>Gets how many regions of the underworld a mask of discovered biomes holds.</summary>
+    internal static uint DeepRegionsIn(uint biomeMask) => (uint)BitOperations.PopCount(biomeMask & DeepRegionMask);
 
     /// <inheritdoc/>
     public async Task<uint[]> ReadAsync(Guid characterId)
@@ -43,6 +51,9 @@ public sealed class StoredAchievementHistory(CodexStore? codex, TowerStore? towe
 
             counts[(int)AchievementCounter.Biomes] = (uint)BitOperations.PopCount(state.DiscoveredBiomeMask);
             counts[(int)AchievementCounter.ItemsSeen] = (uint)state.DiscoveredItemCount;
+            counts[(int)AchievementCounter.DeepRegions] = DeepRegionsIn(state.DiscoveredBiomeMask);
+            // Nothing else leads into the underworld: whoever knows a region of it went down.
+            counts[(int)AchievementCounter.Descents] = Math.Min(1U, counts[(int)AchievementCounter.DeepRegions]);
         }
 
         if (tower is not null)
