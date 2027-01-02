@@ -1,0 +1,73 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.App.Rendering.Atmospherics.Dread;
+
+/// <summary>What lies on a tile of the ground the client holds, for what is drawn where nothing else is. Allocation-free.</summary>
+internal static class OpenFloor
+{
+    // A prop this many tiles from the middle of a tile still stands on or beside it.
+    private const float PropReach = 1.2f;
+
+    /// <summary>Gets whether a tile is dry floor with no prop on or beside it and no structure on it.</summary>
+    public static bool Is(ChunkWorld2D world, int tileX, int tileY) =>
+        world.Ground.PeekTile(tileX, tileY).IsDryGround &&
+        !world.Buildings.TryGetStructure(tileX, tileY, out _) &&
+        !HoldsProp(world, tileX, tileY, PropReach, crystalsOnly: false);
+
+    /// <summary>Gets whether a tile is water.</summary>
+    public static bool IsWater(ChunkWorld2D world, int tileX, int tileY)
+    {
+        MapTile tile = world.Ground.PeekTile(tileX, tileY);
+        return WaterWading.IsWater(tile.Biome) && !world.Buildings.TryGetStructure(tileX, tileY, out _);
+    }
+
+    /// <summary>Gets whether a crystal stands on a tile.</summary>
+    public static bool HoldsCrystal(ChunkWorld2D world, int tileX, int tileY) => HoldsProp(world, tileX, tileY, 0.75f, crystalsOnly: true);
+
+    private static bool HoldsProp(ChunkWorld2D world, int tileX, int tileY, float reach, bool crystalsOnly)
+    {
+        float tileSize = world.TileSize;
+        Vector2 middle = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        float span = reach * tileSize;
+        float chunk = Chunk2D.Size * tileSize;
+        int lastY = (int)MathF.Floor((middle.Y + span) / chunk);
+        int lastX = (int)MathF.Floor((middle.X + span) / chunk);
+        for (int cy = (int)MathF.Floor((middle.Y - span) / chunk); cy <= lastY; cy++)
+        {
+            for (int cx = (int)MathF.Floor((middle.X - span) / chunk); cx <= lastX; cx++)
+            {
+                if (world.Chunks.TryGet(cx, cy, out Chunk2D? held) && held is not null && Holds(held, middle, span, crystalsOnly))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Holds(Chunk2D chunk, Vector2 middle, float span, bool crystalsOnly)
+    {
+        for (int i = 0; i < chunk.Props.Count; i++)
+        {
+            MapProp prop = chunk.Props[i];
+            if ((!crystalsOnly || IsCrystal(prop.Type)) && !prop.Destructibility.IsDestroyed &&
+                Vector2.DistanceSquared(prop.WorldPosition, middle) <= span * span)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsCrystal(MapPropKind kind) => kind is
+        MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.CrystalCluster or MapPropKind.GeodeBoulder or
+        MapPropKind.SingingShards;
+}

@@ -28,6 +28,9 @@ internal sealed class AutoCapture(AutomationOptions options, ToolWords words)
     private int _dueAtFrame = -1;
     private bool _failed;
 
+    /// <summary>Gets how many frames <paramref name="frame"/> lies after the shot; 0 before it.</summary>
+    public int FramesSince(int frame) => _capturedAtFrame < 0 ? 0 : Math.Max(0, frame - _capturedAtFrame + 1);
+
     /// <summary>Runs after each rendered frame: captures, captures the frame sequence, or closes the window when done.</summary>
     /// <param name="context">Scene context.</param>
     /// <param name="frame">Frames rendered so far.</param>

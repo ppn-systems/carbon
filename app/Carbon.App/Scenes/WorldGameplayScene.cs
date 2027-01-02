@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Gameplay.Underworld;
+using Carbon.App.Abstractions.World.Exploration;
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration;
@@ -46,6 +48,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 {
     private readonly MenuFlow _flow;
     private SceneSound? _sound;
+    private DreadWatch? _dread;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
     private readonly AutoRestDriver _autoRest = new();
@@ -176,6 +179,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudOverlay.SettingsWindow.Widget.Audio.Devices = _flow.Stage.Audio.OutputDevices;
         }
 
+        // Its chances are the run's own: never the seed of the world (ADR-026).
+        _dread = new DreadWatch(_session, _session, _session, unchecked((uint)Environment.TickCount));
         _players = new PlayerFeatures(_session, _hudOverlay, _options.Automation, cue => _sound?.Director.OnPlayerTradeCue(cue));
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
         _sound?.Hear(_hudOverlay, _players.Duels);
@@ -460,7 +465,21 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _follow!.Follow(context.Window, held ? 0f : (float)dt);
         }
 
-        _sound?.Play(_hudState, (float)dt);
+        DreadView dread = this.WatchDread(held ? 0f : (float)dt);
+        _sound?.Play(_hudState, dread, (float)dt);
+    }
+
+    private DreadView WatchDread(float dt)
+    {
+        _dread!.Advance(_mouseWorldPosition, dt);
+        DreadView seen = _dread.View;
+        if (_worldCapture is not null && _session.IsReady)
+        {
+            seen = _worldCapture.PinDread(seen, _session.LocalPlayerInterpolatedPosition, _session.ChunkWorld.TileSize);
+        }
+
+        _worldRenderer!.Dread = seen;
+        return seen;
     }
 
     /// <inheritdoc/>

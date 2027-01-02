@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Audio.Environment;
 using Carbon.App.Audio.Tracking;
 
@@ -40,6 +41,9 @@ public record struct WorldSoundFrame
 
     /// <summary>Gets or sets what the hero has had made.</summary>
     public MadeGoods Made { get; set; }
+
+    /// <summary>Gets or sets what is heard of the dread of the underworld.</summary>
+    public DreadView Dread { get; set; }
 
     /// <summary>Gets or sets the others near the camera, nearest first, valid until the probe reads again.</summary>
     public ReadOnlyMemory<Passer> Passers { get; set; }
