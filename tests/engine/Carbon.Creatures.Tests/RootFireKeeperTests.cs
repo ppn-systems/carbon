@@ -6,7 +6,9 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using Carbon.Combat.Attacks;
+using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Attacks;
+using Carbon.Creatures.Bounties;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -36,6 +38,15 @@ public sealed class RootFireKeeperTests
 
     // What a player takes to see a telegraph and start to move.
     private const int ReactionTicks = 8;
+
+    [Fact]
+    public void BountyPools_TheKeeper_IsNamedOnlyByTheHighestRank()
+    {
+        BountyPools pools = BountyPools.From(CreatureTestData.LoadCatalog(), CreatureTestData.LoadSpawning());
+
+        pools.For(BountyTier.Mythic).Should().Contain(RootFireKeeper.ArchetypeId);
+        pools.For(BountyTier.Mythril).Should().NotContain(RootFireKeeper.ArchetypeId);
+    }
 
     [Fact]
     public void Keeper_Attacks_GrowWithItsPhasesAndOneLeavesTheGroundBurning()

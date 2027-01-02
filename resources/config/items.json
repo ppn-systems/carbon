@@ -6878,9 +6878,9 @@
       "vendorBuyable": false,
       "tags": [],
       "equipSlot": "Accessory1",
-      "armorDefense": 9.0,
-      "bonusHealth": 32.0,
-      "actionHint": "Accessory | +9 DEF, +32 HP"
+      "armorDefense": 13.0,
+      "bonusHealth": 47.0,
+      "actionHint": "Accessory | +13 DEF, +47 HP"
     }
   ]
 }

@@ -6461,6 +6461,20 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 291,
+      "code": "root_fire_heart",
+      "station": "forge",
+      "ingredients": [
+        { "item": "warden_sigil", "qty": 10 },
+        { "item": "starfall_ingot", "qty": 3 },
+        { "item": "gold_ingot", "qty": 4 },
+        { "item": "rough_gem", "qty": 2 }
+      ],
+      "outputs": [
+        { "item": "root_fire_heart", "qty": 1 }
+      ]
     }
   ],
   "fuels": [

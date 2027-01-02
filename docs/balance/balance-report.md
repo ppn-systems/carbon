@@ -196,6 +196,7 @@ Expected kills of one solo player to the first piece by the direct drop or by cr
 | tidecaller_hydra | hydra_scale_pendant | 4 | 50.0 | 18.9 | 15.7 | shadeclaw_ring | 1.04 |
 | gnoll_warchief | warchief_fang_talisman | 4 | 50.0 | 18.9 | 15.7 | shadeclaw_ring | 1.04 |
 | boss_crypt_warden | warden_grave_axe | 5 | 50.0 | 26.3 | 20.2 | emberite_saber | 1.03 |
+| boss_root_fire_keeper | root_fire_heart | 6 | 50.0 | 26.8 | 20.5 | stormeye_pendant | 1.03 |
 
 ## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)
 
