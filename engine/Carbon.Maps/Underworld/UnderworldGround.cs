@@ -69,6 +69,17 @@ internal sealed class UnderworldGround
         return new UnderworldTile(region, UnderworldSoil.Floor, raised ? (byte)1 : (byte)0);
     }
 
+    /// <summary>Whether a tile lies on the floor round a hub, which nothing stands on.</summary>
+    public bool IsLanding(int tileX, int tileY)
+    {
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
+        UnderworldCell cell = _cells.GetCell(cellX, cellY);
+        return IsLanding(in cell, tileX, tileY);
+    }
+
+    private static bool IsLanding(in UnderworldCell cell, int tileX, int tileY) =>
+        Math.Abs(tileX - cell.HubX) <= LandingTiles && Math.Abs(tileY - cell.HubY) <= LandingTiles;
+
     // The higher the line, the less rock: caps and shore are open, crystal stands thick.
     private static float RockLine(UnderworldRegion region) => region switch
     {
@@ -81,7 +92,7 @@ internal sealed class UnderworldGround
 
     private bool IsOnWay(in UnderworldCell cell, int tileX, int tileY)
     {
-        if (Math.Abs(tileX - cell.HubX) <= LandingTiles && Math.Abs(tileY - cell.HubY) <= LandingTiles)
+        if (IsLanding(in cell, tileX, tileY))
         {
             return true;
         }

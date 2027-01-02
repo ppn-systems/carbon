@@ -41,6 +41,9 @@ internal sealed class UnderworldCellResolver
     public UnderworldCell GetCell(int cellX, int cellY) =>
         _cells.TryGet(cellX, cellY, out UnderworldCell cached) ? cached : this.Compute(cellX, cellY);
 
+    /// <summary>Whether a cell is known or being made, which costs no allocation.</summary>
+    public bool HasCell(int cellX, int cellY) => _cells.Contains(cellX, cellY);
+
     // Apart from GetCell so that its closure is allocated only on a miss.
     private UnderworldCell Compute(int cellX, int cellY) => _cells.GetOrCompute(cellX, cellY, () => this.Lay(cellX, cellY));
 

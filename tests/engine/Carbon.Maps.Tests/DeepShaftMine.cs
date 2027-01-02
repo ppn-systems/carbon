@@ -18,9 +18,9 @@ internal sealed class DeepShaftMine : IDisposable
     private DeepShaftMine(ulong seed, CaveEntranceSite site)
     {
         this.Site = site;
-        CavernPocketPlan plan = CavernPocketPlan.Build(seed, in site, TileSize, MineCatalog.Shipped);
-        this.Floor = DeepShaftSurvey.FloorOf(plan, in site);
-        this.Reserved = DeepShaftSurvey.ReservedOf(plan, in site);
+        CavernPocketPlan plan = CavernPocketPlan.Build(seed, in site, TileSize, MineCatalog.Shipped, clearShaftWay: false);
+        this.Floor = FloorOf(plan, in site);
+        this.Reserved = ReservedOf(plan, in site);
         this.Props = PropsOf(plan, in site);
     }
 
@@ -95,6 +95,41 @@ internal sealed class DeepShaftMine : IDisposable
     }
 
     public void Dispose() => this.Floor.Dispose();
+
+    // The floor of a made plan, read back.
+    private static CavernFloor FloorOf(CavernPocketPlan plan, in CaveEntranceSite site)
+    {
+        CavernFloor floor = new();
+        for (int y = 0; y < CavernPocketPlan.GridSize; y++)
+        {
+            for (int x = 0; x < CavernPocketPlan.GridSize; x++)
+            {
+                _ = plan.TrySampleTile(
+                    site.TileX + x - CavernPocketPlan.HalfExtent, site.TileY + y - CavernPocketPlan.HalfExtent, out MapTile tile);
+                if (!tile.IsSolid)
+                {
+                    floor.Open(x, y, default);
+                }
+
+                floor.SetHeight(x, y, tile.HeightLevel);
+            }
+        }
+
+        return floor;
+    }
+
+    private static CavernReservedSpots ReservedOf(CavernPocketPlan plan, in CaveEntranceSite site)
+    {
+        GrandHallSites? hall = plan.HasGrandHall ? new GrandHallSites(plan.GrandHallBossTile, plan.GrandHallChestTile) : null;
+        (int X, int Y)[] caches = new (int X, int Y)[plan.MinerCaches.Length];
+        for (int i = 0; i < caches.Length; i++)
+        {
+            caches[i] = DeepShaftFloor.Local(in site, plan.MinerCaches[i]);
+        }
+
+        (int X, int Y)? lode = plan.Motherlode is { } mass ? DeepShaftFloor.Local(in site, (mass.TileX, mass.TileY)) : null;
+        return new CavernReservedSpots(hall, caches, lode);
+    }
 
     private static List<CavernPropEntry> PropsOf(CavernPocketPlan plan, in CaveEntranceSite site)
     {
