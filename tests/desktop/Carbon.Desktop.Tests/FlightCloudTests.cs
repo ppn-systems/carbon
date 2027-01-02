@@ -92,10 +92,10 @@ public sealed class FlightCloudTests
     {
         // With motion reduced the cloud holds still and neither bobs, so the figure over it is the one drawn on the ground.
         ImpactFeelOptions feel = ImpactFeelOptions.Default with { ReduceMotion = true };
-        VertexColor[] flying = DrawOwn(new Vector2(0f, speed), flying: true, Flight, feel, lifted: 0f);
-        VertexColor[] standing = DrawOwn(Vector2.Zero, flying: false, 0f, feel, lifted: Flight);
+        List<VertexColor[]> flying = DrawOwn(new Vector2(0f, speed), flying: true, Flight, feel, lifted: 0f);
+        List<VertexColor[]> standing = DrawOwn(Vector2.Zero, flying: false, 0f, feel, lifted: Flight);
 
-        Holds(flying, standing).Should().BeTrue("a flyer neither walks nor tucks");
+        ShouldStandAs(flying, standing);
     }
 
     [Theory]
@@ -107,25 +107,20 @@ public sealed class FlightCloudTests
         StillWorld world = new();
         WorldActorRenderer actors = new(HeroArt.Library, new LootDropTracker());
         Vector2 position = world.LocalPlayerInterpolatedPosition;
-        VertexColor[] flying = [];
-
-        // Up from the ground over one server tick, as a flight starts, and then held.
-        for (int i = 0; i < 90; i++)
-        {
-            float height = Math.Min(Flight, Flight * i * Frame / ServerTick);
-            flying = DrawRemote(actors, world, Body(position, new Vector2(0f, speed), height), 1f + (i * Frame), feel);
-        }
-
+        List<VertexColor[]> flying = [];
         WorldActorRenderer ground = new(HeroArt.Library, new LootDropTracker());
-        VertexColor[] standing = [];
+        List<VertexColor[]> standing = [];
         for (int i = 0; i < 90; i++)
         {
-            RemoteEntityView body = Body(position - new Vector2(0f, Flight), Vector2.Zero, 0f);
-            standing = DrawRemote(ground, world, body, 1f + (i * Frame), feel);
+            // Up from the ground over one server tick, as a flight starts, and then held.
+            float height = Math.Min(Flight, Flight * i * Frame / ServerTick);
+            flying.Add(DrawRemote(actors, world, Body(position, new Vector2(0f, speed), height), 1f + (i * Frame), feel));
+            RemoteEntityView grounded = Body(position - new Vector2(0f, Flight), Vector2.Zero, 0f);
+            standing.Add(DrawRemote(ground, world, grounded, 1f + (i * Frame), feel));
         }
 
         actors.Clouds.Presence(Other).Should().Be(1f);
-        Holds(flying, standing).Should().BeTrue("a flyer neither walks nor tucks");
+        ShouldStandAs(flying, standing);
     }
 
     [Theory]
@@ -433,7 +428,7 @@ public sealed class FlightCloudTests
     }
 
     // The hero after a second, drawn where they stand, or lifted as high as one in flight.
-    private static VertexColor[] DrawOwn(Vector2 velocity, bool flying, float height, ImpactFeelOptions feel, float lifted)
+    private static List<VertexColor[]> DrawOwn(Vector2 velocity, bool flying, float height, ImpactFeelOptions feel, float lifted)
     {
         StillWorld world = new();
         WorldActorRenderer actors = new(HeroArt.Library, new LootDropTracker());
@@ -442,17 +437,26 @@ public sealed class FlightCloudTests
         world.Facing = -Vector2.UnitY;
         world.IsLocalPlayerFlying = flying;
         world.LocalPlayerJumpHeight = height;
-        VertexColor[] drawn = [];
-        for (int i = 0; i < 60; i++)
+        List<VertexColor[]> drawn = [];
+        for (int i = 0; i < 90; i++)
         {
             using HeadlessGeometry geometry = new(ArtPixel);
             actors.DrawLocalEntity(
                 geometry.Batch, world.Figures(), world.Own(), world.Travel, world.LocalPlayer, new ImpactPresenter(),
                 new DrawMoment(feel, 1f + (i * Frame)));
-            drawn = geometry.Vertices.ToArray();
+            drawn.Add(geometry.Vertices.ToArray());
         }
 
         return drawn;
+    }
+
+    // Every frame once the cloud has gathered, so that no step of a walk passes for standing.
+    private static void ShouldStandAs(List<VertexColor[]> flying, List<VertexColor[]> standing)
+    {
+        for (int i = 30; i < standing.Count; i++)
+        {
+            Holds(flying[i], standing[i]).Should().BeTrue("a flyer neither walks nor tucks, and frame {0} differs", i);
+        }
     }
 
     // Whether the vertices of one picture stand in another, in order and in one run.
