@@ -152,8 +152,8 @@ internal sealed class SkillTrainingService : ISkillCatchUp
     }
 
     /// <summary>
-    /// Shortens an active skill training by <paramref name="trimSeconds"/> on a singleplayer monster kill, never moving
-    /// the finish time before <paramref name="utcNowMs"/> and completing it when reached.
+    /// Shortens an active skill training by <paramref name="trimSeconds"/> for a singleplayer monster kill or a paid bounty,
+    /// never moving the finish time before <paramref name="utcNowMs"/> and completing it when reached.
     /// </summary>
     public bool TryShortenSkillTraining(PlayerState state, long trimSeconds, long utcNowMs)
     {

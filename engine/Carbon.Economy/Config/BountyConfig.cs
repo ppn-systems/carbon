@@ -16,7 +16,7 @@ public sealed record BountyConfig
     /// Gets the factor of each rank on the gold cap, from Wood to Mythic (ADR-224 D1): each above zero and above the one
     /// before it. The balance simulation lowers a rank that would earn more than its limit over hunting.
     /// </summary>
-    public IReadOnlyList<double> GoldRankFactors { get; set; } = [0.6d, 0.7d, 0.8d, 1d, 1.2d, 1.5d, 4d, 6d];
+    public IReadOnlyList<double> GoldRankFactors { get; set; } = [0.95d, 1d, 1.02d, 1.03d, 1.2d, 1.5d, 4d, 6d];
 
     /// <summary>Gets the most gold a claim of the rank in <paramref name="slot"/> pays a character of <paramref name="stage"/>.</summary>
     public long GetGoldCap(int stage, int slot) =>

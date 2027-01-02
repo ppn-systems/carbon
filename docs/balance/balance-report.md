@@ -226,9 +226,9 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | fishing | 35–54 | 407 | 2,047 | 0.20 | yes | silverthorn_rod, best water, hour and biome |
 | fishing | 55–74 | 645 | 3,469 | 0.19 | yes | emberite_rod, best water, hour and biome |
 | fishing | 75–155 | 896 | 4,931 | 0.18 | yes | starfall_rod, best water, hour and biome |
-| bounties | 1–7 | 365 | 348 | 1.05 | yes | best tier Bronze |
-| bounties | 8–19 | 991 | 1,268 | 0.78 | yes | best tier Bronze |
-| bounties | 20–34 | 1,653 | 1,141 | 1.45 | yes | best tier Silver |
+| bounties | 1–7 | 516 | 348 | 1.48 | yes | best tier Wood |
+| bounties | 8–19 | 1,263 | 1,268 | 1.00 | yes | best tier Bronze |
+| bounties | 20–34 | 1,698 | 1,141 | 1.49 | yes | best tier Silver |
 | bounties | 35–54 | 2,784 | 2,047 | 1.36 | yes | best tier Platinum |
 | bounties | 55–74 | 4,342 | 3,469 | 1.25 | yes | best tier Platinum |
 | bounties | 75–155 | 6,034 | 4,931 | 1.22 | yes | best tier Platinum |
