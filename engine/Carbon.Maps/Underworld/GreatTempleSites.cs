@@ -49,7 +49,7 @@ public sealed class GreatTempleSites : UnderworldYardSites
         int stones = 0;
         RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
         bool mirrored = this.IsMirrored(site.TileX, site.TileY);
-        ReadOnlySpan<RuinPiece> ring = layout.Walls(mirrored);
+        ReadOnlySpan<RuinPiece> ring = GreatTempleGates.Ring(site.Variant, mirrored);
         Span<GreatTempleGates.RingTile> tiles = stackalloc GreatTempleGates.RingTile[ring.Length];
         _ = GreatTempleGates.Lay(in cell, site.TileX, site.TileY, ring, tiles);
         for (int i = 0; i < ring.Length; i++)
@@ -90,7 +90,7 @@ public sealed class GreatTempleSites : UnderworldYardSites
         RuinPlan plan = base.PlanOf(in site);
         (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(site.TileX, site.TileY);
         UnderworldCell cell = _cells.GetCell(cellX, cellY);
-        ReadOnlySpan<RuinPiece> ring = RuinLayouts.Of(this.Kind, site.Variant).Walls(plan.Mirrored);
+        ReadOnlySpan<RuinPiece> ring = GreatTempleGates.Ring(site.Variant, plan.Mirrored);
         Span<GreatTempleGates.RingTile> tiles = stackalloc GreatTempleGates.RingTile[ring.Length];
         int gate = GreatTempleGates.Lay(in cell, site.TileX, site.TileY, ring, tiles);
         return gate < 0 ? plan : plan with { OpeningX = site.TileX + ring[gate].X, OpeningY = site.TileY + ring[gate].Y };

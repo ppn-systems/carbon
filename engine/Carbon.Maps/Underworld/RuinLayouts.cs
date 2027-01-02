@@ -23,69 +23,69 @@ internal static class RuinLayouts
     [
         // The long room, its east end fallen in.
         new(
-            "WWGggWWu...",
-            "W......u...",
+            "WWGggWWu   ",
+            "W......u.. ",
             "W.x.....u..",
             "W.........W",
             "..........W",
             "W..H...x.RW",
             "WW..WWWWWWW")
-        { Focus = (-2, -3), Opening = (-5, 1) },
+        { Focus = (-2, -3), Opening = (-3, 3) },
         // The round house, fallen to the south-west.
         new(
-            ".WWGggWW.",
+            "  WGggW  ",
+            " WW...WW ",
             "WW.....WW",
-            "W.......W",
             "W..x....W",
             "........W",
             "u......x.",
-            "uu..H..R.",
-            ".u.....WW",
-            "..WW.WWW.")
-        { Focus = (0, -4), Opening = (-4, 0), Fallen = RuinSide.West },
+            "uu.H...R.",
+            " u.....W ",
+            "  WW.WW  ")
+        { Focus = (0, -4), Opening = (0, 4), Fallen = RuinSide.West },
         // Two wings, a tower in one and the hearth in the other.
         new(
-            "WWWW.......",
-            "W..W.......",
+            "WWWW       ",
+            "W..W       ",
             "W..WWWGggWW",
             "W.x.......W",
             "W.........W",
             "...H......u",
-            "W......x.uu",
+            "W....x...uu",
             "WR....uu..u",
             "WWWW.uu....")
-        { Focus = (2, -2), Opening = (-5, 1) },
+        { Focus = (2, -2), Opening = (2, 4) },
     ];
 
     private static readonly RuinLayout[] s_camps =
     [
         // A shelter, a fire and what was carried down.
         new(
-            "...Lll...",
+            " ..Lll.. ",
             ".........",
             ".C..c..M.",
             "C......R.",
-            ".........")
+            " ....... ")
         { Focus = (0, 0), Opening = (0, 2) },
         // Pitched against the corner of a broken wall.
         new(
-            "WWW......",
-            "W..Lll...",
+            "WWW      ",
+            "W..Lll.. ",
             "W........",
             ".....c.C.",
             ".x.....CM",
-            "..R......",
-            "..u......")
-        { Focus = (1, 0), Opening = (0, 3) },
+            "  R......",
+            "  u....  ")
+        { Focus = (1, 0), Opening = (1, 3) },
         // Strung out along a way.
         new(
-            "..Lll....",
-            ".......C.",
+            "  Lll    ",
+            " ......C.",
             ".........",
             "M...c....",
             ".........",
-            ".....x.R.",
-            ".CC......")
+            "  ...x.R.",
+            " CC...   ")
         { Focus = (0, 0), Opening = (4, 0) },
     ];
 
@@ -102,22 +102,22 @@ internal static class RuinLayouts
             "WS.....uu",
             "W......uu",
             "WS....RSW",
-            ".........",
-            "..u...u..")
-        { Focus = (0, -3), Opening = (-4, 0) },
+            " ....... ",
+            "  u...u  ")
+        { Focus = (0, -3), Opening = (0, 5) },
         // A round apse before an open court.
         new(
-            "...WWWWW...",
-            ".WWW...WWW.",
-            ".W.......W.",
+            "   WWWWW   ",
+            " WWW...WWW ",
+            " W.......W ",
             "WW..Bbb..WW",
             "W.........W",
             "S.........S",
             "...........",
-            "S....H.....",
+            "S...H......",
             "..........u",
             "..S...R.Suu",
-            ".....uu.u..")
+            " ....uu.u. ")
         { Focus = (0, -2), Opening = (0, 5) },
         // A cell for the bowl before rows of columns.
         new(
@@ -126,13 +126,13 @@ internal static class RuinLayouts
             "W.Bbb...H.W",
             "W.........W",
             "WW.......uu",
-            ".........uu",
+            " ........uu",
             ".S..S..S.u.",
             "...........",
             ".S..S..uu..",
             ".........R.",
-            "...........")
-        { Focus = (-2, -3), Opening = (0, 5) },
+            " ......... ")
+        { Focus = (-2, -3), Opening = (-2, 5) },
     ];
 
     private static readonly RuinLayout[] s_greatTemples =
@@ -164,11 +164,11 @@ internal static class RuinLayouts
             "WWWWWWWWWWWWWWWWWWWWWWW"),
         // An octagon.
         new(
-            ".....WWWWWWWWWWWWW.....",
-            "....WW..R.......RWW....",
-            "...WW.............WW...",
-            "..WW.....S...S.....WW..",
-            ".WW..............u..WW.",
+            "     WWWWWWWWWWWWW     ",
+            "    WW..R.......RWW    ",
+            "   WW.............WW   ",
+            "  WW.....S...S.....WW  ",
+            " WW..............u..WW ",
             "WW..K.............K..WW",
             "W..SR..............S..W",
             "W...................u.W",
@@ -182,11 +182,11 @@ internal static class RuinLayouts
             "W.....................W",
             "W..S...............S..W",
             "WW..K.............K..WW",
-            ".WW.................WW.",
-            "..WW....HS...SH....WW..",
-            "...WW.........u...WW...",
-            "....WW.u.........WW....",
-            ".....WWWWWWWWWWWWW....."),
+            " WW.................WW ",
+            "  WW....HS...SH....WW  ",
+            "   WW.........u...WW   ",
+            "    WW.u.........WW    ",
+            "     WWWWWWWWWWWWW     "),
     ];
 
     /// <summary>Gets the layout of a site of a kind.</summary>

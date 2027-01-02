@@ -138,7 +138,7 @@ public sealed class UnderworldRuinPlanTests
             foreach (bool mirrored in new[] { false, true })
             {
                 RuinLayout layout = RuinLayouts.Of(PlaceKind.GreatTemple, variant);
-                RuinPiece[] ring = layout.Walls(mirrored).ToArray();
+                RuinPiece[] ring = GreatTempleGates.Ring(variant, mirrored).ToArray();
                 HashSet<(int, int)> walls = [.. ring.Select(p => (p.X, p.Y))];
                 ring.Length.Should().Be(layout.Pieces(mirrored).ToArray().Count(p => p.Kind == StructureKind.RuinedWall));
                 for (int i = 0; i < ring.Length; i++)
@@ -191,7 +191,7 @@ public sealed class UnderworldRuinPlanTests
                 // The plan's opening is a gate: a tile of the ring where nothing stands.
                 (int X, int Y) opening = (plan.OpeningX - site.TileX, plan.OpeningY - site.TileY);
                 solid.Should().NotContain(opening, name);
-                RuinLayouts.Of(PlaceKind.GreatTemple, site.Variant).Walls(plan.Mirrored).ToArray()
+                GreatTempleGates.Ring(site.Variant, plan.Mirrored).ToArray()
                     .Should().Contain(p => p.X == opening.X && p.Y == opening.Y, name);
                 (plan.FocusX, plan.FocusY).Should().Be((site.TileX, site.TileY), name);
             }

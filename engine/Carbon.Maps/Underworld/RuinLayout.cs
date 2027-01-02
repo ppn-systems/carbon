@@ -11,8 +11,6 @@ internal sealed class RuinLayout
 {
     private readonly RuinPiece[] _pieces;
     private readonly RuinPiece[] _mirrored;
-    private readonly RuinPiece[] _walls;
-    private readonly RuinPiece[] _mirroredWalls;
 
     public RuinLayout(params string[] rows)
     {
@@ -24,7 +22,7 @@ internal sealed class RuinLayout
             for (int x = 0; x < rows[y].Length; x++)
             {
                 char sign = rows[y][x];
-                if (sign == '.')
+                if (sign is '.' or ' ')
                 {
                     continue;
                 }
@@ -36,6 +34,7 @@ internal sealed class RuinLayout
         }
 
         _pieces = [.. pieces];
+        this.Opening = (0, this.HalfHeight);
 
         // Positions are mirrored, pictures never: the anchor of a wide piece becomes what was its other end.
         _mirrored = new RuinPiece[_pieces.Length];
@@ -46,8 +45,6 @@ internal sealed class RuinLayout
         }
 
         Array.Sort(_mirrored, static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
-        _walls = RoundTheMiddle(_pieces);
-        _mirroredWalls = RoundTheMiddle(_mirrored);
     }
 
     public int HalfWidth { get; }
@@ -65,36 +62,9 @@ internal sealed class RuinLayout
 
     public ReadOnlySpan<RuinPiece> Pieces(bool mirrored) => mirrored ? _mirrored : _pieces;
 
-    /// <summary>
-    /// Gets the walls in the order they are met going once round the middle. For a layout whose walls are one ring, as a
-    /// great temple's are, neighbours here are neighbours in the ring.
-    /// </summary>
-    public ReadOnlySpan<RuinPiece> Walls(bool mirrored) => mirrored ? _mirroredWalls : _walls;
-
     /// <summary>Gets how many tiles wide a piece of this kind is.</summary>
     public static int WidthOf(StructureKind kind) =>
         kind is StructureKind.HomeHearth or StructureKind.EmberBowl or StructureKind.MinersShelter ? 3 : 1;
-
-    // Whole numbers throughout, so client and server order a ring alike.
-    private static RuinPiece[] RoundTheMiddle(RuinPiece[] pieces)
-    {
-        RuinPiece[] walls = Array.FindAll(pieces, static piece => piece.Kind == StructureKind.RuinedWall);
-        Array.Sort(walls, static (a, b) =>
-        {
-            int half = LowerHalf(a).CompareTo(LowerHalf(b));
-            if (half != 0)
-            {
-                return half;
-            }
-
-            int turn = (a.Y * b.X) - (a.X * b.Y);
-            return turn != 0 ? turn : ((a.X * a.X) + (a.Y * a.Y)).CompareTo((b.X * b.X) + (b.Y * b.Y));
-        });
-        return walls;
-    }
-
-    // Whether a piece is met in the second half of the turn, which starts due east.
-    private static bool LowerHalf(RuinPiece piece) => piece.Y < 0 || (piece.Y == 0 && piece.X < 0);
 
     private static StructureKind KindOf(char sign) => sign switch
     {

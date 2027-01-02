@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Maps.Underworld;
 
@@ -14,6 +16,9 @@ internal static class GreatTempleGates
     /// <summary>The narrowest opening in tiles: one tile between two solids would be a slot, not a gate.</summary>
     private const int Narrowest = 2;
 
+    // A great temple's walls are one ring: each layout's, both ways round, in order. Never written once built.
+    private static readonly RuinPiece[][] s_rings = Rings();
+
     /// <summary>What stands on a tile of the ring.</summary>
     public enum RingTile : byte
     {
@@ -21,6 +26,13 @@ internal static class GreatTempleGates
         Gone = 1,
         Pillar = 2,
     }
+
+    /// <summary>
+    /// Gets the walls of a great temple's layout in the order they are met going once round the middle: neighbours here are
+    /// neighbours in the ring.
+    /// </summary>
+    public static ReadOnlySpan<RuinPiece> Ring(byte variant, bool mirrored) =>
+        s_rings[(2 * (variant % RuinLayouts.CountOf(PlaceKind.GreatTemple))) + (mirrored ? 1 : 0)];
 
     /// <summary>
     /// Says what stands on each tile of a ring, given in order round the middle.
@@ -61,6 +73,33 @@ internal static class GreatTempleGates
 
         return found > 0 ? (openings[0].First + (openings[0].Length / 2)) % ring.Length : -1;
     }
+
+    // Whole numbers throughout, so client and server order a ring alike.
+    private static RuinPiece[][] Rings()
+    {
+        RuinPiece[][] rings = new RuinPiece[2 * RuinLayouts.CountOf(PlaceKind.GreatTemple)][];
+        for (int i = 0; i < rings.Length; i++)
+        {
+            RuinPiece[] pieces = RuinLayouts.Of(PlaceKind.GreatTemple, (byte)(i / 2)).Pieces(i % 2 == 1).ToArray();
+            rings[i] = Array.FindAll(pieces, static piece => piece.Kind == StructureKind.RuinedWall);
+            Array.Sort(rings[i], static (a, b) =>
+            {
+                int half = LowerHalf(a).CompareTo(LowerHalf(b));
+                if (half != 0)
+                {
+                    return half;
+                }
+
+                int turn = (a.Y * b.X) - (a.X * b.Y);
+                return turn != 0 ? turn : ((a.X * a.X) + (a.Y * a.Y)).CompareTo((b.X * b.X) + (b.Y * b.Y));
+            });
+        }
+
+        return rings;
+    }
+
+    // Whether a piece is met in the second half of the turn, which starts due east.
+    private static bool LowerHalf(RuinPiece piece) => piece.Y < 0 || (piece.Y == 0 && piece.X < 0);
 
     private static void Raise(Span<RingTile> tiles, int index)
     {
