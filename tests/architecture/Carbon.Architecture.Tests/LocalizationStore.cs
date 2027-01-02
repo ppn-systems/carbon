@@ -205,6 +205,16 @@ internal static partial class LocalizationStore
         foreach (Carbon.Maps.Biomes.BiomeKind biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeKind>())
         {
             keys.Add(GameText.BiomeKey(biome));
+            keys.Add($"codex_biome.{GameText.ToSnakeCase(biome.ToString())}");
+        }
+
+        // Every place of the codex, by the id of its row, has all its words (prompt 452).
+        foreach (string id in CodexPlaceIds())
+        {
+            foreach (string part in (string[])["name", "about", "where", "do", "get", "beware"])
+            {
+                keys.Add($"codex_place.{id}.{part}");
+            }
         }
 
         foreach (Carbon.Progression.Skills.SkillDefinition skill in Carbon.Progression.Skills.SkillCatalog.Skills.All)
@@ -305,6 +315,12 @@ internal static partial class LocalizationStore
     }
 
     private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+    // The rows of the codex's table name their place first; the only other words in it name numbers, as `new TextArg(...)`.
+    private static IEnumerable<string> CodexPlaceIds() => CodeLiterals
+        .Where(static l => l.Path.Replace('\\', '/').EndsWith("Codex/Places/CodexPlaces.cs", StringComparison.Ordinal))
+        .Where(static l => l.Node.Parent is ArgumentSyntax { Parent.Parent: not ObjectCreationExpressionSyntax })
+        .Select(static l => l.Text);
 
     private static IReadOnlyList<SourceLiteral> ScanCodeLiterals() =>
         [.. ParseSources("app", "desktop", "graphics", "server").SelectMany(static s => Literals(s.Path, s.Tree))];
