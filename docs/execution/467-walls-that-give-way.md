@@ -24,7 +24,7 @@
 ## Tasks
 
 1. `CrackedWall` = 68: fills the mouth of a side chamber, two tiles wide at most, with cracks and a draught of dust that can be seen in the dark. A pick that strikes it says in words that it needs a blast.
-2. About two mines in five have one chamber, more in the deeper bands, and so have the closed pockets beside the ways of the underworld. Place and shape come from the seed after all other places are set.
+2. About two mines in five have one chamber, more in the deeper bands. Place and shape come from the seed after all other places are set. The closed pockets of the underworld are left to a later prompt.
 3. In the chamber: three to five great rocks or the best veins of the band, sometimes a cache. What a chamber is worth stays under that of a motherlode there.
 4. Only a charge of tier 3 or more opens it. It stays open.
 5. Tests over many seeds: nothing that matters lies behind a wall; a chamber can be reached once its wall is gone and not before; the map and radar do not show what lies behind a closed wall.
