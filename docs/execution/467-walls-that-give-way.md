@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `engine/Carbon.Maps`
-> **Depends on:** 459, 465 and 466 merged.
+> **Depends on:** 465 and 466 merged before the pull request opens.
 > **Declared paths:**
 > - `engine/Carbon.Maps/**`, `engine/Carbon.Economy/**`
 > - `server/Carbon.Application/World/**`
@@ -24,10 +24,14 @@
 ## Tasks
 
 1. `CrackedWall` = 68: fills the mouth of a side chamber, two tiles wide at most, with cracks and a draught of dust that can be seen in the dark. A pick that strikes it says in words that it needs a blast.
-2. About two mines in five have one chamber, more in the deeper bands, and so have the closed pockets beside the ways of the underworld. Place and shape come from the seed after all other places are set.
-3. In the chamber: three to five great rocks or the best veins of the band, sometimes a cache. What a chamber is worth stays under that of a motherlode there.
+2. About two mines in five have one chamber, more in the deeper bands. Place and shape come from the seed after all other places are set. The closed pockets of the underworld are left to a later prompt.
+3. In the chamber: two to four stones, veins of the best ore of the band; about half the chambers have one great rock among them, never more, farthest from the wall; two free tiles between any two; sometimes a cache. What a chamber is worth stays under that of a motherlode there.
 4. Only a charge of tier 3 or more, set down on a tile beside it, opens it. It stays open.
 5. Tests over many seeds: nothing that matters lies behind a wall; a chamber can be reached once its wall is gone and not before; the map and radar do not show what lies behind a closed wall.
+
+## Numbers set aside
+
+Several prompts build on the underworld at once. Take numbers from your own range only: `MapPropKind` 68. Keep additions to shared lists (localization, enums, the codex, `WorldFeatures`, manifests) small and together, so that they merge.
 
 ## Constraints
 
@@ -38,21 +42,18 @@
 ## Definition of done
 
 - [ ] The tests of task 5 pass, and fail when the change is reverted.
-- [ ] Pictures of a closed and an opened wall in each kind of mine and in the underworld. You have looked at them and improved them at least once.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [ ] Pictures of a closed and an opened wall in each kind of mine. You have looked at them and improved them at least once.
+- [ ] CI is green with 0 warnings and 0 errors.
 
 ## Verification
 
-Run one `dotnet` command at a time.
+Locally only the test classes the change touches, and once before the pull request:
 
 ```bash
-dotnet test tests/Carbon.Engine.Tests.slnx -c Release
-dotnet test tests/Carbon.Contracts.Tests.slnx -c Release
-dotnet test tests/Carbon.Host.Tests.slnx -c Release
-dotnet test tests/Carbon.Desktop.Tests.slnx -c Release
 dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
-tools/ci/verify.sh --merge-master
 ```
+
+GitHub CI runs the full suites, the analyzers and Debug.
 
 ## Out of scope
 

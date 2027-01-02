@@ -7,6 +7,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
@@ -139,6 +140,9 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
 
     /// <inheritdoc/>
     public MotherlodeSite? MotherlodeOf(int cellX, int cellY) => this.TryGetPocket(cellX, cellY)?.Motherlode;
+
+    /// <inheritdoc/>
+    public HiddenChamberSite? HiddenChamberOf(int cellX, int cellY) => this.TryGetPocket(cellX, cellY)?.HiddenChamber;
 
     /// <inheritdoc/>
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>

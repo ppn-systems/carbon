@@ -8,6 +8,7 @@ using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
@@ -53,6 +54,12 @@ internal sealed class StationFires
 
             foreach ((int tx, int ty) in tiles)
             {
+                // The cache of a closed chamber gives itself away by no light (ADR-228 D11).
+                if (HiddenChambers.Hides(chunkWorld, tx, ty))
+                {
+                    continue;
+                }
+
                 // A piece of many tiles shines and moves once, from its anchor.
                 if (kind == StructureKind.HotSpring && !IsAnchor(chunkWorld, tx, ty))
                 {

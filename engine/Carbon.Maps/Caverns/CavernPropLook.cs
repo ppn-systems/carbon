@@ -41,6 +41,7 @@ internal readonly record struct CavernPropLook(uint Primary, uint Secondary, flo
         MapPropKind.EmberVent => new(0xEF4444FF, 0x431407FF, 11f),
         MapPropKind.Motherlode => new(0x475569FF, 0xFACC15FF, 40f),
         MapPropKind.GreatRock => new(0x52606DFF, 0x2B333BFF, 21f),
+        MapPropKind.CrackedWall => new(0x6B5F55FF, 0x2B2420FF, 18f),
         MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree
             or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.Bush
             or MapPropKind.Cactus or MapPropKind.Boulder or MapPropKind.AncientShrine or MapPropKind.AcaciaTree

@@ -14,6 +14,7 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
@@ -246,6 +247,40 @@ public sealed class PropHarvestServiceTests
         h.ExperienceGrants.Should().ContainSingle();
     }
 
+    [Fact]
+    public void ACrackedWall_TakesNothingFromAnyPick_CostsItNothing_AndIsToldAsItStands()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp wall) = h.LayCrackedWall(4, 4);
+        Vector2 centre = new((tx + 0.5f) * TileSize, (ty + 0.5f) * TileSize);
+        h.Simulation.Entities.SetTransform(h.Player.Entity, new Transform2D(centre));
+        h.Player.PendingAttackAim = centre;
+        ItemSlot pick = h.StrongestToolFor(wall);
+        h.Player.Inventory.SetSlot(h.Player.Session.SelectedHotbarSlot, in pick);
+
+        PropStrikeOutcome strike = h.Strikes.Strike(h.Player, tx, ty, in wall, in pick, out ItemSlot? wear);
+        h.Swing.SwingAtWorld(h.Player, centre, Vector2.UnitX, in pick);
+
+        strike.Damaged.Should().BeFalse("only a blast brings it down");
+        wear.Should().BeNull();
+        h.Outbound.Pending.SlotChanges.Should().BeEmpty();
+        h.DirtyChunks.Should().BeEmpty();
+        h.Outbound.Pending.PropChanges.Should().ContainSingle().Which.Durability.Should().Be(wall.Destructibility.MaxDurability);
+    }
+
+    [Fact]
+    public void ACrackedWall_IsClearedByACreativeStrike_AsEverythingIs()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp wall) = h.LayCrackedWall(4, 4);
+        h.Player.SourceCharacter = h.Player.SourceCharacter with { Flags = h.Player.SourceCharacter.Flags | CharacterTraits.CreativeMode };
+
+        PropStrikeOutcome strike = h.Strikes.Strike(h.Player, tx, ty, in wall, ItemSlot.Empty, out _);
+
+        strike.Damaged.Should().BeTrue();
+        strike.Prop.Destructibility.IsDestroyed.Should().BeTrue();
+    }
+
     private sealed class Harness
     {
         private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
@@ -379,6 +414,20 @@ public sealed class PropHarvestServiceTests
             }
 
             throw new InvalidOperationException("The seeded world has no matching prop near the origin.");
+        }
+
+        public (int TileX, int TileY, MapProp Prop) LayCrackedWall(int tileX, int tileY)
+        {
+            Chunk2D chunk = this.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
+            _ = chunk.Props.RemoveAll(static _ => true);
+            MapProp wall = MapProp.Create(
+                MapPropKind.CrackedWall,
+                new PropSite((Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY)), new Vector2((tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize)),
+                18f,
+                isSolid: true,
+                default);
+            chunk.Props.Add(wall);
+            return (tileX, tileY, wall);
         }
 
         public (int TileX, int TileY, MapProp Prop) FindGreatRock(CavernWorldGenerator caverns)

@@ -25,6 +25,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
@@ -137,6 +138,28 @@ public sealed class ChargeWorldTests
         f.SetAt(2, 0);
 
         f.Left().Should().Be(4);
+    }
+
+    [Theory]
+    [InlineData("small_charge", false)]
+    [InlineData("iron_charge", true)]
+    [InlineData("ember_charge", true)]
+    public void ACrackedWall_IsBroughtDownByAChargeOfTierThreeOrMore_BothItsTiles_AndStaysDown(string charge, bool opens)
+    {
+        Fixture f = new(charge);
+        f.Lay(MapPropKind.CrackedWall, 3, 0);
+        f.Lay(MapPropKind.CrackedWall, 3, 1);
+
+        f.SetAt(2, 0);
+        f.H.Step(Burnt);
+
+        f.Broken(3, 0).Should().Be(opens);
+        f.Broken(3, 1).Should().Be(opens);
+        if (opens)
+        {
+            f.H.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(3), Chunk2D.ToChunkCoord(0), out ChunkDelta? delta).Should().BeTrue();
+            delta!.Props.TryGetRespawnTick(Chunk2D.ToLocalCoord(3), Chunk2D.ToLocalCoord(0), out _).Should().BeFalse("it does not close again");
+        }
     }
 
     [Fact]

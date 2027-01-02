@@ -13,4 +13,10 @@ internal sealed class MineBandDocument
 
     /// <summary>Gets the ore of the motherlodes of this band; none when a band's mines have none.</summary>
     public string? Motherlode { get; init; }
+
+    /// <summary>Gets how many of a hundred mines of this band have a chamber behind a cracked wall (ADR-228 D11).</summary>
+    public int ChamberChancePercent { get; init; }
+
+    /// <summary>Gets the best ore of the band, which a hidden chamber may hold.</summary>
+    public string? ChamberOre { get; init; }
 }

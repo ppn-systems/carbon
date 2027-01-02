@@ -55,7 +55,7 @@ internal static class MineRowCompiler
         ImmutableArray<MineOreTable>.Builder tables = ImmutableArray.CreateBuilder<MineOreTable>(bands.Count);
         for (int i = 0; i < bands.Count; i++)
         {
-            (int minTier, Dictionary<MapPropKind, float> shares, MapPropKind lode) = bands[i];
+            (int minTier, Dictionary<MapPropKind, float> shares, MapPropKind lode, int chamberChance, MapPropKind chamberOre) = bands[i];
             MapPropKind favoured = MineCompiler.Prop(row.Favours![i], $"{key}.favours");
             MineCompiler.Require(shares.TryGetValue(favoured, out float share), $"{key}.favours", $"{favoured} is not of band {i}");
             float grown = share * factor;
@@ -71,7 +71,8 @@ internal static class MineRowCompiler
             }
 
             MapPropKind motherlode = lode == MapPropKind.None ? lode : Replaced(row, key, lode, minTier);
-            tables.Add(new MineOreTable(minTier, ores.MoveToImmutable(), result.MoveToImmutable(), motherlode));
+            tables.Add(new MineOreTable(
+                minTier, ores.MoveToImmutable(), result.MoveToImmutable(), motherlode, chamberChance, Replaced(row, key, chamberOre, minTier)));
         }
 
         return tables.MoveToImmutable();
