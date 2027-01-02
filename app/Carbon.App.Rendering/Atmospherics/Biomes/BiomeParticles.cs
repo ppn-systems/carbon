@@ -44,9 +44,6 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_leaves = [new(AmbientParticleKind.Leaves, 14)];
     private static readonly ParticleShed[] s_pollen = [new(AmbientParticleKind.Pollen, 16)];
     private static readonly ParticleShed[] s_none = [];
-    private static readonly ParticleShed[] s_deepSpores = [new(AmbientParticleKind.Spores, 56), new(AmbientParticleKind.CaveDrip, 5)];
-    private static readonly ParticleShed[] s_deepCrystal = [new(AmbientParticleKind.Glimmer, 30), new(AmbientParticleKind.CaveDrip, 4)];
-    private static readonly ParticleShed[] s_deepShore = [new(AmbientParticleKind.Mist, 34), new(AmbientParticleKind.CaveDrip, 10)];
     private static readonly ParticleShed[] s_crypt = [new(AmbientParticleKind.GraveDust, 26), new(AmbientParticleKind.Wisp, 3)];
     private static readonly ParticleShed[] s_tower = [new(AmbientParticleKind.TorchDust, 30)];
 
@@ -67,8 +64,6 @@ internal static class BiomeParticles
     private static readonly ColorRgba s_graveDust = new(0xB8, 0xB2, 0xC8, 140);
     private static readonly ColorRgba s_wisp = new(0xA8, 0xF0, 0xE0, 190);
     private static readonly ColorRgba s_torchDust = new(0xFF, 0xD8, 0x9A, 170);
-    private static readonly ColorRgba s_glimmer = new(0xE0, 0xD4, 0xFF, 230);
-    private static readonly ColorRgba s_mist = new(0x8C, 0xA0, 0xC0, 70);
 
     /// <summary>
     /// Gets the side of a mote's cell: whole art pixels of the view's grid, never less than the look's art pixel of 1.5
@@ -103,20 +98,11 @@ internal static class BiomeParticles
     public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine, BiomeKind region = BiomeKind.Cavern) => place switch
     {
         UndergroundPlace.Cave => MineLooks.Of(mine).Sheds,
-        UndergroundPlace.Deep => ShedDeep(region),
+        UndergroundPlace.Deep => DeepParticles.ShedBy(region, s_ash, s_none),
         UndergroundPlace.Crypt => s_crypt,
         UndergroundPlace.TowerArena => s_tower,
         UndergroundPlace.None or UndergroundPlace.RiftRoom or _ => s_none,
     };
-
-    // Ash over the fire, spores under the caps, winking motes among the crystals and mist on the shore; water drips from
-    // every roof but the burning one.
-    private static ParticleShed[] ShedDeep(BiomeKind region) =>
-        region == BiomeKind.SeaOfFire ? s_ash
-        : region == BiomeKind.GlowcapForest ? s_deepSpores
-        : region == BiomeKind.CrystalForest ? s_deepCrystal
-        : region == BiomeKind.SunlessShore ? s_deepShore
-        : s_none;
 
     /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>
     public static float CountFor(int perScreen, GraphicsQuality quality, bool reduceMotion)
@@ -228,8 +214,8 @@ internal static class BiomeParticles
         AmbientParticleKind.GraveDust => s_graveDust,
         AmbientParticleKind.Wisp => s_wisp,
         AmbientParticleKind.TorchDust => s_torchDust,
-        AmbientParticleKind.Glimmer => s_glimmer with { A = (byte)(s_glimmer.A * (0.55f + (0.45f * MathF.Sin((time * 1.7f) + phase)))) },
-        AmbientParticleKind.Mist => s_mist,
+        AmbientParticleKind.Glimmer => DeepParticles.Glimmer(time, phase),
+        AmbientParticleKind.Mist => DeepParticles.Mist,
         AmbientParticleKind.None or AmbientParticleKind.Sand or _ => default,
     };
 
