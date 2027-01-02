@@ -38,9 +38,10 @@ public sealed class VectorArtCatalogTests
         int bodyRigs = RaceCatalog.LoadShippedDefaults().Races.SelectMany(r => r.Bodies).Select(b => b.Rig).Distinct(StringComparer.Ordinal).Count();
         summary.CharactersValidated.Should().Be(bodyRigs, "catalog.cvg.json lists each body rig races.json names, once, keyed by file (ADR-042)");
         using JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "resources", "config", "monsters.json")));
+        // Archetypes 146-154 (prompt #463) are drawn ahead of their entries in monsters.json.
         int monsterArchetypes = monsters.RootElement.GetProperty("monsters").EnumerateArray()
-            .Select(m => m.GetProperty("archetypeId").GetUInt16()).Distinct().Count();
-        summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype has a rig");
+            .Select(m => (int)m.GetProperty("archetypeId").GetUInt16()).Union(Enumerable.Range(146, 9)).Count();
+        summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype and every rig drawn ahead has a rig");
         summary.NpcsValidated.Should().Be(17, "guard, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner, scroll merchant, fortune teller, auctioneer, wandering trader, tower keeper, rift keeper, elder, festival keeper, innkeeper, old angler");
         summary.ItemsValidated.Should().Be(ItemRules.LoadShippedDefaults().ItemCatalog.Count, "every items.json item has art");
         summary.PropsValidated.Should().Be(Enum.GetValues<MapPropKind>().Length - 1, "every non-None prop type has art");

@@ -35,6 +35,7 @@ public sealed class RigDetailTests
     // ADR-158 (a pose for each way a monster strikes) re-captured Clips and Keyframes of the rigs it drew poses for.
     // ADR-179 (bodies that move well) re-captured Keyframes of the rigs whose walk it retuned so that the feet hold, and
     // Clips of the three that gained a gallop.
+    // The underworld species (archetypes 146-154, prompt #463) were captured when they were drawn.
     private static readonly Dictionary<string, RigBaseline> s_baseline = new(StringComparer.Ordinal)
     {
         ["monsters/abyss_eel.cvg.json"] = new("root@0,0 tail@-4,-5 body@0,-6 head@6,-8 headgear@6,-13 aura@4.6,-19.4", "attack attack_leap attack_spell idle walk", "22/26", "BE05DE73FFC2196B"),
@@ -82,6 +83,15 @@ public sealed class RigDetailTests
         ["monsters/bone_stalker.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "walk", "33/39", "950C693FAAFB30F8"),
         ["monsters/abyss_gazer.cvg.json"] = new("root@0,0 cape@0,-20 body@0,-18 armBack@-8,-22 armFront@8,-22 head@0,-29 headgear@0,-33 aura@0,-16", "<ash_wraith.cvg.json", "38/41", "-"),
         ["monsters/crypt_warden.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-2.8,-9.8 legRight@2.8,-9.8 body@0,-14.5 armBack@-5.6,-18.5 armFront@5.8,-18.5 head@0,-22 headgear@0,-27 aura@0,-22", "<death_knight.cvg.json", "32/54", "-"),
+        ["monsters/glowcap_brute.cvg.json"] = new("root@0,0 legLeft@-6,-12 legRight@6,-12 body@0,-18 armBack@-12,-28 armFront@12,-28 head@0,-28 headgear@0,-34 cape@0,-28 tail@0,-28 aura@0,-26", "attack attack_slam fallen_back fallen_front give_up glad hurt_back hurt_front idle look_round notice roll_shoulders walk weary", "52/58", "D2160E7ABEAA1968"),
+        ["monsters/spore_drifter.cvg.json"] = new("root@0,0 body@0,-25 head@0,-24 headgear@0,-41 armBack@-8,-27 armFront@8,-27 legLeft@-5,-17 legRight@5,-17 tail@0,-16 aura@0,-25 cape@0,-28", "attack attack_cast fallen_back fallen_front fold_wing give_up glad hurt_back hurt_front idle look_round notice walk weary", "46/50", "BFF5DCC6A47B245C"),
+        ["monsters/gloom_snapper.cvg.json"] = new("root@0,0 legLeft@-16,-6 legRight@16,-6 body@0,-10 head@0,-8 headgear@0,-18 armBack@-13,-13 armFront@-13,-10 tail@-2,-28 cape@0,0 aura@0,-14", "attack emerge fallen_back fallen_front give_up glad hidden hurt_back hurt_front idle notice sniff stretch walk weary", "34/36", "D51DBF1BC305A3F4"),
+        ["monsters/pale_wader.cvg.json"] = new("root@0,0 legLeft@-4,-28 legRight@4,-28 body@0,-32 head@0,-38 headgear@0,-50 armFront@4,-36 armBack@8,-52 cape@3,-36 tail@-6,-32 aura@0,-36", "attack fallen_back fallen_front give_up glad hurt_back hurt_front idle look_round notice shift_weight walk weary", "56/60", "D864E9A7F843FEB4"),
+        ["monsters/shard_stag.cvg.json"] = new("root@0,0 legLeft@-7,-17 legRight@7,-17 body@0,-20 armBack@-4,-17 armFront@4,-17 head@0,-28 headgear@0,-20 cape@7,-24 tail@-14,-24 aura@0,-30", "attack attack_leap fallen_back fallen_front give_up glad hurt_back hurt_front idle notice sniff stretch walk weary", "52/54", "26603BEF9D91F592"),
+        ["monsters/prism_weaver.cvg.json"] = new("root@0,0 legLeft@-7,-13 legRight@7,-13 body@0,-20 head@0,-12 headgear@0,-28 armBack@-5,-12 armFront@5,-12 aura@0,-24 cape@0,-14 tail@-9,-18", "attack attack_cast fallen_back fallen_front give_up glad hurt_back hurt_front idle notice sidle snap_claws walk weary", "38/42", "6CF8CCE1DAD69DCE"),
+        ["monsters/magma_tortoise.cvg.json"] = new("root@0,0 legLeft@-14,-12 legRight@14,-12 body@0,-12 armBack@-19,-14 armFront@19,-14 head@0,-14 headgear@0,-30 cape@0,-2 tail@0,-14 aura@0,-34", "attack attack_slam fallen_back fallen_front give_up glad hurt_back hurt_front idle notice sniff stretch walk weary", "42/46", "7BD2F29E4B8A9217"),
+        ["monsters/kiln_hound.cvg.json"] = new("root@0,0 legLeft@-6,-15 legRight@6,-15 body@0,-18 armBack@-5,-15 armFront@5,-15 head@0,-24 headgear@0,-24 cape@0,-18 tail@0,-22 aura@0,-28", "attack attack_leap fallen_back fallen_front give_up glad hurt_back hurt_front idle notice sniff stretch walk weary", "36/38", "5FAE28B71461B40E"),
+        ["monsters/root_fire_keeper.cvg.json"] = new("root@0,0 legLeft@-7,-28 legRight@7,-28 body@0,-30 armBack@-16,-52 armFront@16,-52 head@0,-58 headgear@0,-62 tail@0,-38 cape@0,-1 aura@0,-1", "attack attack_slam attack_spell fallen_back fallen_front give_up glad hurt_back hurt_front idle look_round notice roll_shoulders walk weary", "80/86", "39613567892431A2"),
         ["characters/base_hero.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-6.2,-19.5 armFront@6.2,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "abed attack bow_shot cast chop dig dig_side dive downed drink drink_side earth_slam eat fell fell_side fish fish_hold fish_side flame_burst guard_aegis hammer hammer_quick hammer_quick_side hammer_side hook idle jab kneel kneel_side lightning_strike mine overhead overhead_pick pluck pluck_side pour pour_side reach reach_both reach_both_side reach_side ride ride_side row row_side run shadow_dash sit slash slash_back slash_fore sleep sow sow_side spin_slash staff_cast steer steer_side swim thrust till till_side volley walk", "34/35", "2FF03F5BCC227CF2"),
         ["characters/human_female.cvg.json"] = new("root@0,0 cape@0,-21 legLeft@-3,-10.4 legRight@3,-10.4 body@0,-15 armBack@-5.3,-19.5 armFront@5.3,-19.5 head@0,-22.5 headgear@0,-28 aura@0,-24", "<base_hero.cvg.json", "34/35", "-"),
     };
@@ -93,7 +103,7 @@ public sealed class RigDetailTests
     public void AllMonsterRigs_HaveAtLeast30Shapes()
     {
         string[] files = Directory.GetFiles(Path.Combine(s_artRoot.Value, "monsters"), "*.cvg.json");
-        files.Should().HaveCount(45, "every shipped monster rig is part of the detail pass");
+        files.Should().HaveCount(54, "every shipped monster rig is part of the detail pass");
 
         foreach (string file in files)
         {
