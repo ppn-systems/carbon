@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Rendering.Cells;
@@ -68,6 +69,51 @@ public sealed class DeepClimbTests
     }
 
     [Fact]
+    public void AFilm_AtTwoFramesASecond_EndsAfterThreeSecondsShown()
+    {
+        IWorldReadModel world = At("caverns");
+        DeepClimb climb = new();
+        climb.Watch(world, shown: true);
+        world.WorldId.Returns("underworld");
+        climb.Watch(world, shown: true);
+
+        // A first frame long enough to build a world counts for none of it.
+        climb.Step(5f, reduceMotion: false);
+        for (int i = 0; i < 5; i++)
+        {
+            climb.Step(0.5f, reduceMotion: false);
+        }
+
+        climb.IsRunning.Should().BeTrue();
+        climb.Step(0.5f, reduceMotion: false);
+        climb.IsRunning.Should().BeFalse();
+    }
+
+    [Fact]
+    public void WithReduceMotion_TheFade_EndsAfterItsOwnShortTime()
+    {
+        IWorldReadModel world = At("caverns");
+        DeepClimb climb = new();
+        climb.Watch(world, shown: true);
+        world.WorldId.Returns("underworld");
+        climb.Watch(world, shown: true);
+
+        for (int i = 0; i < 7; i++)
+        {
+            climb.Step(1f / 15f, reduceMotion: true);
+        }
+
+        climb.IsRunning.Should().BeTrue();
+        climb.Step(1f / 15f, reduceMotion: true);
+        climb.IsRunning.Should().BeFalse();
+
+        CellGrid grid = CellGrid.For(1280, 720);
+        Centre done = new(grid);
+        DeepClimbFilm.Paint(done, in grid, DeepClimbFilm.StillDuration, down: true, reduceMotion: true);
+        done.Alpha.Should().Be(0, "the fade has cleared");
+    }
+
+    [Fact]
     public void AHiddenHud_EndsTheFilm()
     {
         IWorldReadModel world = At("caverns");
@@ -110,10 +156,13 @@ public sealed class DeepClimbTests
     {
         public bool Covered { get; private set; }
 
+        public byte Alpha { get; private set; }
+
         public void Fill(int x, int y, int width, int height, ColorRgba color)
         {
             int cx = grid.Columns / 2;
             int cy = grid.Rows / 2;
+            this.Alpha = Math.Max(this.Alpha, color.A);
             this.Covered |= width > 0 && height > 0 && x <= cx && cx < x + width && y <= cy && cy < y + height;
         }
     }

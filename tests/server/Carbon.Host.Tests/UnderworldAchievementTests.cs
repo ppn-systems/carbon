@@ -4,8 +4,12 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
+using Carbon.Application.World.Codex;
+using Carbon.Application.World.Deeds;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Achievements;
@@ -48,6 +52,54 @@ public sealed class UnderworldAchievementTests
                 underworld.StepFixedTick();
                 regions = await achievements.CountAsync(hero.Id, AchievementCounter.DeepRegions).ConfigureAwait(false);
             }).ConfigureAwait(true);
+    }
+
+    [Theory]
+    [InlineData("underworld", "caverns", 1.25f, OpStatus.Ok)]
+    [InlineData("caverns", "underworld", 20f, OpStatus.OutOfRange)]
+    public async Task AnAscent_AndARefusedPassage_CountNoWayDown(string from, string to, float tilesBelow, OpStatus expected)
+    {
+        WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()));
+        await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        directory.TryGetWorld(to, out AuthoritativeWorld? destination).Should().BeTrue();
+        destination!.Shared.Achievements.Set(achievements.Ledger);
+        (int x, int y) = FindShaft();
+        CharacterRecord hero = new(
+            Guid.NewGuid(), Guid.NewGuid(), "Delver", 1, new CharacterLook(1, 0, []), (x + 0.5f) * 32f, (y + tilesBelow) * 32f, 100f, 100f, 0, [],
+            ManualClock.DefaultStart, WorldId: from);
+        directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
+
+        OpStatus status = (await directory.SubmitPortalInteractAsync(Conn, to, x, y).ConfigureAwait(true)).Status;
+
+        status.Should().Be(expected);
+        (await achievements.CountAsync(hero.Id, AchievementCounter.Descents).ConfigureAwait(true)).Should().Be(0U);
+    }
+
+    // A character made before achievements is filled in once from its codex.
+    [Theory]
+    [InlineData(new[] { BiomeKind.GlowcapForest }, 1U, 1U)]
+    [InlineData(new[] { BiomeKind.GlowcapForest, BiomeKind.SunlessShore, BiomeKind.CrystalForest, BiomeKind.SeaOfFire }, 4U, 1U)]
+    [InlineData(new BiomeKind[0], 0U, 0U)]
+    [InlineData(new[] { BiomeKind.Cavern }, 0U, 0U)]
+    public async Task StoredHistory_CountsTheRegionsTheCodexHolds(BiomeKind[] discovered, uint regions, uint descents)
+    {
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        PlayerCodexState codex = new();
+        ArgumentNullException.ThrowIfNull(discovered);
+        foreach (BiomeKind biome in discovered)
+        {
+            _ = codex.TryDiscoverBiome(biome);
+        }
+
+        Guid character = Guid.NewGuid();
+        await stores.Codex.UpsertAsync(CodexBinaryCodec.Serialize(character, codex)).ConfigureAwait(true);
+
+        uint[] counts = await new StoredAchievementHistory(stores.Codex, tower: null, monsters: null).ReadAsync(character).ConfigureAwait(true);
+
+        counts[(int)AchievementCounter.DeepRegions].Should().Be(regions);
+        counts[(int)AchievementCounter.Descents].Should().Be(descents);
     }
 
     private static (int X, int Y) FindShaft()

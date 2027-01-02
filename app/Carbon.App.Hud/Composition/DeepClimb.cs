@@ -19,9 +19,13 @@ internal sealed class DeepClimb
     // A frame that builds a world takes long; the film must not jump over what it was to show meanwhile.
     private const float LongestStep = 1f / 15f;
 
+    // However slow the frames, the film does not cover the world longer than this.
+    private const float LongestFilm = 3f;
+
     private GeometryCellCanvas? _canvas;
     private GeometryBatch? _batch;
     private string? _lastWorldId;
+    private float _shown;
 
     /// <summary>Gets the seconds of the film that have run.</summary>
     public float Elapsed { get; private set; }
@@ -50,6 +54,7 @@ internal sealed class DeepClimb
             this.IsRunning = down || up;
             this.Down = down;
             this.Elapsed = 0f;
+            _shown = 0f;
             _lastWorldId = world;
         }
 
@@ -81,11 +86,13 @@ internal sealed class DeepClimb
         this.Step(frameDt, reduceMotion);
     }
 
-    /// <summary>Moves the film on.</summary>
+    /// <summary>Moves the film on: by a short step at most, and to its end once it has been shown too long.</summary>
     public void Step(float frameDt, bool reduceMotion)
     {
+        // The time of the first frame passed before the film was on the screen.
+        _shown += this.Elapsed > 0f ? frameDt : 0f;
         this.Elapsed += MathF.Min(frameDt, LongestStep);
-        if (this.Elapsed >= (reduceMotion ? DeepClimbFilm.StillDuration : DeepClimbFilm.Duration))
+        if (_shown >= LongestFilm || this.Elapsed >= (reduceMotion ? DeepClimbFilm.StillDuration : DeepClimbFilm.Duration))
         {
             this.IsRunning = false;
         }
