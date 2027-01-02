@@ -23,7 +23,7 @@ No monsters live there yet (`spawning.json:underworld.monsters` is `false`).
 
 ## What can be gathered
 
-Veins stand beside the ways and never on one, about as many for a stretch of way as a mine has for its floor. Their ores are those of the mine row that answers to the region (Glowcap Forest the bog mine, Sunless Shore the stone mine, Crystal Forest the frost mine, Sea of Fire the ember mine), by the tier of the tile, so the ground near the start holds nothing better than a mine near the start does. Starfall ore appears in the far band as it does above. The tools of the surface work every vein.
+Veins stand openly on the floor and along the walls, never on a way, in small groups of two to four with empty ground between them. For an area they are thinner than in a mine, about half, since the underworld has no edge. Ordinary ore veins are always the most of them, and the rocks a mine holds are not among them. Their ores are those of the mine row that answers to the region (Glowcap Forest the bog mine, Sunless Shore the stone mine, Crystal Forest the frost mine, Sea of Fire the ember mine), by the tier of the tile, so the ground near the start holds nothing better than a mine near the start does. Starfall ore appears in the far band as it does above. The tools of the surface work every vein.
 
 | Region | Its own material | Also |
 | :--- | :--- | :--- |
@@ -34,7 +34,7 @@ Veins stand beside the ways and never on one, about as many for a stretch of way
 
 Two fish live in the lakes of the first three regions: the blindfin and the pale eel. The materials and fish go into food, potions, a lantern that gives more light, a salve against burning, and two accessories of tiers 5 and 6. Each accessory also asks for ore of its own tier, which the ground near the start does not hold.
 
-The share of a vein that is a region's own material or a geode grows with the tier of the tile (`UnderworldVeins`). An hour of gathering below is held to 1.2 to 1.4 hours on the surface for a hero who fits the monsters there; the balance simulation measures it ([the report](../balance/balance-report.md)) and assumes that a vein below is finished 1.29 times as fast, as it stands along a way.
+The share of a vein that is a region's own material or a geode grows with the tier of the tile (`UnderworldVeins`). An hour of gathering below is held to 1.2 to 1.4 hours on the surface for a hero who fits the monsters there; the balance simulation measures it ([the report](../balance/balance-report.md)) and assumes that a vein below is finished 1.3 times as fast as above. That is an assumption of the model, not something measured. A region at one level may lie between 1.1 and 1.5 as long as the average is within 1.2 to 1.4.
 
 ## Pictures
 

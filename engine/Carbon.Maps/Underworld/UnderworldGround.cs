@@ -77,14 +77,6 @@ internal sealed class UnderworldGround
         return IsLanding(in cell, tileX, tileY);
     }
 
-    /// <summary>Whether a tile lies within <paramref name="beside"/> tiles of the widest a way can be.</summary>
-    public bool IsBesideWay(int tileX, int tileY, float beside)
-    {
-        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
-        UnderworldCell cell = _cells.GetCell(cellX, cellY);
-        return PassesAny(in cell, new Vector2(tileX + 0.5f, tileY + 0.5f), WayHalfWidth + WayRagged + beside);
-    }
-
     private static bool IsLanding(in UnderworldCell cell, int tileX, int tileY) =>
         Math.Abs(tileX - cell.HubX) <= LandingTiles && Math.Abs(tileY - cell.HubY) <= LandingTiles;
 

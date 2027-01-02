@@ -156,7 +156,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
                 UnderworldTile ground = _ground.SampleTile(x, y);
                 chunk.SetTile(lx, ly, this.TileOf(x, y, ground));
                 if (!_ground.IsLanding(x, y) &&
-                    (UnderworldVeins.TryPlace(this.Seed, x, y, in ground, _ground, size, out MapProp prop) ||
+                    (UnderworldVeins.TryPlace(this.Seed, x, y, in ground, size, out MapProp prop) ||
                         UnderworldScatter.TryPlace(this.Seed, x, y, in ground, size, out prop)))
                 {
                     chunk.Props.Add(prop);

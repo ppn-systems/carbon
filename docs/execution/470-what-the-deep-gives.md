@@ -26,7 +26,7 @@ The underworld needs a reason to go there ([ADR-227](../adr/ADR-227-a-world-unde
 
 ## Tasks
 
-1. Veins of the ores of today in every region by the level of the tile, as many for a stretch of way as in a mine and in the richest bands. Near the start a region gives no ore of a higher tier than a mine there, little of its own material and no more rough gems than the surface does at that level. Never on a way. Tools of today are enough.
+1. Veins of the ores of today in every region by the level of the tile, up to the richest bands, in small groups of two to four with clearly empty ground between them, about half as many for an area as in a mine, and always more than the region's own material. Near the start a region gives no ore of a higher tier than a mine there, little of its own material and no more rough gems than the surface does at that level. Never on a way. Tools of today are enough.
 2. One material of its own for each region, from its props; many rough gems in the Crystal Forest; fish for the lakes.
 3. Eight to ten recipes among food, potions, a brighter light to carry, something against fire, and two or three accessories of tier 5 and 6 that are other than what there is and not better. Each accessory also needs a material that only monsters or ores of its own tier give.
 4. Icons and words in both languages; the codex, item sources and the yields of props know all that is new.

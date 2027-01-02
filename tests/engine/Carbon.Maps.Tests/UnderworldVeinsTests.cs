@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Topography;
@@ -12,10 +13,30 @@ using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-/// <summary>The veins of the underworld (ADR-227 D11): beside the ways, richer the further out.</summary>
+/// <summary>The veins of the underworld (ADR-227 D11): in thin groups off the ways, richer the further out.</summary>
 public sealed class UnderworldVeinsTests
 {
     private const ulong Seed = 1337UL;
+
+    // Ordinary veins for a tile one can stand on: thin, as the underworld has no edge.
+    private const double FewestPerTile = 0.004;
+    private const double MostPerTile = 0.010;
+
+    // What one screen shows, and the most veins it may hold.
+    private const int ScreenWidth = 32;
+    private const int ScreenHeight = 18;
+    private const int MostOnAScreen = 20;
+
+    private static readonly ulong[] s_seeds = [1337UL, 7UL, 90210UL];
+
+    // A distance from the start inside each tier of the ground.
+    private static readonly int[] s_bands = [300, 1000, 2000, 3300];
+
+    private static readonly HashSet<MapPropKind> s_ordinary =
+    [
+        MapPropKind.CoalDeposit, MapPropKind.CopperVein, MapPropKind.IronVein, MapPropKind.SilverVein, MapPropKind.GoldVein,
+        MapPropKind.EmberiteVein, MapPropKind.StarfallVein, MapPropKind.CrystalCluster,
+    ];
 
     private static readonly HashSet<MapPropKind> s_veins =
     [
@@ -29,14 +50,13 @@ public sealed class UnderworldVeinsTests
         [MapPropKind.SilverVein, MapPropKind.GoldVein, MapPropKind.EmberiteVein, MapPropKind.StarfallVein, MapPropKind.GeodeBoulder];
 
     [Fact]
-    public void Veins_StandBesideTheWaysAndNeverOnOne()
+    public void Veins_NeverStandOnAWay()
     {
         UnderworldRig rig = new(Seed);
         List<(int X, int Y, MapProp Prop)> veins = Veins(tilesOut: 900);
 
         veins.Should().NotBeEmpty();
         veins.Should().NotContain(v => rig.Ground.SampleTile(v.X, v.Y).Soil != UnderworldSoil.Floor);
-        veins.Should().OnlyContain(v => rig.Ground.IsBesideWay(v.X, v.Y, UnderworldVeins.Beside));
     }
 
     [Fact]
@@ -56,6 +76,108 @@ public sealed class UnderworldVeinsTests
         MapPropKind[] far = [.. Veins(tilesOut: 3300, inner: 3200).Select(v => v.Prop.Type).Distinct()];
 
         far.Should().Contain([MapPropKind.EmberiteVein, MapPropKind.GoldVein, MapPropKind.StarfallVein, MapPropKind.GeodeBoulder]);
+    }
+
+    [Fact]
+    public void Veins_OfEveryRegionAndBand_AreThinnerThanInAMineAndMostlyOrdinary()
+    {
+        double mine = OrdinaryVeinsPerTileOfAMine();
+        foreach (ulong seed in s_seeds)
+        {
+            foreach (int band in s_bands)
+            {
+                foreach ((UnderworldRegion region, (int tiles, int ordinary, int own)) in Survey(seed, band))
+                {
+                    double perTile = (double)ordinary / tiles;
+
+                    perTile.Should().BeInRange(FewestPerTile, MostPerTile, "{0} at {1}, seed {2}", region, band, seed);
+                    perTile.Should().BeLessThan(mine);
+                    own.Should().BePositive("{0} at {1}, seed {2} has its own material", region, band, seed);
+                    ordinary.Should().BeGreaterThan(own);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Veins_NeverFillAScreen()
+    {
+        List<(int X, int Y, MapProp Prop)> veins = Veins(tilesOut: 400);
+
+        foreach ((int x, int y, _) in veins)
+        {
+            // The screen whose left edge is at this vein, at every height that still holds it.
+            for (int top = y - ScreenHeight + 1; top <= y; top++)
+            {
+                veins.Count(v => v.X >= x && v.X < x + ScreenWidth && v.Y >= top && v.Y < top + ScreenHeight)
+                    .Should().BeLessThanOrEqualTo(MostOnAScreen);
+            }
+        }
+    }
+
+    // Tiles to stand on, ordinary veins and the region's own, by region, of the chunks of a ring.
+    private static Dictionary<UnderworldRegion, (int Tiles, int Ordinary, int Own)> Survey(ulong seed, int band)
+    {
+        const int Chunks = 360;
+        UnderworldWorldGenerator generator = new(seed);
+        UnderworldRig rig = new(seed);
+        float tileSize = generator.Settings.TileSize;
+        Dictionary<UnderworldRegion, (int Tiles, int Ordinary, int Own)> found = [];
+        Chunk2D chunk = new(0, 0);
+        for (int around = 0; around < Chunks; around++)
+        {
+            double angle = Math.Tau * around / Chunks;
+            int cx = (int)Math.Round(band * Math.Cos(angle) / Chunk2D.Size);
+            int cy = (int)Math.Round(band * Math.Sin(angle) / Chunk2D.Size);
+            generator.PopulateChunk(chunk, cx, cy);
+            for (int y = 0; y < Chunk2D.Size; y++)
+            {
+                for (int x = 0; x < Chunk2D.Size; x++)
+                {
+                    UnderworldTile tile = rig.Ground.SampleTile((cx * Chunk2D.Size) + x, (cy * Chunk2D.Size) + y);
+                    if (tile.Soil is UnderworldSoil.Floor or UnderworldSoil.Way)
+                    {
+                        (int tiles, int ordinary, int own) = found.GetValueOrDefault(tile.Region);
+                        found[tile.Region] = (tiles + 1, ordinary, own);
+                    }
+                }
+            }
+
+            foreach (MapProp prop in chunk.Props)
+            {
+                UnderworldRegion region = rig.Ground.SampleTile(
+                    (int)Math.Floor(prop.WorldPosition.X / tileSize), (int)Math.Floor(prop.WorldPosition.Y / tileSize)).Region;
+                (int tiles, int ordinary, int own) = found.GetValueOrDefault(region);
+                found[region] = (
+                    tiles,
+                    ordinary + (s_ordinary.Contains(prop.Type) ? 1 : 0),
+                    own + (prop.Type == UnderworldVeins.MaterialOf(region) ? 1 : 0));
+            }
+        }
+
+        // A sliver of a region at the edge of the ring says nothing.
+        return found.Where(f => f.Value.Tiles >= 4000).ToDictionary(f => f.Key, f => f.Value);
+    }
+
+    private static double OrdinaryVeinsPerTileOfAMine()
+    {
+        int veins = 0;
+        int tiles = 0;
+        foreach ((_, DeepShaftMine mine) in DeepShaftMine.Sample(2, s_seeds))
+        {
+            DeepShaftFloor floor = DeepShaftFloor.From(mine.Floor, mine.Site, mine.Reserved);
+            for (int y = 0; y < CavernPocketPlan.GridSize; y++)
+            {
+                for (int x = 0; x < CavernPocketPlan.GridSize; x++)
+                {
+                    tiles += floor.IsOpen(x, y) ? 1 : 0;
+                }
+            }
+
+            veins += mine.Props.Count(p => s_ordinary.Contains(p.Prop.Type));
+        }
+
+        return (double)veins / tiles;
     }
 
     // The veins of the chunks of rings around the origin: all of them near it, every eighth chunk far out.

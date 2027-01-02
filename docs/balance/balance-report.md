@@ -177,21 +177,21 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 | Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |
 | --- | ---: | ---: | ---: | ---: |
 | GlowcapForest | 18 | 218 | 162 | 1.35 |
-| SunlessShore | 18 | 226 | 162 | 1.40 |
-| CrystalForest | 18 | 205 | 162 | 1.27 |
-| SeaOfFire | 18 | 217 | 162 | 1.34 |
-| GlowcapForest | 34 | 272 | 204 | 1.33 |
-| SunlessShore | 34 | 247 | 204 | 1.21 |
-| CrystalForest | 34 | 267 | 204 | 1.31 |
-| SeaOfFire | 34 | 282 | 204 | 1.38 |
-| GlowcapForest | 56 | 276 | 208 | 1.33 |
-| SunlessShore | 56 | 257 | 208 | 1.23 |
-| CrystalForest | 56 | 290 | 208 | 1.40 |
-| SeaOfFire | 56 | 277 | 208 | 1.33 |
-| GlowcapForest | 76 | 328 | 262 | 1.25 |
-| SunlessShore | 76 | 315 | 262 | 1.20 |
-| CrystalForest | 76 | 316 | 262 | 1.20 |
-| SeaOfFire | 76 | 329 | 262 | 1.26 |
+| SunlessShore | 18 | 223 | 162 | 1.37 |
+| CrystalForest | 18 | 210 | 162 | 1.30 |
+| SeaOfFire | 18 | 222 | 162 | 1.37 |
+| GlowcapForest | 34 | 259 | 204 | 1.27 |
+| SunlessShore | 34 | 243 | 204 | 1.19 |
+| CrystalForest | 34 | 293 | 204 | 1.44 |
+| SeaOfFire | 34 | 249 | 204 | 1.22 |
+| GlowcapForest | 56 | 274 | 208 | 1.32 |
+| SunlessShore | 56 | 255 | 208 | 1.23 |
+| CrystalForest | 56 | 286 | 208 | 1.38 |
+| SeaOfFire | 56 | 263 | 208 | 1.27 |
+| GlowcapForest | 76 | 325 | 262 | 1.24 |
+| SunlessShore | 76 | 326 | 262 | 1.24 |
+| CrystalForest | 76 | 335 | 262 | 1.28 |
+| SeaOfFire | 76 | 321 | 262 | 1.23 |
 
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 
