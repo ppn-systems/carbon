@@ -83,6 +83,31 @@ public sealed class GreatRockWorldTests
         f.Monsters().Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AMonster_CalledWhereNobodyIsLeft_NeitherComesNorLeavesTheFallback(bool chunkUnloaded)
+    {
+        Fixture f = new(secret: 1UL);
+        f.Enter();
+        f.Open(f.FirstRockWithAMonster());
+        int before = f.Lying(f.Band.Fallback.ItemId);
+
+        if (chunkUnloaded)
+        {
+            f.UnloadUnderTheDigger();
+        }
+        else
+        {
+            f.WalkTheDiggerOff();
+        }
+
+        f.Step(TestWorld.TickRate);
+
+        f.Monsters().Should().Be(0);
+        f.Lying(f.Band.Fallback.ItemId).Should().Be(before);
+    }
+
     [Fact]
     public void WhereNoMonsterCanCome_TheRockGivesTheBandsMostCommonOre()
     {
@@ -149,6 +174,21 @@ public sealed class GreatRockWorldTests
             }
 
             return [.. rocks.OrderBy(prop => prop.WorldPositionX).ThenBy(prop => prop.WorldPositionY)];
+        }
+
+        public void WalkTheDiggerOff()
+        {
+            this.World.Players.TryGetByConnection(Digger, out PlayerState? digger).Should().BeTrue();
+            this.World.Simulation.Entities.GetTransform(digger!.Entity).Position += new Vector2(100f * 32f, 0f);
+        }
+
+        // Every stream that keeps the chunks goes far off, while the digger still stands there.
+        public void UnloadUnderTheDigger()
+        {
+            Vector2 far = new(100_000f, 100_000f);
+            this.World.Chunks.UpdateAroundPosition(far, chunkRadius: 1, evictionRadius: 2, stream: Digger);
+            this.World.Chunks.UpdateAroundPosition(far, chunkRadius: 1, evictionRadius: 2);
+            this.World.Chunks.Chunks.TryGet(Chunk2D.ToChunkCoord(_x), Chunk2D.ToChunkCoord(_y), out _).Should().BeFalse();
         }
 
         // Rocks of one place, told apart by their tiles, so each has a draw of its own.

@@ -37,8 +37,8 @@ internal sealed class PropBreaking
     }
 
     /// <summary>
-    /// The prop on the tile has just lost its last durability. Call it once for a prop, with the damage that broke it
-    /// already done. Returns what stands on the tile now.
+    /// The prop on the tile has just lost its last durability, with the damage that broke it already done. A prop that did
+    /// not stand before that damage brings nothing, so one pays once whoever calls. Returns what stands on the tile now.
     /// </summary>
     /// <param name="breaker">Who broke it; <see langword="null"/> when they are gone, so nobody is credited.</param>
     /// <param name="tileX">The prop's tile.</param>
@@ -47,6 +47,11 @@ internal sealed class PropBreaking
     /// <param name="broken">The prop after it.</param>
     public MapProp Broke(PlayerState? breaker, int tileX, int tileY, in MapProp before, in MapProp broken)
     {
+        if (before.Destructibility.IsDestroyed)
+        {
+            return broken;
+        }
+
         BrokenProp prop = new(before.Type, before.GrowthStage, tileX, tileY);
         if (breaker is not null)
         {

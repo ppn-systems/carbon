@@ -52,7 +52,7 @@ internal sealed class HandParts
         this.GreatRocks = new GreatRocks(
             new GreatRockDraw(built.Ground.Tables, built.Ground.Entropy, new MineStrength(built.Ground.ChunkWorld)),
             built.Ground.Clock, built.Creature.GroundLoot,
-            built.Ground.Simulation, built.Creature.Creatures, built.Dependencies.TileSize, built.Dependencies.TickRate);
+            built.Ground.Simulation, built.Creature.Creatures, new GreatRockPlaces(built.Ground.ChunkWorld, presence), built.Dependencies.TickRate);
         PropDamage damage = new(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.DirtyChunks.Keys);
         this.PropBreaking = new PropBreaking(
             damage,

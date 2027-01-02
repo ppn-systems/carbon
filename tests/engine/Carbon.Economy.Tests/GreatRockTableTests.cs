@@ -66,6 +66,30 @@ public sealed class GreatRockTableTests
     }
 
     [Theory]
+    [InlineData(36)]
+    [InlineData(90)]
+    public void ABand_WhoseSharesDoNotTotalAHundred_IsRefused(int nothing)
+    {
+        JsonNode treasure = JsonNode.Parse(ShippedConfig.Read("treasure.json"))!;
+        treasure["greatRocks"]!["bands"]![0]!["contents"]![0]!["weight"] = nothing;
+
+        Action load = () => TreasureTable.LoadFromJson(treasure.ToJsonString(), ShippedConfig.Items);
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*great rock band from tier 0*");
+    }
+
+    [Fact]
+    public void ATreasureFile_WithoutGreatRockBands_IsRefused()
+    {
+        JsonNode treasure = JsonNode.Parse(ShippedConfig.Read("treasure.json"))!;
+        treasure.AsObject().Remove("greatRocks");
+
+        Action load = () => TreasureTable.LoadFromJson(treasure.ToJsonString(), ShippedConfig.Items);
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*greatRocks*bands*");
+    }
+
+    [Theory]
     [InlineData("starfall_ore")]
     [InlineData("no_such_item")]
     public void ARock_ThatWouldHoldIt_IsRefused(string item)

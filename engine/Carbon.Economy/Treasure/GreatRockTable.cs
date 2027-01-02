@@ -7,11 +7,13 @@ using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Treasure;
 
-/// <summary>The checked great rocks of <c>treasure.json</c> (ADR-228 D3). Without bands a rock holds its stone alone.</summary>
+/// <summary>The checked great rocks of <c>treasure.json</c> (ADR-228 D3): each band's weights are its percentages.</summary>
 public sealed class GreatRockTable
 {
     // Starfall ore never comes out of a rock (ADR-228 D3).
     private const string StarfallCode = "starfall_ore";
+
+    private const int WholeBand = 100;
 
     private readonly ImmutableArray<GreatRockBand> _bands;
 
@@ -47,7 +49,7 @@ public sealed class GreatRockTable
     {
         Require(entry is { WarningSeconds: >= 0f and <= 5f }, "greatRocks needs warningSeconds 0..5");
         IReadOnlyList<GreatRockBandEntry> bands = entry!.Bands ?? [];
-        Require(bands.Count <= 8, "greatRocks holds at most 8 bands");
+        Require(bands.Count is >= 1 and <= 8, "greatRocks holds 1..8 bands");
         ImmutableArray<GreatRockBand>.Builder built = ImmutableArray.CreateBuilder<GreatRockBand>(bands.Count);
         for (int i = 0; i < bands.Count; i++)
         {
@@ -61,6 +63,13 @@ public sealed class GreatRockTable
                 contents.Add(Judge(content, items));
             }
 
+            int total = 0;
+            foreach (GreatRockContent content in contents)
+            {
+                total += content.Weight;
+            }
+
+            Require(total == WholeBand, $"the great rock band from tier {band.MinTier} shares out {total}, not {WholeBand}");
             Require(band.Fallback is { Item.Length: > 0, Monster: false }, "a great rock band needs an item as its fallback");
             built.Add(new GreatRockBand(band.MinTier, contents.MoveToImmutable(), Judge(band.Fallback!, items)));
         }
