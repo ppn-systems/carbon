@@ -118,6 +118,13 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
         {
             case PropFallKind.Rock:
                 debris.SpawnRubble(prop.Type, GroundOf(in prop), PropFallPose.EndSeconds(kind), colors);
+                if (prop.Type == MapPropKind.GreatRock)
+                {
+                    // A rock two tiles wide comes apart to both sides.
+                    debris.SpawnRubble(prop.Type, GroundOf(in prop) + new Vector2(-22f, -2f), PropFallPose.EndSeconds(kind), colors);
+                    debris.SpawnRubble(prop.Type, GroundOf(in prop) + new Vector2(22f, 2f), PropFallPose.EndSeconds(kind), colors);
+                }
+
                 break;
             case PropFallKind.Pressed:
                 debris.SpawnCells(GroundOf(in prop), 8, colors.Of(prop.Type, 0), colors.Of(prop.Type, 1), 0f, hash);

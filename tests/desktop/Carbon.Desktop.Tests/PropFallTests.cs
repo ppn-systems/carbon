@@ -24,6 +24,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -191,6 +192,20 @@ public sealed class PropFallTests
         }
 
         colors.Of(MapPropKind.OakTree, 0).Should().NotBe(colors.Of(MapPropKind.IronVein, 0));
+    }
+
+    [Fact]
+    public void ChipColors_AGreatRockTakesTheColoursOfItsMineAndNoOtherPropDoes()
+    {
+        PropChipColors colors = new(VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        colors.UseMine(MineKind.Stone);
+        ColorRgba stone = colors.Of(MapPropKind.GreatRock, 0);
+        ColorRgba vein = colors.Of(MapPropKind.IronVein, 0);
+
+        colors.UseMine(MineKind.Ember);
+
+        colors.Of(MapPropKind.GreatRock, 0).Should().NotBe(stone);
+        colors.Of(MapPropKind.IronVein, 0).Should().Be(vein);
     }
 
     [Fact]
