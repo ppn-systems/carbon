@@ -79,4 +79,10 @@ public enum AchievementCounter : byte
 
     /// <summary>World boss kills the character qualified for.</summary>
     WorldBossWins = 22,
+
+    /// <summary>The story ended with the city kept in the clouds (ADR-223 D6).</summary>
+    FireKept = 23,
+
+    /// <summary>The story ended with the fire given back to the land (ADR-223 D6).</summary>
+    FireReturned = 24,
 }
