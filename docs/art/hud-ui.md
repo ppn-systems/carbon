@@ -207,3 +207,27 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
    fills towards the cost (`SkillSlotReading`). A skill ready again is white (`SlotReactions.ReadyWhiteSeconds`) before it pops; Reduce Flashes
    weakens the white and the ring (`SlotReactions.FlashShare`). The tooltip says the same facts as the page (`SkillFacts`).
 7. **Chat** has no box until it is hovered or typed in ([chat.md](../social/chat.md)).
+
+## Under the ground
+
+In the underworld the same interface is uneasy. Nothing moves to another place and nothing says anything false.
+
+1. **One mood.** `UnderworldSense` alone asks whether the hero is below and makes the `UnderworldMood` from that and the
+   `Dread` of the hero. The skin carries it (`NineSliceUiSkin.Mood`); plates, frames and screens read it. It sets in over
+   `UnderworldSense.SetInSeconds`, lets go over `UnderworldSense.LetGoSeconds` and holds while no world is there. There is
+   no second palette: the mood darkens and cools the colours of `UiPalette`.
+2. **Never lie.** Life, mana, food, cooldowns, items, targets, numbers and buttons are right, still and readable. Text
+   keeps its colour, and the glass under it only gets darker and more closed. No false chat line, blow or moved button.
+3. **Plates.** The glass is colder and darker, the hairline breaks at `MoodLines.Breaks` places and the ember line burns
+   low and uneven like a coal (`MoodLines`).
+4. **Edge of the screen.** Dark cells that breathe (`UnderworldMood.BreathSeconds`) and reach further in with dread, under
+   every plate and never over an actor. The low-health edge takes its place (`DreadEdge`).
+5. **Arrival.** No banner: the name of the land comes up letter after letter out of order, stands and goes out like a
+   flame, with one short line under it (`DeepArrivalWidget`).
+6. **Map, compass, clock.** The unexplored stirs at its border and with high dread creeps in by a cell and back
+   (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The clock has no hour: a dark dial whose hand
+   trembles.
+7. **Portrait and death.** With high dread and no fight the portrait looks aside for a moment. The death veil closes from
+   the edges, the light on the body goes out last and the cause has words of its own.
+8. **Settings.** Reduce Motion: nothing breathes, creeps or trembles. Reduce Flashes: the ember line burns evenly and the
+   letters of an arrival fade together.
