@@ -72,6 +72,7 @@ public sealed class HudOverlay : IDisposable
 
         ToastFeedWidget toasts = new();
         this.Map = new LandMap(_surface, stores.MapsDirectory, toasts, session);
+        UnderworldSense underworld = new();
         this.Reveal = new HudReveal(
             id => session.Items.GetDisplayName(id),
             id => (byte)ItemRarities.Of(session.Items.Rules, id),
@@ -79,7 +80,7 @@ public sealed class HudOverlay : IDisposable
             _surface.Cards.Card());
         RevealVeil veil = new(session, this.Reveal);
         _surface.Veil = veil;
-        this.Elements = new ElementCatalog(_surface, this.Map, toasts, session);
+        this.Elements = new ElementCatalog(_surface, this.Map, toasts, session, underworld);
         _windows = new WindowCatalog(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
         this.Input = new InputRouting(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
         this.Typing = new TypingRouting(_surface, this.State.Windows, this.Input);

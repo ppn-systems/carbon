@@ -248,19 +248,18 @@ internal static class LandmarkGlyphs
         "..@@@@@@@@..",
     ];
 
-    // A broken roof over a door: a home left behind.
+    // A low, wide house whose gable is broken open on one side, with a dark doorway: a home left behind.
     private static readonly string[] s_leftHome =
     [
-        "......@@......",
-        "....@@++@.....",
-        "..@@++%%@.....",
-        ".@++%%%@..@...",
-        "@@@@@@@@..@@@.",
-        ".@^^^^^@@@^^@.",
-        ".@^@@^^^^^^^@.",
-        ".@^@@^^@@^^^@.",
-        ".@^@@^^@@^^^@.",
-        ".@@@@@@@@@@@@.",
+        ".....@@.........",
+        "...@@++@........",
+        ".@@++%%@......@.",
+        "@++%%%%%@...@@=@",
+        "@@@@@@@@@@@@@@@@",
+        ".@^^^^^^^^^^^^@.",
+        ".@^^@@@@^^^^^^@.",
+        ".@^^@--@^^^^^^@.",
+        ".@@@@--@@@@@@@@.",
     ];
 
     // A pick over a small fire: a camp of miners.

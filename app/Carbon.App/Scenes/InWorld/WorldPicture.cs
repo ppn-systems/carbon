@@ -80,6 +80,7 @@ internal sealed class WorldPicture
         state.InteractPrompt = !_readModel.Death.IsDown
             ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(new FigureViews(_readModel, _readModel, _readModel, _readModel.Season), new HeroViews(_readModel, _readModel.Rift), _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
             : null;
+        state.HeroPlate = _world.HeroPlateBox;
         state.RestPrompt = _rest.Build(_worldToScreen, _world.VectorArt, _world.HeroPlateBox);
         Vector2 playerScreen = _worldToScreen(_readModel.LocalPlayerInterpolatedPosition - new Vector2(0f, _readModel.LocalPlayerJumpHeight));
         _hud.Stepper.Update(_readModel, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);

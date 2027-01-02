@@ -51,7 +51,7 @@ public sealed class MinimapElement : ElementView
         {
             _minimap.DrawGeometry(f.Geometry, _npcs, _terrain, _combat.Pose, _quests, _combat.LockedTargetNetworkId, f.Art,
                 f.ViewportWidth, _exploration.Map.Pins, _exploration.Map.Way,
-                    new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse)));
+                    new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse)), f.Skin.Mood);
         }
 
         MinimapNavigationBanner.DrawGeometry(f.Geometry, _terrain, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);

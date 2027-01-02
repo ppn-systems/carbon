@@ -78,9 +78,9 @@ internal sealed class UiConfirmDialog
         skin.DrawFill(spriteBatch, new RectangleF(0f, 0f, viewportWidth, viewportHeight), s_dim.WithAlphaFactor(a));
         RectangleF box = layout.Box;
         skin.DrawFill(spriteBatch, new RectangleF(box.X + 4f, box.Bottom, box.Width - 8f, 4f), UiPalette.Scrim.WithAlphaFactor(a));
-        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow.WithAlphaFactor(a));
-        skin.DrawRing(spriteBatch, in box, 1f, UiPalette.Hairline.WithAlphaFactor(a));
-        skin.DrawEdge(spriteBatch, in box, UiSide.Top, 2f, UiPalette.EmberLight.WithAlphaFactor(a));
+        skin.DrawFill(spriteBatch, in box, skin.Mood.Glass(UiPalette.GlassWindow).WithAlphaFactor(a));
+        MoodLines.Hairline(spriteBatch, skin, in box, UiPalette.Hairline.WithAlphaFactor(a));
+        MoodLines.Ember(spriteBatch, skin, in box, 2f, UiPalette.EmberLight.WithAlphaFactor(a));
         DrawButton(spriteBatch, skin, layout.Confirm, _content.ConfirmKind, mouse, pointerDown, a, !_content.ConfirmDisabled);
         DrawButton(spriteBatch, skin, layout.Cancel, UiButtonKind.Secondary, mouse, pointerDown, a, enabled: true);
     }
