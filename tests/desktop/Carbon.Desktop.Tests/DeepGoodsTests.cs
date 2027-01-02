@@ -26,6 +26,12 @@ public sealed class DeepGoodsTests
         "pearl_broth", "deep_glow_tonic", "resonant_draught", "heartglow_lantern", "tide_pearl_charm", "slagheart_brooch",
     ];
 
+    private static readonly string[] s_effects =
+    [
+        "healHealth", "restoreStamina", "restoreMana", "grantsStatusEffect", "cleansesStatusEffects", "lightRadius",
+        "blindnessWard", "bonusDefense", "bonusHealth", "bonusMana",
+    ];
+
     [Fact]
     public void EveryNewItem_HasASourceAndAUse()
     {
@@ -34,13 +40,20 @@ public sealed class DeepGoodsTests
         List<JsonElement> all = [.. recipes.RootElement.GetProperty("recipes").EnumerateArray()];
         HashSet<string> made = [.. all.SelectMany(static r => Codes(r, "outputs"))];
         HashSet<string> needed = [.. all.SelectMany(static r => Codes(r, "ingredients"))];
-        Dictionary<string, string> categories = items.RootElement.GetProperty("items").EnumerateArray()
-            .ToDictionary(static i => i.GetProperty("code").GetString()!, static i => i.GetProperty("category").GetString()!);
+        using JsonDocument food = Config("food");
+        Dictionary<string, JsonElement> byCode = items.RootElement.GetProperty("items").EnumerateArray()
+            .ToDictionary(static i => i.GetProperty("code").GetString()!);
+        Dictionary<string, string> categories = byCode.ToDictionary(
+            static i => i.Key, static i => i.Value.GetProperty("category").GetString()!);
+        HashSet<string> eaten = [.. food.RootElement.EnumerateArray().Select(static f => f.GetProperty("itemId").GetString()!)];
 
         s_new.Should().OnlyContain(code => categories.ContainsKey(code));
         s_new.Where(code => !made.Contains(code) && !ItemSources.All.ContainsKey(code)).Should().BeEmpty("each is found or made");
         s_new.Where(code => !needed.Contains(code) && categories[code] == "resource")
             .Should().BeEmpty("a material that nothing asks for is no use");
+        s_new.Where(code => categories[code] is "consumable" or "accessory" && !eaten.Contains(code) &&
+                !s_effects.Any(effect => byCode[code].TryGetProperty(effect, out _)))
+            .Should().BeEmpty("what is drunk or worn does something");
     }
 
     [Theory]
@@ -69,6 +82,8 @@ public sealed class DeepGoodsTests
 
         JsonElement accessory = all.Single(r => r.GetProperty("code").GetString() == code);
 
+        (int x, int y) = new UnderworldWorldGenerator(Seed).SpawnTile;
+        ZoneProgression.GetZoneTier(Seed, x, y).Should().Be(0, "the nearest ascent lies in the first tier");
         near.Should().Contain("copper_ore", "the veins near the start are gathered");
         Raw(all, accessory).Should().Contain(
             item => (item == "emberite_ore" || item == "starfall_ore") && !near.Contains(item));

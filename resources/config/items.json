@@ -7125,15 +7125,15 @@
       "rarity": "rare",
       "tier": 3,
       "maxStack": 20,
-      "basePrice": 34,
+      "basePrice": 48,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
         "potion"
       ],
-      "restoreMana": 100.0,
+      "restoreMana": 75.0,
       "restoreStamina": 50.0,
-      "actionHint": "Consumable | Use: +100 MP & +50 Stamina"
+      "actionHint": "Consumable | Use: +75 MP & +50 Stamina"
     },
     {
       "id": 592,
@@ -7154,12 +7154,12 @@
       "equipSlot": "Accessory1",
       "armorDefense": 3.0,
       "bonusHealth": 10.0,
-      "blindnessWard": 0.85,
+      "blindnessWard": 0.7,
       "lightRadius": 380,
       "lightColorHex": "#FFC27A",
       "lightIntensity": 1.0,
       "lightFlicker": false,
-      "actionHint": "Lantern | The widest light there is to carry & -85% Blindness"
+      "actionHint": "Lantern | The widest light there is to carry & -70% Blindness"
     },
     {
       "id": 593,

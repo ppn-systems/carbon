@@ -67,6 +67,8 @@ public sealed class UnderworldVeinsTests
         List<(int X, int Y, MapProp Prop)> near =
             [.. Veins(tilesOut: 400).Where(v => ZoneProgression.GetZoneTier(Seed, v.X, v.Y) == 0)];
 
+        (int x, int y) = new UnderworldWorldGenerator(Seed).SpawnTile;
+        ZoneProgression.GetZoneTier(Seed, x, y).Should().Be(0, "the nearest ascent lies in the first tier");
         near.Should().NotBeEmpty();
         near.Select(v => v.Prop.Type).Should().NotContain(kind => s_ofFurtherOn.Contains(kind));
     }

@@ -21,6 +21,8 @@ internal static class UnderworldVeins
 {
     // A square of this many tiles holds one group, which drifts a few tiles, so that empty ground lies between two groups.
     // Each row of squares is shifted against the next, so that the groups do not stand in columns.
+    // A window of one screen, 32 by 18 tiles, meets at most two groups in each of two rows, so 16 veins at most; the
+    // sampled worlds show no more than 10.
     private const int Cell = 19;
     private const int Drift = 3;
     private const int Shift = 7;
