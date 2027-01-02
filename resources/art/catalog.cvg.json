@@ -446,6 +446,14 @@
       "level": 44,
       "accentColor": "#A5B4FC",
       "file": "monsters/shard_stag.cvg.json"
+    },
+    {
+      "archetypeId": 151,
+      "id": "prism_weaver",
+      "title": "Prism Weaver",
+      "level": 46,
+      "accentColor": "#F0ABFC",
+      "file": "monsters/prism_weaver.cvg.json"
     }
   ],
   "npcs": [

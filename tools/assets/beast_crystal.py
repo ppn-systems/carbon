@@ -235,5 +235,218 @@ def stag_clips():
     return {"idle": idle, "walk": walk, "attack": hook, "attack_leap": charge}
 
 
+# The colours a cut stone breaks the light into.
+FIRE = ("$rose", "$gold", "$mint", "$sky", "$violet")
+
+
+def weaver():
+    rig = Rig(
+        "prism_weaver", build="crawler", designHeight=38.0, worldHeight=42.0, impactMaterial="chitin", arrival="rise",
+        deathStyle="collapse", windupTremble=0.5, headTopOffset=37.0, accentColor="#F0ABFC",
+        bonePivots=pivots(root=(0, 0), legLeft=(-7, -13), legRight=(7, -13), body=(0, -20), head=(0, -12),
+                          headgear=(0, -28), armBack=(-5, -12), armFront=(5, -12), aura=(0, -24), cape=(0, -14),
+                          tail=(-9, -18)),
+        # In profile the gem sits behind on `tail` and the head leads.
+        sideBonePivots=pivots(legLeft=(-2, -13), legRight=(1, -13), armBack=(6, -12), armFront=(8, -12),
+                              tail=(-4, -15), head=(8, -13), cape=(16, -14), aura=(-9, -23)),
+        palette={
+            "outline": "#1C1233", "chitinDark": "#33215A", "chitin": "#54378A", "chitinLight": "#8563BE",
+            "gemInk": "#2E1F66", "gemDeep": "#4B3FA8", "gem": "#8B7CF0", "gemLight": "#CFC4FF", "gemWhite": "#F6F3FF",
+            "rose": "#F472B6", "gold": "#FCD34D", "mint": "#6EE7B7", "sky": "#67E8F9", "violet": "#C084FC",
+            "eye": "#FDF4FF", "eyeDeep": "#E879F9", "fang": "#E0F2FE",
+        },
+        markers={"eyes": [{"x": -2.6, "y": -13.4}, {"x": 2.6, "y": -13.4}], "eyesSide": [{"x": 16.2, "y": -15.6}],
+                 "crown": {"x": 0, "y": -40}, "eyeGlowColor": "#F5D0FE"},
+        lights=[{"offsetX": 0, "offsetY": -24, "radius": 84, "color": "#D8B4FE", "intensity": 0.65,
+                 "breathSeconds": 2.8, "windupScale": 2.0}],
+    )
+    rig.shadow(21, 4.2)
+
+    def leg(view, bone, hip, knee, foot, far=False):
+        dark = "$chitinDark" if far else "$chitin"
+        view.limb(bone, hip, knee, 3.4, 2.4, dark, None if far else "$chitinLight")
+        view.limb(bone, knee, foot, 2.6, 0, dark)
+        x, y = knee
+        view.poly(bone, [(x, y - 2.4), (x + 1.7, y), (x, y + 1.9), (x - 1.7, y)],
+                  "$gemDeep" if far else "$gemLight", "$gemInk", 0.6)
+
+    def gem(view, bone, cx, cy, w, h, lean=0.0):
+        """A brilliant cut: a crown of facets round a table, a point below, each facet its own colour of the light."""
+        top = [(cx - w * 0.45 + lean, cy - h * 0.55), (cx + w * 0.45 + lean, cy - h * 0.55)]
+        girdle = [(cx - w, cy - h * 0.05), (cx + w, cy - h * 0.05)]
+        low = [(cx - w * 0.55, cy + h * 0.38), (cx, cy + h * 0.55), (cx + w * 0.55, cy + h * 0.38)]
+        view.poly(bone, [top[0], top[1], girdle[1], low[2], low[1], low[0], girdle[0]], "$gem", "$gemInk", 1.1)
+        table = [(cx - w * 0.32 + lean, cy - h * 0.3), (cx + w * 0.32 + lean, cy - h * 0.3),
+                 (cx + w * 0.48, cy + h * 0.02), (cx, cy + h * 0.2), (cx - w * 0.48, cy + h * 0.02)]
+        view.poly(bone, [top[0], table[0], table[4], girdle[0]], "$gemLight")
+        view.poly(bone, [top[0], top[1], table[1], table[0]], "$gemWhite")
+        view.poly(bone, [top[1], girdle[1], table[2], table[1]], FIRE[3])
+        view.poly(bone, [girdle[0], table[4], low[0]], FIRE[0])
+        view.poly(bone, [girdle[1], low[2], table[2]], "$gemDeep")
+        view.poly(bone, [table[4], table[3], low[1], low[0]], FIRE[4])
+        view.poly(bone, [table[3], table[2], low[2], low[1]], FIRE[2])
+        view.poly(bone, table, "$gem", "$gemInk", 0.6)
+        view.poly(bone, [table[0], table[1], table[4]], "$gemLight")
+        view.poly(bone, [table[4], table[2], table[3]], FIRE[1])
+        view.line(bone, table[0][0], table[0][1], table[3][0], table[3][1], 0.8, "$gemWhite")
+
+    def glints(view, spots):
+        for (x, y, r), colour in zip(spots, FIRE * 2):
+            view.poly("aura", [(x, y - r * 1.7), (x + r * 0.5, y), (x, y + r * 1.7), (x - r * 0.5, y)], colour)
+            view.poly("aura", [(x - r * 1.7, y), (x, y - r * 0.5), (x + r * 1.7, y), (x, y + r * 0.5)], colour)
+
+    def volley(view, x, y, turn):
+        # The shards it looses, drawn on `cape` and there only while it looses them. `turn` 1 flies east.
+        if turn:
+            spots = ((-2, -5, 10, -3), (1, 0, 13, 0), (-2, 5, 10, 3))
+        else:
+            spots = ((-5, -1, -6, 8), (0, 1, 0, 11), (5, -1, 6, 8))
+        for (ax, ay, dx, dy), colour in zip(spots, ("$sky", "$gemLight", "$rose")):
+            shard(view, "cape", (x + ax, y + ay), (x + ax + dx, y + ay + dy), 3.6, colour, "$gemWhite", "$gemInk")
+
+    def head_front(view):
+        view.solid("head", [(-6.5, -17), (-3, -20), (3, -20), (6.5, -17), (5.4, -9), (2, -7), (-2, -7), (-5.4, -9)],
+                   "$chitin", "$chitinLight", "$chitinDark", width=1.0)
+        for x, y, r in ((-2.6, -13.4, 1.6), (2.6, -13.4, 1.6), (-4.6, -15.8, 1.0), (4.6, -15.8, 1.0),
+                        (-1.2, -17, 0.75), (1.2, -17, 0.75)):
+            view.oval("head", x, y, r, r, "$eyeDeep", "$outline", 0.5)
+            view.oval("head", x - r * 0.25, y - r * 0.25, r * 0.5, r * 0.5, "$eye")
+        for s in (-1, 1):
+            view.poly("head", hull([(s * 1.2, -9), (s * 4.2, -9.4), (s * 2.2, -3.4)]), "$fang", "$gemInk", 0.6)
+
+    def spurs(view, cx, cy, spread):
+        for base, tip, w in (((cx - 5 * spread, cy), (cx - 11 * spread, cy - 7), 3.6),
+                             ((cx, cy - 2), (cx + 0.5, cy - 10), 4.2), ((cx + 5 * spread, cy), (cx + 11 * spread, cy - 7), 3.6)):
+            shard(view, "headgear", base, tip, w, "$gem", "$gemLight", "$gemInk")
+
+    # ---- front and back ----
+    for view, behind in ((rig.front, False), (rig.back, True)):
+        for s, legs, arms in ((-1, "legLeft", "armBack"), (1, "legRight", "armFront")):
+            leg(view, legs, (s * 7, -15), (s * 17, -29), (s * 22, -6), far=True)
+            leg(view, legs, (s * 7, -13), (s * 20, -22), (s * 26, -1.5), far=not behind)
+        if behind:
+            head_front_far = [(-6, -19), (6, -19), (5, -12), (-5, -12)]
+            view.solid("head", head_front_far, "$chitinDark")
+        spurs(view, 0, -31, 1.0)
+        if behind:
+            for s, legs, arms in ((-1, "legLeft", "armBack"), (1, "legRight", "armFront")):
+                leg(view, arms, (s * 5, -14), (s * 13, -17), (s * 13, -3), far=True)
+            gem(view, "body", 0, -22, 13.5, 22)
+            for s, legs in ((-1, "legLeft"), (1, "legRight")):
+                leg(view, legs, (s * 6, -10), (s * 16, -14), (s * 19, 0.4))
+        else:
+            gem(view, "body", 0, -23, 13.5, 22)
+            for s, legs, arms in ((-1, "legLeft", "armBack"), (1, "legRight", "armFront")):
+                leg(view, legs, (s * 6, -11), (s * 16, -16), (s * 18, 0.4))
+            head_front(view)
+            for s, arms in ((-1, "armBack"), (1, "armFront")):
+                leg(view, arms, (s * 4, -10), (s * 10, -15), (s * 8, 0.6))
+    glints(rig.front, ((-17, -37, 1.6), (16, -40, 1.2), (21, -29, 0.9), (-22, -27, 1.0)))
+    glints(rig.back, ((17, -37, 1.6), (-16, -40, 1.2), (-21, -29, 0.9)))
+    volley(rig.front, 0, -12, 0)
+
+    # ---- profile, facing east ----
+    s = rig.side
+    leg(s, "legLeft", (-2, -14), (-16, -28), (-24, -2), far=True)
+    leg(s, "legLeft", (0, -14), (-7, -24), (-9, -1), far=True)
+    leg(s, "legRight", (4, -14), (10, -27), (13, -1), far=True)
+    leg(s, "armBack", (7, -13), (20, -23), (24, -1), far=True)
+    spurs(s, -11, -31, 0.9)
+    s.solid("tail", [(-7, -20), (1, -17), (1, -11), (-6, -11)], "$chitinDark")
+    gem(s, "tail", -11, -23, 12.5, 22, lean=-2.0)
+    # The near legs first: the head is carried over them, or it is lost among them.
+    leg(s, "legLeft", (0, -11), (-15, -18), (-19, 0.4))
+    leg(s, "legRight", (3, -11), (-3, -19), (-5, 0.8))
+    leg(s, "legRight", (5, -11), (9, -17), (7, 0.8))
+    s.solid("head", [(-1, -17), (7, -22), (15, -20.5), (19.5, -14.5), (15, -8), (4, -8)], "$chitin", "$chitinLight",
+            "$chitinDark", width=1.1)
+    for x, y, r in ((16.2, -15.6, 2.0), (12.4, -17.6, 1.4), (9.4, -18.8, 0.9)):
+        s.oval("head", x, y, r, r, "$eyeDeep", "$outline", 0.5)
+        s.oval("head", x - r * 0.25, y - r * 0.25, r * 0.5, r * 0.5, "$eye")
+    s.poly("head", [(14, -10), (19.4, -12), (18.4, -2.8)], "$fang", "$gemInk", 0.6)
+    leg(s, "armFront", (6, -9), (20, -10), (23, 0.6))
+    glints(s, ((-22, -38, 1.6), (-2, -41, 1.2), (6, -33, 0.9), (-26, -26, 1.0)))
+    volley(s, 17, -13, 1)
+
+    rig.clips = gestures(
+        ("snap_claws", "sidle"), ("body", "head", "headgear", "tail", "armBack", "armFront", "legLeft", "legRight",
+                                 "aura"), head=("head",)) | weaver_fall() | weaver_clips()
+    return rig
+
+
+def weaver_fall():
+    """It dies as a spider does on stone: the legs give way outwards and the gem comes down on them and cracks over."""
+    def fall(sign):
+        def at(t, share, turn, ease=None):
+            return key(t, {
+                "body headgear": pose(dy=11 * share, rot=turn),
+                "tail": pose(dy=11 * share, rot=-turn),
+                "head": pose(dy=6.5 * share),
+                "legLeft armBack": pose(dy=7 * share, rot=10 * share, sx=1 + 0.22 * share, sy=1 - 0.55 * share),
+                "legRight armFront": pose(dy=7 * share, rot=-10 * share, sx=1 + 0.22 * share, sy=1 - 0.55 * share),
+                "aura cape": pose(sx=1 - share, sy=1 - share),
+            }, ease)
+
+        return once(1.0, [at(0, 0, 0), at(0.34, 0.35, sign * 4, "in"), at(0.66, 1.08, sign * 16), at(1, 1.0, sign * 13)])
+
+    return {"fallen_front": fall(-1), "fallen_back": fall(1)}
+
+
+def weaver_clips():
+    def frame(t, lift=0.0, dx=0.0, gem_at=(0, 0, 0, 1.0), head=(0, 0), arms=(0, 0), legs=(0, 0), leg_lift=(0, 0),
+              glint=(1.0, 0), shot=(0, 0, 0.0), ease=None):
+        # `gem_at` is (dx, dy, turn, size) of the gem; `arms` is (turn, lift) of the two front legs, mirrored.
+        gx, gy, turn, size = gem_at
+        return key(t, {
+            "body": pose(dx * 0.2, lift + gy, 0, size, size),
+            "headgear": pose(dx * 0.2, lift + gy - (size - 1) * 10, 0, size, size),
+            "tail": pose(dx + gx, lift + gy, turn, size, size),
+            "head": pose(dx + head[0], lift + head[1], 0),
+            "armFront": pose(dx, arms[1], -arms[0]),
+            "armBack": pose(dx, arms[1], arms[0]),
+            "legLeft": pose(dx * 0.4, leg_lift[0], legs[0]),
+            "legRight": pose(dx * 0.4, leg_lift[1], legs[1]),
+            "aura": pose(0, lift + glint[1], 0, glint[0], glint[0]),
+            "cape": pose(shot[0], shot[1], 0, shot[2], shot[2]),
+        }, ease)
+
+    idle = loop(2.4, [
+        frame(0),
+        frame(0.25, lift=0.5, glint=(1.06, -0.8)),
+        frame(0.5, lift=0.9, gem_at=(0, -0.4, 2, 1.03), head=(0, 0.5), glint=(0.94, 0), arms=(3, -1)),
+        frame(0.75, lift=0.4, glint=(1.04, 0.6)),
+        frame(1),
+    ])
+    walk = loop(0.5, [
+        frame(0, legs=(9, 9), leg_lift=(0, -2.6), arms=(8, -2)),
+        frame(0.25, lift=-1.0),
+        frame(0.5, legs=(-9, -9), leg_lift=(-2.6, 0), arms=(-6, 0)),
+        frame(0.75, lift=-1.0),
+        frame(1, legs=(9, 9), leg_lift=(0, -2.6), arms=(8, -2)),
+    ], stride=26)
+    stab = once(0.6, [
+        frame(0),
+        frame(0.25, lift=-1.5, dx=-1.5, arms=(34, -5), gem_at=(-1, 0, -5, 1.0), head=(-1, -1.5)),
+        frame(0.44, lift=-4, dx=-3, arms=(58, -9), gem_at=(-2, 1, -10, 1.02), head=(-1.5, -3), legs=(-4, 4)),
+        frame(0.56, lift=2.6, dx=5, arms=(-20, 3), gem_at=(1, -2, 10, 1.0), head=(3, 2.4), legs=(8, -8), ease="out"),
+        frame(0.72, lift=2.2, dx=4.4, arms=(-16, 2.6), gem_at=(1, -1.4, 7, 1.0), head=(2.4, 2), legs=(6, -6)),
+        frame(1),
+    ], marks=(0.44, 0.56, 0.72))
+    # It raises the gem, fills it with light and looses a fan of shards.
+    loose = once(1.0, [
+        frame(0),
+        frame(0.25, lift=1.2, gem_at=(-1, -3, -8, 1.08), glint=(1.3, -2), arms=(14, -1)),
+        frame(0.46, lift=2.2, dx=-2, gem_at=(-2, -6, -16, 1.24), head=(0, 1), glint=(1.6, -3), arms=(24, -2),
+              legs=(5, -5)),
+        frame(0.54, lift=1.6, dx=-1, gem_at=(-1, -5, -10, 1.2), glint=(1.5, -2), shot=(0, 0, 0.7), arms=(20, -2)),
+        frame(0.64, lift=-0.5, dx=-3, gem_at=(3, 1, 14, 0.9), head=(-1.5, 0), glint=(1.9, 0), shot=(2, 1, 1.5),
+              arms=(-8, 0), legs=(-6, 6), ease="out"),
+        frame(0.78, dx=-2, gem_at=(1.5, 0.4, 6, 0.96), glint=(1.4, 0), shot=(5, 2, 1.9), arms=(-4, 0)),
+        frame(1),
+    ], marks=(0.46, 0.64, 0.78))
+    return {"idle": idle, "walk": walk, "attack": stab, "attack_cast": loose}
+
+
 if __name__ == "__main__":
     stag().write()
+    weaver().write()
