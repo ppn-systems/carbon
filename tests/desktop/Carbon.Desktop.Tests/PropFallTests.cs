@@ -173,6 +173,52 @@ public sealed class PropFallTests
     }
 
     [Fact]
+    public void GreatRock_HidesItsRubbleUntilTheDustCoversIt()
+    {
+        FallingProps falls = new();
+        falls.Add(Tree(), 3, 4, PropFallKind.Shatter, 1);
+
+        falls.Update(GreatRockShatter.RubbleSeconds - 0.05f);
+        falls.Hides(3, 4).Should().BeTrue();
+        falls.Update(0.1f);
+        falls.Hides(3, 4).Should().BeFalse();
+        falls.Count.Should().Be(1, "its pieces are still leaving");
+        falls.Update(GreatRockShatter.Seconds);
+        falls.Count.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void GreatRock_ComesApart_AndUnderReduceMotionLeavesAsAnyRock(bool reduceMotion, int shattering)
+    {
+        PropScene scene = new() { Feel = new(ScreenShake: true, ReduceMotion: reduceMotion) };
+
+        scene.BreakGreatRock();
+
+        scene.Presenter.Falls.Count.Should().Be(1);
+        (scene.Presenter.Falls[0].Kind == PropFallKind.Shatter ? 1 : 0).Should().Be(shattering);
+    }
+
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(0.2f)]
+    [InlineData(0.5f)]
+    public void GreatRock_BreaksWithoutAllocating(float age)
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
+        MapProp rock = MapProp.Create(MapPropKind.GreatRock, new PropSite((0, 0), new Vector2(64f, 64f)), 21f, isSolid: true, default);
+        using HeadlessGeometry geometry = new(1.5f);
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ =>
+        {
+            geometry.Clear();
+            GreatRockShatter.Draw(geometry.Batch, in rock, art, MineKind.Bog, age);
+        });
+
+        window.Bytes.Should().Be(0L);
+    }
+
+    [Fact]
     public void ChipColors_EveryKindOfPropGivesThree()
     {
         PropChipColors colors = new(VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
@@ -403,6 +449,15 @@ public sealed class PropFallTests
             MapProp rock = MapProp.Create(MapPropKind.IronVein, new PropSite((3, 4), this.Foot), 10f, isSolid: true, default);
             _pending.Add(new PropImpactEvent(
                 3, 4, rock.WorldPosition, MapPropKind.IronVein, PropCategory.Mineral, 40f, 0f, 1250f, 2,
+                IsDestroyed: true, WasTierBlocked: false, Previous: rock));
+            this.Step(0f);
+        }
+
+        public void BreakGreatRock()
+        {
+            MapProp rock = MapProp.Create(MapPropKind.GreatRock, new PropSite((3, 4), this.Foot), 21f, isSolid: true, default);
+            _pending.Add(new PropImpactEvent(
+                3, 4, rock.WorldPosition, MapPropKind.GreatRock, PropCategory.Mineral, 40f, 0f, 1640f, 3,
                 IsDestroyed: true, WasTierBlocked: false, Previous: rock));
             this.Step(0f);
         }

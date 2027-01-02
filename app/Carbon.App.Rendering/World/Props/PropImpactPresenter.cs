@@ -114,7 +114,7 @@ internal sealed class PropImpactPresenter
             bool own = this.Claims(in impact, combat, terrain);
             if (impact.IsDestroyed)
             {
-                _felling.Fell(in impact, own, terrain, _low);
+                _felling.Fell(in impact, own, terrain, _low, _feel.ReduceMotion);
             }
 
             if (own)

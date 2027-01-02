@@ -3,8 +3,6 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.App.Rendering.Feedback;
-using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.App.Rendering.World.Props;
 using Carbon.App.Rendering.World.Terrain;
 using Carbon.App.VectorArt.Rendering;
@@ -32,12 +30,10 @@ internal sealed class GreatRockSheet : IShowcaseSheet
     private const float Zoom = 2f;
     private const int RowHeight = 140;
     private const float RockRadius = 21f;
-    private const float FrameDt = 1f / 120f;
     private const int SearchCells = 40;
 
     private static readonly float[] s_wear = [1f, 0.75f, 0.45f, 0.15f];
-    private static readonly float[] s_ages = [0f, 0.06f, 0.14f, 0.24f, 0.36f, 0.52f, 0.72f, 1.0f];
-    private static readonly Vector2[] s_sides = [Vector2.Zero, new(-22f, -2f), new(22f, 2f)];
+    private static readonly float[] s_ages = [0f, 0.1f, 0.17f, 0.25f, 0.34f, 0.44f, 0.58f, 0.74f];
     private static readonly string[] s_columns = ["HERO", "BOULDER", "WHOLE", "WORN", "CRACKED", "SPLITTING", "GONE"];
 
     public void Draw(SheetSurface surface)
@@ -97,7 +93,6 @@ internal sealed class GreatRockSheet : IShowcaseSheet
         surface.Clear(new Vector4(0f, 0f, 0f, 1f));
         GeometryBatch geom = surface.Geometry;
         geom.MinLineThickness = HeroFigures.ArtPixel;
-        PropChipColors colors = new(surface.Art);
         for (int row = 0; row < kinds.Length; row++)
         {
             RectangleF view = Strip(surface, terrain, caves, kinds[row], row, out Matrix4x4 projection);
@@ -105,7 +100,7 @@ internal sealed class GreatRockSheet : IShowcaseSheet
             float step = view.Width / s_ages.Length;
             for (int col = 0; col < s_ages.Length; col++)
             {
-                Breaking(geom, surface, colors, kinds[row], new Vector2(view.X + ((col + 0.5f) * step), view.Y + (view.Height * 0.68f)), s_ages[col]);
+                Breaking(geom, surface, kinds[row], new Vector2(view.X + ((col + 0.5f) * step), view.Y + (view.Height * 0.68f)), s_ages[col]);
             }
 
             geom.End();
@@ -122,35 +117,17 @@ internal sealed class GreatRockSheet : IShowcaseSheet
         surface.Save("great_rock_break.bmp");
     }
 
-    // One frame of the fall the world plays for a rock: the rubble under it, the rock while it still stands, the debris.
-    private static void Breaking(GeometryBatch geom, SheetSurface surface, PropChipColors colors, MineKind mine, Vector2 at, float age)
+    // One frame of the break the world plays: the rubble once it shows, then the pieces and the dust over it.
+    private static void Breaking(GeometryBatch geom, SheetSurface surface, MineKind mine, Vector2 at, float age)
     {
-        MapProp gone = Gone(at);
-        if (age >= PropFallPose.EndSeconds(PropFallKind.Rock))
+        if (age >= GreatRockShatter.RubbleSeconds)
         {
+            MapProp gone = Gone(at);
             GreatRockPainter.DrawRemnant(geom, in gone, surface.Art, mine);
         }
 
-        PropFallPose pose = PropFallPose.Sample(PropFallKind.Rock, age, reduceMotion: false);
-        if (pose.Opacity > 0f)
-        {
-            MapProp rock = Worn(at, 0.01f);
-            GreatRockPainter.Draw(geom, in rock, surface.Art, mine, scaleY: pose.ScaleY, alpha: (byte)(255f * pose.Opacity));
-        }
-
-        colors.UseMine(mine);
-        DebrisParticleEmitter debris = new();
-        Vector2 foot = at + new Vector2(0f, RockRadius * 0.5f);
-        foreach (Vector2 side in s_sides)
-        {
-            debris.SpawnRubble(MapPropKind.GreatRock, foot + side, PropFallPose.EndSeconds(PropFallKind.Rock), colors);
-        }
-        for (float time = 0f; time < age; time += FrameDt)
-        {
-            debris.Update(FrameDt);
-        }
-
-        debris.Draw(geom);
+        MapProp rock = Worn(at, 0.01f);
+        GreatRockShatter.Draw(geom, in rock, surface.Art, mine, age);
     }
 
     private static MapProp Prop(MapPropKind kind, Vector2 at, float radius)

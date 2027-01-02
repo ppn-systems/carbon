@@ -64,12 +64,18 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
     /// Takes what a last blow has destroyed. The map has let go of it already: it is held standing, and its logs and ore
     /// unseen, until <see cref="Release"/> says the blade has arrived.
     /// </summary>
-    public void Fell(in PropImpactEvent impact, bool own, IWorldTerrainView terrain, bool low)
+    public void Fell(in PropImpactEvent impact, bool own, IWorldTerrainView terrain, bool low, bool still = false)
     {
         MapProp prop = impact.Previous;
         if (impact.Category == PropCategory.Structure || KindOf(in prop) is not PropFallKind kind)
         {
             return;
+        }
+
+        // Nothing flies apart for someone who asked for less motion.
+        if (still && kind == PropFallKind.Shatter)
+        {
+            kind = PropFallKind.Rock;
         }
 
         // Low shows the stump at once: nothing leaves the picture.
@@ -103,7 +109,9 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
         if (GivesLoot(kind))
         {
             // The logs start their arc when the tree meets the ground, the ore when the rock breaks.
-            float gives = kind == PropFallKind.Rock ? PropFallPose.EndSeconds(kind) : PropFallPose.ThudSeconds(kind);
+            float gives = kind is PropFallKind.Rock or PropFallKind.Shatter
+                ? PropFallPose.EndSeconds(PropFallKind.Rock)
+                : PropFallPose.ThudSeconds(kind);
             loot.NoteDeath(LootKey(leaving.TileX, leaving.TileY), prop.WorldPosition, animTime + gives);
         }
 
@@ -118,13 +126,9 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
         {
             case PropFallKind.Rock:
                 debris.SpawnRubble(prop.Type, GroundOf(in prop), PropFallPose.EndSeconds(kind), colors);
-                if (prop.Type == MapPropKind.GreatRock)
-                {
-                    // A rock two tiles wide comes apart to both sides.
-                    debris.SpawnRubble(prop.Type, GroundOf(in prop) + new Vector2(-22f, -2f), PropFallPose.EndSeconds(kind), colors);
-                    debris.SpawnRubble(prop.Type, GroundOf(in prop) + new Vector2(22f, 2f), PropFallPose.EndSeconds(kind), colors);
-                }
-
+                break;
+            case PropFallKind.Shatter:
+                // Its pieces are drawn by the break itself.
                 break;
             case PropFallKind.Pressed:
                 debris.SpawnCells(GroundOf(in prop), 8, colors.Of(prop.Type, 0), colors.Of(prop.Type, 1), 0f, hash);
@@ -194,6 +198,11 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
                 TreeGrowthStage.Young => PropFallKind.YoungTree,
                 TreeGrowthStage.Sapling or TreeGrowthStage.Stump or _ => null,
             };
+        }
+
+        if (prop.Type == MapPropKind.GreatRock)
+        {
+            return PropFallKind.Shatter;
         }
 
         return prop.Category == PropCategory.Mineral ? PropFallKind.Rock : PropFallKind.Pressed;

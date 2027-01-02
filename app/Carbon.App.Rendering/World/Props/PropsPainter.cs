@@ -55,6 +55,14 @@ internal sealed class PropsPainter(
             return;
         }
 
+        if (fallen.Kind == PropFallKind.Shatter)
+        {
+            GreatRockShatter.Draw(
+                batch, fallen.Prop, art.Library, GreatRockPainter.MineOf(frame.Chunks, fallen.Prop), fallen.Age);
+            return;
+        }
+
+        // Under Reduce Motion a great rock leaves as any rock does.
         if (fallen.Prop.Type == MapPropKind.GreatRock)
         {
             GreatRockPainter.Draw(
