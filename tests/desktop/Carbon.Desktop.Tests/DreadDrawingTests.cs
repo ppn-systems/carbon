@@ -75,7 +75,7 @@ public sealed class DreadDrawingTests
 
         // The glints begin a pass of their own, which here would fail inside this one.
         DreadView reflection = Running(SignKind.LateReflection, 1f);
-        capture.Draw(batch => DreadPainter.DrawGlints(in frame, batch, in reflection)).Should().BeEmpty();
+        capture.Draw(batch => DreadPainter.DrawGlints(in frame, batch, in reflection, new HeroEcho(), default, null)).Should().BeEmpty();
     }
 
     [Theory]
@@ -111,6 +111,22 @@ public sealed class DreadDrawingTests
     }
 
     [Fact]
+    public void What_the_echo_tells_is_how_the_hero_stood_a_moment_ago()
+    {
+        HeroEcho echo = new();
+        for (int i = 0; i < 100; i++)
+        {
+            echo.Note(new Vector2(i, 0f), Vector2.UnitX, moving: true, 0.05f);
+        }
+
+        echo.Ago(0f).Position.X.Should().Be(99f);
+        echo.Ago(1f).Position.X.Should().BeApproximately(79f, 1.5f);
+        echo.Forget();
+        echo.Note(new Vector2(5f, 0f), Vector2.UnitY, moving: false, 0.05f);
+        echo.Ago(2f).Position.X.Should().Be(5f, "nothing older is kept");
+    }
+
+    [Fact]
     public void A_frame_with_a_sign_running_allocates_nothing()
     {
         using GeometryCapture capture = new();
@@ -125,6 +141,7 @@ public sealed class DreadDrawingTests
             Running(SignKind.Shape, 1f), Running(SignKind.Ripple, 1f), Running(SignKind.Eyes, 1f),
             Running(SignKind.LateReflection, 1f), Running(SignKind.GlowcapsDark, 2f), Running(SignKind.LanternSinks, 0.9f),
         ];
+        HeroEcho echo = new();
         capture.Batch.Begin();
 
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, i =>
@@ -136,7 +153,7 @@ public sealed class DreadDrawingTests
             DreadPainter.DimLights(lights, in dread, Tile, ImpactFeelOptions.Default);
             _ = DreadPainter.Carried(in light, in dread, ImpactFeelOptions.Default);
             capture.Batch.End();
-            DreadPainter.DrawGlints(in frame, capture.Batch, in dread);
+            DreadPainter.DrawGlints(in frame, capture.Batch, in dread, echo, default, null);
             capture.Batch.Begin();
         });
 

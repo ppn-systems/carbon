@@ -6,6 +6,7 @@ using Carbon.App.Rendering.Atmospherics.Dread;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.World.Frame;
+using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Generators;
 
@@ -60,7 +61,8 @@ internal static class DreadPainter
     }
 
     /// <summary>What shines in the dark, over the light map. The batch is begun and ended here, and only for such a sign.</summary>
-    public static void DrawGlints(in WorldFrame frame, GeometryBatch batch, in DreadView dread)
+    public static void DrawGlints(
+        in WorldFrame frame, GeometryBatch batch, in DreadView dread, HeroEcho echo, in FigureViews views, IVectorArtLibrary? art)
     {
         Sign sign = dread.Sign;
         bool eyes = sign.Kind == SignKind.Eyes;
@@ -76,7 +78,7 @@ internal static class DreadPainter
         }
         else
         {
-            LateReflectionSign.Draw(batch, in sign, WildPixels.Of(batch));
+            ReflectionSign.Draw(batch, in sign, echo, in views, art);
         }
 
         batch.End();

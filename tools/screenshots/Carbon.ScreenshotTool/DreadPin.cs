@@ -14,6 +14,8 @@ namespace Carbon.ScreenshotTool;
 /// <param name="Step">What each frame after the shot adds, in seconds.</param>
 internal sealed record DreadPin(SignKind Kind, Vector2 Tiles, float Age, float Step)
 {
+    private Vector2? _place;
+
     /// <summary>Reads <c>kind:dx:dy:age:step</c>; <see langword="null"/> without words.</summary>
     public static DreadPin? Read(string? words)
     {
@@ -40,13 +42,14 @@ internal sealed record DreadPin(SignKind Kind, Vector2 Tiles, float Age, float S
             : this.Kind == SignKind.GlowcapsDark ? 4.5f
             : this.Kind == SignKind.LanternSinks ? 1.8f
             : this.Kind == SignKind.Ripple ? 3.2f
-            : this.Kind == SignKind.LateReflection ? 3f
+            : this.Kind == SignKind.LateReflection ? 5f
             : 8f;
-        Vector2 place = hero + (this.Tiles * tileSize);
+        // The sign stands where it was first put, whatever the hero does after.
+        Vector2 place = _place ??= hero + (this.Tiles * tileSize);
 
         // A tile's middle, as the signs stand.
         place = new Vector2((MathF.Floor(place.X / tileSize) + 0.5f) * tileSize, (MathF.Floor(place.Y / tileSize) + 0.5f) * tileSize);
-        Sign sign = new(this.Kind, place, Vector2.UnitX, this.Age + (this.Step * frames), seconds, 2u);
+        Sign sign = new(this.Kind, place, Vector2.UnitX, this.Age + (this.Step * frames), seconds, this.Kind == SignKind.LateReflection ? 3u : 2u);
         return seen with { Sign = sign };
     }
 }
