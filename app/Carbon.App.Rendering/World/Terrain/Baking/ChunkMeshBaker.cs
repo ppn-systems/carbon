@@ -27,6 +27,9 @@ internal sealed class ChunkMeshBaker(IGraphicsDevice device, IVectorArtLibrary? 
     /// <summary>Gets the vertices of the last bake.</summary>
     public int VertexCount { get; private set; }
 
+    /// <summary>See <see cref="ChunkGeometryBaker.Prepare"/>.</summary>
+    public bool Prepare(Chunk2D chunk, ChunkWorld2D world, Func<bool> hasTime) => _geometry.Prepare(chunk, world, hasTime);
+
     /// <summary>Bakes one chunk of a world, in the buffers of <paramref name="replaced"/> when they are large enough.</summary>
     public BakedChunk Bake(Chunk2D chunk, ChunkWorld2D world, ChunkMesh2D? replaced = null)
     {

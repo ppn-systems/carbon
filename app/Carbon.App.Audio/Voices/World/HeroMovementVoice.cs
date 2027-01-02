@@ -40,6 +40,13 @@ internal sealed class HeroMovementVoice(GameAudio audio)
             audio.Play(AudioCueIds.Splash);
         }
 
+        // Into the lava and out of it: the heavy splash, and the hiss of what meets it.
+        if (now.InLava != before.InLava && !dead)
+        {
+            audio.Play(AudioCueIds.Splash);
+            audio.Play(AudioCueIds.SkillFire);
+        }
+
         float moved = Vector2.Distance(now.Position, before.Position);
 
         if (Stride.IsLeap(moved, tileSize))

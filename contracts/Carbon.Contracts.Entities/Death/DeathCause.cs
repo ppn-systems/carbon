@@ -22,4 +22,7 @@ public enum DeathCause : byte
 
     /// <summary>The blast of a charge they threw themself (ADR-228 D7).</summary>
     Explosion = 4,
+
+    /// <summary>Lava of the underworld, or the fire it set (ADR-227 D8).</summary>
+    Lava = 5,
 }

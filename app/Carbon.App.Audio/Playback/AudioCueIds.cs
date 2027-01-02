@@ -107,6 +107,7 @@ internal static class AudioCueIds
     public const string StatusSlimed = "status_slimed";
     public const string StatusWarHaste = "status_war_haste";
     public const string Campfire = "campfire_crackle";
+    public const string Lava = "lava_bubble";
     public const string Rain = "rain_loop";
     public const string RainOnRoof = "rain_roof_loop";
     public const string ForgeCharge = "forge_charge";
@@ -146,7 +147,10 @@ internal static class AudioCueIds
     public const string AmbienceVolcanic = "amb_volcanic";
     public const string AmbienceSky = "amb_sky";
     public const string AmbienceCave = "amb_cave";
-    public const string AmbienceUnderworld = "amb_underworld";
+    public const string AmbienceGlowcap = "amb_glowcap";
+    public const string AmbienceSunless = "amb_sunless";
+    public const string AmbienceCrystal = "amb_crystal";
+    public const string AmbienceFireSea = "amb_firesea";
     public const string MusicUnderworldThin = "music_underworld_thin";
     public const string DreadSteps = "dread_steps";
     public const string DreadStone = "dread_stone";
@@ -175,5 +179,6 @@ internal static class AudioCueIds
     public const string MusicColdDay = "music_cold_day";
     public const string MusicColdNight = "music_cold_night";
     public const string MusicVolcanic = "music_volcanic";
+    public const string MusicUnderworld = "music_underworld";
     public const string DeathSting = "music_death_sting";
 }

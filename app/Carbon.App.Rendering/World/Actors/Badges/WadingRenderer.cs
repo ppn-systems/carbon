@@ -40,6 +40,18 @@ internal static class WadingRenderer
     /// <summary>Fraction of the body height a bather is drawn below the water of a hot spring.</summary>
     public const float SpringSinkFraction = 0.34f;
 
+    // The lava's light from below: how high up the body it reaches, and how strongly; and how much of the colour of the
+    // melt takes what is under its surface.
+    private const float GlowHeight = 0.24f;
+    private const float GlowMix = 0.07f;
+    private const int GlowSteps = 3;
+    private const int CalmSteps = 3;
+    private const int AllArcs = (1 << BodyRings.Arcs) - 1;
+    private const float MoltenMix = 0.9f;
+    private static readonly ColorRgba s_calm = new(0x2A, 0x06, 0x04, 80);
+    private static readonly ColorRgba s_glow = new(0xFF, 0x8A, 0x1E, 255);
+    private static readonly ColorRgba s_molten = new(0x74, 0x1A, 0x06, 255);
+
     /// <summary>Speed above which a body counts as moving through the water.</summary>
     private const float MovingFrom = 6f;
 
@@ -57,7 +69,9 @@ internal static class WadingRenderer
     /// <param name="BodyHeight">The drawn body height, in world units.</param>
     /// <param name="Down">How far down the diveable water a diver is, 0 to 1.</param>
     /// <param name="InSpring">Stands in the warm water of a hot spring (ADR-213), which hides what is held.</param>
-    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false)
+    /// <param name="InLava">Stands in lava (ADR-227 D8): sunk as in water, with fire where the water has foam.</param>
+    /// <param name="RingArcs">In lava: which quarters of a ring lie over lava, one bit each (<see cref="BodyRings.Arc"/>).</param>
+    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false, bool InLava = false, int RingArcs = 0)
     {
         /// <summary>Gets a value indicating whether the actor is in the water at all.</summary>
         public bool IsWading => this.Depth > MinDepth;
@@ -66,6 +80,11 @@ internal static class WadingRenderer
     /// <summary>Gets the wading state of a bather in a hot spring: in it to the waist.</summary>
     public static Wade Bathing(float bodyHeight, float radius) =>
         new(1f, SpringSinkFraction * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.27f), SwimState.Wading, bodyHeight, InSpring: true);
+
+    /// <summary>Gets the wading state of a body in lava at a depth of 0 to 1: to the waist at the most.</summary>
+    public static Wade Molten(float depth, float bodyHeight, float radius, int ringArcs) =>
+        new(depth, depth * MaxSinkFraction * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.27f),
+            depth > MinDepth ? SwimState.Wading : SwimState.Walking, bodyHeight, InLava: true, RingArcs: ringArcs);
 
     /// <summary>Resolves the wading state of an actor standing at <paramref name="position"/>.</summary>
     /// <param name="world">The streaming world.</param>
@@ -113,6 +132,17 @@ internal static class WadingRenderer
     public static void DrawBehind(GeometryBatch batch, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
     {
         ArgumentNullException.ThrowIfNull(batch);
+        if (wade.IsWading && wade.InLava)
+        {
+            // The melt lies calmer and darker around a body, so that it is found at a glance: in steps, with no edge.
+            float widest = wade.RingArcs == AllArcs ? CalmSteps : 1;
+            for (int step = (int)widest; step >= 1; step--)
+            {
+                float across = wade.HalfWidth * (0.6f + (0.9f * step));
+                PixelGround.Disk(batch, foot, across, across * 0.45f, s_calm);
+            }
+        }
+
         if (wade.IsWading && wade.State != SwimState.Diving && !feel.Plain)
         {
             DrawRings(batch, foot, in wade, velocity, time, seed, feel, near: false);
@@ -153,6 +183,12 @@ internal static class WadingRenderer
             return;
         }
 
+        if (wade.InLava)
+        {
+            DrawInLava(batch, mark, foot, in wade, velocity, time, seed, feel);
+            return;
+        }
+
         ColorRgba water = wade.InSpring ? WaterTint.Spring : WaterTint.At(art, foot, tileSize, wade.Depth, wade.Down);
         if (wade.State == SwimState.Diving)
         {
@@ -174,10 +210,42 @@ internal static class WadingRenderer
         }
     }
 
+    // The glow from below takes the body first, then what is under the surface takes the lava's colour.
+    private static void DrawInLava(
+        GeometryBatch batch, int mark, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
+    {
+        // A warm light from below, strongest at the surface and gone at the chest: the face keeps its own colours.
+        for (int step = GlowSteps; step >= 1; step--)
+        {
+            _ = batch.TintBelow(mark, foot.Y - (wade.BodyHeight * GlowHeight * step / GlowSteps), s_glow, GlowMix);
+        }
+
+        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, MoltenMix);
+        if (left > right)
+        {
+            return;
+        }
+
+        WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
+        BodyLavaPainter.Line(batch, in line, foot.Y);
+        if (!feel.Plain)
+        {
+            DrawRings(batch, foot, in wade, velocity, time, seed, feel, near: true);
+            BodyLavaPainter.Fire(batch, in line, foot.Y, time, seed, feel.Still);
+        }
+    }
+
     private static void DrawRings(GeometryBatch batch, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel, bool near)
     {
         Span<BodyRing> rings = stackalloc BodyRing[BodyRings.Most];
-        int count = BodyRings.Resolve(time, seed, velocity.LengthSquared() > MovingFrom * MovingFrom, feel.Still, rings);
+        float pace = wade.InLava ? BodyLavaPainter.RingPace : 1f;
+        int count = BodyRings.Resolve(time * pace, seed, velocity.LengthSquared() > MovingFrom * MovingFrom, feel.Still, rings);
+        if (wade.InLava)
+        {
+            BodyLavaPainter.Rings(batch, foot, wade.HalfWidth, rings[..count], near, wade.RingArcs);
+            return;
+        }
+
         BodyWaterPainter.Rings(batch, foot, wade.HalfWidth, rings[..count], near);
     }
 
