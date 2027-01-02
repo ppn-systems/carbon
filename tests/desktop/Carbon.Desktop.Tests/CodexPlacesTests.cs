@@ -77,12 +77,15 @@ public sealed class CodexPlacesTests : IDisposable
     public void EveryBiomeAndPlace_HasAllItsWords(string code)
     {
         Localizer words = Words(code);
+
+        // The table of the language itself: a lookup would answer in English for a line this one lacks.
+        IReadOnlyDictionary<string, string> own = LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!).GetTable(code);
         List<string> keys = [.. Enum.GetValues<BiomeKind>().Select(CodexAtlasPage.AboutKey)];
         keys.AddRange(CodexPlaces.All.SelectMany(static p => s_parts.Select(part => p.Key + "." + part)));
 
         foreach (string key in keys)
         {
-            words.TryGet(key, out _).Should().BeTrue($"{code} says {key}");
+            own.ContainsKey(key).Should().BeTrue($"{code} says {key}");
         }
 
         foreach (CodexPlace place in CodexPlaces.All)
