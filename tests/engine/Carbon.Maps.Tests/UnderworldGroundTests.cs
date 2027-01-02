@@ -146,10 +146,6 @@ public sealed class UnderworldGroundTests
                 UnderworldTile tile = rig.Ground.SampleTile(x, y);
                 soils[(int)tile.Soil]++;
                 tile.Region.Should().Be(rig.Ground.Regions.RegionAt(x, y));
-                if (tile.Soil == UnderworldSoil.Lava)
-                {
-                    tile.Region.Should().Be(UnderworldRegion.SeaOfFire);
-                }
             }
         }
 
@@ -160,6 +156,41 @@ public sealed class UnderworldGroundTests
 
         soils.Should().OnlyContain(count => count > 0);
     }
+
+    [Fact]
+    public void Lakes_OfEachLand_AreWaterOrLavaAsTheLandAsks()
+    {
+        UnderworldRig rig = new(1337UL);
+        int[] tiles = new int[4];
+        int[] water = new int[4];
+        int[] lava = new int[4];
+        for (int y = -1600; y < 1600; y += 4)
+        {
+            for (int x = -1600; x < 1600; x += 4)
+            {
+                UnderworldTile tile = rig.Ground.SampleTile(x, y);
+                int land = (int)tile.Region;
+                tiles[land]++;
+                water[land] += tile.Soil is UnderworldSoil.ShallowWater or UnderworldSoil.DeepWater ? 1 : 0;
+                lava[land] += tile.Soil == UnderworldSoil.Lava ? 1 : 0;
+            }
+        }
+
+        double shore = Share(water, tiles, UnderworldRegion.SunlessShore);
+        Share(water, tiles, UnderworldRegion.SeaOfFire).Should().Be(0);
+        Share(lava, tiles, UnderworldRegion.SeaOfFire).Should().BeGreaterThan(0.08);
+        foreach (UnderworldRegion land in (ReadOnlySpan<UnderworldRegion>)
+            [UnderworldRegion.GlowcapForest, UnderworldRegion.SunlessShore, UnderworldRegion.CrystalForest])
+        {
+            Share(water, tiles, land).Should().BeGreaterThan(0.03, "{0} has lakes", land);
+            Share(lava, tiles, land).Should().BeInRange(0.001, 0.03, "{0} has a few small pools", land);
+        }
+
+        shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.GlowcapForest), "the largest lakes lie there");
+        shore.Should().BeGreaterThan(2 * Share(water, tiles, UnderworldRegion.CrystalForest));
+    }
+
+    private static double Share(int[] of, int[] tiles, UnderworldRegion land) => (double)of[(int)land] / tiles[(int)land];
 
     [Fact]
     public void SampleTile_OfAKnownCell_AllocatesNothing()

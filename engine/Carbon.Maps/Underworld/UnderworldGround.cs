@@ -24,16 +24,13 @@ internal sealed class UnderworldGround
     private const float RaggedFrequency = 0.09f;
     private const float RockFrequency = 0.045f;
     private const float TerraceFrequency = 0.06f;
-    private const float LavaFrequency = 0.028f;
     private const float TerraceLine = 0.63f;
-    private const float LavaLine = 0.56f;
     private const ulong Salt = 0xD84C1A6F3B95E027UL;
 
     private readonly UnderworldCellResolver _cells;
     private readonly UnderworldLakes _lakes;
     private readonly FractalNoise2D _rock;
     private readonly FractalNoise2D _terrace;
-    private readonly FractalNoise2D _lava;
     private readonly FractalNoise2D _ragged;
 
     public UnderworldGround(ulong seed, UnderworldCellResolver cells)
@@ -43,7 +40,6 @@ internal sealed class UnderworldGround
         _lakes = new UnderworldLakes(seed, this.Regions);
         _rock = new FractalNoise2D(seed ^ Salt);
         _terrace = new FractalNoise2D(seed ^ Salt ^ 0x9E3779B97F4A7C15UL);
-        _lava = new FractalNoise2D(seed ^ Salt ^ 0xBF58476D1CE4E5B9UL);
         _ragged = new FractalNoise2D(seed ^ Salt ^ 0x94D049BB133111EBUL);
     }
 
@@ -59,15 +55,9 @@ internal sealed class UnderworldGround
             return new UnderworldTile(region, UnderworldSoil.Way, 0);
         }
 
-        if (_lakes.TryGetWater(tileX, tileY, out UnderworldSoil water))
+        if (_lakes.TryGet(tileX, tileY, region, out UnderworldSoil filling))
         {
-            return new UnderworldTile(region, water, 0);
-        }
-
-        if (region == UnderworldRegion.SeaOfFire &&
-            _lava.Evaluate(tileX * LavaFrequency, tileY * LavaFrequency, octaves: 3) > LavaLine)
-        {
-            return new UnderworldTile(region, UnderworldSoil.Lava, 0);
+            return new UnderworldTile(region, filling, 0);
         }
 
         if (_rock.Evaluate(tileX * RockFrequency, tileY * RockFrequency, octaves: 3) > RockLine(region))
