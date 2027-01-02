@@ -17,7 +17,7 @@ One chain of quests, in chapters, that leads a new player from the first night t
 
 Each quest in `quests.json` names its `speaker` (an NPC code, checked at server start), its `recommendedLevel` (1 or more, never lower than the quest before it; it stops nobody) and, where it has them, a `scene` (a lower_snake id) and a `choice`.
 
-A `choice` is one of `first_ember`, `confession`, `embers` and `root_fire`, each with the options 1 and 2 and each asked by one quest. A quest with a choice can never be skipped. Its hand-in carries the answer: the server refuses a missing or unknown one, and one sent where none is asked, and then pays nothing and moves nothing. The answer is saved in the character's row together with the reward, never changes, and is told to that player alone. The reward is the same whatever the answer. No shipped quest asks for a choice yet.
+A `choice` is one of `first_ember`, `confession`, `embers` and `root_fire`, each with the options 1 and 2 and each asked by one quest. A quest with a choice can never be skipped. Its hand-in carries the answer: the server refuses a missing or unknown one, and one sent where none is asked, and then pays nothing and moves nothing. The answer is saved in the character's row together with the reward, never changes, and is told to that player alone. The reward is the same whatever the answer.
 
 ## The story in the book
 
@@ -54,6 +54,18 @@ The words of the scene and the choice are the screenshot tool's own: the shipped
 | Choice | ![choice, small window, en](../screenshots/447-a-window-that-tells/choice-small-en.png) | ![choice, small window, vi](../screenshots/447-a-window-that-tells/choice-small-vi.png) | ![choice, usual window, en](../screenshots/447-a-window-that-tells/choice-usual-en.png) | ![choice, usual window, vi](../screenshots/447-a-window-that-tells/choice-usual-vi.png) |
 
 ## Words
+
+The story is told only in the locale files. `quests.json` names which quest plays which scene and which asks which choice; the scene `awakening` opens the story and no quest names it.
+
+| Key | Holds |
+| :--- | :--- |
+| `quest.<id>.text` | What is said when the quest is offered. |
+| `quest.<id>.done` | What is said when the met goal is handed in. |
+| `quest.<id>.hint` | Keys and places, apart from what anyone says. |
+| `scene.<id>.<n>.text`, `scene.<id>.<n>.speaker` | One page of a scene, numbered from 1, and the NPC code of who says it. |
+| `quest.choice.<id>.ask`, `quest.choice.<id>.<1\|2>`, `quest.choice.<id>.<1\|2>.leads` | The question, each option and what it leads to. |
+
+A line may have a form for an answer already given, by the suffix `.<choice>_<1|2>`, in both forms and both languages. A line of the story holds at most three sentences, and `QuestStoryWordingTests` holds these rules.
 
 A thing is called what the game calls it: goals, texts, hints, notices and tips use the names of the item, monster, structure, biome and world lines, in both languages. Skyhaven is "Vân Thành" and the Overworld "Hạ Giới" in Vietnamese. A key is written as its `{key_…}` placeholder. `WordingTests` holds this.
 
