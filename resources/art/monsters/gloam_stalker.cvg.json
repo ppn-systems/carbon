@@ -7,7 +7,6 @@
   "impactMaterial": "flesh",
   "arrival": "leap",
   "deathStyle": "dissolve",
-  "meleeClip": "attack_leap",
   "windupTremble": 0.35,
   "headTopOffset": 31.0,
   "accentColor": "#C7D2D8",
@@ -290,6 +289,53 @@
             "legRight": {"dx": 1, "rotDeg": 16},
             "armBack": {"dx": 2, "dy": 1, "rotDeg": -24},
             "armFront": {"dx": 2, "dy": 1, "rotDeg": -34}
+          },
+          "ease": "out"
+        },
+        {"t": 1, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}}
+      ]
+    },
+    "attack": {
+      "duration": 0.7,
+      "loop": false,
+      "phaseMarks": {"windupEnd": 0.5, "travelEnd": 0.62, "activeEnd": 0.74},
+      "tracks": [
+        {"t": 0, "bones": {"body": {}, "tail": {}, "head": {}, "legLeft": {}, "legRight": {}, "armBack": {}, "armFront": {}}},
+        {
+          "t": 0.34,
+          "bones": {
+            "body": {"dy": 1.4},
+            "tail": {"dy": 1.4, "rotDeg": 6},
+            "head": {"dx": -2, "dy": 2},
+            "legLeft": {},
+            "legRight": {},
+            "armBack": {"dy": 0.6},
+            "armFront": {"dx": -3, "dy": -2, "rotDeg": 62}
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "body": {"dy": 1.4},
+            "tail": {"dy": 1.4, "rotDeg": 6},
+            "head": {"dx": -2, "dy": 2},
+            "legLeft": {},
+            "legRight": {},
+            "armBack": {"dy": 0.6},
+            "armFront": {"dx": -3, "dy": -2, "rotDeg": 62}
+          },
+          "ease": "in"
+        },
+        {
+          "t": 0.68,
+          "bones": {
+            "body": {"dx": 2, "dy": 1},
+            "tail": {"dx": 1, "dy": 1, "rotDeg": -6},
+            "head": {"dx": 4, "dy": 1},
+            "legLeft": {},
+            "legRight": {},
+            "armBack": {"dy": 0.4, "rotDeg": 8},
+            "armFront": {"dx": 4, "dy": -1, "rotDeg": -64}
           },
           "ease": "out"
         },

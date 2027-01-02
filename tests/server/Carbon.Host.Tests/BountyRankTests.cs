@@ -35,6 +35,8 @@ public sealed class BountyRankTests
     public void Pool_HoldsExactlyTheCommonSpeciesOfItsLevels(BountyTier tier, int lowest, int highest)
     {
         ushort[] expected = [.. s_creatures.Catalog.Definitions.ToArray()
+            // The one that follows comes of itself and no board names it (ADR-231).
+            .Where(d => d.Id != "gloam_stalker")
             // A species of the underworld is asked for at Platinum only, whatever level it starts at (ADR-227).
             .Where(d => d is { IsBoss: false, IsElite: false, ArchetypeId: not 0 } && (d.PreferredBiomes.Any(BiomeLand.IsDeep)
                 ? tier == BountyTier.Platinum

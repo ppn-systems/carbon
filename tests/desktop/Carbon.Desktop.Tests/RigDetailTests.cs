@@ -66,6 +66,8 @@ public sealed class RigDetailTests
         ["monsters/tempest_roc.cvg.json"] = new("root@0,0 cape@0,-30 tail@0,-16 legLeft@-5,-14 legRight@5,-14 body@0,-25 armBack@-8,-33 armFront@8,-33 head@0,-40 headgear@0,-46 aura@0,-28", "attack attack_cast attack_leap attack_spell idle walk", "58/76", "E97B38D1EA87BABC"),
         ["monsters/thornback_boar.cvg.json"] = new("root@0,0 tail@-10.5,-13 legLeft@-6,-7 legRight@-4.5,-7 body@0,-11 armBack@5,-7 armFront@6.8,-7 head@7,-12 headgear@7,-17", "attack attack_leap idle rest rest_side run shake walk", "26/30", "F5B8BA7BF7FA2105"),
         ["monsters/wild_slime.cvg.json"] = new("root@0,0 body@0,-1.5 head@0,-10 headgear@0,-17.5 aura@0,-10", "attack attack_leap attack_spell idle rest shake walk", "24/25", "C806C2A4FFAEAC6B"),
+        // The one that follows (ADR-231) was captured when it was drawn.
+        ["monsters/gloam_stalker.cvg.json"] = new("root@0,0 cape@0,-22 body@0,-14 tail@-8,-17 head@0,-23 headgear@0,-26 legLeft@-3,-14 legRight@3,-14 armBack@-4.8,-22.5 armFront@4.8,-22.5 aura@0,-22", "attack attack_leap idle run walk", "36/46", "51704248032B3B99"),
         ["monsters/tide_reaver.cvg.json"] = new("root@0,0 tail@-10,-6 legLeft@-7,-4.5 legRight@-5,-4.5 body@0,-6.5 armBack@5,-4.5 armFront@7,-4.5 head@8,-7.5 headgear@8,-11", "<bog_lurker.cvg.json", "20/25.2", "-"),
         ["monsters/sand_crawler_hatchling.cvg.json"] = new("root@0,0 legLeft@0,-4 body@0,-6 armBack@-8,-6 armFront@8,-6 head@0,-11 headgear@0,-18 aura@0,-8", "walk", "20/17.6", "8829A17F0D30283E"),
         ["monsters/plains_stalker_hound.cvg.json"] = new("root@0,0 tail@-8.8,-13 legLeft@-6.5,-10 legRight@5.5,-10 body@0,-13.5 armBack@-4.2,-10 armFront@4.2,-10 head@3,-17.5 headgear@3,-23", "walk", "32/31.5", "9F5B132192CA04FE"),
@@ -103,7 +105,7 @@ public sealed class RigDetailTests
     public void AllMonsterRigs_HaveAtLeast30Shapes()
     {
         string[] files = Directory.GetFiles(Path.Combine(s_artRoot.Value, "monsters"), "*.cvg.json");
-        files.Should().HaveCount(54, "every shipped monster rig is part of the detail pass");
+        files.Should().HaveCount(55, "every shipped monster rig is part of the detail pass");
 
         foreach (string file in files)
         {

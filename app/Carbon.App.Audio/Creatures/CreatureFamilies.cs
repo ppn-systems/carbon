@@ -14,8 +14,8 @@ internal static class CreatureFamilies
         102 or 116 or 119 or 126 or 146 or 152 => CreatureFamily.Stone,
         // frost_wolf, abyss_eel, abyss_leviathan, thornback_boar, bog_lurker, shade_panther,
         // cinder_salamander, plains_stalker_hound, sand_wyrm, tundra_yeti, tidecaller_hydra, pale_wader,
-        // shard_stag, kiln_hound
-        103 or 113 or 114 or 118 or 120 or 122 or 124 or 131 or 135 or 136 or 139 or 149 or 150 or 153 => CreatureFamily.Beast,
+        // shard_stag, kiln_hound, gloam_stalker
+        103 or 113 or 114 or 118 or 120 or 122 or 124 or 131 or 135 or 136 or 139 or 149 or 150 or 153 or 155 => CreatureFamily.Beast,
         // shore_crab, dune_scorpion, sand_crawler_hatchling, sun_scarab_pharaoh, crypt_spider, gloom_snapper, prism_weaver
         110 or 121 or 130 or 138 or 142 or 148 or 151 => CreatureFamily.Insect,
         // skeleton_archer, death_knight, bone_stalker, crypt_warden

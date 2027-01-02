@@ -125,6 +125,7 @@
     { "monster": "shard_stag", "effect": "bleeding", "chance": 0.3 },
     { "monster": "prism_weaver", "effect": "weakness", "chance": 0.25 },
     { "monster": "magma_tortoise", "effect": "burning", "chance": 0.35 },
-    { "monster": "kiln_hound", "effect": "burning", "chance": 0.25 }
+    { "monster": "kiln_hound", "effect": "burning", "chance": 0.25 },
+    { "monster": "gloam_stalker", "effect": "slowed", "chance": 0.3 }
   ]
 }

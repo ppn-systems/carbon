@@ -45,6 +45,7 @@ public sealed class WorldTickOrderTests
         "rain",
         "monster-watch",
         "villager-rest",
+        "stalking",
         "simulation",
         "status-pulses",
         "survival-events",

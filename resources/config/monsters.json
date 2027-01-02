@@ -2713,7 +2713,7 @@
         "speed": 150
       },
       "aggroRange": 220,
-      "leashRange": 900,
+      "leashRange": 420,
       "engageRange": 30,
       "retreatRange": 0,
       "patrolRadius": 0,
