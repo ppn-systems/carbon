@@ -236,6 +236,12 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | fishing | 35–54 | 407 | 2,047 | 0.20 | yes | silverthorn_rod, best water, hour and biome |
 | fishing | 55–74 | 645 | 3,469 | 0.19 | yes | emberite_rod, best water, hour and biome |
 | fishing | 75–155 | 896 | 4,931 | 0.18 | yes | starfall_rod, best water, hour and biome |
+| mining with charges | 1–7 | 160 | 348 | 0.46 | yes | small_charge on CopperVein, 2 x the veins of a pick |
+| mining with charges | 8–19 | 160 | 1,268 | 0.13 | yes | small_charge on CopperVein, 2 x the veins of a pick |
+| mining with charges | 20–34 | 546 | 1,141 | 0.48 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 35–54 | 546 | 2,047 | 0.27 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 55–74 | 546 | 3,469 | 0.16 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 75–155 | 546 | 4,931 | 0.11 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
 | bounties | 1–7 | 516 | 348 | 1.48 | yes | best tier Wood |
 | bounties | 8–19 | 1,263 | 1,268 | 1.00 | yes | best tier Bronze |
 | bounties | 20–34 | 1,698 | 1,141 | 1.49 | yes | best tier Silver |

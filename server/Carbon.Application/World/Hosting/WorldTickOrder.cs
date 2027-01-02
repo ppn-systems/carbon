@@ -101,6 +101,8 @@ internal sealed class WorldTickOrder
             new("auto-doors", world.DoorRound.Step),
             new("siege", world.Siege.Step),
             new("lightning", world.Lightning.StepLocked),
+            // Before the despawns, so that a monster a blast kills leaves in the tick it went off.
+            new("blasts", world.Blasts.StepLocked),
             new("despawns", world.Despawns.StepLocked),
             new("fishing", world.Fishing.StepLocked),
             new("harvest-saves", () => world.HarvestSaves?.Step()),

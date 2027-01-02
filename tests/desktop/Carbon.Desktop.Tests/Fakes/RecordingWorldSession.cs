@@ -179,7 +179,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public Carbon.App.Abstractions.World.Combat.IDefenceSession Defence => QuietFeatures.Instance;
 
-    public Carbon.App.Abstractions.World.Exploration.ILightningSession Lightning => QuietFeatures.Instance;
+    public Carbon.App.Abstractions.World.Exploration.IHazardSessions Hazards => QuietFeatures.Instance;
 
     public Carbon.App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
@@ -338,7 +338,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public Carbon.App.Abstractions.World.Activities.IAchievementSession Achievements => QuietFeatures.Instance;
 
     public global::Carbon.App.Abstractions.World.Activities.Runs.IBountySession Bounties => new RecordingBounties(this);
-    public global::Carbon.App.Abstractions.World.Social.IDuelSession Duels => UnusedPort<global::Carbon.App.Abstractions.World.Social.IDuelSession>.Instance;
+    public global::Carbon.App.Abstractions.World.Social.IDuelSession Duels => QuietFeatures.Instance;
 
     public global::Carbon.App.Abstractions.World.Social.IGuildWarSession GuildWars => UnusedPort<global::Carbon.App.Abstractions.World.Social.IGuildWarSession>.Instance;
 

@@ -164,6 +164,10 @@ public static class AttackTelegraphRenderer
         area.Fill(batch, PixelGround.Pixel(batch), area.Radius, ColorRgba.White.WithAlpha((byte)(FlashAlpha * left * strength)));
     }
 
+    /// <summary>A circle of danger that is no monster's blow, as a charge's: fill meeting rim is when it strikes.</summary>
+    public static void DrawDanger(GeometryBatch batch, Vector2 centre, float radius, float fill, float drift, bool plain, bool warning) =>
+        DrawArea(batch, TelegraphArea.Circle(centre, radius), fill, s_meleeColor, drift, plain, warning);
+
     // Fill meets rim is the hit.
     private static void DrawArea(GeometryBatch batch, in TelegraphArea area, float fill, ColorRgba color, float drift, bool plain, bool warning)
     {

@@ -56,6 +56,9 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     /// <summary>Gets or sets the season value of the firework this item sets off (ADR-109 D5); 0 is none.</summary>
     public byte Firework { get; set; }
 
+    /// <summary>Gets or sets what the charge this item is does (ADR-228 D5); <see langword="null"/> = not a charge.</summary>
+    public ItemChargeConfig? Charge { get; set; }
+
     /// <summary>Gets the baseline melee combat damage.</summary>
     public float BaseDamage { get; set; } = 12f;
 

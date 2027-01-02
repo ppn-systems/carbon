@@ -90,6 +90,7 @@ internal static class BalanceAnalysis
             .. QuestRewardModel.Measure(content.Economy, content.Quests, run),
             .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
             .. FishingRewardModel.Measure(content.Economy, run),
+            .. ChargeMiningModel.Measure(content, profile, run),
             .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, ticketValue),
         ];
         IncomeSourceRow.Check(income, violations);
