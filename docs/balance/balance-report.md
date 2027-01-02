@@ -20,7 +20,7 @@ Far stages (ADR-186): the growth per stage that meets the realm hours of `design
 | ---: | --- | ---: | ---: | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | `forsaken_stray` | 0 | 1 | 25 / 2 | 0.0 | sim | 0 / 0 | Cấp 0 | 100 | 24 | 3.1 | 9 |
 | 2 | `ash_initiate` | 10,000 | 8 | 50 / 4 | 0.5 | sim | 22 / 0 | Cấp 0 | 316 | 64 | 3.5 | 18 |
-| 3 | `ironblood_wanderer` | 50,000 | 15 | 80 / 6 | 1.3 | sim | 48 / 1 | Cấp 1 | 532 | 97 | 5.5 | 17 |
+| 3 | `ironblood_wanderer` | 50,000 | 15 | 80 / 6 | 1.3 | sim | 49 / 1 | Cấp 1 | 532 | 97 | 5.5 | 17 |
 | 4 | `blackbrand_warden` | 250,000 | 26 | 120 / 8 | 2.8 | sim | 97 / 4 | Cấp 1 | 916 | 136 | 8.7 | 18 |
 | 5 | `bloodsworn_knight` | 1,500,000 | 45 | 180 / 10 | 8.8 | sim | 200 / 9 | Cấp 2 | 1,816 | 248 | 11.0 | 24 |
 | 6 | `abysswalker` | 10,000,000 | 79 | 260 / 12 | 31.9 | sim | 437 / 18 | Cấp 3 | 3,522 | 742 | 8.0 | 29 |
