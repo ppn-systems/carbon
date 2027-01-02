@@ -23,13 +23,12 @@ public sealed class ChargeSessionTests
         ManualClock clock = new();
         ChargeSession session = new(clock, new ServerClock());
         ChargeView[] shown = new ChargeView[ChargeSession.Capacity];
-        using ChargeLitEvent lit = new() { FromX = 1f, FromY = 2f, X = 10f, Y = 20f, ReachTiles = 2f, BlastTick = 390 };
+        using ChargeLitEvent lit = new() { X = 10f, Y = 20f, ReachTiles = 2f, BlastTick = 390 };
 
         // The client's latest server time is tick 300; the blast is 90 ticks later.
         session.OnLit(lit, serverSeconds: 10.0, TickRate);
 
         session.Copy(shown).Should().Be(1);
-        shown[0].From.Should().Be(new Vector2(1f, 2f));
         shown[0].At.Should().Be(new Vector2(10f, 20f));
         shown[0].ReachTiles.Should().Be(2f);
         shown[0].SecondsToBlast.Should().BeApproximately(3f, 0.001f);
@@ -43,16 +42,13 @@ public sealed class ChargeSessionTests
     }
 
     [Fact]
-    public void TheOwnCharge_IsKnownByWhereItWasThrownFrom_AndBurnsUntilItsBlast()
+    public void TheOwnCharge_IsKnownByTheTileAskedFor_AndBurnsUntilItsBlast()
     {
         ManualClock clock = new();
         ChargeSession session = new(clock, new ServerClock(clock));
-        using ChargeLitEvent another = new() { FromX = 900f, BlastTick = 90 };
-        using ChargeLitEvent own = new() { FromX = 5f, BlastTick = 90 };
+        using ChargeLitEvent own = new() { X = 80f, Y = 16f, BlastTick = 90 };
 
-        session.Thrown(Vector2.Zero);
-        session.OnLit(another, serverSeconds: 0.0, TickRate);
-        session.IsOwnBurning.Should().BeFalse("it was thrown from far off");
+        session.Asked(new Vector2(80f, 16f));
         session.OnLit(own, serverSeconds: 0.0, TickRate);
         session.IsOwnBurning.Should().BeTrue();
 
@@ -61,15 +57,16 @@ public sealed class ChargeSessionTests
     }
 
     [Fact]
-    public void AFriendsChargeBesideTheHero_GivesWayToTheNearerOne()
+    public void AFriendsChargeBesideOnesOwn_DoesNotCountAsOnesOwn()
     {
         ManualClock clock = new();
         ChargeSession session = new(clock, new ServerClock(clock));
-        using ChargeLitEvent friends = new() { FromX = 40f, BlastTick = 300 };
-        using ChargeLitEvent own = new() { FromX = 2f, BlastTick = 90 };
+        using ChargeLitEvent friends = new() { X = 112f, Y = 16f, BlastTick = 300 };
+        using ChargeLitEvent own = new() { X = 80f, Y = 16f, BlastTick = 90 };
 
-        session.Thrown(Vector2.Zero);
+        session.Asked(new Vector2(80f, 16f));
         session.OnLit(friends, serverSeconds: 0.0, TickRate);
+        session.IsOwnBurning.Should().BeFalse("it lies on the tile beside the one asked for");
         session.OnLit(own, serverSeconds: 0.0, TickRate);
         session.OnLit(friends, serverSeconds: 0.0, TickRate);
         clock.Advance(TimeSpan.FromSeconds(3.1));
@@ -78,11 +75,31 @@ public sealed class ChargeSessionTests
     }
 
     [Fact]
-    public void AChargeNobodyThrewHere_IsNotTheOwn()
+    public void ASecondPressBeforeTheWordOfTheFirst_DoesNotUnmakeIt()
     {
-        ChargeSession session = new(new ManualClock(), new ServerClock());
-        using ChargeLitEvent lit = new() { BlastTick = 90 };
+        ManualClock clock = new();
+        ChargeSession session = new(clock, new ServerClock(clock));
+        using ChargeLitEvent first = new() { X = 80f, Y = 16f, BlastTick = 90 };
 
+        session.Asked(new Vector2(80f, 16f));
+        session.Asked(new Vector2(16f, 16f));
+        session.OnLit(first, serverSeconds: 0.0, TickRate);
+
+        session.IsOwnBurning.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AChargeNobodyAskedForHere_OrAskedForLongAgo_IsNotTheOwn()
+    {
+        ManualClock clock = new();
+        ChargeSession session = new(clock, new ServerClock(clock));
+        using ChargeLitEvent lit = new() { X = 80f, Y = 16f, BlastTick = 900 };
+        session.OnLit(lit, serverSeconds: 0.0, TickRate);
+        session.IsOwnBurning.Should().BeFalse();
+
+        // Asked and refused: a friend who sets one there later has not answered it.
+        session.Asked(new Vector2(80f, 16f));
+        clock.Advance(TimeSpan.FromSeconds(2.5));
         session.OnLit(lit, serverSeconds: 0.0, TickRate);
 
         session.IsOwnBurning.Should().BeFalse();
