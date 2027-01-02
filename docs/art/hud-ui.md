@@ -207,3 +207,49 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
    fills towards the cost (`SkillSlotReading`). A skill ready again is white (`SlotReactions.ReadyWhiteSeconds`) before it pops; Reduce Flashes
    weakens the white and the ring (`SlotReactions.FlashShare`). The tooltip says the same facts as the page (`SkillFacts`).
 7. **Chat** has no box until it is hovered or typed in ([chat.md](../social/chat.md)).
+
+## Under the ground
+
+In the underworld the same interface is uneasy. Nothing moves to another place and nothing says anything false.
+
+1. **One mood.** `UnderworldSense` alone asks whether the hero is below and makes the `UnderworldMood` from that and the
+   `Dread` of the hero. The skin carries it (`NineSliceUiSkin.Mood`); plates, frames and screens read it. It sets in over
+   `UnderworldSense.SetInSeconds`, lets go over `UnderworldSense.LetGoSeconds` and holds while no world is there. There is
+   no second palette: the mood darkens and cools the colours of `UiPalette`.
+2. **Never lie.** Life, mana, food, cooldowns, items, targets, numbers and buttons are right, still and readable. Text
+   keeps its colour, and the glass under it only gets darker and more closed. No false chat line, blow or moved button.
+3. **Plates.** The glass is colder and darker, the hairline breaks at `MoodLines.Breaks` places and the ember line burns
+   low and uneven like a coal (`MoodLines`). With dread the plates lose their colour, and the line is nearly out but for
+   single cells.
+4. **Edge of the screen.** Dark cells that breathe (`UnderworldMood.BreathSeconds`), under every plate and never over an
+   actor, whose room a monster's rig sets. With high dread broken fingers reach in, at most `DreadEdge.FingerShare` of the screen. The low-health edge
+   takes its place (`DreadEdge`).
+5. **Arrival.** No banner: the name of the land comes up letter after letter out of order, stands in the upper third over
+   a smear of dark and goes out like a flame, with one short line under it. Its letters are bone, not brass, not quite
+   level and not equally bright (`DeepArrivalWidget`). A land is named when the hero has
+   stayed in it for a moment, and again only after two minutes. The name waits behind the film of a climb. It stays over the
+   hero's name plate, and the interact prompt waits until it is gone.
+6. **Map, compass, clock.** The unexplored stirs at its border and sends short roots out into itself, further with more
+   dread; into what was explored it reaches one cell at most (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The brass rim of the maps
+   is tarnished (`MapRim`). The clock has no hour: a dark dial whose hand trembles.
+7. **Portrait and death.** With high dread and no fight the portrait looks aside for a moment, a few times in an hour. At a
+   death the light closes in on the hero, stays a moment and goes out (`DeathVeil`). The window has a title of its own over
+   the same cause as above ground.
+8. **Settings.** Reduce Motion: nothing breathes, creeps or trembles. Reduce Flashes: the ember line burns evenly and the
+   letters of an arrival fade together.
+
+Stills at 1280x720 in Vietnamese; each window has its twin from above ground.
+
+| Land | Low dread | High dread |
+| :--- | :--- | :--- |
+| Glowcap Forest | ![Glowcap Forest, low dread](../screenshots/478-a-screen-that-is-afraid/deep_glow_low.png) | ![Glowcap Forest, high dread](../screenshots/478-a-screen-that-is-afraid/deep_glow_high.png) |
+| Sunless Shore | ![Sunless Shore, low dread](../screenshots/478-a-screen-that-is-afraid/deep_shore_low.png) | ![Sunless Shore, high dread](../screenshots/478-a-screen-that-is-afraid/deep_shore_high.png) |
+| Crystal Forest | ![Crystal Forest, low dread](../screenshots/478-a-screen-that-is-afraid/deep_crystal_low.png) | ![Crystal Forest, high dread](../screenshots/478-a-screen-that-is-afraid/deep_crystal_high.png) |
+| Sea of Fire | ![Sea of Fire, low dread](../screenshots/478-a-screen-that-is-afraid/deep_fire_low.png) | ![Sea of Fire, high dread](../screenshots/478-a-screen-that-is-afraid/deep_fire_high.png) |
+
+| Screen | Under the ground | Above ground |
+| :--- | :--- | :--- |
+| HUD and arrival | ![The name of a land coming up out of the dark](../screenshots/478-a-screen-that-is-afraid/deep_arrival.png) | ![The HUD above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface.png) |
+| World Map | ![World Map under the ground](../screenshots/478-a-screen-that-is-afraid/deep_map.png) | ![World Map above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface_map.png) |
+| Bag | ![Bag under the ground](../screenshots/478-a-screen-that-is-afraid/deep_bag.png) | ![Bag above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface_bag.png) |
+| Death screen | ![Death screen under the ground](../screenshots/478-a-screen-that-is-afraid/deep_death.png) | ![Death screen above ground](../screenshots/478-a-screen-that-is-afraid/deep_surface_death.png) |

@@ -486,6 +486,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _worldRenderer!.Dread = seen;
+        _hudState.Dread = _dread.Current.Level;
         return seen;
     }
 
