@@ -53,11 +53,11 @@ internal sealed class ActionParts
         this.Blasts = blasts.Step;
         ConsumableUseService consumables = new(
             built.Environment.Meals,
-            new ThrownItemUse(
+            new LitItemUse(
                 new FireworkLaunch(
                     built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held,
                     built.Dependencies.TickRate),
-                blasts.Throw),
+                blasts.SetDown),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(

@@ -9,6 +9,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Maps.Weather;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -53,7 +54,7 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(8)]
-    [InlineData(LitCharges.Capacity)] // Every player throws on the same tick, so the buffer fills and empties at once.
+    [InlineData(LitCharges.Capacity)] // Every player sets one down on the same tick, so the buffer fills and empties at once.
     public void StepFixedTick_WithChargesGoingOffAllTheTime_StaysWithinAllocationBudget(int players)
     {
         ItemSlot stack = new((ushort)ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("ember_charge"), 20);
@@ -69,11 +70,13 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
             int before = thrown;
             foreach (PlayerState hero in heroes)
             {
-                // A stack never runs out, so every fuse that is done is followed by another throw.
+                // A stack never runs out, so every fuse that is done is followed by another charge.
                 thrown += 20 - hero.Inventory.GetSlot(0).Quantity;
                 hero.Inventory.SetSlot(0, in stack);
+                // The charge lies at its owner's feet, who must live through all of them.
+                harness.World.Simulation.Entities.SetHealth(hero.Entity, new HealthComponent(1000f, 1000f));
                 Vector2 feet = harness.World.Simulation.Entities.GetTransform(hero.Entity).Position;
-                harness.World.EnqueueAttackInput(hero.Session.ConnectionId, 0UL, feet + new Vector2(96f, 0f), 0);
+                harness.World.EnqueueAttackInput(hero.Session.ConnectionId, 0UL, feet, 0);
             }
 
             most = Math.Max(most, thrown - before);
@@ -87,7 +90,7 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
 
         int warm = thrown;
         AllocationResult window = AllocationProbe.Measure(MeasuredTicks, warmupIterations: 0, _ => Step());
-        output.WriteLine($"charges: {thrown - warm} thrown, {most} at once, {window.BytesPerIteration:F1} B/tick ({window})");
+        output.WriteLine($"charges: {thrown - warm} set down, {most} at once, {window.BytesPerIteration:F1} B/tick ({window})");
 
         (thrown - warm).Should().BeGreaterThan(5 * players, "charges went off through the whole run");
         most.Should().Be(players);

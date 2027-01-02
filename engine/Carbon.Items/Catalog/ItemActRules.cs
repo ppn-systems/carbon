@@ -14,7 +14,8 @@ namespace Carbon.Items.Catalog;
 public static class ItemActRules
 {
     /// <summary>
-    /// Gets the act of using <paramref name="held"/>: a meal, a drink, a thing put down, or else a swing. A consumable that
+    /// Gets the act of using <paramref name="held"/>: a meal, a drink, a thing put down, or else a swing. A charge is set down
+    /// as a seed is sown (ADR-229). Any other consumable that
     /// is neither eaten nor drunk (a scroll, a map, a horn, a rune) is <see cref="PlayerAct.None"/>.
     /// </summary>
     /// <param name="held">What the hand holds, <see langword="null"/> for nothing.</param>
@@ -34,6 +35,11 @@ public static class ItemActRules
 
         if (held.Category == ItemCategory.Consumable)
         {
+            if (held.Charge is not null)
+            {
+                return PlayerAct.Sow;
+            }
+
             if (entry is not null && ConsumableRules.IsDrink(entry))
             {
                 return PlayerAct.Drink;

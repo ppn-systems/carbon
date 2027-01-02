@@ -60,6 +60,15 @@ internal sealed class ChargeStage(SpriteVfxPass sheets, ImpactPresenter impact)
         }
     }
 
+    /// <summary>Draws the charge in hand faintly on the aimed tile, with the circle it will blast.</summary>
+    public static void DrawAim(in WorldFrame frame, GeometryBatch batch, in ChargeAim aim)
+    {
+        if (aim.IsShown)
+        {
+            ChargePainter.DrawAim(batch, in aim, frame.TileSize, frame.Plain);
+        }
+    }
+
     /// <summary>Draws the ground under the figures and adds the light.</summary>
     public void DrawGround(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
     {

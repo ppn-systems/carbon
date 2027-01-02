@@ -23,6 +23,7 @@ public sealed class ItemActRulesTests
     [InlineData("old_treasure_map", false, PlayerAct.None)]
     [InlineData("firework_tet", false, PlayerAct.None)]
     [InlineData("sapling", false, PlayerAct.Sow)]
+    [InlineData("small_charge", false, PlayerAct.Sow)]
     [InlineData("wood_axe", false, PlayerAct.Swing)]
     public void AShippedItem_IsSeenAs(string code, bool isMeal, PlayerAct expected)
     {

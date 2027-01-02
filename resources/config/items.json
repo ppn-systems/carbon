@@ -6880,14 +6880,14 @@
       ],
       "charge": {
         "burnSeconds": 3,
-        "throwTiles": 5,
+        "setDownTiles": 2,
         "reachTiles": 1.5,
         "rockDamage": 900,
         "rockTier": 1,
         "monsterDamage": 45,
         "selfHarmShare": 0.25
       },
-      "actionHint": "Charge | Throw it, then stand clear"
+      "actionHint": "Charge | Set it down, then stand clear"
     },
     {
       "id": 579,
@@ -6905,14 +6905,14 @@
       ],
       "charge": {
         "burnSeconds": 3,
-        "throwTiles": 5,
+        "setDownTiles": 2,
         "reachTiles": 2,
         "rockDamage": 1900,
         "rockTier": 3,
         "monsterDamage": 90,
         "selfHarmShare": 0.35
       },
-      "actionHint": "Charge | Throw it, then stand clear"
+      "actionHint": "Charge | Set it down, then stand clear"
     },
     {
       "id": 580,
@@ -6930,14 +6930,14 @@
       ],
       "charge": {
         "burnSeconds": 4,
-        "throwTiles": 5,
+        "setDownTiles": 2,
         "reachTiles": 2.5,
         "rockDamage": 2400,
         "rockTier": 4,
         "monsterDamage": 140,
         "selfHarmShare": 0.5
       },
-      "actionHint": "Charge | Throw it, then stand clear"
+      "actionHint": "Charge | Set it down, then stand clear"
     }
   ]
 }

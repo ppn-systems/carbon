@@ -18,6 +18,7 @@ using Carbon.App.Gameplay.Interaction;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Abstractions;
+using Carbon.App.Gameplay.Input;
 
 namespace Carbon.App.Scenes.InWorld;
 
@@ -31,6 +32,7 @@ internal sealed class WorldPicture
     private readonly CameraRig2D _rig;
     private readonly InteractionController _interaction;
     private readonly ArenaGroundFeed _arenaGround;
+    private readonly WorldInteractionInput _worldInput;
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Func<ulong, RectangleF>? _textBoxOf;
     private readonly LostSessionMenu _lostSession;
@@ -43,7 +45,8 @@ internal sealed class WorldPicture
         HudOverlay hud,
         CameraRig2D rig,
         InteractionController interaction,
-        ArenaGroundFeed arenaGround)
+        ArenaGroundFeed arenaGround,
+        WorldInteractionInput worldInput)
     {
         _readModel = readModel;
         _options = options;
@@ -52,6 +55,7 @@ internal sealed class WorldPicture
         _rig = rig;
         _interaction = interaction;
         _arenaGround = arenaGround;
+        _worldInput = worldInput;
         _lostSession = new LostSessionMenu(hud);
         _rest = new RestPromptBuilder(readModel, readModel, readModel, readModel, readModel, readModel.Season);
         _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
@@ -71,7 +75,8 @@ internal sealed class WorldPicture
     {
         HudState state = _hud.State;
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
-        this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, mouseWorld);
+        ChargeAim charge = _worldInput.ChargeAimAt(mouseScreen, mouseWorld, context.WindowWidth, context.WindowHeight);
+        this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, new AimInput(mouseWorld, state.BuildPalette, charge));
         _hud.Surface.QualityInUse = _world.Quality;
 
         // No prompt while down: there is nothing the hero can do.
@@ -102,7 +107,7 @@ internal sealed class WorldPicture
         return new OverlayText(_hud.Fonts, _hud.NumberFonts, _hud.UiScale.Scale, display.ShowCombatNumbers, display.ShowRealmTitles);
     }
 
-    private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, Vector2 mouseWorld)
+    private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, AimInput aim)
     {
         DisplaySettings display = _hud.Settings.Display;
         _world.EnsureWorldBound(_readModel);
@@ -116,7 +121,7 @@ internal sealed class WorldPicture
             _rig,
             new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _world.TimeScale),
             spriteBatch,
-            new AimInput(mouseWorld, _hud.State.BuildPalette),
+            aim,
             this.WorldText(context, display));
     }
 }

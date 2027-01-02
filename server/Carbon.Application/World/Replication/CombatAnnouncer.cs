@@ -44,7 +44,7 @@ internal sealed class CombatAnnouncer(OutboundTickBuffer outbound, Action<Vector
     }
 
     /// <summary>Tells the players around of a lit charge (ADR-228 D10).</summary>
-    public void QueueChargeLit(Vector2 from, Vector2 at, float reachTiles, ulong blastTick)
+    public void QueueChargeLit(Vector2 at, float reachTiles, ulong blastTick)
     {
         _collectNearbyConnections(at, _recipients);
         if (_recipients.Count == 0)
@@ -54,7 +54,7 @@ internal sealed class CombatAnnouncer(OutboundTickBuffer outbound, Action<Vector
 
         OutboundBatch pending = _outbound.Pending;
         (int offset, int count) = pending.AddRecipients(CollectionsMarshal.AsSpan(_recipients));
-        pending.ChargesLit.Add(new OutboundChargeLit(offset, count, new ChargeLitSnapshot(from.X, from.Y, at.X, at.Y, reachTiles, blastTick)));
+        pending.ChargesLit.Add(new OutboundChargeLit(offset, count, new ChargeLitSnapshot(at.X, at.Y, reachTiles, blastTick)));
     }
 
     /// <summary>Broadcasts a skill or projectile cast from <paramref name="origin"/> aimed along <paramref name="aimDir"/>.</summary>

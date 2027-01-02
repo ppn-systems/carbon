@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Blasts;
 /// <summary>
 /// What a charge does to stone (ADR-228 D6): the rock, ore, great rocks and stalagmites in reach whose tier it has, each once, the
 /// nearest first and at most <see cref="MostRocks"/> of them. A motherlode loses at most half a stage, and only to a
-/// thrower who is still there to join its crew. Nothing else that stands is touched. Call under the world lock.
+/// owner who is still there to join its crew. Nothing else that stands is touched. Call under the world lock.
 /// </summary>
 internal sealed class BlastRocks(
     ChunkWorld2D chunkWorld,
@@ -26,13 +26,13 @@ internal sealed class BlastRocks(
 {
     public const int MostRocks = 12;
 
-    public void BreakLocked(PlayerState? thrower, Vector2 at, ItemChargeConfig charge)
+    public void BreakLocked(PlayerState? owner, Vector2 at, ItemChargeConfig charge)
     {
         Span<Rock> found = stackalloc Rock[MostRocks];
-        int count = this.Find(thrower, at, charge, found);
+        int count = this.Find(owner, at, charge, found);
         for (int i = 0; i < count; i++)
         {
-            this.Strike(thrower, found[i].X, found[i].Y, charge);
+            this.Strike(owner, found[i].X, found[i].Y, charge);
         }
     }
 
@@ -43,7 +43,7 @@ internal sealed class BlastRocks(
         MapPropKind.GreatRock;
 
     // Keeps the nearest few in order; a motherlode covers the tiles round its own and is as near as the nearest of them.
-    private int Find(PlayerState? thrower, Vector2 at, ItemChargeConfig charge, Span<Rock> found)
+    private int Find(PlayerState? owner, Vector2 at, ItemChargeConfig charge, Span<Rock> found)
     {
         float size = chunkWorld.TileSize;
         float radius = charge.ReachTiles * size;
@@ -58,7 +58,7 @@ internal sealed class BlastRocks(
             {
                 if (!chunkWorld.Props.TryGetPropAt(x, y, out MapProp prop) || prop.Destructibility.IsDestroyed ||
                     !IsStone(prop.Type) || prop.Destructibility.HarvestTier > charge.RockTier ||
-                    (prop.Type == MapPropKind.Motherlode && thrower is null))
+                    (prop.Type == MapPropKind.Motherlode && owner is null))
                 {
                     continue;
                 }
@@ -95,7 +95,7 @@ internal sealed class BlastRocks(
         return kept + 1;
     }
 
-    private void Strike(PlayerState? thrower, int x, int y, ItemChargeConfig charge)
+    private void Strike(PlayerState? owner, int x, int y, ItemChargeConfig charge)
     {
         if (!chunkWorld.Props.TryGetPropAt(x, y, out MapProp before))
         {
@@ -113,11 +113,11 @@ internal sealed class BlastRocks(
 
         if (lode)
         {
-            motherlodes.Struck(thrower!, x, y, in before, in after);
+            motherlodes.Struck(owner!, x, y, in before, in after);
         }
         else if (after.Destructibility.IsDestroyed)
         {
-            after = breaking.Broke(thrower, x, y, in before, in after);
+            after = breaking.Broke(owner, x, y, in before, in after);
         }
 
         notice.Tell(x, y, after.Destructibility.CurrentDurability, after.Destructibility.IsDestroyed, after.GrowthStage);

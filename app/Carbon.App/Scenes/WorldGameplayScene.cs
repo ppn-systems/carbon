@@ -202,7 +202,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _flight = new CreativeFlight(_session, _session, _hudOverlay.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _session, _session.Death, _options.Automation, _cameraRig, _worldRenderer, _hudOverlay.Map);
         _feeds = new SessionFeeds(new FeedSources(_session, _session.Events), _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudOverlay.Map, _hudOverlay.Toasts, _sound?.Director);
-        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudOverlay, _cameraRig, _interaction, _arenaGround);
+        _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudOverlay, _cameraRig, _interaction, _arenaGround, _worldInput);
         _pause = new ScenePause(
             _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudOverlay, _sound);
         this.ApplyZoomPreset(_hudOverlay.Settings.Display.CameraZoomPreset);

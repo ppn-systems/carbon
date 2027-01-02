@@ -67,7 +67,8 @@ internal static class ChargeArt
     /// <param name="kind">Which charge (<see cref="Kind"/>).</param>
     /// <param name="foot">Where it stands.</param>
     /// <param name="glow">How much the body is washed in the colour of the blast to come, 0 to 1.</param>
-    public static void Draw(GeometryBatch batch, int kind, Vector2 foot, float glow)
+    /// <param name="alpha">How solid it is drawn, 0 to 1.</param>
+    public static void Draw(GeometryBatch batch, int kind, Vector2 foot, float glow, float alpha = 1f)
     {
         float px = WildPixels.Of(batch);
         string[] art = kind == 0 ? s_bundle : kind == 1 ? s_ball : s_shell;
@@ -89,16 +90,16 @@ internal static class ChargeArt
                     color = Toward(color, glow);
                 }
 
-                WildPixels.Block(batch, origin, column, row, 1, 1, color, px);
+                WildPixels.Block(batch, origin, column, row, 1, 1, color.WithAlphaFactor(alpha), px);
             }
         }
 
-        DrawFuse(batch, origin, px);
+        DrawFuse(batch, origin, px, alpha);
     }
 
-    private static void DrawFuse(GeometryBatch batch, Vector2 origin, float px)
+    private static void DrawFuse(GeometryBatch batch, Vector2 origin, float px, float alpha)
     {
-        ColorRgba cord = new(214, 190, 140, 255);
+        ColorRgba cord = new ColorRgba(214, 190, 140, 255).WithAlphaFactor(alpha);
         WildPixels.Block(batch, origin, 6, -1, 1, 1, cord, px);
         WildPixels.Block(batch, origin, 7, -2, 2, 1, cord, px);
         WildPixels.Block(batch, origin, 9, -3, 1, 1, cord, px);

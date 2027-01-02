@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Social;
@@ -9,6 +11,7 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 
 namespace Carbon.App.Gameplay.Input;
 
@@ -23,7 +26,8 @@ internal sealed class Striking(
     IHeroRequests hero,
     IDuelSession duels,
     HudOverlay hud,
-    PointerOverHud pointer) : IPressHandler
+    PointerOverHud pointer,
+    ChargeAiming charges) : IPressHandler
 {
     private bool _pressIsTheWorlds;
 
@@ -85,9 +89,33 @@ internal sealed class Striking(
             return;
         }
 
-        if (hero.TryTriggerPrimaryAction(aim) && inventory.TryGetHeld(out ItemArchetype? item) && item.Charge is not null)
+        if (charges.TryGetHeld(out ItemChargeConfig? charge))
         {
-            terrain.Hazards.Charges.Thrown(terrain.LocalPlayerInterpolatedPosition);
+            this.SetDown(aim, charge);
+            return;
+        }
+
+        _ = hero.TryTriggerPrimaryAction(aim);
+    }
+
+    // A tile that takes no charge is said here too, and nothing is sent.
+    private void SetDown(Vector2 aim, ItemChargeConfig charge)
+    {
+        if (terrain.TryGetChunkWorld() is not { } world)
+        {
+            return;
+        }
+
+        ChargeSpot spot = charges.Judge(world, aim, charge, out int tileX, out int tileY);
+        if (spot != ChargeSpot.Free)
+        {
+            hud.Toasts.Push(GameText.Get(ChargeAiming.ReasonKey(spot)), NoticeTone.Warning);
+            return;
+        }
+
+        if (hero.TryTriggerPrimaryAction(aim))
+        {
+            terrain.Hazards.Charges.Asked(ChargeSpotRule.CentreOf(tileX, tileY, world.TileSize));
         }
     }
 }

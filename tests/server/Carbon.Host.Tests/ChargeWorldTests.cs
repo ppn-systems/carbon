@@ -35,7 +35,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Charges thrown and gone off in the authoritative world, each rule of ADR-228 D5 to D9 by itself.</summary>
+/// <summary>Charges set down and gone off in the authoritative world, each rule of ADR-228 D5 to D9 and ADR-229 by itself.</summary>
 public sealed class ChargeWorldTests
 {
     // Long enough for every shipped fuse to burn down.
@@ -43,13 +43,13 @@ public sealed class ChargeWorldTests
     private const float Tile = 32f;
 
     [Fact]
-    public void AThrow_TakesOneFromTheHand_TellsOfIt_AndBreaksTheStoneWhenItsFuseIsDone()
+    public void SettingOneDown_TakesOneFromTheHand_TellsOfTheTile_AndBreaksTheStoneWhenItsFuseIsDone()
     {
         Fixture f = new("small_charge");
         f.Lay(MapPropKind.Boulder, 3, 0);
         f.Lay(MapPropKind.Boulder, 7, 0);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
 
         f.Left().Should().Be(4);
         f.H.Step(TestWorld.TickRate);
@@ -58,35 +58,84 @@ public sealed class ChargeWorldTests
         f.Broken(3, 0).Should().BeTrue();
         f.Broken(7, 0).Should().BeFalse("it stands out of reach");
         f.H.World.GroundLootItemIds.Should().NotBeEmpty();
-        f.H.Sinks.ChargesLit.Should().ContainSingle().Which.Charge.ReachTiles.Should().Be(1.5f);
+        Carbon.Abstractions.World.Snapshots.Combat.ChargeLitSnapshot lit = f.H.Sinks.ChargesLit.Should().ContainSingle().Which.Charge;
+        lit.ReachTiles.Should().Be(1.5f);
+        new Vector2(lit.X, lit.Y).Should().Be(new Vector2(2.5f * Tile, 0.5f * Tile), "it lies on the centre of the tile aimed at");
     }
 
     [Fact]
-    public void AThrowBeyondFiveTiles_LandsAtFive()
+    public void ATileJustOutOfReach_TakesNone_AndTheChargeIsNotMovedNearer()
     {
         Fixture f = new("small_charge");
 
-        f.ThrowAt(9, 0);
+        f.SetAt(3, 0);
         f.H.Step(1);
 
-        Carbon.Abstractions.World.Snapshots.Combat.ChargeLitSnapshot lit = f.H.Sinks.ChargesLit.Single().Charge;
-        Vector2.Distance(new Vector2(lit.FromX, lit.FromY), new Vector2(lit.X, lit.Y)).Should().BeApproximately(5f * Tile, 0.5f);
+        f.Left().Should().Be(5);
+        f.H.Sinks.ChargesLit.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("wall")]
+    [InlineData("water")]
+    [InlineData("rock")]
+    [InlineData("built")]
+    [InlineData("behind a wall")]
+    public void ATileThatTakesNone_KeepsTheChargeInTheBag(string what)
+    {
+        Fixture f = new("small_charge");
+        switch (what)
+        {
+            case "wall":
+                f.SetGround(2, 0, new MapTile(BiomeKind.LushPlains, 0f, 0.5f, 0.5f, IsSolid: true, Variant: 1));
+                break;
+            case "water":
+                f.SetGround(2, 0, new MapTile(BiomeKind.DeepOcean, 0f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+                break;
+            case "rock":
+                f.Lay(MapPropKind.Boulder, 2, 0);
+                break;
+            case "built":
+                f.H.World.Chunks.Buildings.ForcePlaceStructure(2, 0, StructureKind.WoodChest);
+                break;
+            default:
+                f.H.World.Chunks.Buildings.ForcePlaceStructure(1, 0, StructureKind.StoneWall);
+                break;
+        }
+
+        f.SetAt(2, 0);
+        f.H.Step(1);
+
+        f.Left().Should().Be(5);
+        f.H.Sinks.ChargesLit.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AMonsterOnTheTile_DoesNotTakeIt()
+    {
+        Fixture f = new("small_charge");
+        Entity mob = f.H.SpawnMonster(500f);
+        f.H.Simulation.Entities.SetTransform(mob, f.H.Simulation.Entities.GetTransform(mob) with { Position = new Vector2(2.5f * Tile, 0.5f * Tile) });
+
+        f.SetAt(2, 0);
+
+        f.Left().Should().Be(4);
     }
 
     [Fact]
     public void Trees_AndVeinsAboveItsTier_Stand()
     {
         Fixture f = new("small_charge");
-        f.Lay(MapPropKind.OakTree, 3, 0);
-        f.Lay(MapPropKind.IronVein, 2, 0);
-        f.Lay(MapPropKind.StalagmiteSpire, 4, 0);
+        f.Lay(MapPropKind.OakTree, 3, 1);
+        f.Lay(MapPropKind.IronVein, 3, 0);
+        f.Lay(MapPropKind.StalagmiteSpire, 3, -1);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
-        f.Untouched(3, 0).Should().BeTrue("a blast does nothing to trees");
-        f.Untouched(2, 0).Should().BeTrue("the small charge has not the tier of iron");
-        f.Broken(4, 0).Should().BeTrue();
+        f.Untouched(3, 1).Should().BeTrue("a blast does nothing to trees");
+        f.Untouched(3, 0).Should().BeTrue("the small charge has not the tier of iron");
+        f.Broken(3, -1).Should().BeTrue();
     }
 
     [Fact]
@@ -95,7 +144,7 @@ public sealed class ChargeWorldTests
         Fixture f = new("ember_charge");
         f.Lay(MapPropKind.StarfallVein, 3, 0);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.Untouched(3, 0).Should().BeTrue();
@@ -112,7 +161,7 @@ public sealed class ChargeWorldTests
         f.H.World.Chunks.Buildings.ForcePlaceStructure(3, 0, built);
         f.H.World.Chunks.Buildings.TryGetStructure(3, 0, out StructureTile before).Should().BeTrue();
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.H.World.Chunks.Buildings.TryGetStructure(3, 0, out StructureTile after).Should().BeTrue();
@@ -128,7 +177,7 @@ public sealed class ChargeWorldTests
         Fixture f = new("ember_charge");
         f.Lay(plant, 3, 0);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.Untouched(3, 0).Should().BeTrue();
@@ -141,7 +190,7 @@ public sealed class ChargeWorldTests
         f.SetGround(4, 0, new MapTile(BiomeKind.LushPlains, 0f, 0.5f, 0.5f, IsSolid: true, Variant: 1));
         MapTile[] before = f.GroundAround(3, 0);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.GroundAround(3, 0).Should().Equal(before);
@@ -151,17 +200,17 @@ public sealed class ChargeWorldTests
     public void ACharge_DoesNotLightAnotherThatLiesInItsReach()
     {
         Fixture f = new("small_charge");
-        PlayerState other = f.Join(new Vector2(5f * Tile, 2f * Tile));
-        f.Lay(MapPropKind.Boulder, 5, 0);
+        PlayerState other = f.Join(new Vector2(3.5f * Tile, 1.5f * Tile));
+        f.Lay(MapPropKind.Boulder, 4, 0);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(TestWorld.TickRate);
-        f.ThrowAt(other, 4, 0);
+        f.SetAt(other, 3, 0);
         f.H.Step((TestWorld.TickRate * 2) + 5);
 
-        f.Broken(5, 0).Should().BeFalse("the first has gone off and the second, beside it, still burns");
+        f.Broken(4, 0).Should().BeFalse("the first has gone off and the second, beside it, still burns");
         f.H.Step(TestWorld.TickRate);
-        f.Broken(5, 0).Should().BeTrue();
+        f.Broken(4, 0).Should().BeTrue();
     }
 
     [Fact]
@@ -185,7 +234,7 @@ public sealed class ChargeWorldTests
         }
 
         (AuthoritativeWorld first, RecordingSink heard) = Open();
-        first.EnqueueAttackInput(1UL, 0UL, new Vector2(112f, 16f), 0);
+        first.EnqueueAttackInput(1UL, 0UL, new Vector2(80f, 16f), 0);
         first.StepFixedTick();
         heard.ChargesLit.Should().ContainSingle();
         await first.FlushDirtyPersistenceAsync();
@@ -207,19 +256,23 @@ public sealed class ChargeWorldTests
     public void OneCharge_BreaksAtMostTwelveRocks()
     {
         Fixture f = new("ember_charge");
-        for (int x = 3; x <= 7; x++)
+        // The row from the hero to the tile stays free.
+        for (int x = 0; x <= 4; x++)
         {
             for (int y = -2; y <= 2; y++)
             {
-                f.Lay(MapPropKind.Boulder, x, y);
+                if (y != 0 || x > 2)
+                {
+                    f.Lay(MapPropKind.Boulder, x, y);
+                }
             }
         }
 
-        f.ThrowAt(5, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         int broken = 0;
-        for (int x = 3; x <= 7; x++)
+        for (int x = 0; x <= 4; x++)
         {
             for (int y = -2; y <= 2; y++)
             {
@@ -228,7 +281,7 @@ public sealed class ChargeWorldTests
         }
 
         broken.Should().Be(12);
-        f.Broken(5, 0).Should().BeTrue("the nearest go first");
+        f.Broken(3, 0).Should().BeTrue("the nearest go first");
     }
 
     [Fact]
@@ -238,7 +291,7 @@ public sealed class ChargeWorldTests
         f.Lay(MapPropKind.Motherlode, 4, 0);
         f.TryProp(4, 0, out MapProp whole).Should().BeTrue();
 
-        f.ThrowAt(4, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.TryProp(4, 0, out MapProp after).Should().BeTrue();
@@ -256,12 +309,12 @@ public sealed class ChargeWorldTests
         static int YieldOf(bool second)
         {
             Fixture f = new("iron_charge");
-            PlayerState other = f.Join(new Vector2(0f, Tile));
+            PlayerState other = f.Join(new Vector2(2.5f * Tile, 1.5f * Tile));
             f.Lay(MapPropKind.Boulder, 3, 0);
-            f.ThrowAt(3, 0);
+            f.SetAt(2, 0);
             if (second)
             {
-                f.ThrowAt(other, 3, 0);
+                f.SetAt(other, 2, 0);
             }
 
             f.H.Step(Burnt);
@@ -277,12 +330,12 @@ public sealed class ChargeWorldTests
     {
         Fixture f = new("iron_charge", WithOneThingInEveryGreatRock);
         f.Lay(MapPropKind.GreatRock, 3, 0);
-        PlayerState other = f.Join(new Vector2(0f, Tile));
+        PlayerState other = f.Join(new Vector2(2.5f * Tile, 1.5f * Tile));
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         if (twoCharges)
         {
-            f.ThrowAt(other, 3, 0);
+            f.SetAt(other, 2, 0);
         }
 
         f.H.Step(Burnt);
@@ -297,7 +350,7 @@ public sealed class ChargeWorldTests
         Fixture f = new("small_charge", WithOneThingInEveryGreatRock);
         f.Lay(MapPropKind.GreatRock, 3, 0);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.Untouched(3, 0).Should().BeTrue();
@@ -309,7 +362,7 @@ public sealed class ChargeWorldTests
     {
         Fixture f = new("iron_charge");
 
-        f.ThrowAt(0, 0);
+        f.SetAt(0, 0);
         f.H.Step(TestWorld.TickRate * 3);
         f.H.Step(1);
 
@@ -322,7 +375,7 @@ public sealed class ChargeWorldTests
         Fixture f = new("ember_charge");
         f.H.Simulation.Entities.SetHealth(f.H.Player.Entity, new HealthComponent(20f, 100f));
 
-        f.ThrowAt(0, 0);
+        f.SetAt(0, 0);
         f.H.Step(Burnt);
 
         f.H.Sinks.PlayerDeaths.Should().ContainSingle().Which.Death.Cause.Should().Be(DeathCause.Explosion);
@@ -334,7 +387,7 @@ public sealed class ChargeWorldTests
     public void TheCreativeAndTheProtected_AreNotHurt(bool creative)
     {
         Fixture f = new("ember_charge");
-        f.ThrowAt(0, 0);
+        f.SetAt(0, 0);
         if (creative)
         {
             f.H.Player.SourceCharacter = f.H.Player.SourceCharacter with { Flags = f.H.Player.SourceCharacter.Flags | CharacterTraits.CreativeMode };
@@ -350,12 +403,12 @@ public sealed class ChargeWorldTests
     }
 
     [Fact]
-    public void AThrow_EndsProtection_AsAnyBlowDoes()
+    public void SettingOneDown_EndsProtection_AsAnyBlowDoes()
     {
         Fixture f = new("small_charge");
         f.H.Player.ProtectedUntilTick = ulong.MaxValue;
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
 
         f.H.IsProtected.Should().BeFalse();
     }
@@ -366,7 +419,7 @@ public sealed class ChargeWorldTests
         Fixture f = new("ember_charge");
         PlayerState other = f.Join(new Vector2(3f * Tile, 0f));
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.Health(other).Should().Be(100f);
@@ -380,20 +433,20 @@ public sealed class ChargeWorldTests
             EntityKind.Npc, WorldActorCatalog.GeneralTrader, "trader", 1, new Vector2(3f * Tile, 0f), 100f, 0f, 8f, 0f, 1UL));
         f.H.Simulation.TryGetEntityByNetworkId(villager, out Entity body).Should().BeTrue();
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(Burnt);
 
         f.H.Simulation.Entities.GetHealth(body).Current.Should().Be(100f);
-        f.H.Sinks.CombatHits.Should().BeEmpty();
+        f.H.Sinks.CombatHits.Should().OnlyContain(h => h.DefenderNetworkId == f.H.Player.Session.PlayerNetworkId, "only the owner stands in reach to be hurt");
     }
 
     [Fact]
-    public void AMonsterInReach_IsHurtByTheOneWhoThrew()
+    public void AMonsterInReach_IsHurtByTheOneWhoSetIt()
     {
         Fixture f = new("small_charge");
         Entity mob = f.H.SpawnMonster(500f);
 
-        f.ThrowAt(1, 0);
+        f.SetAt(1, 0);
         f.H.Step(Burnt);
 
         f.H.Simulation.Entities.GetHealth(mob).Current.Should().BeLessThan(500f);
@@ -401,12 +454,12 @@ public sealed class ChargeWorldTests
     }
 
     [Fact]
-    public void AKillByIt_IsTheThrowers()
+    public void AKillByIt_IsItsOwners()
     {
         Fixture f = new("small_charge");
         Entity mob = f.H.SpawnMonster(10f);
 
-        f.ThrowAt(1, 0);
+        f.SetAt(1, 0);
         f.H.Step(Burnt);
 
         f.H.Sinks.CombatHits.Should().Contain(h => h.IsKilled && h.AttackerNetworkId == f.H.Player.Session.PlayerNetworkId);
@@ -433,13 +486,13 @@ public sealed class ChargeWorldTests
     }
 
     [Fact]
-    public void AThrowerWhoHasLeft_BreaksTheRock_AndHurtsNobody()
+    public void AnOwnerWhoHasLeft_BreaksTheRock_AndHurtsNobody()
     {
         Fixture f = new("iron_charge");
         Entity mob = f.H.SpawnMonster(500f);
         f.Lay(MapPropKind.Boulder, 2, 0);
 
-        f.ThrowAt(1, 0);
+        f.SetAt(1, 0);
         f.H.World.LeaveWorld(f.H.Player.Session.ConnectionId).Should().BeTrue();
         f.H.Step(Burnt);
 
@@ -450,14 +503,14 @@ public sealed class ChargeWorldTests
     }
 
     [Fact]
-    public void AThrowerWhoIsDeadWhenItGoesOff_BreaksTheRock_AndIsCreditedWithNothing()
+    public void AnOwnerWhoIsDeadWhenItGoesOff_BreaksTheRock_AndIsCreditedWithNothing()
     {
         Fixture f = new("iron_charge");
         Entity mob = f.H.SpawnMonster(10f);
         f.Lay(MapPropKind.Boulder, 2, 0);
         f.Lay(MapPropKind.Motherlode, 0, 2);
 
-        f.ThrowAt(1, 1);
+        f.SetAt(1, 1);
         f.H.Player.IsDead = true;
         f.H.Step(Burnt);
 
@@ -468,19 +521,19 @@ public sealed class ChargeWorldTests
     }
 
     [Fact]
-    public void AThrowerWhomTheBlastKills_KeepsTheCreditForAllOfIt()
+    public void AnOwnerWhomTheBlastKills_KeepsTheCreditForAllOfIt()
     {
         Fixture f = new("ember_charge");
         f.H.Simulation.Entities.SetHealth(f.H.Player.Entity, new HealthComponent(10f, 100f));
         _ = f.H.SpawnMonster(10f);
         f.Lay(MapPropKind.Motherlode, 2, 0);
 
-        f.ThrowAt(1, 0);
+        f.SetAt(1, 0);
         f.H.Step(Burnt);
 
         f.H.Player.IsDead.Should().BeTrue();
         f.H.Sinks.CombatHits.Should().Contain(h => h.IsKilled && h.AttackerNetworkId == f.H.Player.Session.PlayerNetworkId);
-        f.Untouched(2, 0).Should().BeFalse("only a thrower who is counted strikes a motherlode");
+        f.Untouched(2, 0).Should().BeFalse("only an owner who is counted strikes a motherlode");
     }
 
     [Theory]
@@ -497,7 +550,7 @@ public sealed class ChargeWorldTests
             f.H.World.Chunks.Buildings.ForcePlaceStructure(1, 0, StructureKind.StoneWall);
         }
 
-        f.ThrowAt(0, 0); // Laid down: a throw lands short of a wall.
+        f.SetAt(0, 0); // At the hero's own feet, this side of the wall.
         f.H.Step(Burnt);
 
         f.Broken(1, 1).Should().BeTrue();
@@ -509,13 +562,13 @@ public sealed class ChargeWorldTests
     {
         Fixture f = new("small_charge");
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.H.Step(TestWorld.TickRate);
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
 
         f.Left().Should().Be(4);
         f.H.Step(Burnt);
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
         f.Left().Should().Be(3);
     }
 
@@ -524,7 +577,7 @@ public sealed class ChargeWorldTests
     {
         Fixture f = new("small_charge", d => d with { WorldKind = WorldKind.TownHub });
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
 
         f.Left().Should().Be(5);
     }
@@ -537,7 +590,7 @@ public sealed class ChargeWorldTests
     {
         Fixture f = new("small_charge", d => d with { GeneratorKind = generator });
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
 
         f.Left().Should().Be(5);
     }
@@ -549,7 +602,7 @@ public sealed class ChargeWorldTests
         PlayerState hero = f.H.Player;
         hero.Bout = new DuelFighter(new ActiveDuel(1U, hero.Session.ConnectionId, hero.Session.ConnectionId + 1UL, 0UL, TestWorld.TickRate), hero, hero);
 
-        f.ThrowAt(3, 0);
+        f.SetAt(2, 0);
 
         f.Left().Should().Be(5);
     }
@@ -582,6 +635,8 @@ public sealed class ChargeWorldTests
                 }
             }
 
+            // In the middle of tile (0, 0), so that the tile two along the row is just within reach.
+            this.H.Simulation.Entities.SetTransform(this.H.Player.Entity, new Transform2D(new Vector2(Tile / 2f)));
             _item = (ushort)this.H.Rules.ItemCatalog.ResolveId(charge);
             this.H.Hold(new ItemSlot(_item, 5));
         }
@@ -612,14 +667,12 @@ public sealed class ChargeWorldTests
 
         public int Lying(uint item) => this.H.World.LyingLoot.Entries.Where(e => e.Item.ItemId == item).Sum(e => e.Item.Quantity);
 
-        public void ThrowAt(int tileX, int tileY) => this.ThrowAt(this.H.Player, tileX, tileY);
+        public void SetAt(int tileX, int tileY) => this.SetAt(this.H.Player, tileX, tileY);
 
-        public void ThrowAt(PlayerState player, int tileX, int tileY)
+        public void SetAt(PlayerState player, int tileX, int tileY)
         {
             player.PendingAttackAbility = 0;
-            player.PendingAttackAim = tileX == 0 && tileY == 0
-                ? this.H.Simulation.Entities.GetTransform(player.Entity).Position
-                : new Vector2((tileX + 0.5f) * Tile, (tileY + 0.5f) * Tile);
+            player.PendingAttackAim = new Vector2((tileX + 0.5f) * Tile, (tileY + 0.5f) * Tile);
             player.HasPendingAttack = true;
             _ = this.H.Attack();
         }
@@ -629,7 +682,7 @@ public sealed class ChargeWorldTests
                 kind,
                 new PropSite((Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y)), new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile)),
                 10f,
-                isSolid: false,
+                isSolid: true,
                 default));
 
         public bool TryProp(int x, int y, out MapProp prop) => this.H.World.Chunks.Props.TryGetPropAt(x, y, out prop);

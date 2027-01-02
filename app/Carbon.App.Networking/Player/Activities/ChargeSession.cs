@@ -26,9 +26,11 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
     /// <summary>How long after its blast a charge is kept, for the smoke and the scorched ground.</summary>
     public const float AfterSeconds = 4f;
 
-    // The server's word of the own throw comes within this, and starts within this of where the hero stood.
+    // The server's word of the own charge comes within this of the press; a refused press is answered by nothing.
     private const double OwnWithinSeconds = 2.0;
-    private const float OwnWithinDistance = 64f;
+
+    // Presses that can wait for their word at once: one the server refuses does not unmake the one before it.
+    private const int Awaited = 4;
 
     // No fuse of the shipped charges comes near it; a clock that is far off must not leave one lying for ever.
     private const double LongestFuse = 10.0;
@@ -39,9 +41,8 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
     private readonly Lit[] _charges = new Lit[Capacity];
     private int _next;
     private uint _count;
-    private Vector2 _thrownFrom;
-    private long? _thrownAt;
-    private float _ownMissSquared;
+    private readonly (Vector2 At, long Time, bool Waits)[] _asked = new (Vector2, long, bool)[Awaited];
+    private int _nextAsked;
     private long _ownLitAt;
     private float _ownFuseSeconds;
 
@@ -58,24 +59,36 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
     }
 
     /// <inheritdoc/>
-    public void Thrown(Vector2 from)
+    public void Asked(Vector2 at)
     {
         lock (_gate)
         {
-            _thrownFrom = from;
-            _thrownAt = _time.GetTimestamp();
-            _ownMissSquared = float.PositiveInfinity;
+            _asked[_nextAsked] = (at, _time.GetTimestamp(), true);
+            _nextAsked = (_nextAsked + 1) % Awaited;
         }
     }
 
     private struct Lit
     {
         public uint Number;
-        public Vector2 From;
         public Vector2 At;
         public float ReachTiles;
         public float FuseSeconds;
         public long Received;
+    }
+
+    // Two charges are never set down by one hero, and the tile says which of all the charges told of is the own.
+    private bool IsAwaitedLocked(Vector2 at)
+    {
+        for (int i = 0; i < _asked.Length; i++)
+        {
+            if (_asked[i].Waits && _asked[i].At == at && _time.GetElapsedTime(_asked[i].Time).TotalSeconds < OwnWithinSeconds)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Records a lit charge.</summary>
@@ -91,19 +104,16 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
             _charges[_next] = new Lit
             {
                 Number = ++_count,
-                From = new Vector2(packet.FromX, packet.FromY),
                 At = new Vector2(packet.X, packet.Y),
                 ReachTiles = packet.ReachTiles,
                 FuseSeconds = (float)Math.Clamp(fuse, 0.0, LongestFuse),
                 Received = _time.GetTimestamp(),
             };
             ref readonly Lit lit = ref _charges[_next];
-            // One push for one throw: the nearest of those that came in time, so a friend's charge does not stand for it.
-            float miss = Vector2.DistanceSquared(lit.From, _thrownFrom);
-            if (_thrownAt is { } thrownAt && _time.GetElapsedTime(thrownAt).TotalSeconds < OwnWithinSeconds &&
-                miss <= OwnWithinDistance * OwnWithinDistance && miss < _ownMissSquared)
+            if (this.IsAwaitedLocked(lit.At))
             {
-                (_ownLitAt, _ownFuseSeconds, _ownMissSquared) = (lit.Received, lit.FuseSeconds, miss);
+                (_ownLitAt, _ownFuseSeconds) = (lit.Received, lit.FuseSeconds);
+                Array.Clear(_asked);
             }
 
             _next = (_next + 1) % Capacity;
@@ -131,7 +141,7 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
                     continue;
                 }
 
-                destination[count++] = new ChargeView(lit.Number, lit.From, lit.At, lit.ReachTiles, age, lit.FuseSeconds);
+                destination[count++] = new ChargeView(lit.Number, lit.At, lit.ReachTiles, age, lit.FuseSeconds);
             }
         }
 
@@ -144,7 +154,7 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
         lock (_gate)
         {
             Array.Clear(_charges);
-            _thrownAt = null;
+            Array.Clear(_asked);
             _ownFuseSeconds = 0f;
         }
     }

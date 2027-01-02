@@ -164,6 +164,16 @@ public static class AttackTelegraphRenderer
         area.Fill(batch, PixelGround.Pixel(batch), area.Radius, ColorRgba.White.WithAlpha((byte)(FlashAlpha * left * strength)));
     }
 
+    /// <summary>Draws a still dashed circle with a faint fill in <paramref name="color"/>: how far a blast would reach.</summary>
+    public static void DrawReach(GeometryBatch batch, Vector2 centre, float radius, ColorRgba color, bool plain)
+    {
+        TelegraphArea area = TelegraphArea.Circle(centre, radius);
+        float px = PixelGround.Pixel(batch);
+        area.Fill(batch, px, radius, color.WithAlpha((byte)FillStartAlpha));
+        DrawRim(batch, in area, px, 1, TelegraphNib.Shade(color), !plain, 0f);
+        DrawRim(batch, in area, px, 1, TelegraphNib.Ink(color), !plain, 0f);
+    }
+
     /// <summary>A circle of danger that is no monster's blow, as a charge's: fill meeting rim is when it strikes.</summary>
     public static void DrawDanger(GeometryBatch batch, Vector2 centre, float radius, float fill, float drift, bool plain, bool warning) =>
         DrawArea(batch, TelegraphArea.Circle(centre, radius), fill, s_meleeColor, drift, plain, warning);
