@@ -5,6 +5,7 @@ using System.Globalization;
 using Carbon.App.Abstractions.Chat;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Hud.Activities.Bounties;
 using Carbon.App.Hud.Activities.Festivals;
 using Carbon.App.Hud.Chat.Autocomplete;
 using Carbon.App.Hud.Codex;
@@ -223,13 +224,7 @@ internal static class ChatLineFormatter
                 a0 == "diamond" ? "chat.notice.wallet_full_diamond" : "chat.notice.wallet_full_gold", TextArg.Digits("amount", a1)),
             SystemNoticeKind.BountyAccepted => GameText.Get("chat.notice.bounty_accepted"),
             SystemNoticeKind.BountyReadyToClaim => GameText.Get("chat.notice.bounty_ready"),
-            SystemNoticeKind.BountyClaimed => a0 switch
-            {
-                "diamond" => GameText.Format("chat.notice.bounty_claimed_diamond", TextArg.Digits("amount", a1)),
-                "ticket" => GameText.Format("chat.notice.bounty_claimed_ticket", TextArg.Digits("amount", a1)),
-                "gold" => GameText.Format("chat.notice.bounty_claimed", TextArg.Digits("amount", a1)),
-                _ => GameText.Format("chat.notice.bounty_claimed", TextArg.Digits("amount", a0)),
-            },
+            SystemNoticeKind.BountyClaimed => BountyPaidText.Of(line.Args),
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gems", GemText.Names(line.Args))),
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.EnteredElsewhere => GameText.Get("chat.notice.entered_elsewhere"),

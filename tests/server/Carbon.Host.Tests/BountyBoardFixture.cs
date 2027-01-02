@@ -27,15 +27,15 @@ internal sealed class BountyBoardFixture : IDisposable
     private const ulong Connection = 9UL;
 
     // The contracts are rolled per character, day and turn. With the constant key below, this hero's first one on
-    // day 1 is a kill contract that pays a ticket.
-    private static readonly Guid s_heroId = new("00000003-0000-0000-0000-000000000000");
+    // day 1 is a kill contract that pays gold and a ticket, and no diamonds.
+    private static readonly Guid s_heroId = new("00000067-0000-0000-0000-000000000000");
 
     private readonly CarbonDatabase _database = CarbonDatabase.CreateInMemory();
     private readonly AuthoritativeWorld _world;
     private readonly int _tileX;
     private readonly int _tileY;
 
-    public BountyBoardFixture(bool fullBag = false, GameEconomy? economy = null, Guid? heroId = null)
+    public BountyBoardFixture(bool fullBag = false, GameEconomy? economy = null, Guid? heroId = null, TimeProvider? time = null)
     {
         this.HeroId = heroId ?? s_heroId;
         GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
@@ -44,6 +44,7 @@ internal sealed class BountyBoardFixture : IDisposable
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
             WorldRows = _database.WorldRows,
+            Time = time ?? d.Time,
         }).WithBounties(_database.Bounties, entropy, BountyBoardPolicy.Default));
         this.Service = _world.Shared.Bounties!.Service;
 

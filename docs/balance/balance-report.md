@@ -242,20 +242,14 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | mining with charges | 35–54 | 573 | 2,047 | 0.28 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
 | mining with charges | 55–74 | 573 | 3,469 | 0.17 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
 | mining with charges | 75–155 | 573 | 4,931 | 0.12 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
-| bounties | 1–7 | 374 | 348 | 1.08 | yes | best tier Wood |
-| bounties | 8–19 | 949 | 1,268 | 0.75 | yes | best tier Bronze |
-| bounties | 20–34 | 1,376 | 1,141 | 1.21 | yes | best tier Iron |
-| bounties | 35–54 | 1,814 | 2,047 | 0.89 | yes | best tier Silver |
-| bounties | 55–74 | 2,278 | 3,469 | 0.66 | yes | best tier Gold |
-| bounties | 75–155 | 3,498 | 4,931 | 0.71 | yes | best tier Platinum |
+| bounties | 1–7 | 516 | 348 | 1.48 | yes | best tier Wood |
+| bounties | 8–19 | 1,263 | 1,268 | 1.00 | yes | best tier Bronze |
+| bounties | 20–34 | 1,698 | 1,141 | 1.49 | yes | best tier Silver |
+| bounties | 35–54 | 2,784 | 2,047 | 1.36 | yes | best tier Platinum |
+| bounties | 55–74 | 4,342 | 3,469 | 1.25 | yes | best tier Platinum |
+| bounties | 75–155 | 6,034 | 4,931 | 1.22 | yes | best tier Platinum |
 
-Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket from `bounty.minTicketStage` up. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
-
-| Stages | Spin value | Stake |
-| --- | ---: | ---: |
-| 35–54 | 236 | 240 |
-| 55–74 | 236 | 330 |
-| 75–155 | 236 | 520 |
+A lucky ticket is worth 236 gold, the mean prize of its spin; a bounty counts it on top of its gold.
 
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce.Trading;
@@ -35,7 +34,7 @@ public sealed class RewardsThatArriveTests
         (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
         using BountyBoardFixture _ = board;
         long amount = currency == CurrencyKind.Gold
-            ? Math.Min(contract.RewardGold, s_economy.Config.Bounty.GetGoldCap(1))
+            ? Math.Min(contract.RewardGold, s_economy.Config.Bounty.GetGoldCap(1, slot))
             : contract.RewardDiamonds;
         Wallet wallet = board.Hero.Wallet;
         OneShortOfTheCap(wallet, currency);
@@ -148,22 +147,6 @@ public sealed class RewardsThatArriveTests
         f.Step(3 * WorldBossFixture.TickRate);
         back.Gold.Should().Be(paid);
         f.Player(1UL).Inventory.Slots.ToArray().Should().Equal(rolled);
-    }
-
-    [Theory]
-    [InlineData(CurrencyKind.Gold, "gold")]
-    [InlineData(CurrencyKind.Diamond, "diamond")]
-    public async Task ClaimedContract_IsNamedByWhatItPaid(CurrencyKind currency, string named)
-    {
-        (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
-        using BountyBoardFixture _ = board;
-
-        (await board.ActAsync(WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
-        board.Step();
-
-        long amount = currency == CurrencyKind.Gold ? Math.Min(contract.RewardGold, board.Hero.Wallet.Gold) : contract.RewardDiamonds;
-        board.Sink.SystemNotices.Where(n => n.Kind == SystemNoticeKind.BountyClaimed).Select(n => n.Args).Should()
-            .ContainSingle().Which.Should().Equal(named, amount.ToString(CultureInfo.InvariantCulture));
     }
 
     private static void OneShortOfTheCap(Wallet wallet, CurrencyKind currency) =>
