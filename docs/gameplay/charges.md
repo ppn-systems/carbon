@@ -46,9 +46,9 @@ The tile aimed at, free and taken, by day and in a mine:
 
 ![The preview of a charge on a free and on a taken tile](../screenshots/469-charges-are-set-down/preview.png)
 
-A charge set down, burning and going off:
+One charge: the hero aims, bends to set it down, walks off, and it goes off:
 
-![A charge burning on the ground, then its blast and smoke](../screenshots/469-charges-are-set-down/set-down.png)
+![A hero setting a charge down and walking off, then its blast and smoke](../screenshots/469-charges-are-set-down/set-down.png)
 
 Small, iron and ember charge from the ground to the smoke, by day and in a mine:
 
