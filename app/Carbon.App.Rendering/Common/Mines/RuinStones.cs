@@ -49,7 +49,7 @@ internal sealed record RuinStones(
         WallStyle rock = DeepLooks.Of(region).Wall;
         ColorRgba face = Ashen(rock.Block);
         return new RuinStones(
-            Paler(Ashen(rock.Crest)), Paler(Ashen(rock.BlockLit)), face, Ashen(rock.BlockDeep), Ashen(rock.Seam) with { A = 255 },
+            Paler(Ashen(rock.Crest), 5), Paler(Ashen(rock.BlockLit), 5), face, Ashen(rock.BlockDeep), Ashen(rock.Seam) with { A = 255 },
             Darker(face), new ColorRgba(0x14, 0x12, 0x1A), grows, growth, growthLit);
     }
 
@@ -57,8 +57,9 @@ internal sealed record RuinStones(
         (byte)(((2 * rock.R) + s_ash.R) / 3), (byte)(((2 * rock.G) + s_ash.G) / 3), (byte)(((2 * rock.B) + s_ash.B) / 3), 255);
 
     // The crest is read in the dark by its tone, never by a light.
-    private static ColorRgba Paler(ColorRgba stone) => new(
-        (byte)(stone.R + ((255 - stone.R) / 4)), (byte)(stone.G + ((255 - stone.G) / 4)), (byte)(stone.B + ((250 - stone.B) / 4)), 255);
+    private static ColorRgba Paler(ColorRgba stone, int twelfths) => new(
+        (byte)(stone.R + ((255 - stone.R) * twelfths / 12)), (byte)(stone.G + ((255 - stone.G) * twelfths / 12)),
+        (byte)(stone.B + ((250 - stone.B) * twelfths / 12)), 255);
 
     // Toward the blue-violet of every shade.
     private static ColorRgba Darker(ColorRgba face) => new(

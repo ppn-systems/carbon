@@ -12,22 +12,13 @@ internal sealed class AiStateMachine
 {
     private readonly IAiState[] _states = new IAiState[Enum.GetValues<AiState>().Length];
 
-    public AiStateMachine(
-        IdleState idle,
-        PatrolState patrol,
-        ChaseState chase,
-        AttackState attack,
-        FleeState flee,
-        ReturnHomeState returnHome,
-        ArrivingState arriving)
+    /// <param name="states">Every state an actor can be in, each with its step.</param>
+    public AiStateMachine(ReadOnlySpan<(AiState State, IAiState Step)> states)
     {
-        _states[(int)AiState.Idle] = idle;
-        _states[(int)AiState.Patrol] = patrol;
-        _states[(int)AiState.Chase] = chase;
-        _states[(int)AiState.Attack] = attack;
-        _states[(int)AiState.Flee] = flee;
-        _states[(int)AiState.ReturnHome] = returnHome;
-        _states[(int)AiState.Arriving] = arriving;
+        foreach ((AiState state, IAiState step) in states)
+        {
+            _states[(int)state] = step;
+        }
     }
 
     public void Step(in AiStepContext context, ref AiBrainComponent brain)

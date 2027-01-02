@@ -106,7 +106,7 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
         // Same-level normal monsters of every land table, day spawns.
         List<double> ttk = [];
         List<double> ttd = [];
-        foreach (SpawnTable table in content.Creatures.Spawning.SpawnTables)
+        foreach (SpawnTable table in content.SurfaceTables)
         {
             foreach (SpawnTableEntry entry in table.Entries)
             {

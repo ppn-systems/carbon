@@ -9,6 +9,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Underworld;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -82,13 +83,15 @@ public sealed class RuinBakeTests
 
         BakeFloor(builder, world, in plan);
         int vertices = builder.VertexCount;
-        builder.Clear();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        BakeFloor(builder, world, in plan);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        RuinPlan baked = plan;
+        AllocationResult window = AllocationProbe.Measure(10, warmupIterations: 10, _ =>
+        {
+            builder.Clear();
+            BakeFloor(builder, world, in baked);
+        });
 
         vertices.Should().BeInRange(1, GreatTempleFloorVertices);
-        allocated.Should().Be(0);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     private static void BakeFloor(ChunkMeshBuilder builder, ChunkWorld2D world, in RuinPlan plan)

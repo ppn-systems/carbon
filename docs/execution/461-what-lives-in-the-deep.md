@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** `engine/Carbon.Creatures`
-> **Depends on:** 459, 463, 453 and 456 merged. Runs beside 460 and 462.
+> **Depends on:** 459 merged before the pull request opens (this branch holds it already). Runs beside the other prompts of the underworld.
 > **Declared paths:**
 > - `contracts/Carbon.Contracts.Maps/**`, `contracts/Carbon.Contracts.Entities/**`, `contracts/Carbon.Contracts.Items/**`
 > - `engine/Carbon.Creatures/**`, `engine/Carbon.Items/**`, `engine/Carbon.Economy/**`, `engine/Carbon.Combat/**`, `engine/Carbon.AI/**`, `engine/Carbon.Maps/**`, `engine/Carbon.Configuration/**`
@@ -15,7 +15,7 @@
 
 ## Context
 
-The underworld can be walked and is empty. This prompt gives it monsters, a boss, and a reason to go ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md) D9 to D11).
+The underworld can be walked and is empty. This prompt gives it monsters ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md) D9 to D11).
 
 ## Findings
 
@@ -31,13 +31,18 @@ The underworld can be walked and is empty. This prompt gives it monsters, a boss
 
 ## Tasks
 
-1. The level offset of D9, one number in one place, and a block `underworld` in `spawning.json`: budget, packs, pauses, safe margins, the boss's lair. No blood moon. A test compares the level below and above at the same tile.
+1. The level offset of D9, one number in one place, and a block `underworld` in `spawning.json`: budget, packs, pauses, safe margins. 473 adds the boss. No blood moon. A test compares the level below and above at the same tile.
 2. Eight species, two a region, each with its own shape, way of fighting and effect; at least two fight from afar and one comes out of hiding. Who they are, how they look and how they fight stands in the table of [463](463-beasts-of-the-deep.md), which drew them.
-3. The boss of D10 with at least three attacks that can be read before they land, one of which changes the ground of the fight, and a place on the map once seen.
-4. Veins of the ores of today in every region by the level of the tile, as many for a stretch of way as in a mine and in the richest bands rather than the poorest. Each region's material and where it stands or who drops it; rough gems in the Crystal Forest; fish of the lakes and no sea creatures in them. Tools of today are enough. How much and what one gets follows the level of the tile, as in the ore bands of a mine: near the start a region gives little of its own material and no more rough gems than the surface does at that level, and ores of no higher tier than a mine there.
-5. What they are for: eight to ten recipes among food, potions, a brighter light to carry, something against fire, and two or three accessories of tier 5 and 6 that are other than what there is and not better; each of these also needs a material that only monsters or ores of its own tier give. The boss's signature thing beside them.
-6. The bounty board asks for the species only from Platinum up and says where they live. Codex, item sources and the yields of props know all that is new.
-7. `Carbon.BalanceSim`: a pass of its own for the underworld at the offset. An hour below is worth 1.2 to 1.4 hours on the surface for a hero whose level fits it; the surface's pace is unchanged.
+3. The bounty board asks for the species only from Platinum up and says where they live. What they drop: gold as their level gives, and one material each at most, from the items there are or from item numbers 630 to 639. Codex and item sources know them.
+4. `Carbon.BalanceSim`: a pass of its own for the underworld at the offset. An hour below is worth 1.2 to 1.4 hours on the surface for a hero whose level fits it; the surface's pace is unchanged.
+
+5. Measure the frame time of a pack in sight: `glowcap_brute` and `magma_tortoise` hold many shapes. Narrow the skip of `TargetKindTextTests` to what is not in the game yet, and mend the Vietnamese codex line `ancient_forest`, whose end reads badly.
+
+6. The owner's wish: the magma tortoise is born only in a lake of lava, lies under it with the cones of its shell showing, and goes for a player who wades in, not for one on the shore. It follows a few tiles out, returns and hides, and a hero of its level who turns back at once gets out alive.
+
+## Numbers set aside
+
+Several prompts build on the underworld at once. Take numbers from your own range only: archetypes 146 to 153, items 630 to 639, opcode 0x4843 if one is needed. Keep additions to shared lists (localization, enums, the codex, `WorldFeatures`, manifests) small and together, so that they merge.
 
 ## Constraints
 
@@ -48,25 +53,22 @@ The underworld can be walked and is empty. This prompt gives it monsters, a boss
 
 ## Definition of done
 
-- [ ] Each species and the boss in a filmstrip of its walk, blow and death in its own region, beside the hero; you have looked at each and mended what does not fit there.
-- [ ] Tests: the offset; species only in their region; none in the lakes that belongs to the sea; the boss's attacks can be dodged when read; every new item has a source and a use; at the nearest ascent there can be, nobody gathers all that an accessory of tier 5 needs.
+- [ ] Each species in a filmstrip of its walk, blow and death in its own region, beside the hero; you have looked at each and mended what does not fit there.
+- [ ] Tests: the offset; species only in their region; none in the lakes that belongs to the sea; one in hiding shows itself to the client at the right tick; every new item has a source and a use.
 - [ ] The case of 459 in `TickTimingReport`, now with monsters in both worlds, keeps the limit set there.
 - [ ] `Carbon.BalanceSim` reports no critical violation that `master` does not have; its table for the underworld is in the PR.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [ ] CI is green with 0 warnings and 0 errors.
 
 ## Verification
 
-Run one `dotnet` command at a time.
+Locally only the test classes the change touches, and once before the pull request:
 
 ```bash
-dotnet test tests/Carbon.Engine.Tests.slnx -c Release
-dotnet test tests/Carbon.Contracts.Tests.slnx -c Release
-dotnet test tests/Carbon.Host.Tests.slnx -c Release
-dotnet test tests/Carbon.Desktop.Tests.slnx -c Release
 dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
-tools/ci/verify.sh --merge-master
 ```
+
+GitHub CI runs the full suites, the analyzers and Debug.
 
 ## Out of scope
 
-- Ruins, burning lava and music (462). Quests.
+- The boss (473). Ores, materials, recipes and fish (470). Lava (471). Ruins (462). Quests.

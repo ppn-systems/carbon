@@ -63,6 +63,7 @@ public static class BlowResponse
             case AiState.Chase:
             case AiState.Attack:
             case AiState.Arriving:
+            case AiState.Hidden:
                 if (!brain.TargetEntity.IsValid)
                 {
                     brain = brain.Targeting(attacker);

@@ -47,10 +47,8 @@ internal static class WadingRenderer
     private const int GlowSteps = 3;
     private const int CalmSteps = 3;
     private const int AllArcs = (1 << BodyRings.Arcs) - 1;
-    private const float MoltenMix = 0.9f;
     private static readonly ColorRgba s_calm = new(0x2A, 0x06, 0x04, 80);
     private static readonly ColorRgba s_glow = new(0xFF, 0x8A, 0x1E, 255);
-    private static readonly ColorRgba s_molten = new(0x74, 0x1A, 0x06, 255);
 
     /// <summary>Speed above which a body counts as moving through the water.</summary>
     private const float MovingFrom = 6f;
@@ -71,7 +69,9 @@ internal static class WadingRenderer
     /// <param name="InSpring">Stands in the warm water of a hot spring (ADR-213), which hides what is held.</param>
     /// <param name="InLava">Stands in lava (ADR-227 D8): sunk as in water, with fire where the water has foam.</param>
     /// <param name="RingArcs">In lava: which quarters of a ring lie over lava, one bit each (<see cref="BodyRings.Arc"/>).</param>
-    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false, bool InLava = false, int RingArcs = 0)
+    /// <param name="Swims">A beast of the lava: nothing under the surface is seen, and it glides with a wake.</param>
+    /// <param name="Splash">It has just fallen back into the lava with a blow.</param>
+    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false, bool InLava = false, int RingArcs = 0, bool Swims = false, bool Splash = false)
     {
         /// <summary>Gets a value indicating whether the actor is in the water at all.</summary>
         public bool IsWading => this.Depth > MinDepth;
@@ -85,6 +85,16 @@ internal static class WadingRenderer
     public static Wade Molten(float depth, float bodyHeight, float radius, int ringArcs) =>
         new(depth, depth * MaxSinkFraction * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.27f),
             depth > MinDepth ? SwimState.Wading : SwimState.Walking, bodyHeight, InLava: true, RingArcs: ringArcs);
+
+    /// <summary>
+    /// Gets the state of a beast that swims in lava, with <paramref name="draught"/> of its height under the surface. By
+    /// the shore it stands higher, in steps, as it climbs out or slides in.
+    /// </summary>
+    public static Wade SwimmingMelt(float depth, float draught, float bodyHeight, float radius)
+    {
+        float share = depth >= 0.6f ? 1f : depth >= 0.4f ? 0.75f : 0.5f;
+        return new Wade(depth, share * draught * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.4f), SwimState.Wading, bodyHeight, InLava: true, Swims: true);
+    }
 
     /// <summary>Resolves the wading state of an actor standing at <paramref name="position"/>.</summary>
     /// <param name="world">The streaming world.</param>
@@ -210,6 +220,17 @@ internal static class WadingRenderer
         }
     }
 
+    // Every body in lava is cut off along one shallow curve, as wide as it is at the surface: what lies under
+    // it is not drawn at all. Returns where the body meets the curve; left above right when it does not.
+    private static (float Left, float Right) CutAtSurface(
+        GeometryBatch batch, int mark, Vector2 foot, float time, uint seed, bool still, Span<Vector2> curve)
+    {
+        (float left, float right) = batch.TintBelow(mark, foot.Y, default, 0f);
+        bool meets = left <= right;
+        SurfaceCurve.Fill(curve, meets ? left : foot.X, meets ? right : foot.X, foot.Y, time, seed, still);
+        return batch.CutBelow(mark, curve);
+    }
+
     // The glow from below takes the body first, then what is under the surface takes the lava's colour.
     private static void DrawInLava(
         GeometryBatch batch, int mark, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
@@ -220,18 +241,24 @@ internal static class WadingRenderer
             _ = batch.TintBelow(mark, foot.Y - (wade.BodyHeight * GlowHeight * step / GlowSteps), s_glow, GlowMix);
         }
 
-        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, MoltenMix);
+        Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
+        (float left, float right) = CutAtSurface(batch, mark, foot, time, seed, feel.Still, curve);
         if (left > right)
         {
             return;
         }
 
-        WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
-        BodyLavaPainter.Line(batch, in line, foot.Y);
+        if (wade.Swims)
+        {
+            BodyLavaPainter.Swim(batch, curve, left, right, velocity, time, seed, feel.Still, wade.Splash);
+            return;
+        }
+
+        BodyLavaPainter.Rim(batch, curve, left, right, feel.Still ? 0f : time, seed);
         if (!feel.Plain)
         {
             DrawRings(batch, foot, in wade, velocity, time, seed, feel, near: true);
-            BodyLavaPainter.Fire(batch, in line, foot.Y, time, seed, feel.Still);
+            BodyLavaPainter.Fire(batch, curve, left, right, time, seed, feel.Still);
         }
     }
 

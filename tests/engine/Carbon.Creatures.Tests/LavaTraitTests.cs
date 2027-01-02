@@ -23,6 +23,17 @@ public sealed class LavaTraitTests
         TerrainMask.CanSwim(mask).Should().BeFalse("the fire does not teach one to swim");
     }
 
+    [Theory]
+    [InlineData("kiln_hound")]
+    [InlineData("magma_tortoise")]
+    public void TerrainMaskOf_TheBeastsOfTheFire_AsShipped_EntersLava(string species)
+    {
+        MonsterCatalog catalog = CreatureTestData.LoadCatalog();
+        catalog.TryGetIndex(species, out ushort index).Should().BeTrue();
+
+        TerrainMask.EntersLava(MonsterFactory.TerrainMaskOf(catalog.GetDefinition(index))).Should().BeTrue();
+    }
+
     [Fact]
     public void TerrainMaskOf_AWaterCreature_NeverEntersLava()
     {

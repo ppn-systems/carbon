@@ -14,7 +14,7 @@ internal static class RigShapeChoice
     /// </summary>
     public static CompiledVectorShape[] Of(CompiledVectorRig rig, RigOverlay overlays, bool full)
     {
-        if (rig.ArtFor(RigOverlayPainter.PhaseOf(overlays)) is { } phase)
+        if (rig.ArtFor(RigOverlayPainter.PhaseOf(overlays, rig)) is { } phase)
         {
             return full ? phase.Shapes : phase.LowShapes;
         }

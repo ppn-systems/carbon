@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Navigation;
@@ -52,4 +53,7 @@ public interface ITileWalkabilityGrid
     /// <param name="terrainMask">The mover's collision mask.</param>
     /// <returns>The grid for that mover.</returns>
     ITileWalkabilityGrid ForTerrainMask(uint terrainMask) => this;
+
+    /// <summary>Gets whether <paramref name="position"/> lies in lava; never, for a grid that knows no tiles.</summary>
+    bool IsLavaAt(Vector2 position) => false;
 }

@@ -13,14 +13,14 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// The land monsters a hero meets at a level, as the spawner picks them: a table that holds one of them, a species by its
 /// weight, the elite-variant swap and the rank roll. One rule for the kill-by-kill run, which rolls it, and for the hours
-/// above the run, which count its chances.
+/// above the run, which count its chances. The underworld gives its own tables, and how far above its tile its level is.
 /// </summary>
-internal sealed class LandSpawns(BalanceContent content, CombatModel combat)
+internal sealed class LandSpawns(BalanceContent content, CombatModel combat, IEnumerable<SpawnTable>? tables = null, int levelsAboveTile = 0)
 {
     // Enough rank rolls to stand for the chance of each rank.
     private const int RankSamples = 1000;
 
-    private readonly List<SpawnTable> _tables = [.. content.Creatures.Spawning.SpawnTables];
+    private readonly List<SpawnTable> _tables = [.. tables ?? content.SurfaceTables];
 
     /// <summary>Picks the next monster.</summary>
     /// <param name="level">Level hunted.</param>
@@ -167,5 +167,5 @@ internal sealed class LandSpawns(BalanceContent content, CombatModel combat)
             : null;
 
     private MonsterRank Rank(MonsterDefinition def, int level, bool isNight, float roll) =>
-        MonsterRankPolicy.RollRank(content.Creatures.Spawning.Ranks, def.IsBoss, def.IsElite, combat.DistanceFor(level), isNight, roll);
+        MonsterRankPolicy.RollRank(content.Creatures.Spawning.Ranks, def.IsBoss, def.IsElite, combat.DistanceFor(level - levelsAboveTile), isNight, roll);
 }

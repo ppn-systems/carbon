@@ -174,6 +174,28 @@ public sealed record SpawningConfig
     /// <summary>Gets what holds in the land under the mines (ADR-227); without it nothing lives there.</summary>
     public UnderworldSpawningConfig? Underworld { get; init; }
 
+    /// <summary>
+    /// Gets how many levels this world adds to what its distance gives: zero, but in the copy of
+    /// <see cref="ForUnderworld"/>.
+    /// </summary>
+    [JsonIgnore]
+    public int LevelOffset { get; private init; }
+
+    /// <summary>
+    /// Gets what a kill in this world pays in experience for each one on the surface: one, but under the ground of the
+    /// underworld.
+    /// </summary>
+    [JsonIgnore]
+    public float ExperienceMultiplier { get; private init; } = 1f;
+
+    /// <summary>Gets what lies in the lakes of lava of this world; nothing above the underworld.</summary>
+    [JsonIgnore]
+    public LavaLakeConfig? LavaLake { get; private init; }
+
+    /// <summary>Gets whether a Blood Moon reaches the monsters of this world; not under the ground of the underworld.</summary>
+    [JsonIgnore]
+    public bool HasBloodMoon { get; private init; } = true;
+
     /// <summary>Returns a shallow copy of this configuration with <see cref="SafeZoneRadius"/> overridden.</summary>
     /// <param name="safeZoneRadius">Non-negative safe zone radius around the world origin.</param>
     /// <returns>A new <see cref="SpawningConfig"/> instance with the requested safe zone radius.</returns>
@@ -209,9 +231,42 @@ public sealed record SpawningConfig
     }
 
     /// <summary>
-    /// Returns a shallow copy for the land under the mines: as in a mine, and with nothing at all while
-    /// <see cref="UnderworldSpawningConfig.Monsters"/> is off.
+    /// Returns a shallow copy for the land under the mines (ADR-227): its own numbers from
+    /// <see cref="UnderworldSpawningConfig"/>, every level raised by <see cref="UnderworldSpawningConfig.LevelOffset"/>, no
+    /// night and no Blood Moon. While <see cref="UnderworldSpawningConfig.Monsters"/> is off nothing at all lives there.
     /// </summary>
-    public SpawningConfig ForUnderworld() =>
-        this.Underworld is { Monsters: true } ? this.ForDungeon() : this.ForDungeon().ForArena();
+    public SpawningConfig ForUnderworld()
+    {
+        UnderworldSpawningConfig u = this.Underworld ?? new UnderworldSpawningConfig();
+        DungeonSpawningConfig deep = (this.Dungeon ?? new DungeonSpawningConfig()) with
+        {
+            ExitSafeMarginTiles = u.ExitSafeMarginTiles,
+            PlayerBudget = u.PlayerBudget,
+            FillHalfTicks = u.FillHalfTicks,
+            RefillPerMinute = u.RefillPerMinute,
+            RefillBurst = u.RefillBurst,
+            PackSpawnChance = u.PackSpawnChance,
+            MaxPackExtra = u.MaxPackExtra,
+        };
+        SpawningConfig below = (this with { Dungeon = deep }).ForDungeon() with
+        {
+            LevelOffset = u.LevelOffset,
+            ExperienceMultiplier = u.ExperienceMultiplier,
+            HasBloodMoon = false,
+            LavaLake = u.Lake,
+
+            // Water species are chosen by water alone: the lakes below would fill with creatures of the sea.
+            WaterSpawnTables = [],
+            BloodMoon = this.BloodMoon with
+            {
+                StatMultiplier = 1f,
+                MoveSpeedMultiplier = 1f,
+                DensityMultiplier = 1f,
+                EliteChance = this.DayEliteChance,
+                AggroMultiplierBonus = 1f,
+                BonusLootRolls = 0,
+            },
+        };
+        return u.Monsters ? below : below.ForArena();
+    }
 }

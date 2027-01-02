@@ -105,6 +105,11 @@ internal sealed class EntityPicture
             mask |= ActorVisualEffectMask.Arriving;
         }
 
+        if (brain.IsLyingHidden())
+        {
+            mask |= ActorVisualEffectMask.Hidden;
+        }
+
         if (_simulation.Entities.GetAttachmentStore<PreparingMark>().TryGet(entity, out PreparingMark? preparing) && preparing is { IsOn: true })
         {
             mask |= ActorVisualEffectMask.Preparing;
