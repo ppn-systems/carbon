@@ -233,8 +233,7 @@ public sealed partial class SinkBytesTests
         pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(
             (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, 8, 9, true,
             [new() { ItemId = 3, Count = 5 }],
-            [new() { FromFloor = 1, Gold = 2, ChestGold = 3, Picks = 4, Items = 5, SureGems = 2 }],
-            [new() { ItemId = 4, Count = 1 }])));
+            [new() { FromFloor = 1, Gold = 2, ChestGold = 3, Bag = 4, GemBag = 5 }])));
         pin("RiftChangedEvent", () => sinks.Rifts.SendRiftChangedEvent(Connection, new RiftStatusSnapshot
         {
             Status = (OpStatus)1,

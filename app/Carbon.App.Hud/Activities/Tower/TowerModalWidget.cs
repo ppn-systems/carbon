@@ -33,8 +33,9 @@ namespace Carbon.App.Hud.Activities.Tower;
 /// </summary>
 internal sealed class TowerModalWidget
 {
-    private const int MostCells = 40;
     private const int WaitingCells = 5;
+    private const int MostBags = 2;
+    private const int MostCells = MostBags + WaitingCells;
     private const int FloorsAbove = 8;
     private const int HighestRow = 5;
 
@@ -48,13 +49,13 @@ internal sealed class TowerModalWidget
     private readonly CachedLabel<(int Floor, int Version)> _title = new();
     private readonly CachedLabel<(int Floor, int Stage, int Version)> _level = new();
     private readonly CachedLabel<(int Seconds, int Version)> _time = new();
-    private readonly CachedLabel<(int Value, int Version)> _sureLine = new();
-    private readonly CachedLabel<(int Value, int Version)> _drawnLine = new();
+    private readonly CachedLabel<(int Value, int Version)> _nextChest = new();
     private readonly CachedLabel<(int Value, int Version)> _best = new();
     private readonly CachedLabel<(int Value, int Version)> _climb = new();
     private readonly CachedLabel<(int Value, int Version)> _reason = new();
     private readonly CachedLabel<(int Value, int Version)> _more = new();
     private int _cellCount;
+    private int _bagCount;
     private bool _placed;
 
     internal TowerModalWidget(ITowerSession tower, IWorldInventoryView inventory, IWorldCombatView combat, ItemCardFactory cards)
@@ -166,8 +167,8 @@ internal sealed class TowerModalWidget
         TowerView view = _tower.View;
         this.Follow(in view);
         RectangleF panel = TowerWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
-        TowerChestPage page = view.HasProgress ? TowerChestPage.Of(in view, this.Chosen) : default;
-        this.Fill(in view, in panel, in page);
+        TowerFloorPay pay = view.HasProgress ? TowerFloorPay.Of(in view, this.Chosen) : default;
+        this.Fill(in view, in panel, in pay);
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         this.DrawSkin(in f, in view, in panel, pointerDown);
@@ -179,47 +180,42 @@ internal sealed class TowerModalWidget
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        this.DrawText(in f, in view, in panel, in page, pointerDown);
+        this.DrawText(in f, in view, in panel, in pay, pointerDown);
         f.SpriteBatch.End();
         this.DrawCard(in f);
     }
 
     private bool IsTaken(in TowerView view) => this.Chosen <= view.HighestFloor;
 
-    // The cells of the frame: the chest of the chosen floor, then what waits.
-    private void Fill(in TowerView view, in RectangleF panel, in TowerChestPage page)
+    // The cells of the frame: the bags of the chosen floor, then what waits.
+    private void Fill(in TowerView view, in RectangleF panel, in TowerFloorPay pay)
     {
         _cellCount = 0;
+        _bagCount = 0;
         if (!view.HasProgress)
         {
             return;
         }
 
-        if (!this.IsTaken(in view))
+        if (!this.IsTaken(in view) && pay.Bag != 0U)
         {
             RectangleF chest = TowerWindowLayout.Chest(in panel);
-            float drawnTop = TowerWindowLayout.CellsTop;
-            if (!page.Sure.IsEmpty)
+            _bagCount = pay.GemBag != 0U ? MostBags : 1;
+            _cells[_cellCount++] = (TowerWindowLayout.Bag(in chest, 0, _bagCount), pay.Bag, 1);
+            if (pay.GemBag != 0U)
             {
-                this.Add(page.Sure.Span, in chest, TowerWindowLayout.CellsTop, MostCells);
-                drawnTop = TowerWindowLayout.DrawnBelowSureTop;
+                _cells[_cellCount++] = (TowerWindowLayout.Bag(in chest, 1, _bagCount), pay.GemBag, 1);
             }
-
-            this.Add(page.Drawn.Span, in chest, drawnTop, MostCells);
         }
 
         if (view.HasWaiting)
         {
             RectangleF waiting = TowerWindowLayout.Waiting(in panel);
-            this.Add(view.Waiting.Span, in waiting, TowerWindowLayout.WaitingTop, WaitingCells);
-        }
-    }
-
-    private void Add(ReadOnlySpan<TowerItemWire> items, in RectangleF card, float top, int most)
-    {
-        for (int i = 0; i < items.Length && i < most && _cellCount < MostCells; i++)
-        {
-            _cells[_cellCount++] = (TowerWindowLayout.Cell(in card, top, i), items[i].ItemId, items[i].Count);
+            ReadOnlySpan<TowerStackWire> items = view.Waiting.Span;
+            for (int i = 0; i < items.Length && i < WaitingCells; i++)
+            {
+                _cells[_cellCount++] = (TowerWindowLayout.Cell(in waiting, TowerWindowLayout.WaitingTop, i), items[i].ItemId, items[i].Count);
+            }
         }
     }
 
@@ -290,7 +286,7 @@ internal sealed class TowerModalWidget
         }
     }
 
-    private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerChestPage page, bool pointerDown)
+    private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerFloorPay pay, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -304,7 +300,7 @@ internal sealed class TowerModalWidget
 
         this.DrawTowerText(in f, in view, in panel);
         this.DrawFloorText(in f, in panel);
-        this.DrawChestText(in f, in view, in panel, in page);
+        this.DrawChestText(in f, in view, in panel, in pay);
         this.DrawWaitingText(in f, in view, in panel, pointerDown);
         this.DrawClimbText(in f, in view, in panel, pointerDown);
         for (int i = 0; i < _cellCount; i++)
@@ -367,7 +363,7 @@ internal sealed class TowerModalWidget
             UiMetrics.BodyScale);
     }
 
-    private void DrawChestText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerChestPage page)
+    private void DrawChestText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerFloorPay pay)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -388,30 +384,28 @@ internal sealed class TowerModalWidget
             return;
         }
 
-        bool hasChest = page.ChestFloor == this.Chosen;
+        bool hasChest = pay.ChestFloor == this.Chosen;
         string heading = hasChest
             ? GameText.Get("tower.window.chest")
-            : _drawnLine.Get((-page.ChestFloor, version), static k => GameText.Format("tower.window.next_chest", TextArg.Ungrouped("floor", -k.Value)));
+            : _nextChest.Get((pay.ChestFloor, version), static k => GameText.Format("tower.window.next_chest", TextArg.Ungrouped("floor", k.Value)));
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, heading, new Vector2(x, chest.Y + 8f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
-        // The gold of this floor stands on the card's foot, apart from the chest that may be another floor's.
-        float money = MoneyText.Measure(f.Skin, font, page.Gold);
+        for (int i = 0; i < _bagCount; i++)
+        {
+            RectangleF name = TowerWindowLayout.BagName(in _cells[i].Rect);
+            UiText.DrawCenteredTruncatedText(
+                spriteBatch, font, _inventory.Items.GetDisplayName(_cells[i].Id), in name, name.Width, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+        }
+
+        RectangleF hint = new(x, chest.Bottom - 64f, width, 18f);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.window.open_hint"), in hint, width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        // The gold of this floor stands on the card's foot, apart from the bags that may be another floor's.
+        float money = MoneyText.Measure(f.Skin, font, pay.Gold);
         Vector2 at = new(MathF.Floor(chest.Right - UiMetrics.CardInset - money), chest.Bottom - 16f);
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, GameText.Get("tower.window.pays"), new Vector2(x, chest.Bottom - 24f), width - money - UiMetrics.Space3, UiPalette.TextPrimary, outline,
             UiMetrics.BodyScale);
         MoneyText.DrawSign(spriteBatch, f.Skin, at, diamond: false);
-        MoneyText.DrawText(spriteBatch, f.Skin, font, page.Gold, at, diamond: false);
-
-        float drawnTop = TowerWindowLayout.CellsTop;
-        if (!page.Sure.IsEmpty)
-        {
-            UiText.DrawTruncatedOutlinedString(
-                spriteBatch, font, GameText.Get("tower.window.sure"), new Vector2(x, chest.Y + drawnTop - 16f), width, UiPalette.DiamondText, outline, UiMetrics.CaptionScale);
-            drawnTop = TowerWindowLayout.DrawnBelowSureTop;
-        }
-
-        string drawn = _sureLine.Get((page.Picks, version), static k => GameText.Format("tower.window.picks", TextArg.Ungrouped("count", k.Value)));
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, drawn, new Vector2(x, chest.Y + drawnTop - 16f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        MoneyText.DrawText(spriteBatch, f.Skin, font, pay.Gold, at, diamond: false);
     }
 
     private void DrawWaitingText(in WindowFrame f, in TowerView view, in RectangleF panel, bool pointerDown)

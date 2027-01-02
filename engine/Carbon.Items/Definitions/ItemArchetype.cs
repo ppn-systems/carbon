@@ -108,6 +108,9 @@ public sealed record ItemArchetype(
     /// <summary>Gets a value indicating whether consuming this item resets all allocated primary attributes and refunds 100% of spent Potential (ADR-081).</summary>
     public bool ResetsAttributes { get; init; }
 
+    /// <summary>Gets the free slots opening this bag asks for (ADR-230); <c>0</c> = not a bag.</summary>
+    public byte BagPlaces { get; init; }
+
     /// <summary>Gets the point light emission specification when held or equipped.</summary>
     public ItemLightSpec Light { get; init; }
 }

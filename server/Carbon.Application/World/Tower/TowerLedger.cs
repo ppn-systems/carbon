@@ -9,7 +9,6 @@ using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Core.Persistence;
 using Carbon.Economy.Tower;
-using Carbon.Primitives.Random;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Tower;
@@ -24,7 +23,6 @@ internal sealed class TowerLedger
     private readonly Lock _gate = new();
     private readonly ChangedRows<int> _unsaved;
     private TowerTable? _table;
-    private GameplayKey _key;
 
     public TowerLedger(TowerStore store)
     {
@@ -36,14 +34,8 @@ internal sealed class TowerLedger
     /// <summary>Gets or sets who hands a floor's pay to the climber, once it is stored. Only the tower world has one.</summary>
     public Func<Guid, TowerPaidFloor, Task>? Paid { get; set; }
 
-    /// <summary>Says what floors pay with; every world sets the same.</summary>
-    /// <param name="table">The tower.</param>
-    /// <param name="key">A key that outlives a restart, so a floor's roll is the same in every run.</param>
-    public void Use(TowerTable? table, GameplayKey key)
-    {
-        _table = table;
-        _key = key;
-    }
+    /// <summary>Gives the ledger the tower its floors pay from.</summary>
+    public void Use(TowerTable? table) => _table = table;
 
     /// <summary>Notes a passed floor; the next save stores and pays it.</summary>
     public void NoteTowerBest(Guid characterId, int floor)
@@ -98,8 +90,7 @@ internal sealed class TowerLedger
     private TowerProgressRecord PayOf(Guid characterId, int floor)
     {
         TowerTable table = _table ?? throw new InvalidOperationException("The tower ledger has no tower to pay from.");
-        DeterministicRandom random = TowerPayRoller.CreateRandom(_key, characterId, floor);
-        TowerPay pay = table.Roll(floor, ref random);
+        TowerPay pay = table.PayOf(floor);
         TowerHolding[] items = new TowerHolding[pay.Items.Count];
         for (int i = 0; i < items.Length; i++)
         {

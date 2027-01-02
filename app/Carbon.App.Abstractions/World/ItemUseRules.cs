@@ -32,7 +32,7 @@ public static class ItemUseRules
     /// </summary>
     public const ushort PotionWaitId = AbilityInputEncoding.PotionCooldownId;
 
-    /// <summary>Whether the potion cooldown holds back <paramref name="itemId"/>: a consumable that is no meal and no firework.</summary>
+    /// <summary>Whether the potion cooldown holds back <paramref name="itemId"/>: a consumable that is no meal, firework or bag.</summary>
     public static bool WaitsForPotionCooldown(IWorldInventoryView world, uint itemId)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -45,7 +45,7 @@ public static class ItemUseRules
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(foods);
         return itemId != 0U && items.Rules.Items.TryGet(itemId, out ItemArchetype? item) &&
-            item.Category == ItemCategory.Consumable && item.Firework == 0 && item.Charge is null && !foods.TryGet(items, itemId, out _);
+            item.Category == ItemCategory.Consumable && item.Firework == 0 && item.Charge is null && item.BagPlaces == 0 && !foods.TryGet(items, itemId, out _);
     }
 
     /// <summary>Gets the seconds the next consumable waits after <paramref name="itemId"/> is used; 0 for none.</summary>
@@ -72,6 +72,11 @@ public static class ItemUseRules
             return null;
         }
 
+        if (item.BagPlaces > 0)
+        {
+            return Bag(inventory, in held, item);
+        }
+
         // The server keeps the map and starts no wait in another world, and has no words for it.
         if (terrain.WorldKind != WorldKind.Overworld && IsTreasureMap(inventory, held.ItemId))
         {
@@ -94,6 +99,23 @@ public static class ItemUseRules
         }
 
         return item.UnlocksSkillId > 0 ? Scroll(inventory, combat, item) : Potion(combat, item);
+    }
+
+    // The server opens no bag without room for the most that can come out (ADR-230 D3).
+    private static HudNotice? Bag(IWorldInventoryView inventory, in ItemSlot held, ItemArchetype bag)
+    {
+        int empty = 0;
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (inventory.GetInventorySlot(i).IsEmpty)
+            {
+                empty++;
+            }
+        }
+
+        return ItemBagRoom.Fits(empty, held.Quantity, bag.BagPlaces)
+            ? null
+            : HudNotice.Warning(GameText.Format("hud.bag.no_room", new TextArg("count", bag.BagPlaces)));
     }
 
     // The server throws none from a saddle or a boat either; taking the charge in hand leaves them.

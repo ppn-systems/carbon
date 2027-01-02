@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Registry;
 using Carbon.Items.Serialization;
 using Carbon.Primitives.Validation;
@@ -116,6 +117,11 @@ public sealed class ItemCatalog : IStackSizeProvider
             if (item.AttackSpeedBonus is < 0f or > 1f || !Enum.IsDefined(item.Material))
             {
                 throw new InvalidDataException($"Item '{item.Code}' has an out-of-range attackSpeedBonus (0..1) or an unknown material.");
+            }
+
+            if (item.BagPlaces is < 0 or > 8 || (item.BagPlaces > 0 && item.Category != ItemCategory.Consumable))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has bagPlaces {item.BagPlaces}; a bag is a consumable that needs 1..8.");
             }
 
             if (item.RequiredLevel is < MinRequiredLevel or > MaxRequiredLevel)
@@ -289,6 +295,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             StartsDefence = item.StartsDefence,
             CallsWorldBoss = item.CallsWorldBoss,
             ResetsAttributes = item.ResetsAttributes,
+            BagPlaces = (byte)item.BagPlaces,
             Light = light,
             BoatSpeed = item.BoatSpeed,
             MountSpeed = item.MountSpeed,

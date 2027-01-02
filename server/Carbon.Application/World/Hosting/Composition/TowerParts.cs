@@ -3,7 +3,6 @@
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Tower;
-using Carbon.Primitives.Random;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -13,7 +12,7 @@ internal sealed class TowerParts
     public TowerParts(WorldBlueprint built, ArenaMonsters monsters, ArenaWayHome wayHome)
     {
         TowerLedger ledger = built.Ground.Shared.TowerLedger;
-        ledger.Use(built.Ground.Tables.Tower, built.Ground.Entropy.BountyKey.Derive(GameplayDomain.Tower, 0UL));
+        ledger.Use(built.Ground.Tables.Tower);
         TowerKeeperReach reach = new(built.Ground.LivingPlayers, built.Ground.NpcReach, built.Ground.Tables);
         TowerPayout payout = new(built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Changes, built.Character.BagLocks);
         this.Keeper = new TowerKeeperService(

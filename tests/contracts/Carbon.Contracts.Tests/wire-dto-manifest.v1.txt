@@ -20,9 +20,9 @@ enum Carbon.Contracts.Adventures.Rifts.RiftModifier : Byte None=0 Volatile=1 Bod
 enum Carbon.Contracts.Adventures.Rifts.RiftPhase : Byte None=0 Offer=1 Run=2 Ended=3
 enum Carbon.Contracts.Adventures.Towers.TowerEndReason : Byte None=0 Died=2 TimedOut=3 Left=4 Disconnected=5
 enum Carbon.Contracts.Adventures.Towers.TowerError : Byte None=0 InvalidRequest=1 OutOfRange=2 Full=3 FloorLocked=4 NothingWaiting=5 NotResting=6 InventoryFull=7 WalletCapReached=8 Unavailable=9 BagFrozen=10
-row Carbon.Contracts.Adventures.Towers.TowerHeightWire 0:FromFloor:UInt16 1:Gold:Int32 2:ChestGold:Int32 3:Picks:Byte 4:Items:Byte 5:SureGems:Byte
-row Carbon.Contracts.Adventures.Towers.TowerItemWire 0:ItemId:UInt16 1:Count:UInt16
+row Carbon.Contracts.Adventures.Towers.TowerHeightWire 0:FromFloor:UInt16 1:Gold:Int32 2:ChestGold:Int32 3:Bag:UInt16 4:GemBag:UInt16
 enum Carbon.Contracts.Adventures.Towers.TowerPhase : Byte None=0 Fighting=1 Break=2 Ended=3
+row Carbon.Contracts.Adventures.Towers.TowerStackWire 0:ItemId:UInt16 1:Count:UInt16
 enum Carbon.Contracts.Adventures.Treasure.TreasureEvent : Byte None=0 Searching=1 Circle=2 Digging=3 DigCancelled=4 Far=5 Near=6 VeryNear=7 Guarded=8 GuardsGone=9 Found=10 Abandoned=11 NoSite=12
 enum Carbon.Contracts.Adventures.WorldBosses.WorldBossPhase : Byte None=0 Announced=1 Active=2 Defeated=3 Escaped=4
 enum Carbon.Contracts.Common.Characters.CharacterTraits : UInt64 flags None=0 StarterLoadoutGranted=1 TutorialCompleted=2 PvpEnabled=4 ForgeUnlocked=8 CreativeMode=32 CreativeFlying=64

@@ -21,9 +21,6 @@ internal static class TowerWindowLayout
     /// <summary>How many floors of the tower are in sight.</summary>
     public const int VisibleFloors = 17;
 
-    /// <summary>Cells in one line of a chest.</summary>
-    public const int CellsPerRow = 9;
-
     private const float LeftW = 300f;
     private const float StepW = 44f;
     private const float StepH = 28f;
@@ -89,24 +86,31 @@ internal static class TowerWindowLayout
         return new RectangleF(waiting.Right - ClaimW - UiMetrics.Space2, waiting.Y + 40f, ClaimW, ClaimH);
     }
 
-    /// <summary>Where the chest's cells start below its card's top, its sure gems first.</summary>
-    public const float CellsTop = 44f;
+    /// <summary>Where the bags stand below the chest card's top.</summary>
+    public const float BagsTop = 56f;
 
-    /// <summary>Where the drawn things start when a line of sure gems stands above them.</summary>
-    public const float DrawnBelowSureTop = 102f;
+    /// <summary>The room under one bag for its name.</summary>
+    public const float BagNameW = 150f;
 
     /// <summary>Where the cells of what waits start below their card's top.</summary>
     public const float WaitingTop = 34f;
 
-    /// <summary>Gets cell <paramref name="index"/> of a run of cells that starts at <paramref name="top"/>, line after line.</summary>
+    /// <summary>Gets the cell of bag <paramref name="index"/> of <paramref name="count"/>, each over the middle of its share of the card.</summary>
+    public static RectangleF Bag(in RectangleF chest, int index, int count)
+    {
+        float side = ItemCell.Side(ItemCellSize.Large);
+        float middle = chest.X + (chest.Width * ((index * 2) + 1) / (count * 2));
+        return new RectangleF(MathF.Floor(middle - (side * 0.5f)), chest.Y + BagsTop, side, side);
+    }
+
+    /// <summary>Gets the line of the name under a bag.</summary>
+    public static RectangleF BagName(in RectangleF cell) => new(MathF.Floor(cell.Center.X - (BagNameW * 0.5f)), cell.Bottom + UiMetrics.Space2, BagNameW, 20f);
+
+    /// <summary>Gets cell <paramref name="index"/> of what waits, in one line from <paramref name="card"/>'s left.</summary>
     public static RectangleF Cell(in RectangleF card, float top, int index)
     {
         float side = ItemCell.Side(ItemCellSize.Small);
-        return new RectangleF(
-            card.X + UiMetrics.CardInset + (index % CellsPerRow * (side + ItemCell.Gap)),
-            card.Y + top + (index / CellsPerRow * (side + ItemCell.Gap)),
-            side,
-            side);
+        return new RectangleF(card.X + UiMetrics.CardInset + (index * (side + ItemCell.Gap)), card.Y + top, side, side);
     }
 
     public static bool Contains(Vector2 mouse, int viewportWidth, int viewportHeight) => Panel(viewportWidth, viewportHeight).Contains(mouse);

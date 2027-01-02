@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Bags;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
-using Carbon.Primitives.Random;
 
 namespace Carbon.BalanceSim;
 
@@ -22,7 +24,7 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
     // A visit is no fight for one's life: the hero stops at floors they pass with room to spare.
     internal const int LevelsInHand = TowerRules.ChestFloors;
 
-    private DeterministicRandom _random = new(225UL);
+    private readonly Dictionary<uint, double> _partial = [];
     private int _week = -1;
 
     /// <summary>Gets the highest floor passed.</summary>
@@ -54,7 +56,7 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
             if (floor > this.HighestCleared)
             {
                 this.HighestCleared = floor;
-                this.Pay(table.Roll(floor, ref _random));
+                this.Pay(table.PayOf(floor));
                 paid = true;
             }
 
@@ -72,7 +74,28 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
         _ = state.Wallet.TryCredit(CurrencyKind.Gold, pay.Gold, CurrencyReason.Tower, ++state.Tick);
         foreach (TowerReward reward in pay.Items)
         {
-            state.Stock.Obtain(reward.ItemId, reward.Count);
+            // The hero opens every bag at once and gets its mean: parts of a thing add up to whole ones.
+            if (!content.Economy.Bags.TryGet(reward.ItemId, out ItemBag? bag))
+            {
+                state.Stock.Obtain(reward.ItemId, reward.Count);
+                continue;
+            }
+
+            int total = bag.Contents.Sum(static line => line.Weight);
+            foreach (ItemBagLine line in bag.Contents)
+            {
+                double each = (double)reward.Count * bag.Picks * line.Weight / total / line.Items.Count * (line.Min + line.Max) / 2d;
+                foreach (uint item in line.Items)
+                {
+                    double owed = _partial.GetValueOrDefault(item) + each;
+                    int whole = (int)owed;
+                    _partial[item] = owed - whole;
+                    if (whole > 0)
+                    {
+                        state.Stock.Obtain(item, whole);
+                    }
+                }
+            }
         }
     }
 }

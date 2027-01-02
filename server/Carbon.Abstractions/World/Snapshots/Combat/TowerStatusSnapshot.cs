@@ -23,9 +23,8 @@ public readonly record struct TowerStatusSnapshot(
     ushort PaidFloor = 0,
     int Gold = 0,
     bool IsHeld = false,
-    TowerItemWire[]? Items = null,
-    TowerHeightWire[]? Heights = null,
-    TowerItemWire[]? ChestItems = null)
+    TowerStackWire[]? Items = null,
+    TowerHeightWire[]? Heights = null)
 {
     /// <summary>Gets a refusal reply.</summary>
     public static TowerStatusSnapshot Refused(OpStatus status, TowerError error) =>

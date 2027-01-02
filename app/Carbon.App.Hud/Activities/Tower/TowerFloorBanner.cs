@@ -23,7 +23,7 @@ namespace Carbon.App.Hud.Activities.Tower;
 
 /// <summary>
 /// What a floor of the challenge tower just paid (ADR-225), under the run display while the rest lasts: the items pop in one
-/// after another, a fifth floor opens its chest, a gem stands in its own light. The fight that follows takes it away.
+/// after another, a fifth floor opens its chest, the gem bag of a tenth stands in its own light. The fight that follows takes it away.
 /// </summary>
 internal sealed class TowerFloorBanner
 {
@@ -97,7 +97,7 @@ internal sealed class TowerFloorBanner
         skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
         RectangleF line = new(box.X, box.Y, box.Width, 2f);
         skin.DrawFill(spriteBatch, in line, UiPalette.BorderActive);
-        ReadOnlySpan<TowerItemWire> items = view.Paid.Span;
+        ReadOnlySpan<TowerStackWire> items = view.Paid.Span;
         for (int i = 0; i < items.Length && this.IsOut(i); i++)
         {
             RectangleF cell = Cell(in box, i, items.Length);
@@ -120,11 +120,12 @@ internal sealed class TowerFloorBanner
         }
 
         ItemRules rules = inventory.Items.Rules;
-        ReadOnlySpan<TowerItemWire> items = view.Paid.Span;
+        ReadOnlySpan<TowerStackWire> items = view.Paid.Span;
         for (int i = 0; i < items.Length && this.IsOut(i); i++)
         {
             RectangleF cell = Cell(in box, i, items.Length);
-            if (rules.Gems.GemOf(items[i].ItemId).IsValid)
+            // A tenth floor pays its gem bag after its bag (ADR-230 D4).
+            if (i > 0 && TowerRules.HasSureGem(view.PaidFloor))
             {
                 this.DrawGemLight(batch, in cell);
             }
@@ -148,7 +149,7 @@ internal sealed class TowerFloorBanner
         string title = _title.Format("tower.paid.title", TextArg.Ungrouped("floor", view.PaidFloor));
         RectangleF head = new(box.X + 44f, box.Y + TitleY, box.Width - 88f, 24f);
         UiText.DrawCenteredTruncatedText(spriteBatch, font, title, in head, head.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
-        ReadOnlySpan<TowerItemWire> items = view.Paid.Span;
+        ReadOnlySpan<TowerStackWire> items = view.Paid.Span;
         for (int i = 0; i < items.Length && this.IsOut(i); i++)
         {
             RectangleF cell = Cell(in box, i, items.Length);

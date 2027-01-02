@@ -27,6 +27,5 @@ public static class TowerStatusPackets
         packet.IsHeld = status.IsHeld;
         packet.Items = status.Items ?? [];
         packet.Heights = status.Heights ?? [];
-        packet.ChestItems = status.ChestItems ?? [];
     }
 }

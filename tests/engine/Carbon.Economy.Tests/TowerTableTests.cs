@@ -1,11 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
-using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -56,30 +53,21 @@ public sealed class TowerTableTests
     }
 
     [Fact]
-    public void EveryTenthFloor_HoldsAGem_AndEveryFifthAChest()
+    public void AFifthFloorPaysOneBag_ATenthItsGemBagBesides_AndTheFloorsBetweenNone()
     {
-        Guid character = Guid.NewGuid();
         for (int floor = 1; floor <= 400; floor++)
         {
-            TowerPay pay = Roll(character, floor);
+            TowerPay pay = s_tower.PayOf(floor);
             TowerHeight height = s_tower.HeightOf(floor);
             pay.Gold.Should().Be(height.Gold + (TowerRules.IsBossFloor(floor) ? height.ChestGold : 0L));
-            (pay.Items.Count > 0).Should().Be(TowerRules.IsBossFloor(floor), $"floor {floor}");
-            pay.Items.Count.Should().BeLessThanOrEqualTo(TowerTable.MostRewards);
-            if (TowerRules.HasSureGem(floor))
+            TowerReward[] bags = (TowerRules.IsBossFloor(floor), TowerRules.HasSureGem(floor)) switch
             {
-                pay.Items.Select(item => item.ItemId).Intersect(height.SureGems).Should().NotBeEmpty($"floor {floor} is a tenth floor");
-            }
+                (false, _) => [],
+                (true, false) => [new TowerReward(height.Bag, 1)],
+                _ => [new TowerReward(height.Bag, 1), new TowerReward(height.GemBag, 1)],
+            };
+            pay.Items.Should().Equal(bags, $"floor {floor}");
         }
-    }
-
-    [Fact]
-    public void Roll_IsTheSameForTheSameCharacterAndFloor_UnderTheSameKey()
-    {
-        Guid character = Guid.NewGuid();
-
-        Roll(character, 60).Items.Should().Equal(Roll(character, 60).Items);
-        Enumerable.Range(1, 20).Select(_ => Describe(Roll(Guid.NewGuid(), 60))).Distinct().Should().HaveCountGreaterThan(1);
     }
 
     [Fact]
@@ -90,7 +78,6 @@ public sealed class TowerTableTests
         {
             heights[i].Gold.Should().BeGreaterThanOrEqualTo(heights[i - 1].Gold);
             heights[i].ChestGold.Should().BeGreaterThanOrEqualTo(heights[i - 1].ChestGold);
-            heights[i].Picks.Should().BeGreaterThanOrEqualTo(heights[i - 1].Picks);
         }
     }
 
@@ -102,12 +89,4 @@ public sealed class TowerTableTests
     [InlineData(2, 30, false)]
     public void ARunStartsOnFloorOne_OrRightAfterAPassedFifthFloor(int floor, int passed, bool allowed) =>
         TowerRules.CanStartAt(floor, passed).Should().Be(allowed);
-
-    private static string Describe(TowerPay pay) => string.Join(',', pay.Items.Select(item => $"{item.ItemId}x{item.Count}"));
-
-    private static TowerPay Roll(Guid character, int floor)
-    {
-        DeterministicRandom random = TowerPayRoller.CreateRandom(TestGameplayKeys.Key(225UL), character, floor);
-        return s_tower.Roll(floor, ref random);
-    }
 }

@@ -6938,6 +6938,159 @@
         "selfHarmShare": 0.5
       },
       "actionHint": "Charge | Throw it, then stand clear"
+    },
+    {
+      "id": 640,
+      "code": "tower_bag_1",
+      "name": "Tower bag I",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 50,
+      "basePrice": 25,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 1,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 641,
+      "code": "tower_bag_2",
+      "name": "Tower bag II",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 50,
+      "basePrice": 75,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 2,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 642,
+      "code": "tower_bag_3",
+      "name": "Tower bag III",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 165,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 2,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 643,
+      "code": "tower_bag_4",
+      "name": "Tower bag IV",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 370,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 3,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 644,
+      "code": "tower_bag_5",
+      "name": "Tower bag V",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 530,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 3,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 645,
+      "code": "tower_bag_6",
+      "name": "Tower bag VI",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 6,
+      "maxStack": 50,
+      "basePrice": 530,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 3,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 646,
+      "code": "gem_bag_1",
+      "name": "Gem bag I",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 1,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 647,
+      "code": "gem_bag_2",
+      "name": "Gem bag II",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 1,
+      "actionHint": "Bag | Use to open"
+    },
+    {
+      "id": 648,
+      "code": "gem_bag_3",
+      "name": "Gem bag III",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "bag"
+      ],
+      "bagPlaces": 1,
+      "actionHint": "Bag | Use to open"
     }
   ]
 }
