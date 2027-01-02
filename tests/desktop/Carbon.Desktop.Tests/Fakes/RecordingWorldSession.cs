@@ -106,6 +106,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     DeathView? Carbon.App.Abstractions.World.Ports.IDeathSession.View => this.LocalDeath;
 
+    bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsDown => this.LocalDeath is not null;
+
     bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsRespawnPending => false;
 
     bool Carbon.App.Abstractions.World.Ports.IDeathSession.IsLookingOn => false;

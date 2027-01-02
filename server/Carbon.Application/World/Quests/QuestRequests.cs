@@ -20,8 +20,8 @@ internal sealed class QuestRequests(QuestChoices choices, WorldCommandQueue comm
         commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
+    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId, byte answer = 0) =>
+        commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, answer);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
@@ -34,7 +34,7 @@ internal sealed class QuestRequests(QuestChoices choices, WorldCommandQueue comm
     /// <inheritdoc/>
     public WorldMutationOutcome Run(in WorldCommand command) => new(
         command.Kind == WorldCommandKind.QuestAccept ? choices.TryAccept(command.ConnectionId)
-        : command.Kind == WorldCommandKind.QuestTurnIn ? choices.TryTurnIn(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX)
+        : command.Kind == WorldCommandKind.QuestTurnIn ? choices.TryTurnIn(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX, (byte)command.Arg0)
         : command.Kind == WorldCommandKind.QuestTrack ? choices.TryTrack(command.ConnectionId, command.Arg0 != 0)
         : choices.TrySkip(command.ConnectionId),
         0);

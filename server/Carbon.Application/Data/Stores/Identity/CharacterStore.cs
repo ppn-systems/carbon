@@ -183,6 +183,10 @@ public sealed class CharacterStore
         QuestProgress = c.Quest.Progress,
         QuestHidden = c.Quest.Hidden,
         QuestId = c.Quest.QuestId ?? string.Empty,
+        QuestFirstEmber = c.Quest.Answers.FirstEmber,
+        QuestConfession = c.Quest.Answers.Confession,
+        QuestEmbers = c.Quest.Answers.Embers,
+        QuestRootFire = c.Quest.Answers.RootFire,
         ShrineDay = c.Shrines.Day,
         ShrineTiles = c.Shrines.Tiles ?? string.Empty,
         HomeWorld = c.Home.WorldId ?? string.Empty,
@@ -231,7 +235,10 @@ public sealed class CharacterStore
             row.QuestAccepted,
             row.QuestProgress,
             row.QuestHidden,
-            row.QuestId.Length > 0 ? row.QuestId : null),
+            row.QuestId.Length > 0 ? row.QuestId : null)
+        {
+            Answers = new QuestAnswers(row.QuestFirstEmber, row.QuestConfession, row.QuestEmbers, row.QuestRootFire),
+        },
         row.Pets.Length > 0 ? row.Pets : null,
         new CharacterShrines(
             row.ShrineDay,

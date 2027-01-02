@@ -118,8 +118,9 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(this AuthoritativeWorld world, ulong connectionId) =>
         world.Features.QuestRequests.SubmitQuestAcceptAsync(connectionId);
 
-    public static ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId) =>
-        world.Features.QuestRequests.SubmitQuestTurnInAsync(connectionId, npcNetworkId);
+    public static ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(
+        this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte answer = 0) =>
+        world.Features.QuestRequests.SubmitQuestTurnInAsync(connectionId, npcNetworkId, answer);
 
     public static ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(this AuthoritativeWorld world, ulong connectionId, bool tracked) =>
         world.Features.QuestRequests.SubmitQuestTrackAsync(connectionId, tracked);
@@ -129,8 +130,8 @@ internal static class WorldActions
 
     public static OpStatus TryAcceptQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestChoices.TryAccept(connectionId);
 
-    public static OpStatus TryTurnInQuest(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId) =>
-        world.Features.QuestChoices.TryTurnIn(connectionId, npcNetworkId);
+    public static OpStatus TryTurnInQuest(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte answer = 0) =>
+        world.Features.QuestChoices.TryTurnIn(connectionId, npcNetworkId, answer);
 
     public static OpStatus TryTrackQuest(this AuthoritativeWorld world, ulong connectionId, bool tracked) =>
         world.Features.QuestChoices.TryTrack(connectionId, tracked);

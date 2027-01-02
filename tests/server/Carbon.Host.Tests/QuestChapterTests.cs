@@ -47,7 +47,7 @@ public sealed class QuestChapterTests
     [Theory]
     [InlineData("first_hunt")]
     [InlineData("tower_five")]
-    [InlineData("together_hunt")]
+    [InlineData("together_outpost")]
     public void Skip_OfAQuestOnePlayerCanDo_IsRefused(string questId)
     {
         QuestWorldFixture f = new(quest: QuestWorldFixture.QuestAt(questId));
@@ -71,8 +71,8 @@ public sealed class QuestChapterTests
     public void Entry_AfterTheChainWasReordered_StaysOnTheSameQuestWithItsProgress()
     {
         QuestCatalog reordered = Chain("""
-            {"id":"b","chapter":1,"kind":"Kill","target":"wild_slime","count":5},
-            {"id":"a","chapter":1,"kind":"Kill","target":"wild_slime","count":5}
+            {"id":"b","chapter":1,"kind":"Kill","target":"wild_slime","count":5,"speaker":"elder","recommendedLevel":1},
+            {"id":"a","chapter":1,"kind":"Kill","target":"wild_slime","count":5,"speaker":"elder","recommendedLevel":1}
             """);
 
         QuestWorldFixture f = new(quests: reordered, quest: new CharacterQuest(0, true, 3L, false, "a"));
@@ -84,8 +84,8 @@ public sealed class QuestChapterTests
     public void Entry_WhoseQuestIsGone_StartsTheQuestAtThatPlaceAnew()
     {
         QuestCatalog changed = Chain("""
-            {"id":"a","chapter":1,"kind":"Kill","target":"wild_slime","count":5},
-            {"id":"c","chapter":1,"kind":"Kill","target":"wild_slime","count":5}
+            {"id":"a","chapter":1,"kind":"Kill","target":"wild_slime","count":5,"speaker":"elder","recommendedLevel":1},
+            {"id":"c","chapter":1,"kind":"Kill","target":"wild_slime","count":5,"speaker":"elder","recommendedLevel":1}
             """);
 
         QuestWorldFixture f = new(quests: changed, quest: new CharacterQuest(1, true, 4L, true, "b"));
@@ -123,10 +123,10 @@ public sealed class QuestChapterTests
             }
         }
 
-        s_chain.IndexOf("alchemist").Should().Be(s_chain.IndexOf("bone_hunt") + 1);
+        s_chain.IndexOf("alchemist").Should().Be(s_chain.IndexOf("bone_hunt") + 2, "the badge goes to the smith in between");
         quests.Where(q => q.Kind == QuestGoalKind.TowerFloor).Should().OnlyContain(q => q.Count <= 30);
         quests.Where(q => q.Kind == QuestGoalKind.RiftTier).Select(q => q.Count).Should().Equal(1, 5);
-        ((int)QuestGoalKind.TowerFloor, (int)QuestGoalKind.Tame).Should().Be((12, 17));
+        ((int)QuestGoalKind.TowerFloor, (int)QuestGoalKind.Tame, (int)QuestGoalKind.Outpost, (int)QuestGoalKind.SeaChest).Should().Be((12, 17, 18, 21));
     }
 
     [Fact]
@@ -140,6 +140,30 @@ public sealed class QuestChapterTests
                 s_economy.ItemRules.Recipes.All.ToArray().Should().Contain(r => r.Output.ItemId == item, quest.Id);
             }
         }
+    }
+
+    // ADR-223 D10, D16: what each chapter holds and pays.
+    [Fact]
+    public void Chain_KeepsTheGoldAndPowerOfEachChapter_AndTellsTheRemovedQuestsNoMore()
+    {
+        List<QuestDefinition> quests = [.. Enumerable.Range(0, s_chain.Count).Select(i => s_chain[i])];
+        (long Gold, long Xp)[] sums =
+        [
+            (115, 3000), (210, 5000), (300, 7000), (330, 9500), (400, 12000),
+            (990, 227000), (1315, 364000), (1760, 521000), (2080, 631000), (2660, 935000),
+        ];
+
+        for (int chapter = 1; chapter <= 10; chapter++)
+        {
+            (quests.Where(q => q.Chapter == chapter).Sum(q => q.Gold), quests.Where(q => q.Chapter == chapter).Sum(q => q.Xp))
+                .Should().Be(sums[chapter - 1], "chapter {0}", chapter);
+        }
+
+        quests.Select(q => q.Id).Should().NotContain(
+            ["bat_wings", "stronger", "supplies", "mastery_level", "tower_forge", "tower_level", "together_hunt", "far_boots", "far_level", "storm_ready", "storm_level"]);
+        quests.Should().OnlyContain(q => q.Choice == QuestChoice.None && q.Scene.Length == 0);
+        quests.Select(q => q.RecommendedLevel).Should().BeInAscendingOrder();
+        quests[^1].Id.Should().Be("storm_elder");
     }
 
     // ADR-121 D4: gold at most 20 minutes of hunting at the quest's level, and gold and Power of the 30 about 15 hours.
