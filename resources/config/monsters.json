@@ -2617,7 +2617,6 @@
           "areaRadius": 66,
           "halfAngleDegrees": 180,
           "damageMultiplier": 1.15,
-          "visualVfxId": 9,
           "procEffectKey": "burning"
         },
         {
