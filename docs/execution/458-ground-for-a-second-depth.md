@@ -2,7 +2,7 @@
 
 > **Type:** refactor
 > **Scope:** `engine/Carbon.Maps`
-> **Depends on:** ADR-227 accepted; 452 merged (it owns `Carbon.App.Hud/Codex`).
+> **Depends on:** ADR-227, accepted. 452 works in `app/Carbon.App.Hud/Codex/**` at the same time: change that folder last, once 452 is merged and `master` is merged here.
 > **Declared paths:**
 > - `engine/Carbon.Maps/**`, `engine/Carbon.Creatures/Spawning/**`, `engine/Carbon.Creatures/Bounties/**`
 > - `server/Carbon.Application/World/**`
