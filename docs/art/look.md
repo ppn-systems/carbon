@@ -99,6 +99,21 @@ Dark is a colour with an edge: the walls, the floor and the landmark of a place 
 
 With reduced motion the drops, wisps and sparks are half as many and half as fast, bubbles and the fall of water stand still and torches burn from the start. With reduced flashes flames hold their light, no spark carries one, and arriving fades once (`ArrivalCurve.CalmFade`). Low keeps the walls, floors, seals and landmarks, a third of the air, no puddles and no wisps.
 
+## Ruins of the underworld
+
+Buildings of a vanished people that fell, drawn by code from the ruin's plan (`app/Carbon.App.Rendering/World/Structures/Bakers/Ruin*`).
+
+- **Stone** is two thirds the colour of the region's rock and one third ash grey (`RuinStones`), so a ruin stands out from raw rock. Each region has one growth: moss in the Glowcap Forest, silt on the Sunless Shore, small crystals in the Crystal Forest, soot and a few ember cracks at the Sea of Fire.
+- **Walls** join their four neighbours: large blocks in uneven courses, one dark band at one height through every wall, a crest that rises and falls and steps down at a free end. At most one detail a tile.
+- **Floor** is painted, no structure: slabs that run towards the fire, a kerb along the walls, a path from the opening, a missing slab here and there, loose ones past the walls. A camp has trodden earth and a ring of ash.
+- **Dark.** No torch. A wall is read by the tone of its lit crest, never by a light.
+
+The first home before and after, in the Glowcap Forest and at the Sea of Fire:
+
+![A home in the Glowcap Forest, before and after](../screenshots/480-ruins-that-were-once-built/home-glowcap-before-after.png)
+
+![A home at the Sea of Fire, before and after](../screenshots/480-ruins-that-were-once-built/home-sea-of-fire-before-after.png)
+
 ## Beasts of the underworld
 
 Eight species and a boss (archetypes 146 to 154) are drawn for the four underworld regions and are in the art catalog ahead of `monsters.json`. Each is told apart by its outline first, and what gives light in it declares `lights`. The gloom snapper lies in the silt in its `hidden` clip, with only its fin above, and comes out with `emerge`. The generators are `tools/assets/beast_*.py`.

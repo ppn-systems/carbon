@@ -3,7 +3,6 @@
 using System;
 using Carbon.App.Rendering.Cells;
 using Carbon.App.Rendering.Common.Mines;
-using Carbon.App.Rendering.World.Terrain.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Landmarks.Places;
@@ -40,7 +39,7 @@ internal static class RuinFloorBaker
             return;
         }
 
-        TileCanvas canvas = new(builder, wtx, wty, tileSize);
+        RuinCanvas canvas = new(builder, wtx, wty, tileSize);
         if (ruin.Sites.Kind == PlaceKind.MinersCamp)
         {
             Camp(in canvas, in ruin);
@@ -69,10 +68,10 @@ internal static class RuinFloorBaker
         Fallen(in canvas, in ruin, world);
     }
 
-    private static void Paving(in TileCanvas canvas, in RuinSpot ruin)
+    private static void Paving(in RuinCanvas canvas, in RuinSpot ruin)
     {
         RuinStones stones = ruin.Stones;
-        canvas.Local(0f, 0f, TileCanvas.Side, TileCanvas.Side, Mix(stones.Seam, s_char, 0.2f));
+        canvas.Local(0f, 0f, RuinCanvas.Side, RuinCanvas.Side, Mix(stones.Seam, s_char, 0.2f));
         bool path = OnPath(in ruin, canvas.TileX, canvas.TileY);
         for (int j = 0; j < 2; j++)
         {
@@ -84,7 +83,7 @@ internal static class RuinFloorBaker
     }
 
     // One cell of a slab. Two cells of a pair share it: the pair lies along x beside the fire and along y before it.
-    private static void Slab(in TileCanvas canvas, in RuinSpot ruin, int cx, int cy, bool path)
+    private static void Slab(in RuinCanvas canvas, in RuinSpot ruin, int cx, int cy, bool path)
     {
         RuinStones stones = ruin.Stones;
         int dx = cx - (ruin.Plan.FocusX * 2);
@@ -135,7 +134,7 @@ internal static class RuinFloorBaker
     }
 
     // The long dark stones along the walls.
-    private static void Kerb(in TileCanvas canvas, in RuinSpot ruin)
+    private static void Kerb(in RuinCanvas canvas, in RuinSpot ruin)
     {
         ColorRgba stone = Mix(ruin.Stones.Seam, ruin.Stones.Band, 0.4f);
         int tx = canvas.TileX;
@@ -166,7 +165,7 @@ internal static class RuinFloorBaker
     }
 
     // Loose slabs beyond the walls, so that the floor breaks up instead of ending on a line.
-    private static void Edge(in TileCanvas canvas, in RuinSpot ruin)
+    private static void Edge(in RuinCanvas canvas, in RuinSpot ruin)
     {
         for (int j = 0; j < 2; j++)
         {
@@ -191,7 +190,7 @@ internal static class RuinFloorBaker
     }
 
     // A ring cut in the floor about the bowl, in blocks of four units, joined along a row.
-    private static void Ring(in TileCanvas canvas, in RuinSpot ruin, float radius)
+    private static void Ring(in RuinCanvas canvas, in RuinSpot ruin, float radius)
     {
         const float Block = 4f;
         float fx = (ruin.Plan.FocusX * 32f) + 16f;
@@ -231,7 +230,7 @@ internal static class RuinFloorBaker
     }
 
     // The round court of a great temple: two cut rings and the Root Flame between them.
-    private static void Court(in TileCanvas canvas, in RuinSpot ruin)
+    private static void Court(in RuinCanvas canvas, in RuinSpot ruin)
     {
         Ring(in canvas, in ruin, CourtRadius - 16f);
         Ring(in canvas, in ruin, 2.6f * 32f);
@@ -239,7 +238,7 @@ internal static class RuinFloorBaker
     }
 
     /// <summary>A drop-shaped flame over three crossing roots, cut as a dark groove; <paramref name="unit"/> is one of its cells.</summary>
-    internal static void RootFlame(in TileCanvas canvas, float x, float y, float unit, ColorRgba groove)
+    internal static void RootFlame(in RuinCanvas canvas, float x, float y, float unit, ColorRgba groove)
     {
         // The flame: its tip, its two flanks and the round foot.
         Cut(in canvas, x, y, unit, -1, -14, 2, 3, groove);
@@ -264,11 +263,11 @@ internal static class RuinFloorBaker
         Cut(in canvas, x, y, unit, -1, 4, 2, 11, groove);
     }
 
-    private static void Cut(in TileCanvas canvas, float x, float y, float unit, int left, int top, int wide, int high, ColorRgba color) =>
+    private static void Cut(in RuinCanvas canvas, float x, float y, float unit, int left, int top, int wide, int high, ColorRgba color) =>
         canvas.Fill(x + (left * unit), y + (top * unit), x + ((left + wide) * unit), y + ((top + high) * unit), color);
 
     // Each building fell once, to one side: its blocks lie along that side, within and without.
-    private static void Fallen(in TileCanvas canvas, in RuinSpot ruin, ChunkWorld2D world)
+    private static void Fallen(in RuinCanvas canvas, in RuinSpot ruin, ChunkWorld2D world)
     {
         RuinPlan plan = ruin.Plan;
         int x = canvas.TileX;
@@ -300,7 +299,7 @@ internal static class RuinFloorBaker
     }
 
     // A tumbled block: its shade on the ground, its lit top and its face.
-    private static void Block(in TileCanvas canvas, float x, float y, float w, float h, RuinStones stones)
+    private static void Block(in RuinCanvas canvas, float x, float y, float w, float h, RuinStones stones)
     {
         canvas.Fill(x + 3f, y + h, x + w + 4.5f, y + h + 3f, s_char);
         canvas.Fill(x - Joint, y - Joint, x + w + Joint, y + h + Joint, stones.Outline);
@@ -310,7 +309,7 @@ internal static class RuinFloorBaker
     }
 
     // Trodden earth round the fire of a camp, its edge worn ragged, and a ring of ash.
-    private static void Camp(in TileCanvas canvas, in RuinSpot ruin)
+    private static void Camp(in RuinCanvas canvas, in RuinSpot ruin)
     {
         const float Block = 8f;
         float fx = (ruin.Plan.FocusX * 32f) + 16f;
