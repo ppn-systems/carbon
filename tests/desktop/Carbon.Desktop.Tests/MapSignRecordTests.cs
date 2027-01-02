@@ -103,8 +103,8 @@ public sealed class MapSignRecordTests : IDisposable
             "DeepShaft rim: Village 220 fbb0fdb6e1268e21",
             "DeepAscent: Village 180 74a30df6256cf5b9",
             "DeepAscent rim: Village 12 8c41799b02571c3d",
-            "LeftHome: Village 160 c51979d1858e3729",
-            "LeftHome rim: Village 160 c51979d1858e3729",
+            "LeftHome: Village 140 675afa9f08559605",
+            "LeftHome rim: Village 140 675afa9f08559605",
             "MinersCamp: Village 140 234156ebc9b7bef5",
             "MinersCamp rim: Village 140 234156ebc9b7bef5",
             "RootTemple: Village 136 43b2e5780da9eaf5",
@@ -170,7 +170,7 @@ public sealed class MapSignRecordTests : IDisposable
             "HomeBed 0: 160 d153534750b25065",
             "DeepShaft 19: 220 7f1e384b684eada9",
             "DeepAscent 20: 180 df2e95f1feeef921",
-            "LeftHome 21: 160 4661b6ca93647aa1",
+            "LeftHome 21: 140 66b7223c066067dd",
             "MinersCamp 22: 140 6457b9f7b2306a0d",
             "RootTemple 23: 136 c02004659d4ac135",
             "GreatTemple 24: 220 3ee4714121fc99d9");
@@ -184,7 +184,7 @@ public sealed class MapSignRecordTests : IDisposable
 
         WorldMapLegend.DrawGlyphs(geometry.Batch, in layout);
 
-        Picture(geometry).Should().Be("4345 f971831010370e68");
+        Picture(geometry).Should().Be("4325 165da1344c6b01ec");
         WorldMapLayout.LegendRowCount.Should().Be(30);
     }
 
@@ -225,7 +225,7 @@ public sealed class MapSignRecordTests : IDisposable
             "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11",
             "DeepShaft: lasting True, world_map.landmark_deep_shaft, minimap DeepShaft Village, map DeepShaft 14x11",
             "DeepAscent: lasting True, world_map.landmark_deep_ascent, minimap DeepAscent Village, map DeepAscent 14x12",
-            "LeftHome: lasting True, world_map.landmark_left_home, minimap LeftHome Village, map LeftHome 14x10",
+            "LeftHome: lasting True, world_map.landmark_left_home, minimap LeftHome Village, map LeftHome 16x9",
             "MinersCamp: lasting True, world_map.landmark_miners_camp, minimap MinersCamp Village, map MinersCamp 14x10",
             "RootTemple: lasting True, world_map.landmark_root_temple, minimap RootTemple Village, map RootTemple 14x10",
             "GreatTemple: lasting True, world_map.landmark_great_temple, minimap GreatTemple Village, map GreatTemple 14x11");
