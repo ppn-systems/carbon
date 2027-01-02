@@ -29,7 +29,7 @@ The shared parts are in `app/Carbon.App.Ui/Skin` and `app/Carbon.App.Ui/Controls
 
 How the windows of quests, knowledge and people use those parts. Every list is rows (`UiRow`: an ember bar for the chosen one) and scrolls with `ScrollRange` and `UiScrollBar`; the wheel towards the player shows later rows.
 
-1. **One ember button** at most: turn in or accept, a bounty that can be taken or handed in, a tower reward that can be claimed, summoning a resting pet.
+1. **One ember button** at most: turn in or accept, a bounty that can be taken or handed in, a climb of the tower, summoning a resting pet.
 2. **Ask first** before what cannot be taken back: releasing a pet, abandoning a bounty, skipping a quest, leaving or disbanding a guild, removing a friend, deleting a map pin. A double click does not confirm.
 3. **Rewards are cells** with the item card, then money and experience, as in the quest book, the tower and the rift.
 4. **Quest book**: the finished quests and the current one by chapter on the left, the letter of the chosen one on the right. Later quests are not listed. The letter opens with a stage across it that shows what the quest asks for, large, in a soft light: the item, the monster, the person or the building; a goal that names no thing shows a fixed one (a bed, a rod, an anvil). Under it, the speaker's portrait beside the words (unless the speaker is on the stage), the goal with its gauge, the rewards as large cells with the one button on the same line, and one quiet line that holds following, why the button is off and skipping.

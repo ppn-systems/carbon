@@ -83,6 +83,7 @@ public sealed class IncomeSourceTests
         rows.Select(r => r.Basis.Split(',')[0]).Should().Equal(
             "wood_rod", "iron_rod", "crystal_rod", "silverthorn_rod", "emberite_rod", "starfall_rod");
         rows[0].GoldPerHour.Should().BeLessThan(rows[^1].GoldPerHour);
-        rows.Should().OnlyContain(r => r.GoldPerHour / r.Hunting >= 0.18d);
+        // The tower pays a floor once (ADR-225), so the hero hunts a little richer than under weekly pay.
+        rows.Should().OnlyContain(r => r.GoldPerHour / r.Hunting >= 0.175d);
     }
 }

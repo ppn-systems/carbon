@@ -5,6 +5,7 @@ using System.Linq;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Progression.Quests;
 using Carbon.Testing;
+using Carbon.Items.Tower;
 using FluentAssertions;
 using Xunit;
 
@@ -64,15 +65,24 @@ public sealed class RunSourceTests
         TowerClimb tower = new(s_content.Value, BalanceProfile.Fast, rig.State, new TowerFloorClock(s_content.Value, rig.Combat));
 
         tower.Collect();
+        int first = tower.HighestCleared;
+        long firstGold = rig.State.Wallet.Gold - rig.StartGold;
+        for (int week = 1; week <= 40; week++)
+        {
+            rig.State.Seconds += BalanceProfile.Fast.HoursPerWeek * 3600d;
+            tower.Collect();
+        }
+
         int passed = tower.HighestCleared;
-        long first = rig.State.Wallet.Gold - rig.StartGold;
+        long all = rig.State.Wallet.Gold - rig.StartGold;
         rig.State.Seconds += BalanceProfile.Fast.HoursPerWeek * 3600d;
         tower.Collect();
 
-        passed.Should().BeGreaterThan(30, "the tower has no top");
-        first.Should().BePositive();
+        first.Should().Be(6, "a visit climbs a few new floors");
+        firstGold.Should().BePositive();
+        passed.Should().BeGreaterThan(30, "the tower has no top").And.BeLessThanOrEqualTo(60 - TowerRules.LevelOffset, "no floor above the hero's stage");
         tower.HighestCleared.Should().Be(passed, "the same hero gets no further");
-        (rig.State.Wallet.Gold - rig.StartGold).Should().Be(first, "a floor passed before pays nothing");
+        (rig.State.Wallet.Gold - rig.StartGold).Should().Be(all, "a floor passed before pays nothing");
     }
 
     [Fact]

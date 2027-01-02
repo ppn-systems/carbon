@@ -1,22 +1,31 @@
 # Challenge tower
 
-Solo floors (`TowerRules.FloorCount`), entered from the Tower Keeper in Skyhaven. Decided by [ADR-095](../adr/ADR-095-challenge-tower.md). Numbers live in `resources/config/tower.json`, which the server never sends to clients.
+Solo floors without a top, entered from the Tower Keeper in Skyhaven. Decided by [ADR-225](../adr/ADR-225-a-tower-without-a-top.md), which replaces the floor count, the levels and the weekly rewards of [ADR-095](../adr/ADR-095-challenge-tower.md). Numbers live in `resources/config/tower.json`, which the server never sends to clients.
+
+## Floors
+
+- The tower has no top. A floor's monsters have the floor's number plus `TowerRules.LevelOffset` as their level, so each floor is one level harder than the one before.
+- The monster curves are followed up to `tower.json:topLevel`. Above it, health and damage grow by `tower.json:growth` for every floor.
+- Every `TowerRules.ChestFloors` floors one band of species and its boss stand (`tower.json:bands`); after the last band the first comes round again.
+- What changes with the height (number of monsters, gold, chest) is in `tower.json:heights`. No number of a higher height is lower than the one before.
 
 ## Flow
 
-1. Talk to the Tower Keeper. The window shows the best floor cleared, the floors a run may start on and this week's milestone rewards.
-2. Choose a start floor. The server reserves a free arena (`TowerArenaLayout.ArenaCount`) in the `tower` world and moves the player there. With every arena taken the request is refused; there is no queue.
-3. Kill the whole wave within the floor time (`tower.json:floorSeconds`). The last floor of each band has a boss (`tower.json:bands.boss`). Monster levels rise evenly from `tower.json:firstFloorLevel` to `tower.json:lastFloorLevel`. Minions a boss calls have the boss's level, must die before the floor is cleared and give nothing.
-4. After a rest (`tower.json:breakSeconds`) the next floor starts. Health and mana are not refilled. After the top floor the climber stays `TowerRules.FarewellSeconds` there and is then sent home; the floor, the quest and the achievement are recorded at the last kill, nothing can hurt the climber any more, and leaving also completes the run.
-5. The run ends on clearing the top floor, on death, on the floor time running out, on leaving, or after being disconnected longer than `tower.json:reconnectSeconds`. The player returns to Skyhaven alive with full health and loses nothing.
-
-A run starts on floor 1, or on the floor after any passed milestone (`TowerRules.CanStartAt`).
+1. Talk to the Tower Keeper. The window draws the tower floor over floor and tells, for the chosen floor, the monsters' level beside the hero's own stage with a word for how hard it will be, the time, and what passing it brings. It opens on the highest floor a climb may start on.
+2. Press climb. The server reserves a free arena (`TowerArenaLayout.ArenaCount`) in the `tower` world and moves the player there. With every arena taken the request is refused; there is no queue. A climb starts on floor 1, or on the floor right after any passed fifth floor (`TowerRules.CanStartAt`).
+3. Kill the whole wave within the floor time (`tower.json:floorSeconds`). Minions a boss calls have the boss's level, must die before the floor is cleared and give nothing. The display shows the floor, the monsters left and the time with a bar that empties and turns red in the last seconds.
+4. In the rest (`tower.json:breakSeconds`) the next floor can be started at once with `Go now`, or the bound interact key. Health and mana are not refilled.
+5. The run ends on death, on the floor time running out, on leaving, or after being disconnected longer than `tower.json:reconnectSeconds`. The player returns to Skyhaven alive with full health and loses nothing.
 
 ## Rewards
 
-Each milestone floor (every `TowerRules.MilestoneFloors` floors) pays gold, enchant scrolls and ingots once a week. The week changes at 00:00 UTC on Monday. A milestone can be claimed at the Tower Keeper once its floor has ever been cleared. The claim is marked in the store before the reward is paid on the tick; a reward that cannot be paid takes the mark back. If the store commits the mark but its answer is lost, or the server stops between the mark and the character save, that week's reward is lost; it is never paid twice. The week of a stored claim only moves forward.
+- A floor pays once, the first time it is passed. There are no weekly rewards.
+- Every floor passed for the first time pays gold. A fifth floor also opens a chest: more gold and a few things drawn from the chest of that height. A tenth floor's chest holds a gem for certain, of a higher level higher up.
+- The pay is handed over at once. What the bag or the purse cannot hold waits at the Tower Keeper, where one button takes all of it.
+- The roll belongs to the character and the floor, under a secret key of the server, so a restart, a second try or a lost answer gives the same and gives it once. Storing the passed floor is what records the pay.
+- The client is told which things the chest of a height can hold, never their chances, nor the roll.
 
-Tower monsters give no gold, items, Power or bounty and codex progress. The balance report compares a week of rewards with hunting time (`TowerRewardModel.HuntingHours`), and each boss floor with its time limit ([balance/balance-report.md](../balance/balance-report.md)).
+Tower monsters give no gold, items, Power or bounty and codex progress. The balance report lists each fifth floor with its level, boss time and worth of pay ([balance/balance-report.md](../balance/balance-report.md)).
 
 ## Rules in the arena
 
@@ -27,6 +36,6 @@ Tower monsters give no gold, items, Power or bounty and codex progress. The bala
 ## Server authority and storage
 
 - Waves are rolled on the tick with the secret gameplay key (domain `Tower`, [ADR-026](../adr/ADR-026-server-secret-gameplay-entropy.md)). No packet names a wave before it spawns.
-- The client sends `ViewTower`, `EnterTower`, `LeaveTower` or `ClaimTowerReward` and shows `TowerChangedEvent`.
-- Stored per character (`tower_progress`): highest floor, week and claimed milestones. A run in progress is not stored, so a restart returns the player to Skyhaven.
+- The client sends `ViewTower`, `EnterTower`, `LeaveTower`, `StartNextTowerFloor` or `ClaimTowerReward` and shows `TowerChangedEvent`.
+- Stored per character (`tower_progress`): the highest floor passed and the gold and items that wait. A run in progress is not stored, so a restart returns the player to Skyhaven.
 - The Tower Keeper is placed by `SkyhavenPopulation` beside the Skyhaven plaza.

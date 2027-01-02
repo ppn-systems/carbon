@@ -9,13 +9,14 @@ using Carbon.Primitives.Random;
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// The challenge tower (ADR-225): once a week the hero climbs on from the highest fifth floor passed, as far as the floors
-/// fall in time, and each floor passed for the first time pays. The climb costs its time.
+/// The challenge tower (ADR-225): once a week the hero climbs on from the highest fifth floor passed, a few new floors at
+/// most, none of them above their own stage, and as far as the floors fall in time. Each floor passed for the first time
+/// pays, and the climb costs its time.
 /// </summary>
 internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile, CharacterState state, TowerFloorClock clock)
 {
-    // An evening's climb: two chests of new floors. A hero who comes back far stronger does not climb it all at once.
-    private const int NewFloorsAVisit = 2 * TowerRules.ChestFloors;
+    // An evening's climb: a chest's worth of new floors and one more. A hero who comes back far stronger does not climb it all at once.
+    private const int NewFloorsAVisit = TowerRules.ChestFloors + 1;
 
     private DeterministicRandom _random = new(225UL);
     private int _week = -1;
@@ -37,7 +38,7 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
         double seconds = 0d;
         int last = Math.Min(TowerRules.HighestNamedFloor, this.HighestCleared + NewFloorsAVisit);
         bool paid = false;
-        while (floor <= last)
+        while (floor <= last && (floor <= this.HighestCleared || TowerRules.LevelOf(floor) <= state.Hero.Level))
         {
             double fight = clock.Floor(state.Hero, table, floor);
             if (!TowerFloorClock.IsInTime(fight, table.FloorSeconds))
