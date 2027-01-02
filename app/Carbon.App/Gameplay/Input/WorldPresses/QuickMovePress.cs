@@ -6,7 +6,7 @@ using Carbon.App.Hud.Composition;
 namespace Carbon.App.Gameplay.Input.WorldPresses;
 
 /// <summary>A right press on a hotbar slot quick-moves what is in it.</summary>
-internal sealed class QuickMovePress(IBagRequests bag, HudOverlayRenderer hud) : IPressHandler
+internal sealed class QuickMovePress(IBagRequests bag, HudOverlay hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {

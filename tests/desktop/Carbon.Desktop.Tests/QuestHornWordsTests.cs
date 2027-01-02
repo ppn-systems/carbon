@@ -18,7 +18,7 @@ public sealed class QuestHornWordsTests
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
         QuestDefinition boss = QuestCatalog.Embedded[QuestCatalog.Embedded.IndexOf("together_boss")];
-        QuestDefinition hunt = QuestCatalog.Embedded[QuestCatalog.Embedded.IndexOf("together_hunt")];
+        QuestDefinition hunt = QuestCatalog.Embedded[QuestCatalog.Embedded.IndexOf("together_outpost")];
 
         QuestWords.NamesHorn(boss, rules).Should().BeTrue();
         QuestWords.NamesHorn(hunt, rules).Should().BeFalse();

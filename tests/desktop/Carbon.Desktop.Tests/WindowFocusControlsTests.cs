@@ -45,16 +45,16 @@ public sealed class WindowFocusControlsTests : IDisposable
 
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public WindowFocusControlsTests()
     {
         _world.Inner.Items.Returns(_items);
         _world.Inner.LocalPlayerGold.Returns(1_000_000L);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
     }
 
     public void Dispose()
@@ -211,7 +211,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF rect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
         Vector2 at = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        HudWindowInput press = new(at, Width, Height);
+        WindowInput press = new(at, Width, Height);
         _hud.ForgeWindow.HandlePointer(in press).Should().BeTrue();
     }
 
@@ -232,9 +232,9 @@ public sealed class WindowFocusControlsTests : IDisposable
 
     private IEnumerable<RectangleF> TradeControls() => this.Controls(_hud.TradeWindow);
 
-    private List<RectangleF> Controls(HudWindow window)
+    private List<RectangleF> Controls(InGameWindow window)
     {
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         window.CollectFocus(targets, Width, Height);
         return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
     }

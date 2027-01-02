@@ -109,7 +109,7 @@ public sealed class WrittenSurfaceTests : IDisposable
         RecordingLocalizer written = Speak(language);
         _world.LocalPlayerDiamonds.Returns((long)Large);
         SkillMasterModalWidget window = new(_world, _world);
-        HudWindowFrame frame = new(
+        WindowFrame frame = new(
             null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
 
         SkillMomentStyle style = default;
@@ -129,7 +129,7 @@ public sealed class WrittenSurfaceTests : IDisposable
         _world.Bounties.Board.Returns(new BountyBoardView(1, [contract]));
         BountyBoardModalWidget board = new(_world, _world, _world.Bounties);
 
-        HudWindowFrame frame = new(
+        WindowFrame frame = new(
             null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
         BountyBoardView view = _world.Bounties.Board;
         BountyPage page = BountyPage.Of(in view, new BountyChoice(), new BountyHandIn());

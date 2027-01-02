@@ -342,7 +342,7 @@ public sealed class CodexWindowTests : IDisposable
         _codex.HandleScroll(notches, new Vector2(Width * 0.5f, LowHeight * 0.5f), state, Width, LowHeight);
 
     private void Draw(CodexModalState state, Vector2? mouse = null) =>
-        _codex.Render(new HudWindowFrame(null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f), state, pointerDown: false);
+        _codex.Render(new WindowFrame(null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f), state, pointerDown: false);
 
     // Every monster known in full with one drop, every biome entered and every item found.
     private void Discover()

@@ -24,7 +24,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.App.Hud.Minimap;
 
 /// <summary>
-/// Minimap in the right-hand HUD column (<see cref="HudColumnLayout"/>, under the clock and clear of the status-effect strip).
+/// Minimap in the right-hand HUD column (<see cref="RightColumnLayout"/>, under the clock and clear of the status-effect strip).
 /// Terrain comes from <see cref="MinimapTerrainCache"/>: one GL atlas texel per tile, a chunk is baked when it first
 /// enters the view and re-baked only when the session reports it dirty. Markers come from
 /// <see cref="MinimapIconCollector"/> (villages, traders, blacksmiths, players and monsters already in the AoI). The
@@ -72,9 +72,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     /// <summary>Returns whether <paramref name="mousePos"/> is over the map.</summary>
     public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) =>
-        MinimapDisc.Contains(HudColumnLayout.GetMinimapMapRect(viewportWidth, columnInset), mousePos);
+        MinimapDisc.Contains(RightColumnLayout.GetMinimapMapRect(viewportWidth, columnInset), mousePos);
 
-    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (<see cref="HudColumnLayout.GetMinimapFrameRect"/>).</summary>
+    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (<see cref="RightColumnLayout.GetMinimapFrameRect"/>).</summary>
     public float ColumnInset { get; set; }
 
     /// <summary>Zooms in (<paramref name="steps"/> &gt; 0) or out when the cursor is over the map.</summary>
@@ -103,7 +103,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(terrain);
-        RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        RectangleF map = RightColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         int strips = MinimapDisc.StripCount(in map);
         for (int i = 0; i < strips; i++)
         {
@@ -202,7 +202,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ArgumentNullException.ThrowIfNull(terrain);
         ArgumentNullException.ThrowIfNull(pose);
         ArgumentNullException.ThrowIfNull(quests);
-        RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        RectangleF map = RightColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba wash = MinimapDaylight.Wash(terrain.Sky.TimeHour);
         if (wash.A > 0)
         {
@@ -218,7 +218,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        RectangleF map = RightColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         MinimapBezelPainter.DrawText(spriteBatch, fonts.Ui, in map);
     }
 

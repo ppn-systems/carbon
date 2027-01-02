@@ -24,6 +24,9 @@ internal sealed class LiveHeroClient(string name, MultiplayerSession client) : I
 
     public MultiplayerSession Client { get; } = client;
 
+    /// <summary>Gets or sets the walk key the hero holds in every frame of the world.</summary>
+    public Vector2 Walk { get; set; }
+
     /// <summary>Gets every HUD notice so far.</summary>
     public List<HudNotice> Notices { get; } = [];
 

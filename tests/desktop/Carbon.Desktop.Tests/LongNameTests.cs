@@ -60,7 +60,7 @@ public sealed class LongNameTests
         world.Items.Returns(new SyncedItemCatalog());
         world.MonsterIds.Returns([]);
         world.ResolveMonsterNameKey(1).Returns(new string('m', 60));
-        HudColumnFit fit = new();
+        RightColumnFit fit = new();
         BountyTrackerWidget tracker = new();
         fit.SetBounties(tracker.Prepare(world, world, world.Bounties, spoken.Font));
         fit.Arrange(100f, 600f, cardAboveTop: 40f);
@@ -71,7 +71,7 @@ public sealed class LongNameTests
         sprites.End();
 
         float nameEnd = drawn.Where(static q => q.Color == UiPalette.TextPrimary.PackedValue).Max(static q => q.Bounds.Right);
-        float readyStart = drawn.Where(static q => q.Color == HudCardColors.Good.PackedValue).Min(static q => q.Bounds.X);
+        float readyStart = drawn.Where(static q => q.Color == CardColors.Good.PackedValue).Min(static q => q.Bounds.X);
         nameEnd.Should().BeLessThanOrEqualTo(readyStart);
     }
 
@@ -95,7 +95,7 @@ public sealed class LongNameTests
         using Spoken spoken = new(language);
         string message = GameText.Get("auth.enter_busy");
 
-        HudTwoLineText lines = new();
+        CachedTwoLineText lines = new();
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);

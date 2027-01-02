@@ -49,7 +49,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
         this.Give(hand);
         this.Choose(hand);
         _ = this.Stage.Picture(this.Tab, 1280, 720, null);
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
 
         this.Tab.CollectFocus(targets, 1280, 720);
 
@@ -114,7 +114,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
     private List<RectangleF> Stops()
     {
         _ = this.Stage.Picture(this.Tab, 1280, 720, null);
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         this.Tab.CollectFocus(targets, 1280, 720);
         List<RectangleF> stops = [];
         for (int i = 0; i < targets.Count; i++)

@@ -120,7 +120,7 @@ internal sealed class SettingsModalWidget
     }
 
     /// <summary>Adds the keyboard stops of the open page over a world: its rows, Done, then the cross.</summary>
-    internal void CollectStops(HudFocusTargets targets, int viewportWidth, int viewportHeight, SettingsModalContext context)
+    internal void CollectStops(FocusTargets targets, int viewportWidth, int viewportHeight, SettingsModalContext context)
     {
         bool isOwnWorld = context.IsOwnWorld;
         this.Show(context);

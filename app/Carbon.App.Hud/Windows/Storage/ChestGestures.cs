@@ -28,7 +28,7 @@ internal sealed class ChestGestures(ChestWindow window, ChestBulkTransfer bulk, 
     private bool _dragging;
     private bool _wasDown;
 
-    public void Handle(IWorldInventoryView inventory, IChestSession storage, ChestView chest, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, IChestSession storage, ChestView chest, in WindowInput input)
     {
         Vector2 mouse = input.Mouse;
         bool released = _wasDown && !input.LeftHeld;

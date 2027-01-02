@@ -14,7 +14,7 @@ using Carbon.Items.Containers;
 namespace Carbon.App.Hud.Windows.Storage;
 
 /// <summary>The player-to-player trade window (ADR-059).</summary>
-public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
+public sealed class PlayerTradeWindow : ViewWindow<PlayerTradeView>
 {
     private readonly HudSurface _surface;
     private readonly PlayerTradeModalWidget _widget;
@@ -95,7 +95,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
         this.Held = null;
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is PlayerTradeView trade && _gestures.Handle(_economy, _inventory, _trade, trade, in input))
         {
@@ -108,9 +108,9 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
     internal override bool HoldsItsPlace => true;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         this.Drawn = this.Displayed;
         if (this.Displayed is PlayerTradeView trade)
         {
@@ -122,7 +122,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => PlayerTradeLayout.For(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         PlayerTradeLayout layout = PlayerTradeLayout.For(width, height);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)

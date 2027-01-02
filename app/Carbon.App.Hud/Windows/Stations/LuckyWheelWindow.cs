@@ -14,7 +14,7 @@ using Carbon.App.Ui.Skin;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The Fortune Teller's Lucky Wheel window (ADR-082).</summary>
-public sealed class LuckyWheelWindow : HudWindow
+public sealed class LuckyWheelWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly LuckyWheelModalWidget _widget;
@@ -42,7 +42,7 @@ public sealed class LuckyWheelWindow : HudWindow
 
     internal override int FocusPage => _widget.IsShowcaseOpen ? 1 : 0;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(UiPalette.Scrim.A);
         _widget.Render(in f, _surface.State.PointerDown);
@@ -54,7 +54,7 @@ public sealed class LuckyWheelWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Window.Contains(mouse);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         LuckyWheelLayout layout = LuckyWheelLayout.For(p.ViewportWidth, p.ViewportHeight);
         if (layout.Close.Contains(p.Mouse))
@@ -120,7 +120,7 @@ public sealed class LuckyWheelWindow : HudWindow
             out jackpotLanded,
             out spinRefused);
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         LuckyWheelLayout layout = LuckyWheelLayout.For(width, height);
         if (_widget.IsShowcaseOpen)

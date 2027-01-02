@@ -14,7 +14,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The run display of a party rift (ADR-106).</summary>
-public sealed class RiftRunElement : HudElementView
+public sealed class RiftRunElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldTerrainView _terrain;
@@ -35,19 +35,19 @@ public sealed class RiftRunElement : HudElementView
     /// <summary>Gets the card's place in the top stack.</summary>
     internal TopCard CardOf(in RiftView run) => RiftRunWidget.CardOf(in run, _open);
 
-    internal override void Prepare(in HudStep step)
+    internal override void Prepare(in ElementStep step)
     {
         RiftView run = Shown(_terrain, _economy.Rift);
         _open = RiftRunCardLayout.IsOpen(step.ViewportWidth, in run, _open, this.IsAsking, step.BackgroundMouse, _surface.TopStack.Instance);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         RiftView run = Shown(_terrain, _economy.Rift);
         RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _open, _surface.TopStack.Instance);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         RiftView run = Shown(_terrain, _economy.Rift);
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _open, this.IsAsking, _surface.TopStack.Instance);

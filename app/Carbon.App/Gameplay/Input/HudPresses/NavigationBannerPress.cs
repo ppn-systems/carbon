@@ -6,7 +6,7 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 namespace Carbon.App.Gameplay.Input.HudPresses;
 
 /// <summary>A click on the navigation banner stops the way or shows its target on the map.</summary>
-internal sealed class NavigationBannerPress(HudOverlayRenderer hud) : IPressHandler
+internal sealed class NavigationBannerPress(HudOverlay hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press) =>
         press.HudShown && hud.Elements.Minimap.TryHandleMinimapNavigationBannerClick(press.Input.MouseScreenPosition, press.Width);

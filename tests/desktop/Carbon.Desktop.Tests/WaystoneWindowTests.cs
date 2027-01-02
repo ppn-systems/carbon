@@ -29,12 +29,12 @@ public sealed class WaystoneWindowTests : IDisposable
     private const int Height = 720;
 
     private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public WaystoneWindowTests() =>
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
 
     public void Dispose()
     {
@@ -76,7 +76,7 @@ public sealed class WaystoneWindowTests : IDisposable
 
     private void Wheel(int notches, Vector2 mouse)
     {
-        HudWindowInput at = new(mouse, Width, Height);
+        WindowInput at = new(mouse, Width, Height);
         _ = _hud.Input.DeliverWheel(in at, notches);
     }
 }

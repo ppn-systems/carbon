@@ -79,7 +79,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         this.Fresh(keepScroll: false);
         Vector2 firstRow = this.RowStops()[0];
 
-        _ = this.Window.HandleWheel(new HudWindowInput(firstRow, Width, Height), 1);
+        _ = this.Window.HandleWheel(new WindowInput(firstRow, Width, Height), 1);
         this.Draw();
 
         this.Window.State.SelectedMemberName.Should().Be("Cid");
@@ -95,8 +95,8 @@ public sealed class SocialGuildRecordTests : IDisposable
         RectangleF first = this.Stop(rows[0]);
         Vector2 top = new(first.Right + 4f + (UiScrollBar.Width * 0.5f), first.Y + 2f);
 
-        _ = this.Window.HandlePointer(new HudWindowInput(top, Width, Height, LeftPressed: true));
-        this.Window.HandleDrag(new HudWindowInput(new Vector2(top.X, Height), Width, Height, LeftHeld: true));
+        _ = this.Window.HandlePointer(new WindowInput(top, Width, Height, LeftPressed: true));
+        this.Window.HandleDrag(new WindowInput(new Vector2(top.X, Height), Width, Height, LeftHeld: true));
         this.Draw();
 
         this.Press(this.RowStops()[^1], keepScroll: true).Should().Be($"choose:{s_others[^1]}");
@@ -123,7 +123,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         this.ForgetRequests();
         this.TakeRequests();
 
-        this.Window.HandleConfirm(new HudWindowInput(default, Width, Height, Confirm: true));
+        this.Window.HandleConfirm(new WindowInput(default, Width, Height, Confirm: true));
 
         (this.Requests() ?? "nothing").Should().Be(recorded);
     }
@@ -176,9 +176,9 @@ public sealed class SocialGuildRecordTests : IDisposable
         _stage.Draw(this.Window, Width, Height);
     }
 
-    private HudFocusTargets Targets()
+    private FocusTargets Targets()
     {
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         this.Window.CollectFocus(targets, Width, Height);
         return targets;
     }
@@ -186,14 +186,14 @@ public sealed class SocialGuildRecordTests : IDisposable
     private List<Vector2> Stops()
     {
         this.Fresh(keepScroll: false);
-        HudFocusTargets targets = this.Targets();
+        FocusTargets targets = this.Targets();
         return [.. Enumerable.Range(0, targets.Count).Select(i => WindowRecordStage.Middle(targets[i]))];
     }
 
     // The stops that choose a member, from the top of the list down.
     private List<Vector2> RowStops()
     {
-        HudFocusTargets targets = this.Targets();
+        FocusTargets targets = this.Targets();
         float tall = SocialList.RowHeight;
         return
         [
@@ -206,7 +206,7 @@ public sealed class SocialGuildRecordTests : IDisposable
 
     private RectangleF Stop(Vector2 middle)
     {
-        HudFocusTargets targets = this.Targets();
+        FocusTargets targets = this.Targets();
         return Enumerable.Range(0, targets.Count).Select(i => targets[i]).First(r => r.Contains(middle));
     }
 
@@ -220,7 +220,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         this.TakeRequests();
         this.ForgetRequests();
 
-        _ = this.Window.HandlePointer(new HudWindowInput(at, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new WindowInput(at, Width, Height, LeftPressed: true));
 
         if (!this.Window.IsOpen)
         {

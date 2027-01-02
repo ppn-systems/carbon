@@ -13,7 +13,7 @@ using Carbon.App.Ui.Skin;
 namespace Carbon.App.Hud.Windows.Menus;
 
 /// <summary>The pet window (ADR-104, <c>[K]</c>): the stable, and the chosen pet on its stage.</summary>
-public sealed class PetsWindow : HudWindow
+public sealed class PetsWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly PetChoice _choice;
@@ -39,7 +39,7 @@ public sealed class PetsWindow : HudWindow
 
     internal override int FocusPage => _choice.IsReleaseArmed ? 1 : 0;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(UiPalette.Scrim.A);
         _widget.Render(in f, _choice, _surface.State.PointerDown);
@@ -49,7 +49,7 @@ public sealed class PetsWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => PetWindowLayout.For(width, height).Window.Contains(mouse);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         PetWindowLayout layout = PetWindowLayout.For(p.ViewportWidth, p.ViewportHeight);
         if (layout.Close.Contains(p.Mouse) || !layout.Window.Contains(p.Mouse))
@@ -73,6 +73,6 @@ public sealed class PetsWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+    internal override void CollectFocus(FocusTargets targets, int width, int height) =>
         PetChoice.Collect(targets, _inventory, _pets, PetWindowLayout.For(width, height));
 }

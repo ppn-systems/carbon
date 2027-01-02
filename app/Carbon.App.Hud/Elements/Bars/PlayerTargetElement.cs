@@ -16,7 +16,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The player target frame at the top left (ADR-059), and which of its icons the local player can use (ADR-060).</summary>
-internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView terrain, IWorldCombatView combat, IAchievementSession achievements) : HudElementView
+internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView terrain, IWorldCombatView combat, IAchievementSession achievements) : ElementView
 {
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private int _count;
@@ -24,7 +24,7 @@ internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView 
     /// <summary>Gets how many targeted players are in view.</summary>
     public int Count => _count;
 
-    internal override void Prepare(in HudStep step) => _count = PlayerTargetWidget.Resolve(terrain, surface.State.PlayerTargets, _targets);
+    internal override void Prepare(in ElementStep step) => _count = PlayerTargetWidget.Resolve(terrain, surface.State.PlayerTargets, _targets);
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
@@ -93,7 +93,7 @@ internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView 
         return 1 << PlayerTargetWidget.PartyIcon;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!surface.State.IsAlone)
         {
@@ -101,7 +101,7 @@ internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView 
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (!surface.State.IsAlone)
         {
@@ -109,7 +109,7 @@ internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView 
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!surface.State.IsAlone)
         {

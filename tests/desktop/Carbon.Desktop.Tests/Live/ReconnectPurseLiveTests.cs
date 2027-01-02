@@ -33,7 +33,7 @@ public sealed class ReconnectPurseLiveTests
             using NamedAudio sound = NamedAudio.Create();
             WorldSoundDirector director = new(sound.Audio);
             WorldSoundProbe probe = new(client);
-            HudUiState hud = new();
+            HudState hud = new();
             long least = long.MaxValue;
             void Listen()
             {

@@ -15,13 +15,13 @@ namespace Carbon.App.Gameplay.Duels;
 /// <summary>Turns the state of a duel and of a guild war into what the ground shows of them: the ring and the flags.</summary>
 /// <param name="terrain">The ground the arena is drawn on and who stands on it.</param>
 /// <param name="state">What the HUD knows of the duel and the war this frame.</param>
-internal sealed class ArenaGroundFeed(IWorldTerrainView terrain, HudUiState state)
+internal sealed class ArenaGroundFeed(IWorldTerrainView terrain, HudState state)
 {
     // The ring is never wholly absent in a countdown: its first strokes stand by the fighters at once.
     private const float FirstStroke = 0.02f;
 
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
-    private readonly HudUiState _state = state ?? throw new ArgumentNullException(nameof(state));
+    private readonly HudState _state = state ?? throw new ArgumentNullException(nameof(state));
 
     /// <summary>Hands this frame's sight to the presenters of the ground.</summary>
     public void Show(DuelRingPresenter ring, WarFlagPresenter flags)

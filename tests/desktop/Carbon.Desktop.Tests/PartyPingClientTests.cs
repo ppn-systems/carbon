@@ -36,8 +36,8 @@ public sealed class PartyPingClientTests : IDisposable
     private readonly PartySession _party;
     private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly IPartySession _sent = Substitute.For<IPartySession>();
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
     private readonly WorldInteractionInput _input;
 
     public PartyPingClientTests()
@@ -49,7 +49,7 @@ public sealed class PartyPingClientTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(11UL), tileSize: 32f);
         _session.ChunkWorld.Returns(world);
         _session.Parties.Returns(_sent);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.Settings.Display.ShowMinimap = true;
         _input = new WorldInteractionInput(
             _session,
@@ -154,7 +154,7 @@ public sealed class PartyPingClientTests : IDisposable
     private void PingTheMap(Vector2 at)
     {
         DesktopInputFrame click = Frame(at) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
-        HudWindowInput frame = WindowFrames.Of(in click, Width, Height);
+        WindowInput frame = WindowFrames.Of(in click, Width, Height);
         _hud.Input.DeliverInput(in frame);
     }
 

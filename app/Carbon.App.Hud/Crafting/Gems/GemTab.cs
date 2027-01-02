@@ -107,7 +107,7 @@ internal sealed class GemTab : IForgeTab
         }
     }
 
-    public void CollectFocus(HudFocusTargets targets, in ForgeContext context)
+    public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
         GemPlan plan = this.Plan(in context);

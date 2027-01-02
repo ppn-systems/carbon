@@ -8,7 +8,7 @@ using Carbon.App.Hud.Composition;
 namespace Carbon.App.Gameplay.Input.WorldPresses;
 
 /// <summary>Who a wheel turn belongs to: the window on top, else the chat panel, else the minimap, else the hotbar.</summary>
-internal sealed class WheelInput(IWorldInventoryView inventory, IBagRequests bag, HudOverlayRenderer hud)
+internal sealed class WheelInput(IWorldInventoryView inventory, IBagRequests bag, HudOverlay hud)
 {
     public void Handle(int notches, Vector2 mouse, int windowWidth, int windowHeight)
     {
@@ -17,7 +17,7 @@ internal sealed class WheelInput(IWorldInventoryView inventory, IBagRequests bag
             return;
         }
 
-        HudWindowInput over = new(mouse, windowWidth, windowHeight);
+        WindowInput over = new(mouse, windowWidth, windowHeight);
         if (hud.Input.DeliverWheel(in over, notches))
         {
             // The window on top used the wheel.

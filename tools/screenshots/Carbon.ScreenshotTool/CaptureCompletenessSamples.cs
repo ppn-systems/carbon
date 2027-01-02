@@ -42,7 +42,7 @@ internal static class CaptureCompletenessSamples
     ];
 
     /// <summary>Opens the sample <paramref name="modal"/> names; <see langword="false"/> when it is none of these.</summary>
-    public static bool TryOpen(HudOverlayRenderer hud, IWorldReadModel world, string modal)
+    public static bool TryOpen(HudOverlay hud, IWorldReadModel world, string modal)
     {
         switch (modal)
         {

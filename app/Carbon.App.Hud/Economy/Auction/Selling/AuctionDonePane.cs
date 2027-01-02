@@ -13,10 +13,10 @@ namespace Carbon.App.Hud.Economy.Auction.Selling;
 /// <summary>The words under a thing just bought or listed: that it is done, where the thing is now, and the price.</summary>
 internal static class AuctionDonePane
 {
-    public static void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionDone done) =>
+    public static void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionDone done) =>
         MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, layout.PaneLine(2), done.Gold), diamond: false);
 
-    public static void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionDone done)
+    public static void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionDone done)
     {
         bool bought = done.Request == AuctionRequestKind.Buy;
         AuctionWords.Center(in f, GameText.Get(bought ? "auction.mark.bought" : "auction.mark.listed"), layout.PaneLine(0), UiPalette.SuccessText);

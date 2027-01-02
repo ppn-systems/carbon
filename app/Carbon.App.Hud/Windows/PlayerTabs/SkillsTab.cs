@@ -11,7 +11,7 @@ using Carbon.App.Hud.Elements;
 namespace Carbon.App.Hud.Windows.PlayerTabs;
 
 /// <summary>The player window's Skills tab (ADR-048).</summary>
-public sealed class SkillsTab : HudPlayerTab
+public sealed class SkillsTab : PlayerTab
 {
     private readonly HudSurface _surface;
     private readonly ClassSkillsModalWidget _widget;
@@ -28,7 +28,7 @@ public sealed class SkillsTab : HudPlayerTab
 
     internal override PlayerModalTab Tab => PlayerModalTab.Skills;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         SkillMomentStyle style = SkillMomentStyle.Of(_surface, f.ReduceMotion);
         _widget.Render(in f, _surface.State.PointerDown, in style);
@@ -40,9 +40,9 @@ public sealed class SkillsTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
-        bool right = p.Button == HudMouseButton.Right;
+        bool right = p.Button == ClickButton.Right;
         if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
             if (!right)
@@ -68,6 +68,6 @@ public sealed class SkillsTab : HudPlayerTab
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+    internal override void CollectFocus(FocusTargets targets, int width, int height) =>
         _widget.CollectFocus(targets, _combat, width, height);
 }

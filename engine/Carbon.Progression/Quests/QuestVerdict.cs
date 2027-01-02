@@ -25,4 +25,7 @@ public enum QuestVerdict : byte
 
     /// <summary>The goal is not met yet.</summary>
     GoalNotMet,
+
+    /// <summary>The answer of a hand-in is missing, unknown or not called for.</summary>
+    AnswerRefused,
 }

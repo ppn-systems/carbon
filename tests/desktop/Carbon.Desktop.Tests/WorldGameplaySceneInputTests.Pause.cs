@@ -43,7 +43,7 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.PlayOwnWorld();
         this.Hud.IsVisible = false;
-        this.Hud.Windows.Open(_scene.HudRenderer!.SettingsWindow);
+        this.Hud.Windows.Open(_scene.HudOverlay!.SettingsWindow);
 
         this.Frame();
 

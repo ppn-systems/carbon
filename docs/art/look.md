@@ -12,7 +12,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 6. **Silhouette first.** Species, armour piece, icon and skill are told apart in solid black at game size. Colour alone never carries meaning.
 7. **Empty space is calm, detail comes in clusters.** No evenly scattered marks: groups with bare ground between them. One focal point per screen; the HUD never outshines it.
 8. **Motion has weight.** Anticipate, strike, settle. UI enters in 160 to 220 ms (ease-out-back, `UiMotion.BackOvershoot`) and leaves in 110 to 150 ms (ease-in). Positions snap to whole pixels. `ReduceMotion` stops slides, scaling, bounce and kicks and leaves fades; nature's sway of up to 2 art pixels stays. `ReduceFlashes` weakens white flashes (`ImpactFeelOptions.ReducedFlashScale`) and turns pulses into a steady state.
-9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges `HudColumnLayout.EdgeMargin` from the edge of the screen. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
+9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges `RightColumnLayout.EdgeMargin` from the edge of the screen. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
 10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../technical/performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only, the air of a land aside: a third of it, without lights.
 
 ## Moments
@@ -76,6 +76,11 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 
 - **A crop** is drawn as it looks (`CropDrawings`), a grown or ripe plant about eleven cells square and a young one about eight by ten, with its outline round the outer contour and between its parts only, three plants to a plot.
 - **A sprinkler** against a farm plot stands on tilled, damp soil (`SprinklerBedBaker`), and no rim forms between the two.
+- **What is left of a destroyed prop that is not a tree** lies flat: chips, splinters, pebbles or flat pieces, with no side under a top face. A stump is drawn only where there is one to dig up, which is a tree's.
+
+  ![The dead tree's old leftover beside a willow stump](../screenshots/451-no-false-stumps/before.png)
+  ![The dead tree's litter beside a willow stump](../screenshots/451-no-false-stumps/after.png)
+
 - **An ore node** has an outline of its own and is never mirrored, so the seven are told apart in solid black and each keeps its light on the upper left.
 - **A status sign** keeps the face clear: flames stand low, on the shoulders and on the head, bubbles rise beside the head, stars circle above it, and only the blindfold, which is what blindness is, crosses the eyes.
 - **A buildable** is built of its material at three values from the upper left, with the marks of how it was joined: straps and rivets, nails, a rope lashing or a rope rail.

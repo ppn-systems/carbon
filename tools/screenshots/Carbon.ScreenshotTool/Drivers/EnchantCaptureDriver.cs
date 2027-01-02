@@ -26,7 +26,7 @@ internal sealed class EnchantCaptureDriver(CaptureSetup setup) : CaptureDriver
 
     private readonly int _count = ParseCount(setup.Automation.EnchantPreview);
     private readonly IWorldSession _session = setup.Session;
-    private readonly HudOverlayRenderer _hud = setup.Hud;
+    private readonly HudOverlay _hud = setup.Hud;
     private readonly bool _tooltip = setup.Automation.EnchantPreview?.EndsWith(":tooltip", StringComparison.OrdinalIgnoreCase) == true;
     private int _sent;
     private int _nextFrame = StartFrame;

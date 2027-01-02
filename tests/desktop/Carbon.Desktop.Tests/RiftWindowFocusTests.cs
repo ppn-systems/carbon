@@ -24,12 +24,12 @@ namespace Carbon.Desktop.Tests;
 public sealed class RiftWindowFocusTests : IDisposable
 {
     private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
     private readonly RectangleF _panel = RiftWindowLayout.Panel(1280, 720);
 
     public RiftWindowFocusTests() =>
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose()
     {
@@ -40,7 +40,7 @@ public sealed class RiftWindowFocusTests : IDisposable
     private RectangleF[] Stops(RiftView view)
     {
         _session.Rift.View.Returns(view);
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         _hud.RiftWindow.CollectFocus(targets, 1280, 720);
         return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
     }

@@ -11,7 +11,7 @@ using Carbon.Contracts.Maps.Building;
 namespace Carbon.App.Gameplay.Input.WorldPresses;
 
 /// <summary>What building does in a frame without a press: turning the blueprint, the palette's wheel, the end of a drag.</summary>
-internal sealed class BuildGesture(IBuildingRequests building, IWorldConstructionView construction, IWorldInventoryView inventory, HudOverlayRenderer hud)
+internal sealed class BuildGesture(IBuildingRequests building, IWorldConstructionView construction, IWorldInventoryView inventory, HudOverlay hud)
 {
     private readonly List<(int X, int Y)> _dragTiles = new(32);
 

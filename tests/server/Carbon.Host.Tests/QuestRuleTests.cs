@@ -64,7 +64,6 @@ public sealed class QuestRuleTests
     [Theory]
     [InlineData("first_fire")]
     [InlineData("deep_forest")]
-    [InlineData("stronger")]
     [InlineData("iron_seam")]
     public void Accept_AfterTheThingIsAlreadyDone_CountsAtOnce(string questId)
     {
@@ -78,9 +77,6 @@ public sealed class QuestRuleTests
                 break;
             case QuestGoalKind.Reach:
                 f.WalkInto(BiomeKind.AncientForest);
-                break;
-            case QuestGoalKind.Realm:
-                f.Hero.Power = 200_000UL;
                 break;
             case QuestGoalKind.Gather:
                 f.Give("iron_ore", quest.Count);
@@ -99,6 +95,10 @@ public sealed class QuestRuleTests
             case QuestGoalKind.Socket:
             case QuestGoalKind.Harvest:
             case QuestGoalKind.Tame:
+            case QuestGoalKind.Outpost:
+            case QuestGoalKind.Treasure:
+            case QuestGoalKind.Bounty:
+            case QuestGoalKind.SeaChest:
             default:
                 throw new InvalidOperationException($"{quest.Kind} has nothing to have done before");
         }
@@ -275,7 +275,7 @@ public sealed class QuestRuleTests
     public void Kill_ThatAdvancesAQuest_AllocatesNothing()
     {
         QuestCatalog endless = QuestCatalog.LoadFromJson(
-            """{"version":1,"quests":[{"id":"endless","chapter":1,"kind":"Kill","target":"wild_slime","count":1000000}]}""");
+            """{"version":1,"quests":[{"id":"endless","chapter":1,"kind":"Kill","target":"wild_slime","count":1000000,"speaker":"elder","recommendedLevel":1}]}""");
         QuestWorldFixture f = new(quests: endless);
         PlayerState hero = f.Hero;
         Action<PlayerState, PlayerDeed, uint, int> deed = WorldProbe.PlayerDeeds(f.World);
@@ -325,14 +325,23 @@ public sealed class QuestRuleTests
     [InlineData("\"kind\":\"Talk\",\"target\":\"no_such_npc\"")]
     [InlineData("\"kind\":\"Boss\",\"target\":\"wild_slime\"")]
     [InlineData("\"kind\":\"Sleep\",\"items\":[{\"item\":\"no_such_item\",\"count\":1}]")]
+    [InlineData("\"kind\":\"Sleep\",\"target\":\"tent\"")]
+    [InlineData("\"kind\":\"Outpost\",\"target\":\"elder\"")]
+    [InlineData("\"kind\":\"Sleep\",\"speaker\":\"no_such_npc\"")]
+    [InlineData("\"kind\":\"Sleep\",\"speaker\":\"\"")]
     public void Compile_UnknownName_IsRefused(string goal)
     {
-        QuestCatalog chain = QuestCatalog.LoadFromJson($"{{\"version\":1,\"quests\":[{{\"id\":\"x\",\"chapter\":1,{goal}}}]}}");
+        ArgumentNullException.ThrowIfNull(goal);
+        QuestCatalog chain = QuestCatalog.LoadFromJson(
+            $"{{\"version\":1,\"quests\":[{{\"id\":\"x\",\"chapter\":1,\"recommendedLevel\":1,{Speaker(goal)}{goal}}}]}}");
 
         Action compile = () => Compile(chain);
 
         compile.Should().Throw<InvalidDataException>();
     }
+
+    // A speaker the catalog knows, unless the case names its own.
+    private static string Speaker(string goal) => goal.Contains("speaker", StringComparison.Ordinal) ? string.Empty : "\"speaker\":\"elder\",";
 
     [Fact]
     public void Rewards_OfTheFirstFiveChapters_AreWorthAboutThreeHoursOfHunting()
@@ -431,13 +440,16 @@ public sealed class QuestRuleTests
             case QuestGoalKind.None:
             case QuestGoalKind.Gather:
             case QuestGoalKind.Talk:
-            case QuestGoalKind.Realm:
             case QuestGoalKind.TowerFloor:
             case QuestGoalKind.RiftTier:
             case QuestGoalKind.WorldBoss:
             case QuestGoalKind.Socket:
             case QuestGoalKind.Harvest:
             case QuestGoalKind.Tame:
+            case QuestGoalKind.Outpost:
+            case QuestGoalKind.Treasure:
+            case QuestGoalKind.Bounty:
+            case QuestGoalKind.SeaChest:
             default:
                 throw new InvalidOperationException($"no single event for {quest.Kind}");
         }

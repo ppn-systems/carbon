@@ -29,7 +29,7 @@ internal sealed class TowerRunWidget
     private readonly CachedLabel<(int Floor, int Version)> _floor = new();
     private readonly CachedLabel<(TowerPhase Phase, int Floor, int Monsters, int Seconds, int Version)> _state = new();
 
-    public static RectangleF Panel(int viewportWidth, float top = HudTopStack.TopMargin) =>
+    public static RectangleF Panel(int viewportWidth, float top = TopCardStack.TopMargin) =>
         new(MathF.Round((viewportWidth - PanelW) * 0.5f), top, PanelW, PanelH);
 
     /// <summary>Gets the display's place in the top stack while <paramref name="view"/> runs.</summary>
@@ -39,13 +39,13 @@ internal sealed class TowerRunWidget
     public static string StateKey(TowerPhase phase, int floor) =>
         phase != TowerPhase.Break ? "tower.run.fight" : floor >= TowerRules.FloorCount ? "tower.run.top" : "tower.run.rest";
 
-    public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.TopMargin)
+    public static RectangleF LeaveButton(int viewportWidth, float top = TopCardStack.TopMargin)
     {
         RectangleF panel = Panel(viewportWidth, top);
         return new RectangleF(panel.X + PanelW - 96f, panel.Y + 8f, 88f, 26f);
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in TowerView view, int viewportWidth, Vector2? mouse, bool pointerDown, float top = HudTopStack.TopMargin)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in TowerView view, int viewportWidth, Vector2? mouse, bool pointerDown, float top = TopCardStack.TopMargin)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
@@ -61,7 +61,7 @@ internal sealed class TowerRunWidget
         UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in TowerView view, int viewportWidth, bool askingToLeave = false, float top = HudTopStack.TopMargin)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in TowerView view, int viewportWidth, bool askingToLeave = false, float top = TopCardStack.TopMargin)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);

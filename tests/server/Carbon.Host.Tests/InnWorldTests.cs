@@ -86,6 +86,23 @@ public sealed class InnWorldTests
     }
 
     [Fact]
+    public async Task Quest_OfTheInnBed_IsNotMetByABedOfOnesOwn()
+    {
+        (JourneyWorlds worlds, PlaceSite site, _) = await ArriveAsync().ConfigureAwait(true);
+        (int sx, int sy) = worlds.World.Chunks.SpawnTile;
+        (int hx, int hy) = JourneyWorlds.OpenGround(worlds.World, sx + 6, sy);
+        worlds.PlaceOwned(hx, hy, StructureKind.WoodBed);
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("storm_inn");
+
+        Sleep(worlds, (hx, hy));
+        Wake(worlds);
+        worlds.Hero.Quest.Progress.Should().Be(0L, "a bed of one's own is no inn's");
+        Sleep(worlds, Pieces(worlds, site, StructureKind.WoodBed).First());
+
+        worlds.Hero.Quest.Progress.Should().Be(1L);
+    }
+
+    [Fact]
     public async Task Inn_IsRoofedInside_AndItsFireKeepsMonstersFromAppearing()
     {
         (JourneyWorlds worlds, PlaceSite site, InnSites inns) = await ArriveAsync().ConfigureAwait(true);

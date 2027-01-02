@@ -95,7 +95,7 @@ public sealed class QuestHandInTests : IDisposable
 
     private void Press(RectangleF rect)
     {
-        HudWindowInput press = new(rect.Center, Width, Height, LeftPressed: true);
+        WindowInput press = new(rect.Center, Width, Height, LeftPressed: true);
         _ = this.Window.HandlePointer(in press);
     }
 

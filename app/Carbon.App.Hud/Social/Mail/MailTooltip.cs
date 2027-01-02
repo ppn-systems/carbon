@@ -25,7 +25,7 @@ internal sealed class MailTooltip
     private readonly ItemCardPopup _card;
 
     /// <summary>Draws the card of the hovered stack.</summary>
-    public void Render(in HudWindowFrame frame, MailContents contents, MailViewState view)
+    public void Render(in WindowFrame frame, MailContents contents, MailViewState view)
     {
         if (frame.Mouse is not Vector2 at ||
             !TryGetHovered(contents, view, _inventory, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))

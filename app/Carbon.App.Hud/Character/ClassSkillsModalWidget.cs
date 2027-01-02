@@ -36,7 +36,7 @@ internal sealed class ClassSkillsModalWidget
     private readonly SkillPageView _page;
     private readonly SkillStripView _strip;
     private readonly RankMoments _moments = new();
-    private readonly ushort[] _equipped = new ushort[HudBarLayout.SkillBarSlotCount];
+    private readonly ushort[] _equipped = new ushort[BottomBarLayout.SkillBarSlotCount];
 
     /// <summary>Forgets what the window showed, for when it opens again.</summary>
     public void Open()
@@ -83,7 +83,7 @@ internal sealed class ClassSkillsModalWidget
             return false;
         }
 
-        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        for (int i = 0; i < BottomBarLayout.SkillBarSlotCount; i++)
         {
             if (!layout.BarSlot(i).Contains(mouse))
             {
@@ -110,14 +110,14 @@ internal sealed class ClassSkillsModalWidget
     }
 
     /// <summary>Lists everything of the window that the keyboard reaches and can press, in reading order.</summary>
-    public void CollectFocus(HudFocusTargets targets, IWorldCombatView combat, int viewportWidth, int viewportHeight)
+    public void CollectFocus(FocusTargets targets, IWorldCombatView combat, int viewportWidth, int viewportHeight)
     {
         _book.Populate(combat);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;
         targets.AddFixed(PlayerModalTabs.GetBackToInventoryButtonRect(in window));
         SkillWallView.CollectFocus(targets, in layout, _book);
-        for (int slot = 0; this.CanAssign(combat.Growth) && slot < HudBarLayout.SkillBarSlotCount; slot++)
+        for (int slot = 0; this.CanAssign(combat.Growth) && slot < BottomBarLayout.SkillBarSlotCount; slot++)
         {
             targets.AddFixed(layout.BarSlot(slot));
         }
@@ -125,7 +125,7 @@ internal sealed class ClassSkillsModalWidget
         targets.AddFixed(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in window), window.Scale));
     }
 
-    public void Render(in HudWindowFrame f, bool pointerDown, in SkillMomentStyle style)
+    public void Render(in WindowFrame f, bool pointerDown, in SkillMomentStyle style)
     {
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;

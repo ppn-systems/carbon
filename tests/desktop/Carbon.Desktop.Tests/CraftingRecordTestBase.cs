@@ -55,7 +55,7 @@ public abstract class CraftingRecordTestBase : IDisposable
         }
     }
 
-    private protected static HudWindowInput Pointer(Vector2 point, int width, int height) => new(point, width, height);
+    private protected static WindowInput Pointer(Vector2 point, int width, int height) => new(point, width, height);
 
     private protected static Vector2 RowPoint(in PlayerModalLayout layout, int row)
     {

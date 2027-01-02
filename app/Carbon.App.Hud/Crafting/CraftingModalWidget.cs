@@ -154,7 +154,7 @@ internal sealed class CraftingModalWidget
         _rows.Drag(mousePos, in layout);
     }
 
-    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
+    public void CollectFocus(FocusTargets targets, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(targets);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
@@ -246,7 +246,7 @@ internal sealed class CraftingModalWidget
     }
 
     /// <summary>Draws the card of the hovered recipe row, or of the chosen recipe's items, on top of the window.</summary>
-    internal void DrawCard(in HudWindowFrame frame)
+    internal void DrawCard(in WindowFrame frame)
     {
         if (frame.Mouse is not { } mouse)
         {

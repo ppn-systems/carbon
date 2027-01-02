@@ -43,7 +43,7 @@ internal sealed class PlayerTradeOfferCard(bool mine)
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade)
+    public void DrawSkin(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.OfferCard(mine));
         layout.Offer(mine).Draw(f.SpriteBatch, f.Skin, _cells);
@@ -60,10 +60,10 @@ internal sealed class PlayerTradeOfferCard(bool mine)
         }
     }
 
-    public void DrawIcons(in HudWindowFrame f, in PlayerTradeLayout layout) =>
+    public void DrawIcons(in WindowFrame f, in PlayerTradeLayout layout) =>
         layout.Offer(mine).DrawIcons(f.Geometry, f.Art, _cells, f.AnimTime, f.Quality);
 
-    public void DrawText(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade)
+    public void DrawText(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade)
     {
         RectangleF caption = layout.Caption(mine);
         string state = this.State(trade);

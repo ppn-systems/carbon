@@ -163,7 +163,7 @@ internal sealed class CodexAtlasPage : ICodexPage
     public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state) =>
         _ = _bar.HandlePointer(new CodexAtlasLayout(layout).Track, state.AtlasScroll, point, pressed: false, down);
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state)
+    public void CollectFocus(FocusTargets targets, in CodexModalLayout modal, CodexModalState state)
     {
         CodexAtlasLayout layout = new(modal);
         this.Rebuild(modal, state);

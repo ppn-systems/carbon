@@ -17,12 +17,12 @@ namespace Carbon.App.Hud.Elements.Notices;
 /// <summary>Fading notification toasts.</summary>
 internal sealed class ToastsElement(
     HudSurface surface,
-    HudColumn column,
+    RightColumn column,
     ToastFeedWidget feed,
     ICharacterProfile profile,
     IWorldCombatView combat,
     IWorldTerrainView terrain,
-    IPetSession pets) : HudElementView
+    IPetSession pets) : ElementView
 {
     /// <summary>Gets the feed itself; other parts of the HUD push their notices into it.</summary>
     public ToastFeedWidget Feed { get; } = feed;
@@ -58,19 +58,19 @@ internal sealed class ToastsElement(
         }
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         (float right, float top) = this.Anchor(f.ViewportWidth, f.ViewportHeight);
         this.Feed.DrawSkin(spriteBatch, f.Skin, f.Fonts.Numeric, right, top);
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         (float right, float top) = this.Anchor(f.ViewportWidth, f.ViewportHeight);
         this.Feed.DrawGeometry(f.Geometry, f.Fonts.Numeric, right, top);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         (float right, float top) = this.Anchor(f.ViewportWidth, f.ViewportHeight);
         this.Feed.DrawText(spriteBatch, f.Fonts.Numeric, right, top);
@@ -80,37 +80,39 @@ internal sealed class ToastsElement(
     // hidden, and the toasts keep the corner under the column.
     internal (float RightEdge, float Top) Anchor(int viewportWidth, int viewportHeight)
     {
-        HudUiState state = surface.State;
+        HudState state = surface.State;
         bool covered = state.Windows.IsCovering || (state.DeathPreview ?? combat.Death.View) is not null;
-        float corner = HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset);
+        float corner = RightColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset);
         if (covered)
         {
-            return (viewportWidth - HudColumnLayout.EdgeMargin, corner);
+            return (viewportWidth - RightColumnLayout.EdgeMargin, corner);
         }
 
         // The plate over a catch stands over the hero, so above the middle of the screen, and the gain of that catch is
         // told at the same time: meanwhile the toasts start in the lower half, under the column.
         return _caught && _sinceCatch < CastStory.LiftSeconds + CastStory.HoldSeconds
-            ? (viewportWidth - HudColumnLayout.EdgeMargin, MathF.Max(corner, viewportHeight * 0.5f))
+            ? (viewportWidth - RightColumnLayout.EdgeMargin, MathF.Max(corner, viewportHeight * 0.5f))
             : (GetRightBesideCards(viewportWidth), this.TopBesideCards());
     }
 
     // Left of the cards, and of the mail icon beside the clock.
     private static float GetRightBesideCards(int viewportWidth) =>
-        MailIconWidget.Rect(HudColumnLayout.GetClockRect(viewportWidth, showMinimap: true)).X - HudColumnLayout.Gap;
+        MailIconWidget.Rect(RightColumnLayout.GetClockRect(viewportWidth, showMinimap: true)).X - RightColumnLayout.Gap;
 
     // A long toast reaches under the centred banners, so while one shows the stack starts below it.
     private float TopBesideCards()
     {
         // The war, target, rift and link cards are in the same stack, so its foot counts too.
         float stack = surface.TopStack.Bottom;
-        float top = stack > 0f ? MathF.Max(HudColumnLayout.ToastBesideCardsTop, stack + HudColumnLayout.Gap) : HudColumnLayout.ToastBesideCardsTop;
+        float top = stack > 0f
+            ? MathF.Max(RightColumnLayout.ToastBesideCardsTop, stack + RightColumnLayout.Gap)
+            : RightColumnLayout.ToastBesideCardsTop;
         foreach (ITopBanner banner in _banners)
         {
             float bottom = banner.GetVisibleBottom();
             if (bottom > 0f)
             {
-                top = MathF.Max(top, bottom + HudColumnLayout.Gap);
+                top = MathF.Max(top, bottom + RightColumnLayout.Gap);
             }
         }
 

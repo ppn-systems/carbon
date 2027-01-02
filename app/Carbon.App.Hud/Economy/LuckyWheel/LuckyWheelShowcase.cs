@@ -31,7 +31,7 @@ internal sealed class LuckyWheelShowcase
     private int _count;
 
     /// <summary>Reads the prizes and returns the one under the pointer as its wedge, or -1.</summary>
-    public int Read(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin, out RectangleF anchor)
+    public int Read(in WindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin, out RectangleF anchor)
     {
         _count = 0;
         for (int i = 0; i < spin.Wedges.Length && _count < MostWon; i++)
@@ -58,7 +58,7 @@ internal sealed class LuckyWheelShowcase
         return -1;
     }
 
-    public void Draw(in HudWindowFrame f, in LuckyWheelLayout layout, bool pointerDown)
+    public void Draw(in WindowFrame f, in LuckyWheelLayout layout, bool pointerDown)
     {
         RectangleF card = layout.Showcase;
         RectangleF dismiss = layout.Dismiss;
@@ -90,7 +90,7 @@ internal sealed class LuckyWheelShowcase
         f.SpriteBatch.End();
     }
 
-    private void DrawText(in HudWindowFrame f, in LuckyWheelLayout layout)
+    private void DrawText(in WindowFrame f, in LuckyWheelLayout layout)
     {
         RectangleF card = layout.Showcase;
         string title = _count == 1

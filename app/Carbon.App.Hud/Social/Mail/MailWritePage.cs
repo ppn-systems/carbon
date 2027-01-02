@@ -35,7 +35,7 @@ internal sealed class MailWritePage
     /// <summary>Gets whether the letter has somebody to go to.</summary>
     public static bool HasRecipient(MailViewState view) => view.Recipient.Text.AsSpan().Trim().Length > 0;
 
-    public void Read(in HudWindowFrame f, in MailLayout layout, MailViewState view, ReadOnlySpan<ItemSlot> bag)
+    public void Read(in WindowFrame f, in MailLayout layout, MailViewState view, ReadOnlySpan<ItemSlot> bag)
     {
         BagPane pane = layout.Bag;
         for (int i = 0; i < _bag.Length; i++)
@@ -58,7 +58,7 @@ internal sealed class MailWritePage
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in MailLayout layout, MailViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in MailLayout layout, MailViewState view, bool pointerDown)
     {
         Field(in f, layout.Recipient, view.Recipient);
         Field(in f, layout.Message, view.Message);
@@ -73,14 +73,14 @@ internal sealed class MailWritePage
         UiButton.Draw(f.SpriteBatch, f.Skin, in send, UiButtonKind.Primary, SendState(in f, in send, view, pointerDown));
     }
 
-    public void DrawIcons(in HudWindowFrame f, in MailLayout layout)
+    public void DrawIcons(in WindowFrame f, in MailLayout layout)
     {
         layout.Bag.DrawIcons(f.Geometry, f.Art, _bag, f.AnimTime, f.Quality);
         layout.Attached.DrawIcons(f.Geometry, f.Art, _attached, f.AnimTime, f.Quality);
     }
 
     public void DrawText(
-        in HudWindowFrame f, in MailLayout layout, MailViewState view, ReadOnlySpan<ItemSlot> bag, bool pointerDown)
+        in WindowFrame f, in MailLayout layout, MailViewState view, ReadOnlySpan<ItemSlot> bag, bool pointerDown)
     {
         RectangleF to = layout.Recipient;
         RectangleF message = layout.Message;
@@ -115,23 +115,23 @@ internal sealed class MailWritePage
             SendState(in f, in send, view, pointerDown));
     }
 
-    private static UiButtonState SendState(in HudWindowFrame f, in RectangleF send, MailViewState view, bool pointerDown) =>
+    private static UiButtonState SendState(in WindowFrame f, in RectangleF send, MailViewState view, bool pointerDown) =>
         UiButton.Resolve(in send, f.Mouse, pointerDown, HasRecipient(view));
 
-    private static void Field(in HudWindowFrame f, in RectangleF box, TextFieldBuffer field) =>
+    private static void Field(in WindowFrame f, in RectangleF box, TextFieldBuffer field) =>
         UiTextField.Draw(f.SpriteBatch, f.Skin, box, field, f.Mouse is { } at && box.Contains(at));
 
-    private static Vector2 AmountAt(in HudWindowFrame f, in RectangleF line, long gold) =>
+    private static Vector2 AmountAt(in WindowFrame f, in RectangleF line, long gold) =>
         new(MathF.Floor(line.Right - MoneyText.Measure(f.Skin, f.Font, gold)), line.Y + (line.Height * 0.5f));
 
-    private static void DrawCost(in HudWindowFrame f, in RectangleF line, string label, long gold, ColorRgba color)
+    private static void DrawCost(in WindowFrame f, in RectangleF line, string label, long gold, ColorRgba color)
     {
         MailWords.At(in f, label, line.X, line.Y + 2f, color, UiMetrics.CaptionScale);
         MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, gold, AmountAt(in f, in line, gold), diamond: false);
     }
 
     // The caret stands after the last word of the last line.
-    private void DrawCaret(in HudWindowFrame f, in RectangleF message, MailViewState view)
+    private void DrawCaret(in WindowFrame f, in RectangleF message, MailViewState view)
     {
         if (!view.Message.CaretShows)
         {

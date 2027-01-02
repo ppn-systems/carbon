@@ -110,7 +110,14 @@ internal sealed class QuestSession(
     public bool TryAccept() => this.Ask<AcceptQuest>(static _ => { }, MutationReplies.AcceptQuest);
 
     /// <inheritdoc/>
-    public bool TryTurnIn(ulong npcNetworkId) => this.Ask<TurnInQuest>(p => p.NpcNetworkId = npcNetworkId, MutationReplies.TurnInQuest);
+    public bool TryTurnIn(ulong npcNetworkId) => this.Ask<TurnInQuest>(
+        p =>
+        {
+            p.NpcNetworkId = npcNetworkId;
+            // No shipped quest asks for a choice; the quest window that asks for one sends it.
+            p.Answer = QuestAnswers.NotAnswered;
+        },
+        MutationReplies.TurnInQuest);
 
     /// <inheritdoc/>
     public bool TryTrack(bool tracked) => this.Ask<TrackQuest>(p => p.Tracked = tracked, MutationReplies.TrackQuest);
@@ -132,7 +139,9 @@ internal sealed class QuestSession(
 
     /// <summary>Follows the server's status.</summary>
     public void OnStatus(QuestChangedEvent pkt) =>
-        Volatile.Write(ref _quest, new Snapshot(new QuestView(true, pkt.Completed, pkt.Accepted, pkt.Progress, pkt.Tracked)));
+        Volatile.Write(ref _quest, new Snapshot(new QuestView(
+            true, pkt.Completed, pkt.Accepted, pkt.Progress, pkt.Tracked,
+            new QuestAnswers(pkt.FirstEmber, pkt.Confession, pkt.Embers, pkt.RootFire))));
 
     /// <summary>Forgets the status: the character is gone.</summary>
     public void Reset()

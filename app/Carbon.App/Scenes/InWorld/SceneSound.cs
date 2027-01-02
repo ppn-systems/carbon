@@ -36,7 +36,7 @@ internal sealed class SceneSound
     public WorldSoundDirector Director { get; }
 
     /// <summary>Lets the HUD's windows and the duels be heard.</summary>
-    public void Hear(HudOverlayRenderer hud, DuelInteraction duels)
+    public void Hear(HudOverlay hud, DuelInteraction duels)
     {
         hud.ForgeWindow.Vfx.SfxCue += this.Director.OnForgeCue;
         hud.ForgeWindow.DrillCue += this.Director.OnForgeCue;
@@ -53,7 +53,7 @@ internal sealed class SceneSound
     }
 
     /// <summary>Sounds a frame that shows the world, under the death screen and the pause menu too.</summary>
-    public void Play(HudUiState state, float dt)
+    public void Play(HudState state, float dt)
     {
         if (_held)
         {

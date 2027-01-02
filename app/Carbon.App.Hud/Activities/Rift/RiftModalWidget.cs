@@ -118,7 +118,7 @@ internal sealed class RiftModalWidget
     public static bool CanAgree(in RiftView view) =>
         (view.AgreedMask & (1 << view.SelfIndex)) == 0 && view.Tier <= Math.Max(1, (int)view.MaxTier);
 
-    public void Render(in HudWindowFrame f, int chosenTier, bool pointerDown)
+    public void Render(in WindowFrame f, int chosenTier, bool pointerDown)
     {
         RiftView view = _rift.View;
         RectangleF panel = RiftWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
@@ -165,7 +165,7 @@ internal sealed class RiftModalWidget
     }
 
     // A cleared rift's shards and scrolls as cells; the gold follows them, so the pair sits in the middle of the window.
-    private void FillReward(in HudWindowFrame f, in RiftView view, in RectangleF panel)
+    private void FillReward(in WindowFrame f, in RiftView view, in RectangleF panel)
     {
         RectangleF line = RiftWindowLayout.Reward(in panel);
         if (view.Phase != RiftPhase.Ended || view.EndReason != RiftEndReason.Completed)
@@ -192,7 +192,7 @@ internal sealed class RiftModalWidget
         }
     }
 
-    private static void DrawSkin(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
+    private static void DrawSkin(in WindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         NineSliceUiSkin skin = f.Skin;
@@ -236,7 +236,7 @@ internal sealed class RiftModalWidget
         }
     }
 
-    private void DrawText(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
+    private void DrawText(in WindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -273,7 +273,7 @@ internal sealed class RiftModalWidget
         }
     }
 
-    private void DrawOffer(in HudWindowFrame f, in RiftView view, in RectangleF panel, int version, bool pointerDown)
+    private void DrawOffer(in WindowFrame f, in RiftView view, in RectangleF panel, int version, bool pointerDown)
     {
         if (IsAloneOffer(in view))
         {
@@ -320,7 +320,7 @@ internal sealed class RiftModalWidget
     }
 
     // Alone nobody else is waited for: the two rules get the room, and the player says yes or no (ADR-189 D2).
-    private void DrawAloneOffer(in HudWindowFrame f, in RiftView view, in RectangleF panel, int version, bool pointerDown)
+    private void DrawAloneOffer(in WindowFrame f, in RiftView view, in RectangleF panel, int version, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;
@@ -362,7 +362,7 @@ internal sealed class RiftModalWidget
     internal static string? SpentLine(in RiftView view) =>
         view.Gold == 0 && view.Shards == 0 && view.Scrolls == 0 ? GameText.Get("rift.reward_spent") : null;
 
-    private void DrawResult(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
+    private void DrawResult(in WindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         BitmapFont font = f.Font;

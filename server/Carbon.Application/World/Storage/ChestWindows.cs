@@ -24,7 +24,8 @@ internal sealed class ChestWindows(
     PlayerRegistry players,
     ChestAccess access,
     ChestHalvesReader halves,
-    OutboundTickBuffer outbound) : IContainerViews
+    OutboundTickBuffer outbound,
+    SeaChestOpenings seaChests) : IContainerViews
 {
     private readonly PlayerRegistry _players = players ?? throw new ArgumentNullException(nameof(players));
     private readonly ChestAccess _access = access ?? throw new ArgumentNullException(nameof(access));
@@ -47,11 +48,13 @@ internal sealed class ChestWindows(
             return OpStatus.Ok;
         }
 
-        OpStatus status = _access.Resolve(connectionId, tileX, tileY, out _, out ChestHalves chest);
+        OpStatus status = _access.Resolve(connectionId, tileX, tileY, out PlayerState? state, out ChestHalves chest);
         if (status != OpStatus.Ok)
         {
             return status;
         }
+
+        seaChests.OnOpenedLocked(state!, tileX, tileY);
 
         this.Watch(connectionId, tileX, tileY);
         this.Queue(connectionId, OpStatus.Ok, tileX, tileY, (byte)chest.Pair.Capacity, chest.Primary, chest.Secondary);

@@ -21,14 +21,14 @@ namespace Carbon.Desktop.Tests;
 public sealed class HudOverlayUpdateTests : IDisposable
 {
     private readonly IGraphicsDevice _device = Substitute.For<IGraphicsDevice>();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly PlayerFiles _files = PlayerFiles.InMemory();
 
     public HudOverlayUpdateTests()
     {
-        _hud = new HudOverlayRenderer(ShownWorldSession.Over(_world), _device, new HudStores(string.Empty, TestMachine.Resources, _files), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(ShownWorldSession.Over(_world), _device, new HudStores(string.Empty, TestMachine.Resources, _files), Substitute.For<IVectorArtLibrary>(), _state);
         _state.FrameTime = DateTimeOffset.UnixEpoch;
         _hud.State.Windows.Open(_hud.ForgeWindow);
     }

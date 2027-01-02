@@ -27,7 +27,7 @@ internal interface IForgeTab
     void Sent();
 
     /// <summary>Adds the controls that are drawn and can be pressed, in reading order.</summary>
-    void CollectFocus(HudFocusTargets targets, in ForgeContext context);
+    void CollectFocus(FocusTargets targets, in ForgeContext context);
 
     void DrawSkin(in ForgeFrame frame);
 

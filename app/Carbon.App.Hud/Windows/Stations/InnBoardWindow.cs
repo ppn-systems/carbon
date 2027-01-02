@@ -18,7 +18,7 @@ namespace Carbon.App.Hud.Windows.Stations;
 /// The board of a wayfarer inn (ADR-212 D5): the way to the nearest village and cave mouth. The client works it out from
 /// the seed, off the frame, and keeps the answer; nothing is asked of the server and nothing goes on the map.
 /// </summary>
-public sealed class InnBoardWindow : HudWindow
+public sealed class InnBoardWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly InnBoardWidget _widget;
@@ -64,7 +64,7 @@ public sealed class InnBoardWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(110);
         _widget.Render(in f, this.Reading is { IsCompletedSuccessfully: true } done ? done.Result : null, this.Tile, _surface.State.PointerDown);
@@ -89,7 +89,7 @@ public sealed class InnBoardWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => InnBoardLayout.Panel(width, height).Contains(mouse);
 
-    internal override bool HandlePointer(in HudWindowInput pointer)
+    internal override bool HandlePointer(in WindowInput pointer)
     {
         Graphics.Batching.Common.RectangleF panel = InnBoardLayout.Panel(pointer.ViewportWidth, pointer.ViewportHeight);
         if (!panel.Contains(pointer.Mouse) || InnBoardLayout.Close(in panel).Contains(pointer.Mouse))
@@ -100,7 +100,7 @@ public sealed class InnBoardWindow : HudWindow
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         Graphics.Batching.Common.RectangleF panel = InnBoardLayout.Panel(width, height);
         targets.Add(InnBoardLayout.Close(in panel));

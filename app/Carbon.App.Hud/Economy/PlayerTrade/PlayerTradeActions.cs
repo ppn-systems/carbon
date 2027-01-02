@@ -24,7 +24,7 @@ internal sealed class PlayerTradeActions
     private readonly CachedLabel<(int Seconds, int Version)> _countdown = new();
     private readonly PlayerTradeGoldChips _gold = new();
 
-    public void DrawSkin(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
     {
         _gold.DrawSkin(in f, in layout, trade, pointerDown);
 
@@ -35,7 +35,7 @@ internal sealed class PlayerTradeActions
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now)
+    public void DrawGeometry(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now)
     {
         float left = trade.ConfirmSecondsLeft(now);
         if (trade.Phase == PlayerTradePhase.Locked && left > 0f)
@@ -47,7 +47,7 @@ internal sealed class PlayerTradeActions
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
+    public void DrawText(in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
     {
         _gold.DrawText(in f, in layout, trade, pointerDown);
         this.DrawLabel(in f, in layout, trade, PlayerTradeTarget.Lock, GameText.Get(trade.MyLocked ? "player_trade.unlock" : "player_trade.lock"), now, pointerDown);
@@ -63,7 +63,7 @@ internal sealed class PlayerTradeActions
     }
 
     private static UiButtonState State(
-        in HudWindowFrame f, PlayerTradeView trade, PlayerTradeTarget target, in RectangleF button, DateTimeOffset now, bool pointerDown) =>
+        in WindowFrame f, PlayerTradeView trade, PlayerTradeTarget target, in RectangleF button, DateTimeOffset now, bool pointerDown) =>
         UiButton.Resolve(in button, f.Mouse, pointerDown, target != PlayerTradeTarget.Confirm || (trade.CanConfirm(now) && !trade.MyConfirmed));
 
     private string ConfirmLabel(PlayerTradeView trade, DateTimeOffset now)
@@ -77,7 +77,7 @@ internal sealed class PlayerTradeActions
     }
 
     private void DrawLabel(
-        in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, PlayerTradeTarget target, string label, DateTimeOffset now, bool pointerDown)
+        in WindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, PlayerTradeTarget target, string label, DateTimeOffset now, bool pointerDown)
     {
         RectangleF button = layout.Button(target);
         UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in button, State(in f, trade, target, in button, now, pointerDown));

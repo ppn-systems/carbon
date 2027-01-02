@@ -146,7 +146,7 @@ public sealed class AchievementClientTests
     }
 
     private static CodexFrame Frame(CodexModalState state, CodexModalLayout layout, float time) =>
-        new(new HudWindowFrame(null, null!, null!, null!, null!, default, Matrix4x4.Identity, 1280, 720, null, time, 1f), state, layout, PointerDown: false);
+        new(new WindowFrame(null, null!, null!, null!, null!, default, Matrix4x4.Identity, 1280, 720, null, time, 1f), state, layout, PointerDown: false);
 
     private static int RowOf(AchievementGroup group, string id) =>
         AchievementCatalog.Embedded.Achievements.Where(a => a.Group == group).Select(a => a.Id).ToList().IndexOf(id);

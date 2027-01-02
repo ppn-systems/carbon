@@ -21,7 +21,7 @@ using Carbon.Maps.Building;
 namespace Carbon.App.Hud.Windows.Menus;
 
 /// <summary>The mail window (ADR-110).</summary>
-public sealed class MailWindow : HudServerWindow<MailContents>
+public sealed class MailWindow : ServerWindow<MailContents>
 {
     private readonly HudSurface _surface;
     private readonly MailTooltip _tooltip;
@@ -111,7 +111,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
     }
 
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is { } contents)
         {
@@ -119,9 +119,9 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         f.DrawScrim(UiPalette.Scrim.A);
         if (this.Displayed is MailContents mail)
         {
@@ -143,7 +143,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (this.Content is not { } contents)
         {
@@ -169,7 +169,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     }
 
     // Only what is drawn and can be pressed: no button while a seal breaks, no pager for one page.
-    private void CollectInbox(HudFocusTargets targets, MailContents contents, in MailLayout layout)
+    private void CollectInbox(FocusTargets targets, MailContents contents, in MailLayout layout)
     {
         for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
         {
@@ -204,7 +204,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     }
 
     // No empty place of the bag or the parcel, and no Send without a recipient.
-    private void CollectLetter(HudFocusTargets targets, IWorldInventoryView inventory, in MailLayout layout)
+    private void CollectLetter(FocusTargets targets, IWorldInventoryView inventory, in MailLayout layout)
     {
         targets.Add(layout.Recipient);
         targets.Add(layout.Message);

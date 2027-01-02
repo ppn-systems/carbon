@@ -33,4 +33,20 @@ public sealed partial class QuestChangedEvent : PacketBase<QuestChangedEvent>, I
     /// <summary>Whether the tracker line is shown.</summary>
     [SerializeOrder(3)]
     public bool Tracked { get; set; }
+
+    /// <summary>The owner's answer to the choice <c>first_ember</c>: 1 or 2, or 0 for not answered.</summary>
+    [SerializeOrder(4)]
+    public byte FirstEmber { get; set; }
+
+    /// <summary>The owner's answer to the choice <c>confession</c>.</summary>
+    [SerializeOrder(5)]
+    public byte Confession { get; set; }
+
+    /// <summary>The owner's answer to the choice <c>embers</c>.</summary>
+    [SerializeOrder(6)]
+    public byte Embers { get; set; }
+
+    /// <summary>The owner's answer to the choice <c>root_fire</c>.</summary>
+    [SerializeOrder(7)]
+    public byte RootFire { get; set; }
 }

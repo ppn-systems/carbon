@@ -21,7 +21,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 internal sealed class AuctionCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Automation.CaptureModal is "auction" or "auction_search")
 {
     private readonly IWorldSession _session = setup.Session;
-    private readonly HudOverlayRenderer _hud = setup.Hud;
+    private readonly HudOverlay _hud = setup.Hud;
     private readonly bool _search = setup.Automation.CaptureModal == "auction_search";
     private readonly long _price = setup.Words.AuctionPrice;
     private int _done;

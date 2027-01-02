@@ -33,7 +33,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
 
     /// <summary>Gives the catalog this frame's presses.</summary>
     /// <returns><see langword="true"/> when the frame is used up, so the bag under the catalog takes nothing of it.</returns>
-    public bool TryHandle(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
+    public bool TryHandle(IWorldInventoryView inventory, IBagRequests bagFeature, in WindowInput input)
     {
         Vector2 mouse = input.Mouse;
         int width = input.ViewportWidth;
@@ -80,7 +80,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     }
 
     // The destroy slot takes the carried bag stack or catalog item; empty handed, Shift clears the bag.
-    private bool TryDestroy(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
+    private bool TryDestroy(IWorldInventoryView inventory, IBagRequests bagFeature, in WindowInput input)
     {
         if (!tab.TryHitTestCreativeTrashButton(input.Mouse, input.ViewportWidth, input.ViewportHeight))
         {
@@ -128,7 +128,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         return true;
     }
 
-    private bool TryPressItem(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
+    private bool TryPressItem(IWorldInventoryView inventory, IBagRequests bagFeature, in WindowInput input)
     {
         if (!(input.LeftPressed || input.RightPressed) ||
             !tab.TryHitTestCreativeCatalogItem(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort itemId,
@@ -181,7 +181,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     }
 
     // What is carried from the catalog: left puts the stack in a slot or lets it go beside the window, right puts one.
-    private bool TryPlaceCarried(IBagRequests bagFeature, in HudWindowInput input)
+    private bool TryPlaceCarried(IBagRequests bagFeature, in WindowInput input)
     {
         if (this.Catalog.CarriedItemId == 0 || !(input.LeftPressed || input.RightPressed))
         {

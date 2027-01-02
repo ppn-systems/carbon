@@ -14,7 +14,7 @@ namespace Carbon.App.Gameplay.Automation;
 /// The previews the screenshot tool asks of the world scene by environment variable: each feature's own class stages its
 /// windows, and a capture waits for all of them.
 /// </summary>
-internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer hud, TraderSearch traders, AutomationOptions options)
+internal sealed class SceneAutomation(IWorldSession session, HudOverlay hud, TraderSearch traders, AutomationOptions options)
 {
     private readonly ForgeAutomation _forge = new(hud.State.Windows, hud.ForgeWindow, options);
     private readonly ForgeSeriesAutomation _series = new(session, hud.ForgeWindow, options);
