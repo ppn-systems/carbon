@@ -1,7 +1,7 @@
 # ADR-227: A world under the mines
 
 - **Date**: 2027-01-02
-- **Status**: Proposed
+- **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-076](ADR-076-procedural-cave-entrances-and-underground-caverns.md) (D1, D2), [ADR-194](ADR-194-mines-worth-the-way-down.md) (D1: a mine gains a shaft), [ADR-214](ADR-214-land-made-ahead.md) (D1)
 - **Scope**: `contracts/`, `engine/`, `server/`, `app/`, `resources/`, `tools/`
 
