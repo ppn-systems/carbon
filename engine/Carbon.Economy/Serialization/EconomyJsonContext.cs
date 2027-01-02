@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json.Serialization;
+using Carbon.Economy.Bags;
 using Carbon.Economy.Chests;
 using Carbon.Economy.Config;
 using Carbon.Economy.Fishing;
@@ -26,6 +27,7 @@ namespace Carbon.Economy.Serialization;
 [JsonSerializable(typeof(FishingDocument))]
 [JsonSerializable(typeof(Carbon.Economy.Treasure.TreasureDocument))]
 [JsonSerializable(typeof(TowerDocument))]
+[JsonSerializable(typeof(ItemBagDocument))]
 [JsonSerializable(typeof(VillageChestDocument))]
 [JsonSerializable(typeof(Carbon.Economy.WorldBoss.WorldBossDocument))]
 [JsonSerializable(typeof(RiftDocument))]

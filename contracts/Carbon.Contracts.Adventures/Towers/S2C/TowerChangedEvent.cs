@@ -7,9 +7,9 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Adventures.Towers.S2C;
 
 /// <summary>
-/// Tower progress and run state (ADR-095 D7). The reply to the tower requests, and pushed to a climber when the
-/// run changes and once a second. It never carries the content of a wave that has not spawned.
-/// Rewards are filled only in replies; a push leaves them empty.
+/// Tower progress and run state (ADR-225). The reply to the tower requests, and pushed to a climber when the run changes,
+/// once a second, and when a floor has paid. It never carries the content of a wave that has not spawned, nor a chance.
+/// A push that names <see cref="PaidFloor"/> tells the pay and nothing of the run.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -23,7 +23,7 @@ public sealed partial class TowerChangedEvent : PacketBase<TowerChangedEvent>, I
     [SerializeOrder(0)]
     public TowerError Error { get; set; }
 
-    /// <summary>Whether this is the reply to a command (and carries progress and rewards).</summary>
+    /// <summary>Whether this is the reply to a command.</summary>
     [SerializeOrder(1)]
     public bool IsReply { get; set; }
 
@@ -37,7 +37,7 @@ public sealed partial class TowerChangedEvent : PacketBase<TowerChangedEvent>, I
 
     /// <summary>Current floor, or 0 without a run.</summary>
     [SerializeOrder(4)]
-    public byte Floor { get; set; }
+    public ushort Floor { get; set; }
 
     /// <summary>Monsters still alive on the floor.</summary>
     [SerializeOrder(5)]
@@ -47,15 +47,31 @@ public sealed partial class TowerChangedEvent : PacketBase<TowerChangedEvent>, I
     [SerializeOrder(6)]
     public ushort SecondsLeft { get; set; }
 
-    /// <summary>Highest floor ever cleared (replies only).</summary>
+    /// <summary>Time limit of the floor or of the rest that is counting down, or of a floor in a progress reply.</summary>
     [SerializeOrder(7)]
-    public byte HighestFloor { get; set; }
+    public ushort LimitSeconds { get; set; }
 
-    /// <summary>Bit <c>n</c> set when milestone <c>n</c> (floor <c>5 (n + 1)</c>) was paid this week (replies only).</summary>
+    /// <summary>Highest floor ever passed (progress replies only).</summary>
     [SerializeOrder(8)]
-    public byte ClaimedMask { get; set; }
+    public ushort HighestFloor { get; set; }
 
-    /// <summary>Reward of each milestone, lowest first.</summary>
+    /// <summary>The floor this push tells the first pay of, or 0.</summary>
     [SerializeOrder(9)]
-    public TowerRewardWire[] Rewards { get; set; } = [];
+    public ushort PaidFloor { get; set; }
+
+    /// <summary>With <see cref="PaidFloor"/> the gold that floor paid; in a progress reply the gold that waits.</summary>
+    [SerializeOrder(10)]
+    public int Gold { get; set; }
+
+    /// <summary>With <see cref="PaidFloor"/> whether some of it waits at the keeper.</summary>
+    [SerializeOrder(11)]
+    public bool IsHeld { get; set; }
+
+    /// <summary>With <see cref="PaidFloor"/> the items that floor paid; in a progress reply the items that wait.</summary>
+    [SerializeOrder(12)]
+    public TowerStackWire[] Items { get; set; } = [];
+
+    /// <summary>What the heights pay, lowest first (progress replies only).</summary>
+    [SerializeOrder(13)]
+    public TowerHeightWire[] Heights { get; set; } = [];
 }

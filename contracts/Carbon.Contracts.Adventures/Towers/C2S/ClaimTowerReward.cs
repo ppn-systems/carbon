@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Adventures.Towers.C2S;
 
 /// <summary>
-/// Client claims the reward of a milestone floor (ADR-095 D7). Answered with <see cref="TowerChangedEvent"/>.
+/// Client takes everything that waits at the keeper (ADR-225 D5). Answered with <see cref="TowerChangedEvent"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -22,7 +22,4 @@ public sealed partial class ClaimTowerReward : PacketBase<ClaimTowerReward>, IPa
     [SerializeOrder(0)]
     public ulong NpcNetworkId { get; set; }
 
-    /// <summary>Milestone floor to claim.</summary>
-    [SerializeOrder(1)]
-    public byte Floor { get; set; }
 }

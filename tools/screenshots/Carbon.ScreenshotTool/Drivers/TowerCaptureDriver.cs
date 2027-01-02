@@ -22,7 +22,7 @@ internal sealed class TowerCaptureDriver(CaptureSetup setup) : CaptureDriver
     private const int GiveUpFrame = 1800;
     private const string TowerWorld = "tower";
 
-    private readonly byte _floor = byte.TryParse(setup.Words.Tower, out byte floor) ? floor : (byte)0;
+    private readonly ushort _floor = ushort.TryParse(setup.Words.Tower, out ushort floor) ? floor : (ushort)0;
     private readonly IWorldSession _session = setup.Session;
     private int _nextAsk = FirstFrame;
     private int _arrivedFrame = -1;

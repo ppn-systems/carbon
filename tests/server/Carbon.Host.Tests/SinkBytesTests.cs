@@ -231,8 +231,9 @@ public sealed partial class SinkBytesTests
         pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9, (FishSize)3));
         pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false) { Answers = new QuestAnswers(1, 2, 2, 1) }));
         pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(
-            (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7,
-            [new() { Gold = 1, FirstItemId = 3, FirstItemCount = 5 }, new() { Gold = 2, FirstItemId = 4, FirstItemCount = 6 }])));
+            (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, 8, 9, true,
+            [new() { ItemId = 3, Count = 5 }],
+            [new() { FromFloor = 1, Gold = 2, ChestGold = 3, Bag = 4, GemBag = 5 }])));
         pin("RiftChangedEvent", () => sinks.Rifts.SendRiftChangedEvent(Connection, new RiftStatusSnapshot
         {
             Status = (OpStatus)1,

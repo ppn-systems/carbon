@@ -2,7 +2,7 @@
 
 namespace Carbon.Economy.Tower;
 
-/// <summary>One resolved item stack of a milestone reward.</summary>
+/// <summary>One item stack a passed floor pays.</summary>
 /// <param name="ItemId">Item id.</param>
 /// <param name="Count">Stack size.</param>
 public readonly record struct TowerReward(uint ItemId, int Count);

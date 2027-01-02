@@ -11,12 +11,12 @@ using Carbon.Items.Definitions;
 namespace Carbon.Application.World.Actions;
 
 /// <summary>
-/// Uses the item in the hand when it is eaten or used up, asking in one order: food, firework or charge, the wait, taming bait,
+/// Uses the item in the hand when it is eaten or used up, asking in one order: food, firework or charge, a bag, the wait, taming bait,
 /// a map at the wrong place, a map, a scroll, then what a consumable is taken for. Called only under the world lock.
 /// </summary>
 internal sealed class ConsumableUseService(
     PlayerMeals meals,
-    LitItemUse lit,
+    UnwaitedUse unwaited,
     ConsumableWait wait,
     ScrollMapAndBaitUse ownRules,
     ConsumablePurpose purpose,
@@ -24,7 +24,7 @@ internal sealed class ConsumableUseService(
     MapUse maps)
 {
     private readonly PlayerMeals _meals = meals ?? throw new ArgumentNullException(nameof(meals));
-    private readonly LitItemUse _lit = lit ?? throw new ArgumentNullException(nameof(lit));
+    private readonly UnwaitedUse _unwaited = unwaited ?? throw new ArgumentNullException(nameof(unwaited));
     private readonly ConsumableWait _wait = wait ?? throw new ArgumentNullException(nameof(wait));
     private readonly ScrollMapAndBaitUse _ownRules = ownRules ?? throw new ArgumentNullException(nameof(ownRules));
     private readonly ConsumablePurpose _purpose = purpose ?? throw new ArgumentNullException(nameof(purpose));
@@ -50,7 +50,7 @@ internal sealed class ConsumableUseService(
             return false;
         }
 
-        if (_lit.TryUse(state, item, in activeSlot))
+        if (_unwaited.TryUse(state, item, in activeSlot))
         {
             return true;
         }

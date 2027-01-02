@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Tower;
 internal sealed class TowerReports(OutboundTickBuffer outbound, WorldTicks ticks)
 {
     /// <summary>Sends the run's state when the seconds or the monsters left changed.</summary>
-    public void Push(TowerRun run)
+    public void Push(TowerRun run, int floorSeconds, int breakSeconds)
     {
         if (run.ConnectionId == 0UL)
         {
@@ -35,12 +35,13 @@ internal sealed class TowerReports(OutboundTickBuffer outbound, WorldTicks ticks
             IsReply: false,
             run.Phase,
             TowerEndReason.None,
-            (byte)run.Floor,
+            (ushort)run.Floor,
             (byte)Math.Min(run.MonstersLeft, byte.MaxValue),
-            (ushort)Math.Min(seconds, ushort.MaxValue))));
+            (ushort)Math.Min(seconds, ushort.MaxValue),
+            (ushort)Math.Min(run.Phase == TowerPhase.Break ? breakSeconds : floorSeconds, ushort.MaxValue))));
     }
 
     public void Ended(TowerRun run, TowerEndReason reason) =>
         outbound.Pending.TowerStatuses.Add((run.ConnectionId, new TowerStatusSnapshot(
-            OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, reason, (byte)run.Floor, 0, 0)));
+            OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, reason, (ushort)run.Floor, 0, 0)));
 }

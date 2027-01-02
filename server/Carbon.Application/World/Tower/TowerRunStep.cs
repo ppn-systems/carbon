@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Application.World.Core.Time;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Economy.Tower;
@@ -28,26 +29,19 @@ internal sealed class TowerRunStep(TowerRunEnds ends, TowerWaves waves, TowerRep
             return;
         }
 
-        if (run.IsFarewell)
-        {
-            if (ticks.Now >= run.DeadlineTick)
-            {
-                ends.End(run, TowerEndReason.Completed);
-                return;
-            }
-        }
-        else if (!present && ticks.Now - run.AbsentSinceTick > ticks.Of(table.ReconnectSeconds))
+        if (!present && ticks.Now - run.AbsentSinceTick > ticks.Of(table.ReconnectSeconds))
         {
             ends.End(run, TowerEndReason.Disconnected);
             return;
         }
-        else if (run.Phase == TowerPhase.Fighting)
+
+        if (run.Phase == TowerPhase.Fighting)
         {
             if (run.MonstersLeft == 0 && present)
             {
                 clears.Record(run);
                 run.Phase = TowerPhase.Break;
-                run.DeadlineTick = ticks.Now + ticks.Of(run.IsFarewell ? TowerRules.FarewellSeconds : table.BreakSeconds);
+                run.DeadlineTick = ticks.Now + ticks.Of(table.BreakSeconds);
             }
             else if (ticks.Now >= run.DeadlineTick)
             {
@@ -57,9 +51,9 @@ internal sealed class TowerRunStep(TowerRunEnds ends, TowerWaves waves, TowerRep
         }
         else if (ticks.Now >= run.DeadlineTick && present)
         {
-            waves.Start(run, table, run.Floor + 1);
+            waves.Start(run, table, Math.Min(run.Floor + 1, TowerRules.HighestNamedFloor));
         }
 
-        reports.Push(run);
+        reports.Push(run, table.FloorSeconds, table.BreakSeconds);
     }
 }

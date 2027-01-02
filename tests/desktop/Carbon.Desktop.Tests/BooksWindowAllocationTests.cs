@@ -20,14 +20,12 @@ using Carbon.App.Abstractions.World.Activities.Runs;
 using Carbon.App.Hud.Activities.Bounties;
 using Carbon.App.Hud.Activities.Pets;
 using Carbon.App.Hud.Activities.Quests;
-using Carbon.App.Hud.Activities.Quests.Presentation;
 using Carbon.App.Hud.Activities.Quests.Story;
 using Carbon.App.Hud.Activities.Rift;
 using Carbon.App.Hud.Activities.Tower;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.ItemCells.Cards;
-using Carbon.App.Hud.ItemCells;
 using Carbon.App.Hud.Settings;
 using Carbon.App.Networking.Activities;
 using Carbon.App.Networking.Configuration;
@@ -193,24 +191,22 @@ public sealed class BooksWindowAllocationTests : IDisposable
     }
 
     [Fact]
-    public void Tower_WithAHoveredRow_AllocatesNothing()
+    public void Tower_WithAHoveredCell_AllocatesNothing()
     {
         using TowerChangedEvent status = new()
         {
             IsReply = true,
             HighestFloor = 12,
-            ClaimedMask = 1,
-            Rewards =
-            [
-                new TowerRewardWire { Gold = 200, FirstItemId = 1, FirstItemCount = 5 },
-                new TowerRewardWire { Gold = 500, FirstItemId = 1, FirstItemCount = 4, SecondItemId = 1, SecondItemCount = 10 },
-            ],
+            LimitSeconds = 180,
+            Gold = 120,
+            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Bag = 640, GemBag = 646 }],
+            Items = [new TowerStackWire { ItemId = 1, Count = 3 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
-        TowerModalWidget widget = new(_world.Tower, _world, new ItemCardFactory(_world, _world));
+        TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
-        RectangleF row = TowerWindowLayout.Row(in panel, 1);
-        WindowFrame frame = this.Frame(new Vector2(row.X + 20f, row.Y + 12f));
+        RectangleF chest = TowerWindowLayout.Chest(in panel, waiting: true);
+        WindowFrame frame = this.Frame(TowerWindowLayout.Bag(in chest, 0, 1).Center);
 
         this.Allocated(() => widget.Render(in frame, pointerDown: false)).Should().Be(0L);
     }
@@ -374,16 +370,16 @@ public sealed class BooksWindowAllocationTests : IDisposable
         {
             IsReply = true,
             HighestFloor = 12,
-            Rewards = [new TowerRewardWire { Gold = 200, FirstItemId = 1, FirstItemCount = 5 }],
+            LimitSeconds = 180,
+            Gold = 120,
+            Heights = [new TowerHeightWire { FromFloor = 1, Gold = 2, ChestGold = 12, Bag = 640, GemBag = 646 }],
+            Items = [new TowerStackWire { ItemId = 1, Count = 3 }],
         };
         _world.Feature<TowerSession>().OnStatus(status);
-        TowerModalWidget widget = new(_world.Tower, _world, new ItemCardFactory(_world, _world));
+        TowerModalWidget widget = new(_world.Tower, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
-        RectangleF row = TowerWindowLayout.Row(in panel, 0);
-        RewardCells cells = new(_world, new ItemCardFactory(_world, _world));
-        cells.Begin(TowerWindowLayout.Reward(in row), ItemCellSize.Small);
-        cells.Add(1, 5);
-        Vector2 mouse = cells.CellRect(0).Center;
+        RectangleF waiting = TowerWindowLayout.Waiting(in panel);
+        Vector2 mouse = TowerWindowLayout.Cell(in waiting, TowerWindowLayout.WaitingTop, 0).Center;
 
         for (float time = 0f; time < 1f; time += 0.1f)
         {
