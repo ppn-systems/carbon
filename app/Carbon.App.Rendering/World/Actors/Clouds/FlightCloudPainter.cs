@@ -389,7 +389,7 @@ internal sealed class FlightCloudPainter
             {
                 float angle = (MathF.Tau * i / FlightCloudLook.SpiralArms) + ((u - (tail * FlightCloudLook.SpiralLag)) * FlightCloudLook.SpiralTurn);
                 float radius = (1f - u + (tail * FlightCloudLook.SpiralLag)) * FlightCloudLook.SpiralRadius;
-                Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * FlightCloudLook.SpiralFlat) + FlightCloudLook.SpiralDrop);
+                Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * FlightCloudLook.SpiralFlat) + FlightCloudLook.SpiralBelowFeet);
                 GeometryCellCanvas canvas = this.Small(batch, at);
                 canvas.Opacity = (0.35f + (0.65f * u)) * (1f - (tail * 0.3f));
                 Dab(canvas, in shades, tail == 0 ? 2 : 1);
@@ -413,7 +413,7 @@ internal sealed class FlightCloudPainter
             float angle = (MathF.Tau * i / FlightCloudLook.BurstPuffs) + FlightCloudLook.BurstTurn;
             float radius = float.Lerp(FlightCloudLook.BurstFrom, FlightCloudLook.BurstTo, roll);
             float hop = MathF.Abs(MathF.Sin((u * MathF.PI * 2f) + i)) * FlightCloudLook.BurstHop * (1f - u);
-            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * FlightCloudLook.BurstFlat) + FlightCloudLook.BurstDrop - hop);
+            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * FlightCloudLook.BurstFlat) + FlightCloudLook.BurstBelowFeet - hop);
             GeometryCellCanvas canvas = this.Small(batch, at);
             canvas.Opacity = 1f - (u * u);
             Dab(canvas, in shades, u < 0.35f ? 3 : u < 0.7f ? 2 : 1);
@@ -435,7 +435,7 @@ internal sealed class FlightCloudPainter
         for (int i = -1; i <= 1; i++)
         {
             float angle = toward + (i * FlightCloudLook.GustFan);
-            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * far, (MathF.Sin(angle) * far * FlightCloudLook.GustFlat) + FlightCloudLook.GustDrop);
+            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * far, (MathF.Sin(angle) * far * FlightCloudLook.GustFlat) + FlightCloudLook.GustBelowFeet);
             GeometryCellCanvas canvas = this.Small(batch, at);
             canvas.Opacity = 1f - (u * u);
             Dab(canvas, in shades, i == 0 && u < 0.5f ? 3 : u < 0.75f ? 2 : 1);

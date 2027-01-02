@@ -167,7 +167,7 @@ internal static class FlightCloudLook
     public const int SpiralDabs = 3;
     public const float SpiralLag = 0.07f;
     public const float SpiralFlat = 0.45f;
-    public const float SpiralDrop = 3f;
+    public const float SpiralBelowFeet = 3f;
 
     /// <summary>The landing's burst: when it starts and how long it takes as shares, its turn, how flat, low and how high it hops.</summary>
     public const float BurstAfter = 0.5f;
@@ -175,14 +175,14 @@ internal static class FlightCloudLook
     public const float BurstShare = 0.9f;
     public const float BurstTurn = 0.25f;
     public const float BurstFlat = 0.35f;
-    public const float BurstDrop = 2f;
+    public const float BurstBelowFeet = 2f;
     public const float BurstHop = 3f;
 
     /// <summary>The thrown puff: how far apart its three parts fan, how flat they fly and how low.</summary>
     public const float GustFan = 0.55f;
 
     public const float GustFlat = 0.5f;
-    public const float GustDrop = 3f;
+    public const float GustBelowFeet = 3f;
 
     public const float BreathSeconds = 2.4f;
     public const float BreathCells = 0.8f;
