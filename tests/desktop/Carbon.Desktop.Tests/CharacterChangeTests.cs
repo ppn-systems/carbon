@@ -342,6 +342,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ("TowerSession", Partings.Journey),
         ("RiftSession", Partings.LinkLost | Partings.SignOut),
         ("TravelSession", Partings.LinkLost | Partings.SignOut),
+        ("journeyPreparation", Partings.Journey),
         ("NightSleepSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("DefenceSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("LightningSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),

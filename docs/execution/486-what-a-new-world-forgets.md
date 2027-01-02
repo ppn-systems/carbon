@@ -10,6 +10,7 @@
 > - `app/Carbon.App.Hud/Reveal/**`
 > - `tests/architecture/Carbon.Architecture.Tests/MultiplayerSessionPartsTests.cs`
 > - `tests/desktop/Carbon.Desktop.Tests/TravelJourneyTests.cs`
+> - `tests/desktop/Carbon.Desktop.Tests/CharacterChangeTests.cs` (the one line in `s_lines`, approved on #1051)
 > - `tests/desktop/Carbon.Desktop.Tests/Forgotten*Tests.cs`
 > - `docs/execution/486-what-a-new-world-forgets.md`
 
