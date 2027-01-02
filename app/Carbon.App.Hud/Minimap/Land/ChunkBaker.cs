@@ -5,6 +5,8 @@ using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -44,21 +46,26 @@ internal static class ChunkBaker
 
         int baseX = chunk.ChunkX * Chunk2D.Size;
         int baseY = chunk.ChunkY * Chunk2D.Size;
+        ChunkWorld2D? caves = world?.Generator is ICavernPocketSites ? world : null;
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
-                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                MapTile n = Neighbour(chunk, north, south, west, east, lx, ly - 1);
-                MapTile s = Neighbour(chunk, north, south, west, east, lx, ly + 1);
-                MapTile w = Neighbour(chunk, north, south, west, east, lx - 1, ly);
-                MapTile e = Neighbour(chunk, north, south, west, east, lx + 1, ly);
+                // What lies behind a cracked wall that stands is mapped as the rock around it, with whatever stands there
+                // (ADR-228 D11). Its neighbours are read the same way, or a ledge would draw its outline.
+                bool hidden = caves is not null && HiddenChambers.Hides(caves, baseX + lx, baseY + ly);
+                MapTile Read(int x, int y) => AsShown(caves, baseX + x, baseY + y, Neighbour(chunk, north, south, west, east, x, y));
+                MapTile tile = AsShown(caves, baseX + lx, baseY + ly, chunk.GetTile(lx, ly));
+                MapTile n = Read(lx, ly - 1);
+                MapTile s = Read(lx, ly + 1);
+                MapTile w = Read(lx - 1, ly);
+                MapTile e = Read(lx + 1, ly);
                 int idx = (ly * Chunk2D.Size) + lx;
                 LedgeHeights heights = new(
                     n.HeightLevel,
-                    Neighbour(chunk, north, south, west, east, lx, ly - 2).HeightLevel,
+                    Read(lx, ly - 2).HeightLevel,
                     w.HeightLevel,
-                    Neighbour(chunk, north, south, west, east, lx - 2, ly).HeightLevel,
+                    Read(lx - 2, ly).HeightLevel,
                     s.HeightLevel,
                     e.HeightLevel);
                 bool water = WaterWading.IsWater(tile.Biome);
@@ -74,7 +81,7 @@ internal static class ChunkBaker
                     c = MinimapPalette.Scale(c, MinimapPalette.CanopyShade);
                 }
 
-                if (world is not null && world.Buildings.TryGetStructure(baseX + lx, baseY + ly, out StructureTile structure) &&
+                if (!hidden && world is not null && world.Buildings.TryGetStructure(baseX + lx, baseY + ly, out StructureTile structure) &&
                     structure.IsOccupied && !structure.IsDestroyed)
                 {
                     c = world.Buildings.Roofs.IsRoofedAt(baseX + lx, baseY + ly) ? MinimapPalette.Roof : structure.IsSolid ? MinimapPalette.Wall : MinimapPalette.Paving;
@@ -93,6 +100,9 @@ internal static class ChunkBaker
             }
         }
     }
+
+    private static MapTile AsShown(ChunkWorld2D? caves, int tileX, int tileY, in MapTile tile) =>
+        caves is not null && HiddenChambers.Hides(caves, tileX, tileY) ? tile with { IsSolid = true, Elevation = 0.85f, HeightLevel = 2 } : tile;
 
     // The tile at a local coordinate up to two steps outside the chunk comes from the loaded neighbour, else the edge tile.
     private static MapTile Neighbour(Chunk2D chunk, Chunk2D? north, Chunk2D? south, Chunk2D? west, Chunk2D? east, int lx, int ly)

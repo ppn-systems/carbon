@@ -26,6 +26,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
+using Carbon.Application.World.Tower;
+using Microsoft.Extensions.Logging;
 using FluentAssertions;
 
 namespace Carbon.Host.Tests;
@@ -43,10 +45,13 @@ internal sealed class TowerWorldFixture : IDisposable
 
     private static readonly Lazy<GameEconomy> s_economy = new(LoadShortTimedEconomy);
 
+    private readonly ILogger? _log;
+    private SharedWorldState? _shared;
     private ulong _nextConnection = 500UL;
 
-    public TowerWorldFixture(TowerStore? store = null)
+    public TowerWorldFixture(TowerStore? store = null, ILogger? log = null)
     {
+        _log = log;
         this.Store = store ?? TestWorld.EphemeralDatabase.Tower;
         this.Sink = new RecordingSink();
         this.Directory = this.CreateDirectory();
@@ -59,6 +64,9 @@ internal sealed class TowerWorldFixture : IDisposable
     public static GameEconomy Economy => s_economy.Value;
 
     public TowerStore Store { get; }
+
+    /// <summary>The one ledger of the worlds, whose write a test may hold or fail.</summary>
+    public TowerLedger TowerLedger => _shared!.TowerLedger;
 
     public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
@@ -279,14 +287,28 @@ internal sealed class TowerWorldFixture : IDisposable
         return economy;
     }
 
-    private WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
+    private WorldDirectory CreateDirectory()
     {
-        TickRate = TickRate,
-        Economy = Economy,
-        Entropy = TestGameplayEntropy.Create(95UL),
-        Shared = new SharedWorldState(this.Store),
-        Time = this.Time,
-    });
+        _shared = null;
+        return new(WorldTemplateCatalog.LoadEmbedded(), this.Dependencies);
+    }
+
+    private AuthoritativeWorldDependencies Dependencies(WorldTemplate template)
+    {
+        SharedWorldState shared = new(this.Store);
+
+        // The directory gives every world the state of the first one built.
+        _shared ??= shared;
+        AuthoritativeWorldDependencies built = TestWorld.Dependencies(template, this.Sink) with
+        {
+            TickRate = TickRate,
+            Economy = Economy,
+            Entropy = TestGameplayEntropy.Create(95UL),
+            Shared = shared,
+            Time = this.Time,
+        };
+        return _log is null ? built : built with { Logger = _log };
+    }
 
     internal sealed record Climber(ulong Connection, CharacterRecord Record);
 }

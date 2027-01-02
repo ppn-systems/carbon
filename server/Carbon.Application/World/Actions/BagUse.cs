@@ -45,19 +45,20 @@ internal sealed class BagUse(
 
         DeterministicRandom random = entropy.KeyAt(ticks.Now).CreateRandom(GameplayDomain.Loot, Salt, ticks.Now, ++_ordinal);
         ItemBagDrop[] drops = bag.Draw(ref random);
-        held.Show(state, in activeSlot, isMeal: false);
-        _ = held.TryTakeOne(state);
-
         Span<ItemSlot> stacks = stackalloc ItemSlot[drops.Length];
         for (int i = 0; i < stacks.Length; i++)
         {
             stacks[i] = rules.FreshStack(drops[i].ItemId, drops[i].Count);
         }
 
-        // There is room: the bag's places were counted above, and a joined stack only needs less.
-        _ = delivery.TryGiveAll(state, stacks);
-        held.Used(state, item.Id, inventoryChanged: true);
-        this.Tell(state, bag, drops);
+        // The bag goes and its contents arrive in one change, or neither happens.
+        if (delivery.TryExchange(state, state.Session.SelectedHotbarSlot, stacks))
+        {
+            held.Show(state, in activeSlot, isMeal: false);
+            held.Used(state, item.Id, inventoryChanged: true);
+            this.Tell(state, bag, drops);
+        }
+
         return true;
     }
 

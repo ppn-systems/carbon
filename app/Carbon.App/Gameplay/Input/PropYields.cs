@@ -25,6 +25,7 @@ internal static class PropYields
         [MapPropKind.DeadTree] = "wood_log",
         [MapPropKind.Boulder] = "stone_chunk",
         [MapPropKind.GreatRock] = "stone_chunk",
+        [MapPropKind.CrackedWall] = "stone_chunk",
         [MapPropKind.BasaltPillar] = "stone_chunk",
         [MapPropKind.CoalDeposit] = "coal",
         [MapPropKind.CopperVein] = "copper_ore",

@@ -24,8 +24,8 @@ public sealed class CavernFingerprintTests
     [Theory]
     [InlineData(1337UL, 0, 5692945127810827748UL)]
     [InlineData(1337UL, 1, 4759908980706481179UL)]
-    [InlineData(4242UL, 0, 15647299344973242418UL)]
-    [InlineData(4242UL, 1, 2897254614797245745UL)]
+    [InlineData(4242UL, 0, 8995223991356457531UL)]
+    [InlineData(4242UL, 1, 13843648815708789219UL)]
     [InlineData(987654321UL, 0, 17754980095907135787UL)]
     [InlineData(987654321UL, 1, 210407924643196732UL)]
     public void Pocket_SeedAndEntrance_MatchesTheGoldenFingerprint(ulong seed, int entrance, ulong golden)

@@ -3847,6 +3847,12 @@
       "file": "props/great_rock.cvg.json"
     },
     {
+      "propType": 68,
+      "id": "cracked_wall",
+      "displayName": "Cracked Wall",
+      "file": "props/cracked_wall.cvg.json"
+    },
+    {
       "propType": 19,
       "id": "ancient_shrine",
       "displayName": "Ancient Shrine",

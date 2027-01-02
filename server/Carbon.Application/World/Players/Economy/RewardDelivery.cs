@@ -55,6 +55,34 @@ internal sealed class RewardDelivery(IBagUpdates replicator, WorldTables tables,
         return true;
     }
 
+    /// <summary>
+    /// Takes one from the bag slot <paramref name="slot"/> and puts all of <paramref name="stacks"/> in as one change,
+    /// or changes nothing; tells the player the slots that changed.
+    /// </summary>
+    public bool TryExchange(PlayerState state, int slot, ReadOnlySpan<ItemSlot> stacks)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+        state.Inventory.Slots.CopyTo(before);
+        Span<ItemSlot> buffer = stackalloc ItemSlot[BagSlots(state)];
+        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, buffer.Length);
+        if ((uint)slot >= (uint)buffer.Length || draft.Slots[slot].IsEmpty)
+        {
+            return false;
+        }
+
+        ItemSlot held = draft.Slots[slot];
+        draft.Set(slot, held with { Quantity = held.Quantity - 1 });
+        if (!this.Fill(in draft, stacks))
+        {
+            return false;
+        }
+
+        draft.CommitTo(state.Inventory);
+        _ = replicator.Stage(state, before);
+        return true;
+    }
+
     /// <summary><see cref="PutWhatFits"/>, and tells the player the slots that changed.</summary>
     /// <returns>How many slots changed.</returns>
     public int GiveWhatFits(PlayerState state, ReadOnlySpan<ItemSlot> stacks, Span<ItemSlot> rest)
