@@ -20,6 +20,7 @@ using Carbon.App.VectorArt.Rendering;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns.Hidden;
@@ -59,6 +60,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
     // Whether the chunk being baked lies under the ground, where rock stands as walls and the floor is painted by place.
     private bool _isUnderground;
+    private bool _isDeep;
 
     // Waterfall edges and shore spots found while baking the current chunk.
     private readonly List<WaterfallEdge> _waterfalls = new();
@@ -120,6 +122,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         int baseX = chunk.ChunkX * Chunk2D.Size;
         int baseY = chunk.ChunkY * Chunk2D.Size;
         _isUnderground = UndergroundPlaces.IsUnderground(world.Generator);
+        _isDeep = world.Generator is UnderworldWorldGenerator;
         if (_isUnderground)
         {
             _underground.Begin(chunk, world);
@@ -236,7 +239,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             {
                 float tileWorldX = cMinX + (lx * tileSize);
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                if (_isUnderground && BiomeLand.IsUnderground(tile.Biome))
+                if (this.IsCarved(in tile))
                 {
                     int painted = builder.VertexCount;
                     _underground.Bake(builder, lx, ly, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly);
@@ -320,7 +323,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 SkyReach reach = _sky[lx, ly];
                 int first = builder.VertexCount;
 
-                bool painted = _isUnderground && BiomeLand.IsUnderground(tile.Biome);
+                bool painted = this.IsCarved(in tile);
                 if (!painted && !tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
                 {
                     bool nearWater = _finder.IsNearWater(lx, ly, in tile);
@@ -351,6 +354,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             }
         }
     }
+
+    // What the painter of the underground draws whole: every tile of a mine, and only rock and lava in the underworld,
+    // whose floor and water are ground like any other.
+    private bool IsCarved(in MapTile tile) =>
+        _isUnderground && BiomeLand.IsUnderground(tile.Biome) && (!_isDeep || tile.IsSolid);
 
     private ref readonly MapTile BakeTile(int lx, int ly) => ref _ground.Tile(lx, ly);
 

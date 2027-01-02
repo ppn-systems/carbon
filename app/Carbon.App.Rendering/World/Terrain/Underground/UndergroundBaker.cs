@@ -65,6 +65,21 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         UndergroundSpot spot = UndergroundPlaces.At(world.Generator, tileX, tileY);
         TileCanvas canvas = new(builder, tileX, tileY, world.TileSize);
         RockNeighbourhood around = new(tiles, lx, ly);
+        if (spot.Place == UndergroundPlace.Deep)
+        {
+            if (around.Rock(0, 0))
+            {
+                WallStyle rock = DeepLooks.Of(spot.Region).Wall;
+                RockPainter.Paint(in canvas, in around, in rock);
+            }
+            else
+            {
+                LavaPainter.Paint(in canvas, in around);
+            }
+
+            return;
+        }
+
         if (around.Rock(0, 0))
         {
             bool masonry = spot.Place != UndergroundPlace.Cave ||

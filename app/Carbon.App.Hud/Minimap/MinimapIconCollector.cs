@@ -175,6 +175,14 @@ internal static class MinimapIconCollector
                         : new MinimapIcon(MinimapIconKind.CaveExit, ClampToRim(in view, p), IsRimHint: true);
                 }
             }
+
+            if (count < destination.Length &&
+                world.Generator.CavePortalKind == StructureKind.DeepAscent &&
+                world.Generator is IDeepShaftSites ascents &&
+                TryPointToAscent(ascents, in view, out Vector2 ascent))
+            {
+                destination[count++] = new MinimapIcon(MinimapIconKind.DeepAscent, ascent, IsRimHint: true);
+            }
         }
 
         for (int i = 0; i < remotes.Count && count < destination.Length; i++)
@@ -193,6 +201,36 @@ internal static class MinimapIconCollector
         }
 
         return count;
+    }
+
+    // The way up out of the underworld is pointed at from the rim while the nearest ascent is outside the circle; one in
+    // sight is drawn as a place seen is.
+    private static bool TryPointToAscent(IDeepShaftSites ascents, in MinimapView view, out Vector2 hint)
+    {
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile((int)MathF.Floor(view.CenterTileX), (int)MathF.Floor(view.CenterTileY));
+        float nearest = float.MaxValue;
+        (int X, int Y) best = default;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (!ascents.TryGetDeepShaft(cellX + dx, cellY + dy, out (int TileX, int TileY) tile))
+                {
+                    continue;
+                }
+
+                float distance = Vector2.DistanceSquared(new(tile.TileX + 0.5f, tile.TileY + 0.5f), new(view.CenterTileX, view.CenterTileY));
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    best = tile;
+                }
+            }
+        }
+
+        Vector2 p = view.Project(best.X + 0.5f, best.Y + 0.5f);
+        hint = ClampToRim(in view, p);
+        return nearest < float.MaxValue && !IsInsideCircle(in view, p, RimHintInset);
     }
 
     // Only what the explored map holds, so none is marked before it is seen (ADR-187 D13, ADR-194 D10); held at the rim

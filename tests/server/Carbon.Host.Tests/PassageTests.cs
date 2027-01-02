@@ -32,7 +32,7 @@ public sealed class PassageTests
         """{ "worldId": "vault", "worldKind": "Dungeon", "generatorKind": "skyhaven", "worldSeed": 9, "tileSize": 32, "frequency": 0.02 },""";
 
     [Fact]
-    public async Task ACaveMouth_LeadsToTheMineUnderItAndNoOtherWorld()
+    public async Task ACaveMouth_AskedForAWorldItDoesNotLeadTo_IsRefused()
     {
         WorldDirectory directory = await CreateAsync(CatalogWithAVault()).ConfigureAwait(true);
         AuthoritativeWorld overworld = World(directory, "overworld");

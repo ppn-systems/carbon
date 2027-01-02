@@ -17,6 +17,9 @@ public static class WorldGeneratorKinds
     /// <summary>Generator kind identifier for procedural subterranean cavern maps.</summary>
     public const string Cavern = "cavern";
 
+    /// <summary>Generator kind identifier for the land under the mines (ADR-227).</summary>
+    public const string Underworld = "underworld";
+
     /// <summary>Generator kind identifier for the challenge tower arenas (ADR-095).</summary>
     public const string Tower = "tower";
 
@@ -27,7 +30,7 @@ public static class WorldGeneratorKinds
     public const string Warfield = "warfield";
 
     /// <summary>Gets every kind there is; <c>WorldGeneratorFactory</c> builds each.</summary>
-    public static IReadOnlyList<string> All { get; } = [Procedural, Skyhaven, Cavern, Tower, Rift, Warfield];
+    public static IReadOnlyList<string> All { get; } = [Procedural, Skyhaven, Cavern, Underworld, Tower, Rift, Warfield];
 
     /// <summary>Gets whether there is a generator of this kind.</summary>
     public static bool IsKnown(string kind)
@@ -44,5 +47,7 @@ public static class WorldGeneratorKinds
     }
 
     /// <summary>Gets whether a world of this generator lies under the ground of another world (ADR-227).</summary>
-    public static bool IsUnderground(string kind) => string.Equals(kind, Cavern, StringComparison.OrdinalIgnoreCase);
+    public static bool IsUnderground(string kind) =>
+        string.Equals(kind, Cavern, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(kind, Underworld, StringComparison.OrdinalIgnoreCase);
 }

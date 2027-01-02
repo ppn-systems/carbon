@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;
 
 namespace Carbon.App.Rendering.Atmospherics;
@@ -18,6 +19,7 @@ namespace Carbon.App.Rendering.Atmospherics;
 /// <param name="NightVision">Whether the local player sees in the dark.</param>
 /// <param name="Arena">Whether the hero stands in an arena under the ground, which is less dark than a cave.</param>
 /// <param name="Mine">The kind of mine around the hero, whose air has its own light.</param>
+/// <param name="Region">The region of the underworld around the hero; none in any other place.</param>
 internal readonly record struct SkyConditions(
     WorldKind Kind,
     float Hour,
@@ -29,4 +31,5 @@ internal readonly record struct SkyConditions(
     float Flash,
     bool NightVision,
     bool Arena = false,
-    MineKind Mine = MineKind.Stone);
+    MineKind Mine = MineKind.Stone,
+    BiomeKind? Region = null);

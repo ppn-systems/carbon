@@ -24,7 +24,8 @@ public static class CavePortalMaterializer
     {
         ArgumentNullException.ThrowIfNull(structures);
         foreach (StructureKind kind in (ReadOnlySpan<StructureKind>)
-            [StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.CryptChest, StructureKind.MinerCache])
+            [StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.CryptChest, StructureKind.MinerCache,
+             StructureKind.DeepShaft, StructureKind.DeepAscent])
         {
             if (!structures.TryGet(kind, out _))
             {

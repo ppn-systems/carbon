@@ -597,6 +597,17 @@ public sealed class AuthoritativeWorld
     public bool TryResolveCavePortalAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
         _parts.CavePortals.TryResolvePortalAt(tileX, tileY, out site);
 
+    /// <summary>Checks whether a shaft or an ascent stands at a tile of this world, and gives its mine's entrance.</summary>
+    internal bool TryResolveDeepWayAt(int tileX, int tileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
+        _parts.CavePortals.TryResolveDeepWayAt(tileX, tileY, out site);
+
+    /// <summary>Gets where one arrives in this world by the shaft or the ascent of a mine.</summary>
+    internal bool TryGetDeepLanding(in Carbon.Maps.Caverns.CaveEntranceSite site, out System.Numerics.Vector2 position) =>
+        _parts.CavePortals.TryGetDeepLanding(in site, out position);
+
+    /// <summary>The underworld: the land under the mines.</summary>
+    internal bool IsDeep => _parts.Traits.IsDeep;
+
     /// <summary>Finds the nearest cave entrance/exit site in this world within 12 cells of <paramref name="fromTileX"/>, <paramref name="fromTileY"/>.</summary>
     internal bool TryFindNearestCaveSite(int fromTileX, int fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite site) =>
         _parts.CavePortals.TryFindNearestSite(fromTileX, fromTileY, out site);

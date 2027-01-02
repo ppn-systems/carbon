@@ -108,6 +108,8 @@ internal sealed class WindowOpener(
             case InteractionKind.Chest:
             case InteractionKind.EnterCave:
             case InteractionKind.ExitCave:
+            case InteractionKind.DescendShaft:
+            case InteractionKind.ClimbAscent:
             case InteractionKind.GuildVault:
             case InteractionKind.Mailbox:
             case InteractionKind.FarmPlant:

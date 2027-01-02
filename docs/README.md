@@ -35,6 +35,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [boats.md](world/boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [mounts.md](world/mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [mines.md](world/mines.md) — Cave entrances, the five kinds of mine, traps, crypt chests and miner's caches ([ADR-194](adr/ADR-194-mines-worth-the-way-down.md)).
+- [underworld.md](world/underworld.md) — The shafts under the mines, the four regions below and the ways back up ([ADR-227](adr/ADR-227-a-world-under-the-mines.md)).
 - [outposts.md](world/outposts.md) — Camps and ruins held by monsters: garrison, war banner and what stays freed ([ADR-205](adr/ADR-205-land-one-wins-back.md)).
 - [treasure.md](world/treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
 

@@ -17,7 +17,8 @@ CARBON_TICK_TIMING=1 CARBON_TICK_TIMING_FILE=$PWD/tick.txt \
 The test does nothing unless `CARBON_TICK_TIMING` is `1`. It fills the world first, then times a stretch of ticks.
 Players are god mode and walk a small circle. "Spread" places them far out of each other's view, "together" a step
 apart. The pet case gives each spread player one pet out; `--filter PetTickTests` times players standing together with
-and without pets.
+and without pets. The last case puts 100 players spread over the surface and 100 walking the underworld and times both
+worlds as one tick ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md)).
 
 **Hot paths in isolation:** `tools/benchmarks` ([its README](../../tools/benchmarks/README.md)). `WorldTickBenchmarks`
 runs the engine tick of a populated world, without replication and the other server systems.

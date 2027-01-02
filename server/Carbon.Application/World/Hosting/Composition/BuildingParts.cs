@@ -67,6 +67,8 @@ internal sealed class BuildingParts
         ArrivalGround arrivalGround = new(
             built.Dependencies.WorldKind == WorldKind.Overworld ? TileSpace.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
             built.Ground.Generator.Caves,
+            built.Ground.Generator as IDeepShaftSites,
+            !built.Ground.Traits.IsDeep,
             this.Engine.Catalog,
             built.Dependencies.ClosedArrivalGround);
 

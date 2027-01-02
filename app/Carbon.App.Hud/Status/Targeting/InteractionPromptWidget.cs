@@ -44,6 +44,8 @@ internal sealed class InteractionPromptWidget
         InteractionKind.Mailbox => "interact.mailbox",
         InteractionKind.EnterCave => "interact.enter_cave",
         InteractionKind.ExitCave => "interact.exit_cave",
+        InteractionKind.DescendShaft => "interact.descend_shaft",
+        InteractionKind.ClimbAscent => "interact.climb_ascent",
         InteractionKind.Waystone => "interact.waystone",
         InteractionKind.BountyBoard => "interact.bounty_board",
         InteractionKind.InnBoard => "interact.inn_board",
