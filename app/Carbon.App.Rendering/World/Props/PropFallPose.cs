@@ -44,7 +44,7 @@ internal readonly record struct PropFallPose(float Radians, float ScaleY, float 
     {
         PropFallKind.Tree => ThudAt,
         PropFallKind.YoungTree => ThudAt * YoungShare,
-        PropFallKind.Pressed or PropFallKind.Rock or _ => 0f,
+        PropFallKind.Pressed or PropFallKind.Rock or PropFallKind.Shatter or _ => 0f,
     };
 
     /// <summary>Gets when nothing of the prop is left.</summary>
@@ -53,6 +53,7 @@ internal readonly record struct PropFallPose(float Radians, float ScaleY, float 
         PropFallKind.Tree => ThudAt + LieSeconds + FadeSeconds,
         PropFallKind.YoungTree => (ThudAt + LieSeconds + FadeSeconds) * YoungShare,
         PropFallKind.Pressed => PressedGoneSeconds,
+        PropFallKind.Shatter => GreatRockShatter.Seconds,
         PropFallKind.Rock or _ => RockStandSeconds,
     };
 
@@ -86,6 +87,7 @@ internal readonly record struct PropFallPose(float Radians, float ScaleY, float 
                 float press = Math.Clamp(t / PressSeconds, 0f, 1f);
                 return new PropFallPose(0f, 1f - ((1f - PressedScaleY) * press), t < PressSeconds ? 1f : 0.5f);
             case PropFallKind.Rock:
+            case PropFallKind.Shatter:
                 return new PropFallPose(0f, 1f, 1f);
             case PropFallKind.Tree:
             case PropFallKind.YoungTree:

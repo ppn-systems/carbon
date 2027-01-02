@@ -2,8 +2,6 @@
 
 using System;
 
-using Carbon.Maps.Data;
-
 namespace Carbon.Maps.Biomes;
 
 /// <summary>What kind of land a biome is, asked in one place so that a new biome is classed once (ADR-227).</summary>
@@ -23,7 +21,4 @@ public static class BiomeLand
     public static bool IsOpenSurface(BiomeKind biome) =>
         !IsUnderground(biome) &&
         biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss);
-
-    /// <summary>Gets whether a tile is the burning ground of the underworld: solid, and no higher than the floor.</summary>
-    public static bool IsLava(in MapTile tile) => tile.IsSolid && tile.HeightLevel == 0 && tile.Biome == BiomeKind.SeaOfFire;
 }

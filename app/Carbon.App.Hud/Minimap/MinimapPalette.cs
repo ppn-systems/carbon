@@ -53,7 +53,7 @@ internal static class MinimapPalette
     /// <param name="art">Art library for biome colours.</param>
     internal static ColorRgba GetTileColor(in MapTile tile, IVectorArtLibrary? art)
     {
-        ColorRgba baseColor = BiomeLand.IsLava(in tile) ? new ColorRgba(214, 92, 30, 255)
+        ColorRgba baseColor = tile.IsLava ? new ColorRgba(214, 92, 30, 255)
             : BiomeLand.IsUnderground(tile.Biome) && tile.IsSolid ? new ColorRgba(20, 22, 28, 255)
             : GetBiomeColor(tile.Biome, art);
         return Scale(baseColor, 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3)));

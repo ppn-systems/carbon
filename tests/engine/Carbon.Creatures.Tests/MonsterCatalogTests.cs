@@ -264,6 +264,10 @@ public sealed class MonsterCatalogTests
         newMaterials.Should().OnlyContain(code => dropped.Contains(code), "every new material drops from a monster's loot table");
     }
 
+    // The lands of the underworld have no monsters yet (ADR-227; they come with their own prompt). The mines have had theirs
+    // all along, so the cavern stays in.
     private static IEnumerable<BiomeKind> LandBiomes() =>
-        Enum.GetValues<BiomeKind>().Where(b => b is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss));
+        Enum.GetValues<BiomeKind>()
+            .Where(b => b is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss) && !BiomeLand.IsUnderground(b))
+            .Append(BiomeKind.Cavern);
 }

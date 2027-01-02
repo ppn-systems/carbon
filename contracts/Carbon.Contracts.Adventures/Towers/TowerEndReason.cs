@@ -8,9 +8,6 @@ public enum TowerEndReason : byte
     /// <summary>The run has not ended.</summary>
     None = 0,
 
-    /// <summary>The last floor was cleared.</summary>
-    Completed = 1,
-
     /// <summary>The climber died.</summary>
     Died = 2,
 

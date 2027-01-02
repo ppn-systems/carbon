@@ -86,7 +86,7 @@ public sealed class ElementCatalog
                 new JourneyBarElement(world),
                 new SoakBarElement(world, world),
                 this.NightSleep = new NightSleepElement(surface, world),
-                this.TowerRun = new TowerRunElement(surface, world, world),
+                this.TowerRun = new TowerRunElement(surface, world, world, world),
                 this.RiftRun,
                 this.SkillBar,
                 new VillageSignElement(surface, world),

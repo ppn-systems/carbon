@@ -9,27 +9,28 @@ using Carbon.Application.Persistence;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Players.Economy;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Tower;
-using Carbon.Items.Tower;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Tower;
 
-/// <summary>The desk of one world's Tower Keeper (ADR-095): the progress it tells and the weekly milestones it pays.</summary>
+/// <summary>
+/// The desk of one world's Tower Keeper (ADR-225): the progress it tells, what waits and is taken there, and, in the tower
+/// world, the pay of a floor handed to its climber.
+/// </summary>
 internal sealed class TowerKeeperService(
     Lock gate,
     TowerKeeperReach reach,
     TowerPayout payout,
     TowerLedger ledger,
-    BagLocks bags,
-    TimeProvider time,
+    TowerPayNews news,
+    TowerHolds holds,
     ILogger logger) : IClosesWithWorld
 {
-    private readonly AnsweredQueue<Payment, TowerError> _payments = new();
-    private readonly Func<Payment, TowerError> _pay = payment => PayLocked(reach, payout, payment);
+    private readonly AnsweredQueue<Payment, Paid> _payments = new();
+    private Func<Payment, Paid>? _pay;
 
     /// <summary>Checks that the player is alive and next to the Tower Keeper of this world.</summary>
     public TowerError ValidateTowerKeeper(ulong connectionId, ulong npcNetworkId, out Guid characterId)
@@ -47,11 +48,11 @@ internal sealed class TowerKeeperService(
     {
         lock (gate)
         {
-            return bags.IsBagLocked(connectionId);
+            return payout.IsLocked(connectionId);
         }
     }
 
-    /// <summary>The progress and weekly rewards shown in the tower window.</summary>
+    /// <summary>The progress, what waits and the gold and bags of the heights, as the tower window shows them.</summary>
     public async Task<TowerStatusSnapshot> QueryTowerAsync(Guid characterId)
     {
         TowerTable? table;
@@ -76,17 +77,133 @@ internal sealed class TowerKeeperService(
             return TowerStatusSnapshot.Refused(OpStatus.Conflict, TowerError.Unavailable);
         }
 
-        return Progress(table, row.HighestFloor, row.ClaimedIn(TowerRules.WeekOf(time.GetUtcNow())));
+        return Progress(table, row);
     }
 
-    private static TowerStatusSnapshot Progress(TowerTable table, int highestFloor, int claimedMask)
+    /// <summary>
+    /// Takes everything that waits. It leaves the store first, so two requests cannot both be paid; what then does not fit
+    /// is put back.
+    /// </summary>
+    public async Task<TowerStatusSnapshot> ClaimTowerRewardAsync(ulong connectionId, ulong npcNetworkId)
     {
-        TowerRewardWire[] rewards = new TowerRewardWire[TowerRules.MilestoneCount];
-        for (int i = 0; i < rewards.Length; i++)
+        Guid characterId;
+        lock (gate)
         {
-            rewards[i] = Reward(table.Bands[i]);
+            TowerError error = reach.ValidateLocked(connectionId, npcNetworkId, out PlayerState? state);
+            if (error == TowerError.None && payout.IsLocked(connectionId))
+            {
+                error = TowerError.BagFrozen;
+            }
+
+            if (error != TowerError.None)
+            {
+                return Refuse(error);
+            }
+
+            characterId = state!.SourceCharacter.Id;
         }
 
+        TowerProgressRecord taken;
+        try
+        {
+            taken = await ledger.TakeWaitingAsync(characterId).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logger.StoreFailed(ex, "Tower progress");
+            return Refuse(TowerError.Unavailable);
+        }
+
+        if (!taken.HasWaiting)
+        {
+            return Refuse(TowerError.NothingWaiting);
+        }
+
+        // ADR-017: the wallet and the bag change on the tick.
+        Paid paid = await _payments.SubmitAsync(new Payment(connectionId, npcNetworkId, characterId, taken)).ConfigureAwait(false);
+        TowerProgressRecord rest = paid.Ran ? paid.Rest : taken;
+        bool held = await holds.TryHoldAsync(characterId, 0, rest).ConfigureAwait(false);
+        TowerError refused = TowerError.None;
+        if (!paid.Ran || !held)
+        {
+            refused = TowerError.Unavailable;
+        }
+        else if (paid.Error != TowerError.None)
+        {
+            refused = paid.Error;
+        }
+        else if (rest.HasWaiting)
+        {
+            refused = rest.WaitingItems is { Count: > 0 } ? TowerError.InventoryFull : TowerError.WalletCapReached;
+        }
+
+        TowerStatusSnapshot progress = await this.QueryTowerAsync(characterId).ConfigureAwait(false);
+        return progress with { Error = refused, Status = refused == TowerError.None ? OpStatus.Ok : StatusOf(refused) };
+    }
+
+    /// <summary>Hands a floor's pay to its climber; what cannot be held, or has no climber any more, waits at the keeper.</summary>
+    public async Task DeliverAsync(Guid characterId, TowerPaidFloor floor)
+    {
+        try
+        {
+            TowerProgressRecord taken = await ledger.TakeWaitingAsync(characterId, floor.Pay).ConfigureAwait(false);
+            if (!taken.HasWaiting)
+            {
+                return;
+            }
+
+            Paid paid = await _payments.SubmitAsync(new Payment(0UL, 0UL, characterId, taken)).ConfigureAwait(false);
+            bool held = await holds.TryHoldAsync(characterId, floor.Floor, paid.Ran ? paid.Rest : taken).ConfigureAwait(false);
+
+            // Without the write there is nothing true to say of what waits.
+            if (paid.Handed && held)
+            {
+                // Told only now: what the climber hears waits at the keeper is there to be taken.
+                lock (gate)
+                {
+                    news.TellLocked(characterId, floor, paid.Rest.HasWaiting);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logger.StoreFailed(ex, "Tower pay");
+        }
+    }
+
+    /// <summary>Pays what waits for a tick.</summary>
+    public void DrainTowerPaymentsLocked() => _payments.Drain(_pay ??= this.PayLocked);
+
+    /// <summary>Answers the payments a stopping world makes no more, waiting or later, so they are put back.</summary>
+    public void FailPending() => _payments.Close(default);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
+
+    private Paid PayLocked(Payment payment)
+    {
+        if (payment.NpcNetworkId != 0UL)
+        {
+            TowerError error = reach.ValidateLocked(payment.ConnectionId, payment.NpcNetworkId, out PlayerState? asker);
+            if (error == TowerError.None && asker!.SourceCharacter.Id != payment.CharacterId)
+            {
+                error = TowerError.InvalidRequest;
+            }
+
+            return error == TowerError.None
+                ? new Paid(true, TowerError.None, payout.Pay(payment.ConnectionId, asker!, payment.Owed))
+                : new Paid(true, error, payment.Owed);
+        }
+
+        return news.TryFindClimber(payment.CharacterId, out ulong connectionId, out PlayerState climber)
+            ? new Paid(true, TowerError.None, payout.Pay(connectionId, climber, payment.Owed), Handed: true)
+            : new Paid(true, TowerError.None, payment.Owed);
+    }
+
+    private static TowerStatusSnapshot Progress(TowerTable table, TowerProgressRecord row)
+    {
         return new TowerStatusSnapshot(
             OpStatus.Ok,
             TowerError.None,
@@ -96,149 +213,53 @@ internal sealed class TowerKeeperService(
             0,
             0,
             0,
-            (byte)highestFloor,
-            (byte)claimedMask,
-            rewards);
+            LimitSeconds: (ushort)Math.Min(table.FloorSeconds, ushort.MaxValue),
+            HighestFloor: (ushort)Math.Clamp(row.HighestFloor, 0, ushort.MaxValue),
+            Gold: (int)Math.Min(row.WaitingGold, int.MaxValue),
+            Items: TowerPayNews.Wire(row.WaitingItems),
+            Heights: Heights(table));
     }
 
-    // A band holds at most two items; a missing one is 0 of item 0.
-    private static (ushort Id, ushort Count) ItemAt(TowerBand band, int index) =>
-        index < band.Items.Count ? ((ushort)band.Items[index].ItemId, (ushort)band.Items[index].Count) : default;
-
-    private static TowerRewardWire Reward(TowerBand band)
+    // The gold and the bags of each height: what a bag holds is not told (ADR-230 D5).
+    private static TowerHeightWire[] Heights(TowerTable table)
     {
-        (ushort firstId, ushort firstCount) = ItemAt(band, 0);
-        (ushort secondId, ushort secondCount) = ItemAt(band, 1);
-        return new TowerRewardWire
+        TowerHeightWire[] heights = new TowerHeightWire[table.Heights.Count];
+        for (int i = 0; i < heights.Length; i++)
         {
-            Gold = (int)Math.Min(band.Gold, int.MaxValue),
-            FirstItemId = firstId,
-            FirstItemCount = firstCount,
-            SecondItemId = secondId,
-            SecondItemCount = secondCount,
-        };
+            TowerHeight height = table.Heights[i];
+            heights[i] = new TowerHeightWire
+            {
+                FromFloor = (ushort)height.FromFloor,
+                Gold = (int)height.Gold,
+                ChestGold = (int)height.ChestGold,
+                Bag = (ushort)height.Bag,
+                GemBag = (ushort)height.GemBag,
+            };
+        }
+
+        return heights;
     }
 
-    /// <summary>
-    /// Pays this week's reward of one milestone. The claim is marked in the store first, so two requests cannot both be paid;
-    /// a reward that then cannot be paid takes the mark back.
-    /// </summary>
-    public async Task<TowerStatusSnapshot> ClaimTowerRewardAsync(ulong connectionId, ulong npcNetworkId, byte floor)
+    private static OpStatus StatusOf(TowerError error)
     {
-        if (floor == 0 || floor > TowerRules.FloorCount || !TowerRules.IsBossFloor(floor))
+        if (error == TowerError.OutOfRange)
         {
-            return TowerStatusSnapshot.Refused(OpStatus.Invalid, TowerError.InvalidRequest);
+            return OpStatus.OutOfRange;
         }
 
-        int index = (floor / TowerRules.MilestoneFloors) - 1;
-        Guid characterId;
-        TowerTable table;
-        TowerBand band;
-        lock (gate)
+        if (error == TowerError.InventoryFull)
         {
-            TowerError error = reach.ValidateLocked(connectionId, npcNetworkId, out PlayerState? state);
-            if (error != TowerError.None)
-            {
-                return Refuse(error);
-            }
-
-            characterId = state!.SourceCharacter.Id;
-            table = reach.Table!;
-            band = table.Bands[index];
-            error = payout.Check(connectionId, state, band);
-            if (error != TowerError.None)
-            {
-                return Refuse(error);
-            }
+            return OpStatus.InventoryFull;
         }
 
-        int week = TowerRules.WeekOf(time.GetUtcNow());
-        TowerProgressRecord row;
-        try
-        {
-            row = await ledger.LoadTowerProgressAsync(characterId).ConfigureAwait(false);
-            if (row.HighestFloor < floor)
-            {
-                return Refuse(TowerError.NotReached);
-            }
-
-            if (!await ledger.TryClaimAsync(characterId, week, 1 << index).ConfigureAwait(false))
-            {
-                return Refuse(TowerError.AlreadyClaimed);
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            logger.StoreFailed(ex, "Tower progress");
-            return Refuse(TowerError.Unavailable);
-        }
-
-        // ADR-017: the wallet and the bag change on the tick.
-        TowerError paid = await _payments.SubmitAsync(new Payment(connectionId, npcNetworkId, characterId, band)).ConfigureAwait(false);
-        if (paid != TowerError.None)
-        {
-            try
-            {
-                await ledger.ReleaseClaimAsync(characterId, week, 1 << index).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                logger.StoreFailed(ex, "Tower progress");
-            }
-
-            return Refuse(paid);
-        }
-
-        TowerStatusSnapshot progress = await this.QueryTowerAsync(characterId).ConfigureAwait(false);
-
-        // The reward is in the bag: a progress read that fails now must not answer that nothing happened.
-        return progress.Status == OpStatus.Ok
-            ? progress
-            : Progress(table, row.HighestFloor, row.ClaimedIn(week) | (1 << index));
-
-        static TowerStatusSnapshot Refuse(TowerError error)
-        {
-            OpStatus status = OpStatus.Conflict;
-            if (error == TowerError.OutOfRange)
-            {
-                status = OpStatus.OutOfRange;
-            }
-            else if (error == TowerError.InventoryFull)
-            {
-                status = OpStatus.InventoryFull;
-            }
-            else if (error == TowerError.BagFrozen)
-            {
-                status = OpStatus.Forbidden;
-            }
-
-            return TowerStatusSnapshot.Refused(status, error);
-        }
+        return error == TowerError.BagFrozen ? OpStatus.Forbidden : OpStatus.Conflict;
     }
 
-    /// <summary>Pays the claims that are marked and wait for a tick.</summary>
-    public void DrainTowerPaymentsLocked() => _payments.Drain(_pay);
+    private static TowerStatusSnapshot Refuse(TowerError error) => TowerStatusSnapshot.Refused(StatusOf(error), error);
 
-    /// <summary>Answers the claims a stopping world pays no more, waiting or later, so they are given back.</summary>
-    public void FailPending() => _payments.Close(TowerError.Unavailable);
+    // With an NPC it is a claim at the keeper; without one, a floor's pay on its way to the climber.
+    private readonly record struct Payment(ulong ConnectionId, ulong NpcNetworkId, Guid CharacterId, TowerProgressRecord Owed);
 
-    /// <inheritdoc/>
-    public void CloseLocked()
-    {
-    }
-
-    private static TowerError PayLocked(TowerKeeperReach reach, TowerPayout payout, Payment payment)
-    {
-        TowerError error = reach.ValidateLocked(payment.ConnectionId, payment.NpcNetworkId, out PlayerState? state);
-        if (error != TowerError.None)
-        {
-            return error;
-        }
-
-        return state!.SourceCharacter.Id == payment.CharacterId
-            ? payout.Pay(payment.ConnectionId, state, payment.Band)
-            : TowerError.InvalidRequest;
-    }
-
-    private readonly record struct Payment(ulong ConnectionId, ulong NpcNetworkId, Guid CharacterId, TowerBand Band);
+    // Not run is the answer of a closed queue: nothing was handed over. Handed says a floor's pay found its climber.
+    private readonly record struct Paid(bool Ran, TowerError Error, TowerProgressRecord Rest, bool Handed = false);
 }

@@ -82,3 +82,7 @@ snapshot, rift missing => loaded without rift
 folder, rift missing => loaded without rift
 snapshot, rift malformed => InvalidDataException: rift.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
 folder, rift malformed => InvalidDataException: rift.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+snapshot, item_bags missing => InvalidDataException: item_bags.json: the bag 'tower_bag_1' has no contents.
+folder, item_bags missing => InvalidDataException: item_bags.json: the bag 'tower_bag_1' has no contents.
+snapshot, item_bags malformed => InvalidDataException: item_bags.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+folder, item_bags malformed => InvalidDataException: item_bags.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.

@@ -98,7 +98,11 @@ public sealed class MapSignRecordTests : IDisposable
             "Shipwreck: Village 196 3214364c7b3e9cd5",
             "Shipwreck rim: Village 196 3214364c7b3e9cd5",
             "SunkenTemple: Village 244 2a8869bf3b9cfc11",
-            "SunkenTemple rim: Village 244 2a8869bf3b9cfc11");
+            "SunkenTemple rim: Village 244 2a8869bf3b9cfc11",
+            "DeepShaft: Village 220 fbb0fdb6e1268e21",
+            "DeepShaft rim: Village 220 fbb0fdb6e1268e21",
+            "DeepAscent: Village 180 74a30df6256cf5b9",
+            "DeepAscent rim: Village 12 8c41799b02571c3d");
     }
 
     [Fact]
@@ -155,7 +159,9 @@ public sealed class MapSignRecordTests : IDisposable
             "Rim 0: 12 12100ab745a27615",
             "Label 0: 0 cbf29ce484222325",
             "Waystone 0: 148 c4d8c3cfae856f49",
-            "HomeBed 0: 160 d153534750b25065");
+            "HomeBed 0: 160 d153534750b25065",
+            "DeepShaft 19: 220 7f1e384b684eada9",
+            "DeepAscent 20: 180 df2e95f1feeef921");
     }
 
     [Fact]
@@ -166,8 +172,8 @@ public sealed class MapSignRecordTests : IDisposable
 
         WorldMapLegend.DrawGlyphs(geometry.Batch, in layout);
 
-        Picture(geometry).Should().Be("3289 f08dded1de07b058");
-        WorldMapLayout.LegendRowCount.Should().Be(24);
+        Picture(geometry).Should().Be("3689 ad102ab958bfd670");
+        WorldMapLayout.LegendRowCount.Should().Be(26);
     }
 
     [Fact]
@@ -204,7 +210,9 @@ public sealed class MapSignRecordTests : IDisposable
             "Lighthouse: lasting True, world_map.landmark_lighthouse, minimap Lighthouse Village, map Lighthouse 14x11",
             "HotSpring: lasting True, world_map.landmark_hotspring, minimap HotSpring Village, map HotSpring 14x9",
             "Shipwreck: lasting True, world_map.landmark_shipwreck, minimap Shipwreck Village, map Shipwreck 14x11",
-            "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11");
+            "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11",
+            "DeepShaft: lasting True, world_map.landmark_deep_shaft, minimap DeepShaft Village, map DeepShaft 14x11",
+            "DeepAscent: lasting True, world_map.landmark_deep_ascent, minimap DeepAscent Village, map DeepAscent 14x12");
     }
 
     // The ruins of the underworld are found by walking and are not marked (ADR-227 D12).
@@ -240,6 +248,8 @@ public sealed class MapSignRecordTests : IDisposable
         MapMarkKind.Shrine => [(byte)MapLandmarkKind.MountainShrine],
         MapMarkKind.CaveEntrance => [(byte)MapLandmarkKind.CaveEntrance],
         MapMarkKind.CaveExit => [(byte)MapLandmarkKind.CaveExit],
+        MapMarkKind.DeepShaft => [(byte)MapLandmarkKind.DeepShaft],
+        MapMarkKind.DeepAscent => [(byte)MapLandmarkKind.DeepAscent],
 
         // The town's balloon is gathered with no variant, a balloon seen in the country with one.
         MapMarkKind.Airship => [0, (byte)MapLandmarkKind.Balloon],

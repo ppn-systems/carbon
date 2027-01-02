@@ -178,6 +178,10 @@ internal static class Program
         BiomeKind.SkyAbyss => (59, 130, 246),
         BiomeKind.Cavern => (54, 48, 58),
         BiomeKind.LushPlains => (95, 160, 78),
+        BiomeKind.GlowcapForest => (47, 122, 116),
+        BiomeKind.SunlessShore => (143, 141, 126),
+        BiomeKind.CrystalForest => (122, 92, 190),
+        BiomeKind.SeaOfFire => (150, 48, 24),
         _ => (95, 160, 78),
     };
 }

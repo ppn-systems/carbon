@@ -28,4 +28,7 @@ public readonly record struct MapTile(
 
     /// <summary>Gets whether the tile is rock: solid, and not water too deep to wade.</summary>
     public bool IsRock => this.IsSolid && !WaterWading.IsWater(this.Biome);
+
+    /// <summary>Gets whether the tile is the burning ground of the underworld: solid, and no higher than the floor.</summary>
+    public bool IsLava => this.IsSolid && this.HeightLevel == 0 && this.Biome == BiomeKind.SeaOfFire;
 }

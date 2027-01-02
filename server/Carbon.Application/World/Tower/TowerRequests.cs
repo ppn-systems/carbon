@@ -16,7 +16,7 @@ internal sealed class TowerRequests(TowerEntryService? offers) : IWorldTowerServ
         offers?.ViewAsync(connectionId, npcNetworkId) ?? UnavailableAsync();
 
     /// <inheritdoc/>
-    public ValueTask<TowerStatusSnapshot> EnterTowerAsync(ulong connectionId, ulong npcNetworkId, byte floor) =>
+    public ValueTask<TowerStatusSnapshot> EnterTowerAsync(ulong connectionId, ulong npcNetworkId, ushort floor) =>
         offers?.EnterAsync(connectionId, npcNetworkId, floor) ?? UnavailableAsync();
 
     /// <inheritdoc/>
@@ -24,8 +24,12 @@ internal sealed class TowerRequests(TowerEntryService? offers) : IWorldTowerServ
         offers is null ? UnavailableAsync() : ValueTask.FromResult(offers.Leave(connectionId));
 
     /// <inheritdoc/>
-    public ValueTask<TowerStatusSnapshot> ClaimTowerRewardAsync(ulong connectionId, ulong npcNetworkId, byte floor) =>
-        offers?.ClaimAsync(connectionId, npcNetworkId, floor) ?? UnavailableAsync();
+    public ValueTask<TowerStatusSnapshot> ClaimTowerRewardAsync(ulong connectionId, ulong npcNetworkId) =>
+        offers?.ClaimAsync(connectionId, npcNetworkId) ?? UnavailableAsync();
+
+    /// <inheritdoc/>
+    public ValueTask<TowerStatusSnapshot> StartNextTowerFloorAsync(ulong connectionId) =>
+        offers is null ? UnavailableAsync() : ValueTask.FromResult(offers.StartNextFloor(connectionId));
 
     private static ValueTask<TowerStatusSnapshot> UnavailableAsync() =>
         ValueTask.FromResult(TowerStatusSnapshot.Refused(OpStatus.NotFound, TowerError.Unavailable));
