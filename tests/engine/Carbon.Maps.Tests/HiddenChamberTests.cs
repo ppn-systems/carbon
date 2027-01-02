@@ -116,40 +116,66 @@ public sealed class HiddenChamberTests
     }
 
     [Fact]
-    public void Chamber_HoldsThreeToFiveRocksOrBestVeins_OutOfTheReachOfAChargeAtTheWall()
+    public void Chamber_HoldsTwoToFourStones_VeinsOfTheBestOreAndAtMostOneGreatRock_ApartAndOutOfAChargesReach()
     {
-        int rocks = 0;
-        int veins = 0;
+        int chambers = 0;
+        int withRock = 0;
         int caches = 0;
+        HashSet<int> counts = [];
         foreach (Pocket pocket in s_pockets.Value.Where(p => p.Plan.HiddenChamber is not null))
         {
             HiddenChamberSite chamber = pocket.Plan.HiddenChamber!;
             MineOreTable ores = MineCatalog.Shipped[MineCatalog.Shipped.KindOf(pocket.Site.SurfaceBiome)].OresAt(pocket.Site.ZoneTier);
-            List<MapProp> inside = [.. pocket.Props.Where(p => chamber.Contains(
-                TileSpace.TileOf(p.WorldPositionX, TileSize), TileSpace.TileOf(p.WorldPositionY, TileSize)))];
+            List<(MapPropKind Kind, int X, int Y)> inside = [.. pocket.Props
+                .Select(p => (p.Type, X: TileSpace.TileOf(p.WorldPositionX, TileSize), Y: TileSpace.TileOf(p.WorldPositionY, TileSize)))
+                .Where(p => chamber.Contains(p.X, p.Y))];
+            string where = $"the chamber at {pocket.Site.TileX},{pocket.Site.TileY} of seed {pocket.Seed}";
+            chambers++;
+            counts.Add(inside.Count);
 
-            inside.Count.Should().BeInRange(3, 5, $"the chamber at {pocket.Site.TileX},{pocket.Site.TileY}");
-            inside.Select(p => p.Type).Distinct().Should().ContainSingle();
-            inside[0].Type.Should().BeOneOf(MapPropKind.GreatRock, ores.ChamberOre);
-            rocks += inside[0].Type == MapPropKind.GreatRock ? 1 : 0;
-            veins += inside[0].Type == ores.ChamberOre ? 1 : 0;
-            caches += chamber.Cache is null ? 0 : 1;
+            inside.Count.Should().BeInRange(2, 4, where);
+            inside.Should().OnlyContain(p => p.Kind == ores.ChamberOre || p.Kind == MapPropKind.GreatRock, where);
+            inside.Should().Contain(p => p.Kind == ores.ChamberOre, where);
+            List<(MapPropKind Kind, int X, int Y)> rocks = [.. inside.Where(p => p.Kind == MapPropKind.GreatRock)];
+            rocks.Count.Should().BeLessThanOrEqualTo(1, where);
 
-            IEnumerable<(int X, int Y)> held = inside
-                .Select(p => (TileSpace.TileOf(p.WorldPositionX, TileSize), TileSpace.TileOf(p.WorldPositionY, TileSize)))
-                .Concat(chamber.Cache is { } cache ? [cache] : []);
-            foreach ((int x, int y) in held)
+            for (int i = 0; i < inside.Count; i++)
             {
-                foreach ((int wx, int wy) in chamber.Wall)
+                for (int j = i + 1; j < inside.Count; j++)
                 {
-                    Math.Max(Math.Abs(x - wx), Math.Abs(y - wy)).Should().BeGreaterThanOrEqualTo(3);
+                    Between((inside[i].X, inside[i].Y), (inside[j].X, inside[j].Y)).Should().BeGreaterThanOrEqualTo(3, where);
                 }
+            }
+
+            foreach ((int X, int Y) held in inside.Select(p => (p.X, p.Y)).Concat(chamber.Cache is { } chest ? [chest] : []))
+            {
+                chamber.Wall.Select(wall => Between(held, wall)).Should().OnlyContain(gap => gap >= 3, where);
+            }
+
+            if (rocks.Count == 1)
+            {
+                withRock++;
+                (int X, int Y) rock = (rocks[0].X, rocks[0].Y);
+                chamber.Floor.Should().Contain((rock.X, rock.Y - 1), $"its picture covers no wall in {where}");
+                int rockDepth = FromWall(chamber, rock.X, rock.Y);
+                inside.Where(p => p.Kind != MapPropKind.GreatRock).Select(p => FromWall(chamber, p.X, p.Y)).Should()
+                    .OnlyContain(depth => depth < rockDepth, $"the great rock stands farthest in {where}");
+                if (chamber.Cache is { } near)
+                {
+                    Between(near, rock).Should().BeGreaterThanOrEqualTo(3, where);
+                }
+            }
+
+            if (chamber.Cache is { } cache)
+            {
+                caches++;
+                inside.Select(p => Between((p.X, p.Y), cache)).Should().OnlyContain(gap => gap >= 2, where);
             }
         }
 
-        rocks.Should().BePositive();
-        veins.Should().BePositive();
-        caches.Should().BePositive().And.BeLessThan(rocks + veins);
+        counts.Should().BeEquivalentTo([2, 3, 4]);
+        (withRock / (double)chambers).Should().BeInRange(0.4, 0.6);
+        caches.Should().BePositive().And.BeLessThan(chambers / 2);
     }
 
     [Fact]
@@ -185,6 +211,18 @@ public sealed class HiddenChamberTests
         world.PropEdits.Strikes.TryDamagePropAt(tx, ty, 100_000f, toolHarvestTier: 3, respawnAtTick: 0UL, out _).Should().BeTrue();
 
         HiddenChambers.Hides(world, x, y).Should().BeFalse("one broken tile of the wall opens the chamber");
+    }
+
+    private static int Between((int X, int Y) a, (int X, int Y) b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    // How far into the rock a tile lies, along the way in from the wall to the neck behind it.
+    private static int FromWall(HiddenChamberSite chamber, int x, int y)
+    {
+        (int wallX, int wallY) = chamber.Wall[0];
+        (int neckX, int neckY) = chamber.Floor.First(f =>
+            Math.Abs(f.TileX - wallX) + Math.Abs(f.TileY - wallY) == 1 && !chamber.Wall.Contains(f) &&
+            (chamber.Wall.Length == 1 || ((f.TileX - wallX) * (chamber.Wall[1].TileX - wallX)) + ((f.TileY - wallY) * (chamber.Wall[1].TileY - wallY)) == 0));
+        return ((x - wallX) * (neckX - wallX)) + ((y - wallY) * (neckY - wallY));
     }
 
     private static List<Pocket> Build()

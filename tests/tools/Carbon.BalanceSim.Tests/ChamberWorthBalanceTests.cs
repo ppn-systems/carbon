@@ -15,7 +15,8 @@ namespace Carbon.BalanceSim.Tests;
 /// <summary>ADR-228 D11: what lies behind a cracked wall is worth less than a miner's share of a motherlode.</summary>
 public sealed class ChamberWorthBalanceTests
 {
-    private const int MostStones = 5;
+    // At most four stones, of which at most one is a great rock.
+    private const int MostStones = 4;
 
     // A cache fills with one to three stacks.
     private const double MeanCacheStacks = 2d;
@@ -40,7 +41,8 @@ public sealed class ChamberWorthBalanceTests
                 }
 
                 double cache = MeanCacheStacks * StackWorth(s_content.Economy.Treasure.MineLoot.For(rock.MinTier, 0d).Cache);
-                double chamber = (MostStones * Math.Max(VeinWorth(ores.ChamberOre), rock.TableWorth)) + cache;
+                double vein = VeinWorth(ores.ChamberOre);
+                double chamber = ((MostStones - 1) * vein) + Math.Max(vein, rock.TableWorth) + cache;
                 double lode = MotherlodeStages.Count * shareVeins * VeinWorth(ores.Motherlode);
 
                 chamber.Should().BeLessThan(lode, $"a chamber of tier {rock.MinTier} stays under its motherlode");
