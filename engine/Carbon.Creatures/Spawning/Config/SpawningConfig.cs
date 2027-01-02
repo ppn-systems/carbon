@@ -241,6 +241,9 @@ public sealed record SpawningConfig
         {
             LevelOffset = u.LevelOffset,
             HasBloodMoon = false,
+
+            // Water species are chosen by water alone: the lakes below would fill with creatures of the sea.
+            WaterSpawnTables = [],
             BloodMoon = this.BloodMoon with
             {
                 StatMultiplier = 1f,

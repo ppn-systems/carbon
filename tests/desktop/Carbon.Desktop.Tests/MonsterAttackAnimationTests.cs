@@ -34,28 +34,19 @@ public sealed class MonsterAttackAnimationTests
     private const ushort MireMatriarch = 127;
     private const ushort TempestRoc = 128;
 
-    // Prompt #463's underworld species.
+    // The keeper of the Root Fire (ADR-227 D10) is drawn but not in monsters.json yet: it is checked for the ways it was
+    // drawn for. The eight species beside it are checked from their attacks like every shipped monster.
+    private const ushort RootFireKeeper = 154;
     private const ushort GlowcapBrute = 146;
     private const ushort SporeDrifter = 147;
     private const ushort GloomSnapper = 148;
-    private const ushort PaleWader = 149;
     private const ushort ShardStag = 150;
     private const ushort PrismWeaver = 151;
     private const ushort MagmaTortoise = 152;
     private const ushort KilnHound = 153;
-    private const ushort RootFireKeeper = 154;
 
-    // The ways they were drawn for; they are not in monsters.json yet.
-    private static readonly (ushort Archetype, BlowWay[] Ways)[] s_underworld =
+    private static readonly (ushort Archetype, BlowWay[] Ways)[] s_notInTheGame =
     [
-        (GlowcapBrute, [BlowWay.Swing, BlowWay.Slam]),
-        (SporeDrifter, [BlowWay.Swing, BlowWay.Shot]),
-        (GloomSnapper, [BlowWay.Swing]),
-        (PaleWader, [BlowWay.Swing]),
-        (ShardStag, [BlowWay.Swing, BlowWay.Leap]),
-        (PrismWeaver, [BlowWay.Swing, BlowWay.Shot]),
-        (MagmaTortoise, [BlowWay.Swing, BlowWay.Slam]),
-        (KilnHound, [BlowWay.Swing, BlowWay.Leap]),
         (RootFireKeeper, [BlowWay.Swing, BlowWay.Slam, BlowWay.Spell]),
     ];
 
@@ -249,7 +240,7 @@ public sealed class MonsterAttackAnimationTests
             yield return (id, LoadRig(monster.GetProperty("archetypeId").GetUInt16()), [.. ways]);
         }
 
-        foreach ((ushort archetype, BlowWay[] ways) in s_underworld)
+        foreach ((ushort archetype, BlowWay[] ways) in s_notInTheGame)
         {
             CompiledVectorRig rig = LoadRig(archetype);
             yield return (rig.Id, rig, ways);

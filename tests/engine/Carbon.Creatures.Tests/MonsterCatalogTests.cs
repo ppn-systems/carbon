@@ -182,7 +182,9 @@ public sealed class MonsterCatalogTests
             SpawnTable? table = config.SpawnTables.FirstOrDefault(t => t.Biome == biome);
             table.Should().NotBeNull($"{biome} needs a spawn table");
             string[] roster = [.. table!.Entries.Select(e => e.Monster).Distinct(StringComparer.Ordinal)];
-            roster.Should().HaveCountGreaterThanOrEqualTo(3, $"{biome} must not feel empty ({string.Join(", ", roster)})");
+            // A region of the underworld has two species of its own (ADR-227 D10).
+            int fewest = BiomeLand.IsDeep(biome) ? 2 : 3;
+            roster.Should().HaveCountGreaterThanOrEqualTo(fewest, $"{biome} must not feel empty ({string.Join(", ", roster)})");
             foreach (string id in roster)
             {
                 catalog.TryGetIndex(id, out _).Should().BeTrue($"{biome} only spawns known monsters ('{id}')");

@@ -40,7 +40,7 @@
     "maxPackExtra": 1
   },
   "underworld": {
-    "monsters": false,
+    "monsters": true,
     "levelOffset": 10,
     "exitSafeMarginTiles": 10,
     "playerBudget": 22,
@@ -567,6 +567,34 @@
         { "monster": "dune_scorpion", "weight": 25 },
         { "monster": "cinder_salamander", "weight": 25 },
         { "monster": "crimson_demon", "weight": 25 }
+      ]
+    },
+    {
+      "biome": "GlowcapForest",
+      "entries": [
+        { "monster": "glowcap_brute", "weight": 45 },
+        { "monster": "spore_drifter", "weight": 55 }
+      ]
+    },
+    {
+      "biome": "SunlessShore",
+      "entries": [
+        { "monster": "gloom_snapper", "weight": 45 },
+        { "monster": "pale_wader", "weight": 55 }
+      ]
+    },
+    {
+      "biome": "CrystalForest",
+      "entries": [
+        { "monster": "shard_stag", "weight": 55 },
+        { "monster": "prism_weaver", "weight": 45 }
+      ]
+    },
+    {
+      "biome": "SeaOfFire",
+      "entries": [
+        { "monster": "magma_tortoise", "weight": 35 },
+        { "monster": "kiln_hound", "weight": 65 }
       ]
     }
   ],

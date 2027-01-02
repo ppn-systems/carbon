@@ -16,6 +16,9 @@ public static class BiomeLand
     public static bool IsUnderground(BiomeKind biome) =>
         biome is BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire;
 
+    /// <summary>Gets whether the land is a region of the underworld, below the mines.</summary>
+    public static bool IsDeep(BiomeKind biome) => biome != BiomeKind.Cavern && IsUnderground(biome);
+
     /// <summary>
     /// Gets whether the land is open surface land, where something can be set up under the sky: neither under the ground,
     /// nor water, nor the shore, nor the void around the sky islands.

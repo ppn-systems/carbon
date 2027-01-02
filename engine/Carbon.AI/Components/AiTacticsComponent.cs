@@ -22,6 +22,7 @@ namespace Carbon.AI.Components;
 /// </param>
 /// <param name="NightAggroMultiplier">Aggro and assist radius multiplier while <see cref="Systems.AiBehaviorSystem.IsNight"/>.</param>
 /// <param name="NightLeashMultiplier">Leash radius multiplier while <see cref="Systems.AiBehaviorSystem.IsNight"/>.</param>
+/// <param name="EmergeTicks">Ticks one that lies hidden takes to show itself; 0 for one that never hides.</param>
 public readonly record struct AiTacticsComponent(
     ushort PackId = 0,
     float AssistRadius = 0f,
@@ -31,4 +32,5 @@ public readonly record struct AiTacticsComponent(
     float ThreatSwitchMargin = 1f,
     float SurroundRadius = 0f,
     float NightAggroMultiplier = 1f,
-    float NightLeashMultiplier = 1f);
+    float NightLeashMultiplier = 1f,
+    uint EmergeTicks = 0);

@@ -64,7 +64,7 @@ public sealed class FarLandsTests
     {
         using AssertionScope scope = new();
 
-        foreach (SpawnTable table in s_config.SpawnTables)
+        foreach (SpawnTable table in s_config.SpawnTables.Where(t => !BiomeLand.IsDeep(t.Biome)))
         {
             int[] few =
             [
@@ -145,6 +145,8 @@ public sealed class FarLandsTests
     {
         nameof(WaterDepthTier.Deep) => DeepWaterFirstLevel,
         nameof(WaterDepthTier.Abyss) => AbyssFirstLevel,
+        // The underworld is never below the surface's first level and its offset (ADR-227 D9).
+        _ when Enum.TryParse(table, out BiomeKind biome) && BiomeLand.IsDeep(biome) => 1 + s_config.Underworld!.LevelOffset,
         _ => 1,
     };
 

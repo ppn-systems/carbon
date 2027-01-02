@@ -300,7 +300,7 @@ internal sealed class WanderingMonsters
     // Not fighting, not on its way home and under no timed effect.
     private static bool IsIdle(EntityRegistry entities, Entity monster) =>
         (!entities.TryGetComponent(monster, out AiBrainComponent brain) ||
-         (brain.State is AiState.Idle or AiState.Patrol && !brain.TargetEntity.IsValid && !brain.Marches)) &&
+         (brain.State is AiState.Idle or AiState.Patrol or AiState.Hidden && !brain.TargetEntity.IsValid && !brain.Marches)) &&
         (!entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(monster, out StatusEffectBuffer? effects) ||
          effects is null || effects.Count == 0);
 }

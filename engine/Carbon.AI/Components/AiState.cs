@@ -26,5 +26,11 @@ public enum AiState : byte
     Flee = 5,
 
     /// <summary>Just born in sight (ADR-134): stands, takes note of who strikes or calls it and starts no attack.</summary>
-    Arriving = 6
+    Arriving = 6,
+
+    /// <summary>
+    /// Lies hidden where it was born (ADR-227 D10) until someone comes near or strikes it, then shows itself for
+    /// <see cref="AiTacticsComponent.EmergeTicks"/> ticks before it does anything else.
+    /// </summary>
+    Hidden = 7
 }

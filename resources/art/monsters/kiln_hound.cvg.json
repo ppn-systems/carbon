@@ -7099,7 +7099,7 @@
           }
         }
       ],
-      "strideLength": 30
+      "strideLength": 42
     },
     "attack": {
       "duration": 0.6,

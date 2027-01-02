@@ -78,7 +78,10 @@ public static class MonsterFactory
             stats.MoveSpeed,
             TargetLayerMask: birth.TargetLayerMask,
             PatrolRadius: def.PatrolRadius);
-        brain = birth.IsSeen
+        // One that hides is born hidden, seen or not: showing itself is its arrival.
+        brain = behavior.EmergeTicks > 0
+            ? brain.Hiding()
+            : birth.IsSeen
             ? brain.Arriving(MonsterArrival.TicksOf(resolvedRank, world.Clock.TickRate))
             : brain with { State = brain.BornState() };
         entities.SetComponent(monster, brain);
@@ -91,7 +94,8 @@ public static class MonsterFactory
             ThreatSwitchMargin: MathF.Max(1f, behavior.ThreatSwitchMargin) + MonsterRankSkill.Of(resolvedRank).ThreatMarginBonus,
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
-            NightLeashMultiplier: behavior.NightLeashMultiplier));
+            NightLeashMultiplier: behavior.NightLeashMultiplier,
+            EmergeTicks: behavior.EmergeTicks));
         entities.SetComponent(monster, new MonsterComponent(
             monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, damage, resolvedRank, birth.AffixMask,
             birth.Traits));
