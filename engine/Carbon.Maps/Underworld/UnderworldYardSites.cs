@@ -32,7 +32,7 @@ public abstract class UnderworldYardSites : PlaceSites
     }
 
     /// <summary>Gets the plan of a site's ruin.</summary>
-    public RuinPlan PlanOf(in PlaceSite site)
+    public virtual RuinPlan PlanOf(in PlaceSite site)
     {
         RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
         bool mirrored = this.IsMirrored(site.TileX, site.TileY);

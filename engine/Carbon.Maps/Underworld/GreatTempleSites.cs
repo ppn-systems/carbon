@@ -48,8 +48,28 @@ public sealed class GreatTempleSites : UnderworldYardSites
         int chests = 0;
         int stones = 0;
         RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
-        foreach (RuinPiece piece in layout.Pieces(this.IsMirrored(site.TileX, site.TileY)))
+        bool mirrored = this.IsMirrored(site.TileX, site.TileY);
+        ReadOnlySpan<RuinPiece> ring = layout.Walls(mirrored);
+        Span<GreatTempleGates.RingTile> tiles = stackalloc GreatTempleGates.RingTile[ring.Length];
+        _ = GreatTempleGates.Lay(in cell, site.TileX, site.TileY, ring, tiles);
+        for (int i = 0; i < ring.Length; i++)
         {
+            if (tiles[i] != GreatTempleGates.RingTile.Gone)
+            {
+                int x = site.TileX + ring[i].X;
+                int y = site.TileY + ring[i].Y;
+                StructureKind kind = tiles[i] == GreatTempleGates.RingTile.Pillar ? StructureKind.GatePillar : ring[i].Kind;
+                output.Add(new VillagePlacement(x, y, kind, StructureRotation.North, x, y, StructureKind.None));
+            }
+        }
+
+        foreach (RuinPiece piece in layout.Pieces(mirrored))
+        {
+            if (piece.Kind == StructureKind.RuinedWall)
+            {
+                continue;
+            }
+
             int x = site.TileX + piece.X;
             int y = site.TileY + piece.Y;
             if (MeetsAWay(in cell, x - piece.Part, y, RuinLayout.WidthOf(piece.Kind)) ||
@@ -61,6 +81,19 @@ public sealed class GreatTempleSites : UnderworldYardSites
 
             output.Add(new VillagePlacement(x, y, piece.Kind, StructureRotation.North, x - piece.Part, y, StructureKind.None));
         }
+    }
+
+    /// <inheritdoc/>
+    public override RuinPlan PlanOf(in PlaceSite site)
+    {
+        // A great temple's opening is where a way has made one, which only its ways tell.
+        RuinPlan plan = base.PlanOf(in site);
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(site.TileX, site.TileY);
+        UnderworldCell cell = _cells.GetCell(cellX, cellY);
+        ReadOnlySpan<RuinPiece> ring = RuinLayouts.Of(this.Kind, site.Variant).Walls(plan.Mirrored);
+        Span<GreatTempleGates.RingTile> tiles = stackalloc GreatTempleGates.RingTile[ring.Length];
+        int gate = GreatTempleGates.Lay(in cell, site.TileX, site.TileY, ring, tiles);
+        return gate < 0 ? plan : plan with { OpeningX = site.TileX + ring[gate].X, OpeningY = site.TileY + ring[gate].Y };
     }
 
     // A piece cut by a way is left out whole.
