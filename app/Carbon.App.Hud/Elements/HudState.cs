@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Graphics.Batching.Common;
 using Carbon.App.Abstractions.Configuration.Profiles;
 using Carbon.App.Abstractions.Connection;
 using Carbon.App.Abstractions.Singleplayer.Lan;
@@ -195,6 +196,9 @@ public sealed class HudState : IInventoryHud
 
     /// <summary>Gets or sets the interact-key prompt to draw this frame (hidden while a window is open).</summary>
     public InteractionPrompt? InteractPrompt { get; set; }
+
+    /// <summary>Gets or sets the box of the hero's own name plate, in window pixels; empty when there is none.</summary>
+    public RectangleF HeroPlate { get; set; }
 
     /// <summary>Gets or sets the hint at a bed this frame, or <see langword="null"/>.</summary>
     public RestPrompt? RestPrompt { get; set; }

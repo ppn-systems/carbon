@@ -56,7 +56,7 @@ public sealed class ElementCatalog
         QuestTrackerElement quests = new(column, world.Quests, world, world);
         DefenceBannerElement defence = new(surface, world);
         NightVeilElement nightVeil = new(surface, world);
-        InteractPromptElement interact = new(surface, world);
+        InteractPromptElement interact = new(surface, world, this.DeepArrival);
         this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village, this.DeepArrival);
 
         // Every element is named here: its line in the list that says when it draws is all a new one needs.

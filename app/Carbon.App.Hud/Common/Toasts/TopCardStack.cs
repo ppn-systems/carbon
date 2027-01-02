@@ -23,6 +23,9 @@ internal sealed class TopCardStack
     /// <summary>How far down the screen the name of a land of the underworld stands, as a share of its height.</summary>
     internal const float DeepTopShare = 0.22f;
 
+    // The smear behind the name of a land reaches this far under its card.
+    private const float DeepSpill = 16f;
+
     private readonly TopBannerQueue _banners = new();
     private float _cursor;
     private float _reach;
@@ -104,9 +107,11 @@ internal sealed class TopCardStack
             TopBanner banner = order[i];
             TopCard card = banners[(int)banner];
             // The name of a land of the underworld stands lower than a banner: in the upper third.
-            float own = banner == TopBanner.Deep ? MathF.Floor(viewportHeight * DeepTopShare) : TopMargin;
+            bool deep = banner == TopBanner.Deep;
+            float own = deep ? DeepTop(viewportHeight, cards.DeepUnder, card.Height) : TopMargin;
             float top = MathF.Max(own, _cursor);
-            if (top + card.Height > lowest && !_banners.IgnoresRoom(banner))
+            bool onThePlate = deep && cards.DeepUnder > 0f && top + card.Height + DeepSpill > cards.DeepUnder;
+            if (onThePlate || (top + card.Height > lowest && !_banners.IgnoresRoom(banner)))
             {
                 _banners.Hold(banner, frameDt);
                 continue;
@@ -121,6 +126,18 @@ internal sealed class TopCardStack
         this.Achievement = tops[(int)TopBanner.Achievement];
         this.Village = tops[(int)TopBanner.Village];
         this.Deep = tops[(int)TopBanner.Deep];
+    }
+
+    // In the upper third, and higher still where the hero's name plate stands high.
+    private static float DeepTop(int viewportHeight, float under, float height)
+    {
+        float top = viewportHeight * DeepTopShare;
+        if (under > 0f)
+        {
+            top = MathF.Max(TopMargin, MathF.Min(top, under - height - DeepSpill - Gap));
+        }
+
+        return MathF.Floor(top);
     }
 
     private float Place(TopCard card, float own)

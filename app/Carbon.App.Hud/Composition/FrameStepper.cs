@@ -201,9 +201,20 @@ public sealed class FrameStepper
             WorldEvent: _elements.WorldEvent.CardOf(font, viewportWidth),
             Achievement: _elements.Achievement.CardOf(font, viewportWidth),
             Duel: _elements.DuelBanner.CardOf())
-        { Village = _elements.Village.CardOf(font), Deep = _elements.DeepArrival.CardOf(font) };
+        {
+            Village = _elements.Village.CardOf(font),
+            Deep = _elements.DeepArrival.CardOf(font),
+            DeepUnder = this.HeroPlateTop(),
+        };
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, _surface.Settings.Display.ShowMinimap);
         float taken = _elements.PingLine.ShowsNow ? PingLinePlace.Foot : 0f;
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _surface.Resources.UiScale.CanvasHeight, frameDt, taken);
+    }
+
+    // On the canvas; 0 without a plate.
+    private float HeroPlateTop()
+    {
+        RectangleF plate = _surface.State.HeroPlate;
+        return plate.Height > 0f ? _surface.Resources.UiScale.ToCanvas(new Vector2(plate.X, plate.Y)).Y : 0f;
     }
 }

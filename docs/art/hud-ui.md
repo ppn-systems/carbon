@@ -226,7 +226,8 @@ In the underworld the same interface is uneasy. Nothing moves to another place a
    takes its place (`DreadEdge`).
 5. **Arrival.** No banner: the name of the land comes up letter after letter out of order, stands in the upper third over
    a smear of dark and goes out like a flame, with one short line under it. Its letters are bone, not brass, not quite
-   level and not equally bright (`DeepArrivalWidget`). It waits behind the film of a climb.
+   level and not equally bright (`DeepArrivalWidget`). It waits behind the film of a climb. It stays over the
+   hero's name plate, and the interact prompt waits until it is gone.
 6. **Map, compass, clock.** The unexplored gnaws at the explored with single cells and short roots, more with dread, and
    stirs at its border (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The brass rim of the maps
    is tarnished (`MapRim`). The clock has no hour: a dark dial whose hand trembles.

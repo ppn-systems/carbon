@@ -153,6 +153,19 @@ internal sealed class DeepArrivalWidget
     /// <summary>Gets how bright letter <paramref name="letter"/> is lit, as a share of the bone.</summary>
     internal static float Light(int letter) => s_light[(Shuffled(letter) >> 19) % (uint)s_light.Length];
 
+    /// <summary>Gets the room the words and their smear take; empty while none shows.</summary>
+    internal RectangleF Room(BitmapFont font, int viewportWidth)
+    {
+        if (!this.IsVisible)
+        {
+            return default;
+        }
+
+        this.Write(font);
+        float half = (_width * 0.5f) + SmearBleed;
+        return new RectangleF((viewportWidth * 0.5f) - half, this.Top - SmearCell, half * 2f, SmearRows * SmearCell);
+    }
+
     /// <summary>Draws the smear of dark the words lie on; it comes and goes with them.</summary>
     public void DrawSmear(GeometryBatch batch, BitmapFont font, int viewportWidth)
     {

@@ -20,4 +20,7 @@ internal readonly record struct TopCards(
 
     /// <summary>Gets the card of the land of the underworld just come into.</summary>
     public TopCard Deep { get; init; }
+
+    /// <summary>Gets the height on the canvas the name of a land stays over: the hero's name plate; 0 without one.</summary>
+    public float DeepUnder { get; init; }
 }

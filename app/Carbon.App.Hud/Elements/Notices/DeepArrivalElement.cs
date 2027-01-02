@@ -2,6 +2,7 @@
 
 using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common.Toasts;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Biomes;
@@ -29,6 +30,16 @@ internal sealed class DeepArrivalElement(HudSurface surface, UnderworldSense sen
     private bool IsHeld => surface.TopStack.IsHeld(TopBanner.Deep);
 
     internal DeepArrivalWidget Widget => _widget;
+
+    /// <summary>Gets whether a name is on the screen now: what would lie under it waits.</summary>
+    internal bool IsNaming => _widget.IsVisible && !this.IsHeld;
+
+    /// <summary>Gets the room the name and its smear take on a canvas that wide; empty while none shows.</summary>
+    internal RectangleF Room(BitmapFont font, int viewportWidth)
+    {
+        _widget.Top = surface.TopStack.Deep;
+        return this.IsNaming ? _widget.Room(font, viewportWidth) : default;
+    }
 
     public TopCard CardOf(BitmapFont font) => _widget.CardOf(font);
 

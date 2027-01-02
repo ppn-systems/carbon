@@ -1,5 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Hud.Elements.Trackers;
+using Carbon.App.Hud.Status.Targeting;
+using Carbon.App.Hud.Status;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
 using Carbon.App.Hud.Composition;
 using Carbon.App.VectorArt;
@@ -342,6 +348,81 @@ public sealed class UnderworldMoodTests
         }
 
         hud.Elements.DeepArrival.Widget.IsVisible.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(1280, 720, 1f)]
+    [InlineData(1600, 900, 1.25f)]
+    [InlineData(1920, 1080, 1.5f)]
+    [InlineData(2560, 1440, 2f)]
+    [InlineData(2560, 1440, 1f)]
+    [InlineData(1120, 630, null)]
+    [InlineData(960, 540, null)]
+    public void Update_NamingALandAtAnAscent_NeverMeetsThePromptOrTheNamePlate(int width, int height, float? scale)
+    {
+        // A plate from low on the screen to as high as the nearest camera puts it.
+        foreach (float high in new[] { 0.16f, 0.22f, 0.28f })
+        {
+            StillWorld world = new(generator: new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
+            using GL gl = HeadlessGl.Create();
+            using GraphicsDevice device = new(gl);
+            using HudOverlay hud = new(
+                ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+            hud.Surface.Resources.UiScale.Choice = scale;
+            RectangleF hero = new((width * 0.5f) - 40f, height * 0.4f, 80f, height * 0.15f);
+            RectangleF plate = new((width * 0.5f) - 60f, height * (0.5f - high), 120f, height * 0.05f);
+            RectangleF ascent = new((width * 0.5f) - 48f, height * (0.5f - high), 96f, height * 0.2f);
+            hud.State.HeroPlate = plate;
+            hud.State.InteractPrompt = new InteractionPrompt(InteractionKind.ClimbAscent, ascent, hero) { HeroPlate = plate };
+            int named = 0;
+
+            for (int i = 0; i < 100; i++)
+            {
+                hud.Stepper.Update(world, width, height, 0.1f);
+                BitmapFont font = hud.Surface.Resources.ActiveHudFontSet.Ui;
+                int canvas = hud.Surface.Resources.UiScale.CanvasWidth;
+                RectangleF name = hud.Elements.DeepArrival.Room(font, canvas);
+                if (name.Width <= 0f)
+                {
+                    continue;
+                }
+
+                named++;
+                RectangleF prompt = hud.Elements.Composition.MainHud.OfType<InteractPromptElement>().Single().Bounds(world, font);
+                prompt.Width.Should().Be(0f, "the prompt waits for the name");
+                float used = hud.Surface.Resources.UiScale.Scale;
+                name.Bottom.Should().BeLessThanOrEqualTo(plate.Y / used, $"the plate stands {high} of the screen over the middle");
+            }
+
+            named.Should().BeGreaterThan(0, "the land is named");
+            hud.Elements.Composition.MainHud.OfType<InteractPromptElement>().Single()
+                .Bounds(world, hud.Surface.Resources.ActiveHudFontSet.Ui).Width.Should().BeGreaterThan(0f, "the prompt comes back");
+        }
+    }
+
+    [Fact]
+    public void Facing_OfThePortrait_LooksAsideAFewTimesInAnHourAndOnlyWhenAfraidAndAlone()
+    {
+        PlayerFrameWidget portrait = new();
+        portrait.Step(Substitute.For<IWorldCombatView>(), PlayerFrameWidget.QuietSeconds + 1f);
+        int Aside(float dread, bool still) => Enumerable.Range(0, 36_000)
+            .Count(tenth => portrait.Facing(new UnderworldMood(1f, dread, tenth / 10f, still)) != Direction8.South);
+
+        Aside(1f, still: false).Should().BeInRange(40, 60, "four looks of a little over a second");
+        Aside(0.5f, still: false).Should().Be(0);
+        Aside(1f, still: true).Should().Be(0);
+    }
+
+    [Fact]
+    public void Root_OfTheUnexplored_CreepsByACellAndBackOnlyAtHighDread()
+    {
+        int[] Over(float dread, bool still) =>
+            [.. Enumerable.Range(0, 70).Select(tenth => UnknownDark.Root(new UnderworldMood(1f, dread, tenth / 10f, still), 0u)).Distinct().Order()];
+
+        Over(UnknownDark.CreepingDread, still: false).Should().HaveCount(3);
+        Over(UnknownDark.CreepingDread, still: false).Should().BeInAscendingOrder().And.Contain(Over(UnknownDark.CreepingDread, still: true));
+        Over(0.3f, still: false).Should().HaveCount(1);
+        Over(1f, still: true).Should().HaveCount(1);
     }
 
     private static ColorRgba Opaque(ColorRgba color) => new(color.R, color.G, color.B, 255);
