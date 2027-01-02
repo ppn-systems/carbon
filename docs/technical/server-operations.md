@@ -4,7 +4,7 @@ What the person who runs a dedicated server has. Backups and restores are in [pe
 
 ## Status
 
-- Every 60 s one information line: players in a world, connections, memory, tick average, 99th percentile and maximum over the last minute of ticks, overruns (ticks longer than the interval, 33 ms at 30 Hz), ticks lost against the wall clock, the age of the last good save, how long the last save took and what a crash now would lose: `unsaved_characters`, `unsaved_chunks` (the worlds, counted as the last line of a failed stop counts them) and `unsaved_social` (friends and guilds still to be written).
+- Every 60 s one information line: players in a world, connections, memory, tick average, 99th percentile and maximum over the last minute of ticks, overruns (ticks longer than the interval, 33 ms at 30 Hz), ticks lost (dropped after a stall, beyond the five that are caught up), how late ticks start (`tick_late_p99` and `tick_late_max`), the age of the last good save, how long the last save took and what a crash now would lose: `unsaved_characters`, `unsaved_chunks` (the worlds, counted as the last line of a failed stop counts them) and `unsaved_social` (friends and guilds still to be written).
 - A warning at most once a minute while more than 5 % of the last minute's ticks overran (judged only once 10 s of ticks are held, so a server that just started is not called slow), or every save has failed for 60 s.
 - `/status` prints the same numbers. The owner and the console may run it (`command.status`).
 - Every log line starts with the UTC time. `CARBON_LOG_LEVEL` is `Information` by default.
