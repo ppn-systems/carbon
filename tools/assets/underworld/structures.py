@@ -88,50 +88,68 @@ def deep_shaft():
 
 def deep_ascent():
     out = [shadow(17, 27, 27, 10, "50"), oval(16, 26, 24, 9, "#2A2B33", INK, 1.0)]
-    # The way the stair climbs into: a dark throat behind the top step.
-    out += [poly([(5, -12), (10, -18), (22, -18), (27, -12), (28, 2), (4, 2)], "#23252F", INK, 1.3)]
-    # Steps from the top down, each wider and lower than the one above.
-    steps = 6
-    for i in range(steps):
-        k = i / (steps - 1)
+    # The throat the stair climbs into, under the stump of an arch.
+    out += [poly([(5, -12), (8, -17), (13, -20), (19, -20), (24, -17), (27, -12), (28, 2), (4, 2)], "#1B1E2C", INK, 1.3)]
+    # Six worn steps, each hollowed in the middle where feet went, and none quite like the next.
+    treads = ("#D2D9EA", "#B2B9CB", "#888E9E", "#747989", "#636876", "#535765")
+    risers = ("#545A70", "#484D62", "#3E4256", "#35394B", "#2E3141", "#282A38")
+    for i in range(6):
+        k = i / 5
         top = -8 + i * 6.6
         back, front = 8 + k * 7.0, 9.2 + k * 7.0
         tread, riser = top + 4.2, top + 7.4
-        light = ("#E6DFC6", "#D6D0BC", "#C0BCAE", "#A9A79F", "#94948F", "#83858A")[i]
-        dark = ("#8F8872", "#7F7A6C", "#6E6B64", "#5E5D5C", "#505157", "#454750")[i]
-        out += [poly([(16 - back, top), (16 + back, top), (16 + front, tread), (16 - front, tread)], light, INK, 0.9),
-                poly([(16 - front, tread), (16 + front, tread), (16 + front, riser), (16 - front, riser)], dark, INK,
-                     0.9),
-                line(16 - back + 1, top + 0.9, 16 + back - 1, top + 0.9, 0.8, "#FFF6D8" if i < 3 else "#B9B9B2"),
-                line(16 - back * 0.45 + i, top + 2, 16 - back * 0.25 + i, tread - 0.3, 0.7, dark)]
-    # Kerb stones that hold the stair, and two old pillars at its head.
+        wear = (-3.0, 2.5, -1.0, 3.5, -2.5, 1.0)[i]
+        nick = (1, -1, -1, 1, 1, -1)[i]
+        edge = [(16 - back, top + (0.8 if nick < 0 else 0)), (16 + back, top + (0.8 if nick > 0 else 0))]
+        out += [poly([edge[0], edge[1], (16 + front, tread), (16 + wear + 4, tread), (16 + wear, tread + 0.9),
+                      (16 + wear - 4, tread), (16 - front, tread)], treads[i], INK, 0.9),
+                poly([(16 - front, tread), (16 + wear - 4, tread), (16 + wear, tread + 0.9), (16 + wear + 4, tread),
+                      (16 + front, tread), (16 + front, riser), (16 - front, riser)], risers[i], INK, 0.9),
+                line(16 - back + 1, top + 1.2, 16 + wear - 4, top + 1.0, 0.8, "#E2E8F4" if i < 3 else "#8B92A6"),
+                line(16 + wear * 2.2, top + 1, 16 + wear * 2.2 + nick, tread - 0.4, 0.7, risers[i])]
+        if i in (1, 3, 4):
+            x = 16 + nick * (back - 3)
+            out += [line(x, tread + 0.4, x - nick * 1.2, riser, 0.7, INK)]
+
+    # Two jambs of the same great blocks as the ruins: heavy, tapering, round in the shoulder, with one dark band.
     for side in (-1, 1):
-        def at(x, y):
+        def at(x, y, side=side):
             return (16 + side * x, y)
 
-        def block(points, colour):
-            points = [at(*p) for p in points]
-            return poly(points if side > 0 else points[::-1], colour, INK, 1.1)
+        def block(points, colour, side=side, at=at):
+            placed = [at(*p) for p in points]
+            return poly(placed if side > 0 else placed[::-1], colour, INK, 1.1)
 
-        out += [block([(8.5, -8), (13, -8), (20, 22), (15.5, 22)], "#5C6070"),
-                block([(9.6, -7), (11.4, -7), (18, 21), (16.4, 21)], "#7E8394"),
-                block([(15, 22), (22.5, 20), (23.5, 30), (16, 33)], "#6A6F80"),
-                block([(15.6, 22.4), (21.8, 20.8), (22.2, 24), (16.2, 25.8)], "#969BAC"),
-                block([(10, -22), (16, -22), (16.5, 0), (10.5, 0)], "#6A6F80"),
-                block([(11, -21), (12.8, -21), (13.2, -1), (11.4, -1)], "#A3A8B8"),
-                block([(9, -26), (17, -26), (17.6, -21.5), (8.4, -21.5)], "#868B9C"),
-                block([(8.5, 0), (18, 0), (18.6, 4.5), (9.2, 4.5)], "#565A69"),
-                line(*at(13, -14), *at(15.5, -11), 0.8, INK), line(*at(17, 27), *at(20, 26), 0.8, INK)]
-    # Light falls from above: a wide faint beam, a bright core, a pool on the top steps.
-    out += [poly([(9, -48), (23, -48), (33, 16), (-1, 16)], "#FFEFBE1E"),
-            poly([(11.5, -48), (20.5, -48), (27, 12), (5, 12)], "#FFF2C62A"),
-            poly([(14, -48), (18, -48), (21, 6), (11, 6)], "#FFF7DA32"),
-            oval(16, -2, 10, 4, "#FFF4CC48"), oval(16, -3.5, 6, 2.2, "#FFFBEA66")]
-    out += [dot(x, y, r, "#FFF8DCD0") for x, y, r in
-            ((13, -30, 0.9), (20, -20, 0.7), (11, -12, 0.6), (19, -38, 0.6), (23, -6, 0.8), (15, -17, 0.5))]
+        lit = side < 0
+        face = "#5F6478" if lit else "#494D5F"
+        high = "#878EA4" if lit else "#6A6F84"
+        low = "#3A3E50" if lit else "#30333F"
+        out += [
+            # The kerb that holds the stair, in two stones.
+            block([(9.5, 2), (14.5, 0), (18.5, 14), (13.5, 15)], face),
+            block([(13.5, 15), (18.5, 14), (23.5, 27), (21.5, 31), (16.5, 31)], low),
+            line(*at(10.5, 2.6), *at(14, 14), 0.9, high), line(*at(14.5, 15.4), *at(18, 29), 0.9, high),
+            # The jamb at the head of the stair: a plinth, two tapering courses and a broad flat cap.
+            block([(8.0, 0), (20.0, 0), (20.0, 5), (8.0, 5)], low),
+            block([(8.8, -10), (19.0, -10), (19.6, 0), (8.4, 0)], face),
+            block([(9.4, -19), (18.4, -19), (19.0, -10), (8.8, -10)], face),
+            block([(8.8, -11.6), (19.0, -11.6), (19.2, -8.4), (8.7, -8.4)], "#262939"),
+            block([(7.6, -20), (8.6, -24.5), (11, -26), (17, -26), (19.6, -24.5), (20.4, -20), (19.6, -19), (8.4, -19)], high),
+            line(*at(9.6, -24), *at(18, -24.6), 0.9, "#C4CBDD" if lit else "#9AA1B6"),
+            line(*at(10.2, -18), *at(9.8, -12.4), 0.9, high), line(*at(10, -7.6), *at(9.6, -0.8), 0.9, high),
+            line(*at(9.2, 0.8), *at(19, 0.8), 0.8, high),
+            line(*at(15, -19), *at(15.2, -12), 0.8, INK), line(*at(12.5, -8), *at(12.3, 0), 0.8, INK),
+        ]
+    # The light of the world far above: narrow, cold and pale, lying on the upper steps.
+    out += [poly([(11, -48), (21, -48), (29, 14), (3, 14)], "#C9DAFF26"),
+            poly([(13, -48), (19, -48), (24, 10), (8, 10)], "#DCE8FF36"),
+            poly([(14.6, -48), (17.4, -48), (19.5, 4), (12.5, 4)], "#F2F7FF44"),
+            oval(16, -3, 9, 3.4, "#E8F0FF70"), oval(16, -4.5, 5, 2.0, "#FFFFFF98")]
+    out += [dot(x, y, r, "#EEF4FFD0") for x, y, r in
+            ((13, -34, 0.9), (19, -24, 0.7), (12, -14, 0.6), (18, -42, 0.6), (22, -8, 0.8), (15, -19, 0.5))]
     # Fallen bits of the old work.
-    out += [poly([(-9, 27), (-6, 23), (-2, 25), (-3, 29)], "#6A6F80", INK, 0.9),
-            poly([(34, 28), (37, 25), (41, 27), (38, 31)], "#565A69", INK, 0.9)]
+    out += [poly([(-9, 27), (-6, 23), (-2, 25), (-3, 29)], "#6A6F84", INK, 0.9),
+            poly([(34, 28), (37, 25), (41, 27), (38, 31)], "#565A6C", INK, 0.9)]
     return out
 
 
