@@ -131,19 +131,18 @@ public sealed class RootFireKeeperTests
 
         arena.Step(arena.Config.ScanIntervalTicks);
 
-        MonsterScaling scaling = new(arena.Config);
-        int surface = scaling.LevelAt(SlowLairs.Anchor.Length(), out _);
+        int surface = new MonsterScaling(CreatureTestData.LoadSpawning()).LevelAt(SlowLairs.Anchor.Length(), out _);
         arena.World.Entities.GetComponent<MonsterComponent>(arena.Keeper).Level.Should().Be((byte)(surface + 10));
     }
 
     [Fact]
-    public void Underworld_WithoutSpecies_StillRaisesItsKeeperAndNoOtherLair()
+    public void Underworld_RaisesItsKeeperAndNoOtherLandLair()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning().ForUnderworld();
 
         config.Underworld!.BossLair!.Monster.Should().Be(Keeper);
         config.LandBossLairs.Should().BeEmpty();
-        config.PlayerBudget.Should().Be(0);
+        config.BossLairs.Should().BeNull();
     }
 
     private static MonsterDefinition Definition()
@@ -247,7 +246,7 @@ public sealed class RootFireKeeperTests
             this.World = new WorldSimulation(tickRate: 30);
             _system = new BossLairSystem(
                 CreatureTestData.LoadCatalog(), this.Config, this.Config.Underworld!.BossLair!, new MonsterScaling(this.Config),
-                lairs, Vector2.Zero, UnderworldSpawningConfig.LevelOffset);
+                lairs, Vector2.Zero);
             this.World.RegisterSystem(_system);
         }
 

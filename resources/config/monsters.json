@@ -2220,6 +2220,485 @@
       ]
     },
     {
+      "id": "glowcap_brute",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 146,
+      "displayName": "Glowcap Brute",
+      "visualArchetype": "glowcap_brute",
+      "lootTableId": "glowcap_brute",
+      "radius": 13,
+      "stats": {
+        "hp": 250,
+        "damage": 34,
+        "armor": 14,
+        "speed": 100
+      },
+      "aggroRange": 200,
+      "leashRange": 340,
+      "engageRange": 34,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 24,
+        "pack": "glowcap",
+        "assistRadius": 190,
+        "giveUpTicks": 260
+      },
+      "preferredBiomes": [
+        "GlowcapForest"
+      ],
+      "attacks": [
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 54,
+          "windupTicks": 26,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 20,
+          "cooldownTicks": 140,
+          "areaRadius": 62,
+          "halfAngleDegrees": 180,
+          "damageMultiplier": 1.65,
+          "visualVfxId": 41,
+          "procEffectKey": "stunned",
+          "procChance": 0.5,
+          "requiredRank": 0
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 32,
+          "windupTicks": 18,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 18,
+          "cooldownTicks": 54,
+          "areaRadius": 36,
+          "halfAngleDegrees": 75,
+          "damageMultiplier": 1.15,
+          "lungeDistance": 8,
+          "visualVfxId": 5
+        }
+      ]
+    },
+    {
+      "id": "spore_drifter",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 147,
+      "displayName": "Spore Drifter",
+      "visualArchetype": "spore_drifter",
+      "lootTableId": "spore_drifter",
+      "radius": 9,
+      "stats": {
+        "hp": 115,
+        "damage": 23,
+        "armor": 5,
+        "speed": 118
+      },
+      "aggroRange": 200,
+      "leashRange": 340,
+      "engageRange": 190,
+      "retreatRange": 80,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Ranged",
+        "preferredRange": 140,
+        "rangeTolerance": 25,
+        "strafeSpeedFactor": 0.5,
+        "strafeSwitchTicks": 45,
+        "pack": "spore",
+        "assistRadius": 220,
+        "giveUpTicks": 240
+      },
+      "preferredBiomes": [
+        "GlowcapForest"
+      ],
+      "attacks": [
+        {
+          "kind": "Projectile",
+          "minRange": 36,
+          "maxRange": 190,
+          "windupTicks": 20,
+          "activeTicks": 1,
+          "recoveryTicks": 13,
+          "cooldownTicks": 80,
+          "projectileSpeed": 260,
+          "projectileRadius": 5,
+          "projectileVisual": 12,
+          "damageMultiplier": 1.0,
+          "procEffectKey": "poisoned",
+          "procChance": 0.5
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 10,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 12,
+          "cooldownTicks": 34,
+          "areaRadius": 24,
+          "halfAngleDegrees": 55,
+          "damageMultiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "gloom_snapper",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 148,
+      "displayName": "Gloom Snapper",
+      "visualArchetype": "gloom_snapper",
+      "lootTableId": "gloom_snapper",
+      "radius": 12,
+      "stats": {
+        "hp": 200,
+        "damage": 40,
+        "armor": 18,
+        "speed": 100
+      },
+      "aggroRange": 78,
+      "leashRange": 240,
+      "engageRange": 34,
+      "retreatRange": 0,
+      "patrolRadius": 0,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 20,
+        "pack": "snapper",
+        "assistRadius": 90,
+        "giveUpTicks": 260,
+        "emergeTicks": 24
+      },
+      "preferredBiomes": [
+        "SunlessShore"
+      ],
+      "attacks": [
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 34,
+          "windupTicks": 14,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 20,
+          "cooldownTicks": 52,
+          "areaRadius": 38,
+          "halfAngleDegrees": 60,
+          "damageMultiplier": 1.35,
+          "lungeDistance": 14,
+          "procEffectKey": "slowed",
+          "procChance": 0.6
+        }
+      ]
+    },
+    {
+      "id": "pale_wader",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 149,
+      "displayName": "Pale Wader",
+      "visualArchetype": "pale_wader",
+      "lootTableId": "pale_wader",
+      "radius": 9,
+      "stats": {
+        "hp": 155,
+        "damage": 34,
+        "armor": 8,
+        "speed": 138
+      },
+      "aggroRange": 200,
+      "leashRange": 340,
+      "engageRange": 50,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 40,
+        "pack": "wader",
+        "assistRadius": 190,
+        "giveUpTicks": 260
+      },
+      "preferredBiomes": [
+        "SunlessShore"
+      ],
+      "attacks": [
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 54,
+          "windupTicks": 18,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 18,
+          "cooldownTicks": 56,
+          "areaRadius": 58,
+          "halfAngleDegrees": 18,
+          "damageMultiplier": 1.3,
+          "lungeDistance": 10,
+          "procEffectKey": "bleeding",
+          "procChance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "shard_stag",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 150,
+      "displayName": "Shard Stag",
+      "visualArchetype": "shard_stag",
+      "lootTableId": "shard_stag",
+      "radius": 11,
+      "stats": {
+        "hp": 185,
+        "damage": 33,
+        "armor": 12,
+        "speed": 158
+      },
+      "aggroRange": 200,
+      "leashRange": 340,
+      "engageRange": 130,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 20,
+        "pack": "shard",
+        "assistRadius": 190,
+        "giveUpTicks": 260
+      },
+      "preferredBiomes": [
+        "CrystalForest"
+      ],
+      "attacks": [
+        {
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 130,
+          "windupTicks": 18,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 130,
+          "damageMultiplier": 1.7,
+          "areaRadius": 30,
+          "visualVfxId": 31,
+          "procEffectKey": "bleeding",
+          "procChance": 0.6
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 28,
+          "windupTicks": 11,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 13,
+          "cooldownTicks": 36,
+          "areaRadius": 28,
+          "halfAngleDegrees": 55,
+          "damageMultiplier": 1.0,
+          "lungeDistance": 8
+        }
+      ]
+    },
+    {
+      "id": "prism_weaver",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 151,
+      "displayName": "Prism Weaver",
+      "visualArchetype": "prism_weaver",
+      "lootTableId": "prism_weaver",
+      "radius": 10,
+      "stats": {
+        "hp": 125,
+        "damage": 25,
+        "armor": 9,
+        "speed": 122
+      },
+      "aggroRange": 200,
+      "leashRange": 340,
+      "engageRange": 190,
+      "retreatRange": 85,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Ranged",
+        "preferredRange": 145,
+        "rangeTolerance": 25,
+        "strafeSpeedFactor": 0.5,
+        "strafeSwitchTicks": 45,
+        "pack": "prism",
+        "assistRadius": 220,
+        "giveUpTicks": 240
+      },
+      "preferredBiomes": [
+        "CrystalForest"
+      ],
+      "attacks": [
+        {
+          "kind": "Projectile",
+          "minRange": 36,
+          "maxRange": 190,
+          "windupTicks": 18,
+          "activeTicks": 1,
+          "recoveryTicks": 13,
+          "cooldownTicks": 70,
+          "projectileSpeed": 340,
+          "projectileRadius": 5,
+          "projectileVisual": 13,
+          "damageMultiplier": 1.05,
+          "procEffectKey": "weakness",
+          "procChance": 0.4
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 10,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 12,
+          "cooldownTicks": 34,
+          "areaRadius": 24,
+          "halfAngleDegrees": 55,
+          "damageMultiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "magma_tortoise",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 152,
+      "displayName": "Magma Tortoise",
+      "visualArchetype": "magma_tortoise",
+      "lootTableId": "magma_tortoise",
+      "radius": 14,
+      "walksInLava": true,
+      "stats": {
+        "hp": 340,
+        "damage": 30,
+        "armor": 30,
+        "speed": 78
+      },
+      "aggroRange": 200,
+      "leashRange": 224,
+      "engageRange": 34,
+      "retreatRange": 0,
+      "patrolRadius": 0,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 26,
+        "giveUpTicks": 260,
+        "emergeTicks": 30,
+        "lurksInLava": true
+      },
+      "preferredBiomes": [
+        "SeaOfFire"
+      ],
+      "attacks": [
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 58,
+          "windupTicks": 28,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 22,
+          "cooldownTicks": 170,
+          "areaRadius": 66,
+          "halfAngleDegrees": 180,
+          "damageMultiplier": 1.15,
+          "procEffectKey": "burning"
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 34,
+          "windupTicks": 18,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 20,
+          "cooldownTicks": 58,
+          "areaRadius": 38,
+          "halfAngleDegrees": 80,
+          "damageMultiplier": 1.15,
+          "lungeDistance": 6
+        }
+      ]
+    },
+    {
+      "id": "kiln_hound",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 153,
+      "displayName": "Kiln Hound",
+      "visualArchetype": "kiln_hound",
+      "lootTableId": "kiln_hound",
+      "radius": 8.5,
+      "walksInLava": true,
+      "stats": {
+        "hp": 115,
+        "damage": 27,
+        "armor": 6,
+        "speed": 176
+      },
+      "aggroRange": 230,
+      "leashRange": 340,
+      "engageRange": 130,
+      "retreatRange": 0,
+      "patrolRadius": 72,
+      "behavior": {
+        "role": "Melee",
+        "surroundRadius": 18,
+        "pack": "kiln",
+        "assistRadius": 260,
+        "giveUpTicks": 260
+      },
+      "preferredBiomes": [
+        "SeaOfFire"
+      ],
+      "attacks": [
+        {
+          "kind": "Leap",
+          "minRange": 45,
+          "maxRange": 130,
+          "windupTicks": 14,
+          "travelTicks": 10,
+          "activeTicks": 2,
+          "recoveryTicks": 16,
+          "cooldownTicks": 90,
+          "damageMultiplier": 1.4,
+          "areaRadius": 26,
+          "visualVfxId": 8,
+          "procEffectKey": "burning",
+          "procChance": 0.5
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 24,
+          "windupTicks": 9,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 11,
+          "cooldownTicks": 30,
+          "areaRadius": 24,
+          "halfAngleDegrees": 50,
+          "damageMultiplier": 1.0,
+          "lungeDistance": 8
+        }
+      ]
+    },
+    {
       "id": "root_fire_keeper",
       "minLevel": 1,
       "maxLevel": 100,

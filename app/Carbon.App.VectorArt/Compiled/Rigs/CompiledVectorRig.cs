@@ -219,6 +219,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets whether it flies.</summary>
     public bool Flies { get; init; }
 
+    /// <summary>Gets the share of its height under the surface as it swims in lava (<c>lavaDraught</c>); 0 for one that wades as a person does.</summary>
+    public float LavaDraught { get; init; }
+
     /// <summary>Gets what the rig is made of when it is struck (<c>impactMaterial</c>).</summary>
     public ImpactMaterial ImpactMaterial { get; init; }
 

@@ -118,6 +118,14 @@
     { "monster": "crypt_warden", "effect": "weakness", "chance": 0.4, "level": 2 },
     { "monster": "crypt_warden", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
     { "monster": "root_fire_keeper", "effect": "burning", "chance": 0.6, "level": 3 },
-    { "monster": "root_fire_keeper", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 }
+    { "monster": "root_fire_keeper", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "glowcap_brute", "effect": "stunned", "chance": 1, "minDamageFraction": 0.15 },
+    { "monster": "spore_drifter", "effect": "poisoned", "chance": 0.3 },
+    { "monster": "gloom_snapper", "effect": "slowed", "chance": 0.35 },
+    { "monster": "pale_wader", "effect": "bleeding", "chance": 0.3 },
+    { "monster": "shard_stag", "effect": "bleeding", "chance": 0.3 },
+    { "monster": "prism_weaver", "effect": "weakness", "chance": 0.25 },
+    { "monster": "magma_tortoise", "effect": "burning", "chance": 0.35 },
+    { "monster": "kiln_hound", "effect": "burning", "chance": 0.25 }
   ]
 }

@@ -133,6 +133,7 @@ internal sealed class FramePictures
             s.Cast,
             SilentAct: s.SilentAct,
             IsHostile: s.IsHostile,
+            EmergeSeconds: s.Arrival.EmergeSeconds,
             Rest: rest);
     }
 

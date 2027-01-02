@@ -51,7 +51,6 @@ public sealed class BossLairSystem : ISimulationSystem
     private readonly ILairSource _lairs;
     private readonly Vector2 _worldOrigin;
     private readonly ushort _bossIndex;
-    private readonly int _levelOffset;
     private readonly Dictionary<(int X, int Y), Lair> _cells = new(16);
     private Vector2[] _anchors = new Vector2[64];
 
@@ -80,8 +79,7 @@ public sealed class BossLairSystem : ISimulationSystem
         BossLairConfig lairConfig,
         MonsterScaling scaling,
         ILairSource lairs,
-        Vector2 worldOrigin,
-        int levelOffset = 0)
+        Vector2 worldOrigin)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(config);
@@ -100,7 +98,6 @@ public sealed class BossLairSystem : ISimulationSystem
         _scaling = scaling;
         _lairs = lairs;
         _worldOrigin = worldOrigin;
-        _levelOffset = levelOffset;
     }
 
     /// <inheritdoc/>
@@ -267,8 +264,7 @@ public sealed class BossLairSystem : ISimulationSystem
         if (near && now >= lair.NextSpawnTick && this.TryAskAgain(ref lair, anchors))
         {
             float distance = Vector2.Distance(lair.Anchor, _worldOrigin);
-            int level = _scaling.LevelAt(distance, out int band);
-            ScaledMonsterStats stats = _scaling.ComputeAtLevel(level + _levelOffset, band, isNight: false, _catalog.GetDefinition(_bossIndex));
+            ScaledMonsterStats stats = _scaling.Compute(distance, isNight: false, _catalog.GetDefinition(_bossIndex));
             // Somebody waits for its return, so it arrives in front of them (ADR-134).
             MonsterBirth birth = new(_bossIndex, lair.Anchor, stats, _config.MonsterLayer, _config.TargetLayerMask) { IsSeen = true };
             lair.Boss = MonsterFactory.Spawn(world, _catalog, in birth);

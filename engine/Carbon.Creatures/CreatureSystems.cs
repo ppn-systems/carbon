@@ -114,8 +114,7 @@ public sealed class CreatureSystems
         }
 
         BossLairSystem? underworldBossLairs = underworldLairs is not null && config.Underworld?.BossLair is { } underworldLairConfig
-            ? new BossLairSystem(
-                catalog, config, underworldLairConfig, spawner.Scaling, underworldLairs, worldOrigin, UnderworldSpawningConfig.LevelOffset)
+            ? new BossLairSystem(catalog, config, underworldLairConfig, spawner.Scaling, underworldLairs, worldOrigin)
             : null;
         if (underworldBossLairs is not null)
         {

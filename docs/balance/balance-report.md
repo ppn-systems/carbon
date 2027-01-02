@@ -195,6 +195,22 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 | 20 | 1 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 669 | 1466 | 900 | 260 |
 | 20 | 2 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 669 | 1961 | 900 | 260 |
 
+## The underworld: an hour below against an hour above at the same level (ADR-227)
+
+The run's hero of the level hunts monsters of that level, by day and night: the surface's habitats against the habitats of the underworld, which lie 10 levels above their tile. Gold is looted gold and the items at the best price a trader pays. Worth is the mean of the two shares, held to 1.2-1.4.
+
+| Level | Kills/h above | Kills/h below | SM/h above | SM/h below | Gold/h above | Gold/h below | SM share | Gold share | Worth |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 85 | 82 | 113,420 | 201,707 | 1,887 | 1,904 | 1.78 | 1.01 | 1.39 |
+| 30 | 76 | 77 | 158,260 | 275,861 | 2,171 | 2,194 | 1.74 | 1.01 | 1.38 |
+| 40 | 75 | 80 | 220,989 | 377,407 | 2,919 | 2,582 | 1.71 | 0.88 | 1.30 |
+| 50 | 70 | 79 | 279,135 | 468,514 | 3,389 | 2,875 | 1.68 | 0.85 | 1.26 |
+| 60 | 82 | 90 | 392,317 | 648,323 | 4,185 | 3,659 | 1.65 | 0.87 | 1.26 |
+| 70 | 83 | 91 | 466,912 | 768,857 | 4,503 | 3,974 | 1.65 | 0.88 | 1.26 |
+| 80 | 80 | 88 | 517,343 | 857,526 | 4,541 | 4,184 | 1.66 | 0.92 | 1.29 |
+| 90 | 83 | 92 | 613,387 | 1,016,272 | 4,978 | 4,703 | 1.66 | 0.94 | 1.30 |
+| 100 | 83 | 93 | 686,490 | 1,138,953 | 5,171 | 4,977 | 1.66 | 0.96 | 1.31 |
+
 ## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
 
 | Stages | Reward gold | Reward materials (sale value) | 20 min of hunting | Reward / hunting |
@@ -325,9 +341,9 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | bounties | 1–7 | 516 | 348 | 1.48 | yes | best tier Wood |
 | bounties | 8–19 | 1,263 | 1,268 | 1.00 | yes | best tier Bronze |
 | bounties | 20–34 | 1,698 | 1,141 | 1.49 | yes | best tier Silver |
-| bounties | 35–54 | 2,784 | 2,047 | 1.36 | yes | best tier Platinum |
-| bounties | 55–74 | 4,458 | 3,421 | 1.30 | yes | best tier Platinum |
-| bounties | 75–155 | 6,032 | 4,935 | 1.22 | yes | best tier Platinum |
+| bounties | 35–54 | 2,674 | 2,047 | 1.31 | yes | best tier Gold |
+| bounties | 55–74 | 3,781 | 3,421 | 1.11 | yes | best tier Gold |
+| bounties | 75–155 | 4,534 | 4,935 | 0.92 | yes | best tier Platinum |
 
 A lucky ticket is worth 236 gold, the mean prize of its spin; a bounty counts it on top of its gold.
 

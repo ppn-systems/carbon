@@ -34,6 +34,8 @@ internal static class SheetList
         new UndergroundSheet(),
         new ArrivalSecondSheet(),
         new CaveDwellersSheet(),
+        new UnderworldBeastsSheet(),
+        new LavaBeastsSheet(),
         new ArenaFilmstrip(),
         new FlightSheet(),
         new DeepClimbSheet(),

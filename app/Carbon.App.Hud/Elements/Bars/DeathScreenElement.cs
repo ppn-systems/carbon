@@ -93,7 +93,7 @@ public sealed class DeathScreenElement : ElementView
         if (f.Death is DeathView death)
         {
             _widget.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, _economy.LocalPlayerDiamonds, f.ViewportWidth, f.ViewportHeight,
-                motion.WindowOpacity, motion.WindowOffsetY);
+                motion.WindowOpacity, motion.WindowOffsetY, below: !f.Skin.Mood.IsNeutral);
         }
         else
         {

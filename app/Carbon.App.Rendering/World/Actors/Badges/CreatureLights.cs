@@ -66,7 +66,8 @@ internal static class CreatureLights
                 EntityKind.Player or EntityKind.Pet or EntityKind.Projectile or EntityKind.LootDrop or _ => false,
             };
             CompiledRigLight[] carried = rig is null ? [] : afterDark && rig.Night is { } night ? night.Lights : rig.Lights;
-            if (!found || rig is null)
+            // One that lies hidden gives itself away by no light.
+            if (!found || rig is null || (creature.VisualEffects & ActorVisualEffectMask.Hidden) != 0)
             {
                 continue;
             }

@@ -40,7 +40,7 @@
     "maxPackExtra": 1
   },
   "underworld": {
-    "monsters": false,
+    "monsters": true,
     "bossLair": {
       "monster": "root_fire_keeper",
       "lairChance": 1.0,
@@ -48,6 +48,22 @@
       "respawnTicks": 54000,
       "idleDespawnTicks": 3600,
       "combatGraceTicks": 600
+    },
+    "levelOffset": 10,
+    "experienceMultiplier": 1.75,
+    "exitSafeMarginTiles": 10,
+    "playerBudget": 22,
+    "fillHalfTicks": 900,
+    "refillPerMinute": 7,
+    "refillBurst": 6,
+    "packSpawnChance": 0.25,
+    "maxPackExtra": 2,
+    "lake": {
+      "shoreTiles": 3,
+      "apartDistance": 768,
+      "entries": [
+        { "monster": "magma_tortoise", "weight": 1 }
+      ]
     }
   },
   "level": {
@@ -567,6 +583,33 @@
         { "monster": "dune_scorpion", "weight": 25 },
         { "monster": "cinder_salamander", "weight": 25 },
         { "monster": "crimson_demon", "weight": 25 }
+      ]
+    },
+    {
+      "biome": "GlowcapForest",
+      "entries": [
+        { "monster": "glowcap_brute", "weight": 45 },
+        { "monster": "spore_drifter", "weight": 55 }
+      ]
+    },
+    {
+      "biome": "SunlessShore",
+      "entries": [
+        { "monster": "gloom_snapper", "weight": 45 },
+        { "monster": "pale_wader", "weight": 55 }
+      ]
+    },
+    {
+      "biome": "CrystalForest",
+      "entries": [
+        { "monster": "shard_stag", "weight": 55 },
+        { "monster": "prism_weaver", "weight": 45 }
+      ]
+    },
+    {
+      "biome": "SeaOfFire",
+      "entries": [
+        { "monster": "kiln_hound", "weight": 100 }
       ]
     }
   ],
