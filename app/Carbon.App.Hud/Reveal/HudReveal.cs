@@ -1,0 +1,67 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.App.Hud.Common.Frames;
+
+namespace Carbon.App.Hud.Reveal;
+
+/// <summary>
+/// The HUD's one reveal. A feature that draws something hands it the picture of what is opened, its name, what was won
+/// and the pictures to roll past; everything else — the screen, the timing, the sounds, the presses — is the same for all.
+/// </summary>
+public sealed class HudReveal
+{
+    private readonly RevealPainter _painter = new();
+    private readonly Func<ushort, byte> _rarityOf;
+    private readonly Func<ushort, string> _nameOf;
+    private readonly Func<bool> _reducesMotion;
+
+    /// <summary>Initializes a new instance of the <see cref="HudReveal"/> class.</summary>
+    /// <param name="nameOf">An item's name in the player's language.</param>
+    /// <param name="rarityOf">An item's rarity as a number that grows with it.</param>
+    /// <param name="reducesMotion">Whether the player reduces motion.</param>
+    internal HudReveal(Func<ushort, string> nameOf, Func<ushort, byte> rarityOf, Func<bool> reducesMotion)
+    {
+        _nameOf = nameOf;
+        _rarityOf = rarityOf;
+        _reducesMotion = reducesMotion;
+    }
+
+    internal RevealShow Show { get; } = new();
+
+    /// <summary>Gets whether a reveal is on screen, which then takes the mouse buttons and the close key.</summary>
+    public bool IsOpen => this.Show.IsOpen;
+
+    /// <summary>Gets whether a press or the close key is the reveal's; not while it is going.</summary>
+    public bool TakesPresses => this.Show.IsOpen && !this.Show.IsLeaving;
+
+    /// <summary>Reveals what was won.</summary>
+    /// <param name="source">The item whose picture stands in the middle before it bursts.</param>
+    /// <param name="title">Its name, in the player's language.</param>
+    /// <param name="prizes">What was won; the rarest is shown last.</param>
+    /// <param name="passing">The items whose pictures roll past; may be empty. Never a chance.</param>
+    /// <param name="repeat">Asks for the next draw, for a feature that can.</param>
+    internal void Open(
+        ushort source, string title, ReadOnlySpan<RevealPrize> prizes, ReadOnlySpan<ushort> passing, IRevealRepeat? repeat = null) =>
+        this.Show.Show(new RevealContent(source, title, prizes, _rarityOf, passing, repeat), _reducesMotion());
+
+    /// <summary>A mouse press while it is open; <paramref name="point"/> is in canvas units.</summary>
+    internal void Press(Vector2 point, int viewportWidth, int viewportHeight)
+    {
+        if (this.Show.Content is not null)
+        {
+            RevealLayout layout = new(viewportWidth, viewportHeight, this.Show.Timeline.Count);
+            this.Show.Press(layout.Button.Contains(in point));
+        }
+    }
+
+    /// <summary>The close key.</summary>
+    public void Escape() => this.Show.Escape();
+
+    /// <summary>Takes it down at once.</summary>
+    public void Clear() => this.Show.Clear();
+
+    /// <summary>Draws it, over every window.</summary>
+    internal void Draw(in WindowFrame frame, bool reduceFlashes) => _painter.Draw(in frame, this.Show, _nameOf, reduceFlashes);
+}

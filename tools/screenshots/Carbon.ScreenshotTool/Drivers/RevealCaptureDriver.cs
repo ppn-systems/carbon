@@ -1,0 +1,52 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.App.Hud.Reveal;
+
+namespace Carbon.ScreenshotTool.Drivers;
+
+/// <summary>
+/// The reveal with a made-up draw (<c>CARBON_CAPTURE_REVEAL=common|rarest</c>): nothing is asked of the server. The shot
+/// is taken as the reveal starts, so <c>CARBON_CAPTURE_FRAMES</c> films it at 15 frames a second.
+/// </summary>
+/// <param name="setup">What the drivers are built from.</param>
+internal sealed class RevealCaptureDriver(CaptureSetup setup) : CaptureDriver
+{
+    private const int OpenFrame = 45;
+
+    private readonly string? _draw = setup.Words.Reveal;
+
+    public override void AfterRender(in CaptureFrame view)
+    {
+        if (_draw is not null && view.Frame == OpenFrame)
+        {
+            this.Open();
+        }
+    }
+
+    public override bool IsCaptureWaiting(in CaptureFrame view) => _draw is not null && view.Frame < OpenFrame;
+
+    private void Open()
+    {
+        bool rarest = string.Equals(_draw, "rarest", StringComparison.Ordinal);
+        ushort source = this.Id("ancient_treasure_map");
+        ReadOnlySpan<RevealPrize> prizes = rarest
+            ?
+            [
+                new RevealPrize(this.Id("starfall_greatsword"), 1),
+                new RevealPrize(this.Id("iron_ingot"), 6),
+                new RevealPrize(this.Id("sapphire_3"), 1),
+                new RevealPrize(this.Id("wood_log"), 24),
+                new RevealPrize(this.Id("enchant_scroll_greater"), 2),
+            ]
+            : [new RevealPrize(this.Id("wood_log"), 12)];
+        ushort[] passing =
+        [
+            this.Id("iron_ore"), this.Id("crystal_bow"), this.Id("cloth"), this.Id("ruby_4"), this.Id("mana_tonic"),
+            this.Id("ember_blade"), this.Id("bread"), this.Id("gold_ingot"),
+        ];
+        setup.Hud.Reveal.Open(source, setup.Session.Items.GetDisplayName(source), prizes, passing);
+    }
+
+    private ushort Id(string code) => (ushort)setup.Session.Items.Rules.ItemCatalog.ResolveId(code);
+}
