@@ -32,6 +32,12 @@ internal sealed class ChunkBakeQueue
     private int _next;
     private long _frameStart;
 
+    /// <summary>Gets whether the chunk last taken can wait for another frame.</summary>
+    public bool CanWait { get; private set; }
+
+    /// <summary>Gets whether the frame's time for bakes that could wait is not spent.</summary>
+    public bool HasTime => _clock.GetElapsedTime(_frameStart) < Budget;
+
     /// <summary>Initializes a new instance of the <see cref="ChunkBakeQueue"/> class.</summary>
     /// <param name="clock">The clock the budget and the age of a change are read from.</param>
     /// <param name="hasMesh">Whether a chunk, by key, has a mesh.</param>
@@ -97,12 +103,13 @@ internal sealed class ChunkBakeQueue
         }
 
         ChunkBakeCandidate candidate = _plan[_next];
-        if (candidate.Urgency != ChunkBakeUrgency.Now && _next > 0 && _clock.GetElapsedTime(_frameStart) >= Budget)
+        if (candidate.Urgency != ChunkBakeUrgency.Now && _next > 0 && !this.HasTime)
         {
             return false;
         }
 
         _next++;
+        this.CanWait = candidate.Urgency != ChunkBakeUrgency.Now;
         bake = candidate.Bake;
         return true;
     }

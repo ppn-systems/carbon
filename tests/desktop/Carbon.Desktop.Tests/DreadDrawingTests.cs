@@ -338,7 +338,7 @@ public sealed class DreadDrawingTests
     {
         StillWorld below = new(HeroX, HeroY, new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
         below.Entities.Clear();
-        DreadWatch watch = new(below, below, below, 3u);
+        DreadWatch watch = new(below, below, below, below, 3u);
         Vector2 at = below.LocalPlayerInterpolatedPosition + new Vector2(6f * Tile, 0f);
         RemoteEntityView stalker = new(5UL, EntityKind.Monster, "gloam_stalker", at, Vector2.Zero, 8f, 30f, 30f);
 

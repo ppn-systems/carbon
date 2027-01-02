@@ -12,6 +12,7 @@ using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Generators;
 using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.OpenGL;
@@ -95,6 +96,46 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         output.WriteLine($"{window}: bytes per frame {result.BytesPerIteration}, draws per frame {draws}");
         _ = result.Bytes.Should().Be(0L, result.ToString());
         _ = draws.Should().BeLessThanOrEqualTo(drawCeiling);
+    }
+
+    [Fact]
+    public void UpdateAndRender_UnderTheGroundAfterWarmUp_AllocatesNothing()
+    {
+        GameText.Current = EnglishText.Create();
+        StillWorld world = new(generator: new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)));
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using SpriteBatch sprites = new(device);
+        using HudOverlay hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        hud.Surface.Link = world;
+        // Deep enough that the edge, the creeping dark, the coal and the name of the land are all drawn.
+        hud.State.Dread = 0.9f;
+
+        void Frame()
+        {
+            hud.Stepper.Update(world, Width, Height, Step);
+            hud.Painter.Render(world, sprites, Width, Height, Step);
+        }
+
+        for (int frame = 0; frame < 600; frame++)
+        {
+            Frame();
+        }
+
+        AllocationResult? quietest = null;
+        for (int run = 0; run < 3; run++)
+        {
+            AllocationWindow measured = AllocationProbe.Start();
+            for (int frame = 0; frame < Frames; frame++)
+            {
+                Frame();
+            }
+
+            quietest = AllocationProbe.Quieter(quietest, measured.Stop(Frames));
+        }
+
+        hud.Stepper.Underworld.Mood.Depth.Should().Be(1f);
+        _ = quietest!.Value.Bytes.Should().Be(0L, quietest.Value.ToString());
     }
 
     private static void Open(HudOverlay hud, Window window)

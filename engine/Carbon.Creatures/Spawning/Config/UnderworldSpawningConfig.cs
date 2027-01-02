@@ -49,6 +49,10 @@ public sealed record UnderworldSpawningConfig
     [JsonInclude]
     public float PackSpawnChance { get; internal set; } = 0.25f;
 
+    /// <summary>Gets what lies in its lakes of lava, or <see langword="null"/> when nothing does.</summary>
+    [JsonInclude]
+    public LavaLakeConfig? Lake { get; internal set; }
+
     /// <summary>Gets the maximum extra packmates there.</summary>
     [JsonInclude]
     public int MaxPackExtra { get; internal set; } = 2;

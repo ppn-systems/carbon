@@ -112,6 +112,8 @@ internal static class SceneCheck
         "wheel" => state.Windows.Current is LuckyWheelWindow,
         "codex_compendium" or "codex_bestiary" or "codex_boss" or "codex_recipe" or "codex_new" or "codex_atlas"
             or "codex_balloon" or "codex_mine" or "codex_outpost" or "codex_unseen" or "codex_longest"
+            or "codex_shaft" or "codex_underworld" or "codex_ascent"
+            or "codex_glowcap" or "codex_shore" or "codex_crystal" or "codex_fire"
             or "codex_poisoned" or "codex_blessing" or "codex_hungry" => state.Windows.Current is CodexWindow,
         "scroll_shop" => state.Windows.Current is TradeWindow,
         "bounty" => state.Windows.Current is BountyBoardWindow,

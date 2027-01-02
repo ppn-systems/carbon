@@ -42,7 +42,7 @@ internal sealed class ModalLayerRenderer(WindowRegistry windows)
             return;
         }
 
-        ColorRgba color = UiPalette.GlassWindow with { A = (byte)MathF.Round(255f * Math.Min(1f, veil)) };
+        ColorRgba color = frame.Skin.Mood.Glass(UiPalette.GlassWindow) with { A = (byte)MathF.Round(255f * Math.Min(1f, veil)) };
         frame.Geometry.Begin(panel);
         frame.Geometry.FillRectangle(in area, color);
         frame.Geometry.End();

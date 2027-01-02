@@ -5,6 +5,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Combat.Attacks;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -70,6 +71,19 @@ public sealed class HiddenMonsterTests
 
         Brain(arena, monster).IsLyingHidden().Should().BeFalse();
         Brain(arena, monster).TargetEntity.Should().Be(player);
+    }
+
+    [Fact]
+    public void Step_OneWhoLurksInLava_WithPreyOnDryGroundBesideIt_StaysHidden_AndAllocatesNothing()
+    {
+        FightArena arena = new();
+        _ = arena.SpawnPlayer(FightArena.At(11, 10));
+        Entity monster = arena.SpawnMonster("magma_tortoise", FightArena.At(10, 10));
+
+        AllocationResult window = AllocationProbe.Measure(300, warmupIterations: 400, _ => arena.Step());
+
+        Brain(arena, monster).TargetEntity.Should().Be(default(Entity), "the ground of the arena is no lava");
+        window.Bytes.Should().Be(0);
     }
 
     private static AiBrainComponent Brain(FightArena arena, Entity monster) =>

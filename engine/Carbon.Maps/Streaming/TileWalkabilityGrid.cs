@@ -26,6 +26,8 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     private readonly WorldProps _props;
     private readonly CliffSurface _surface;
     private readonly MaskedGrid?[] _waterGrids = new MaskedGrid?[32];
+    private MaskedGrid? _firewalkerGrid;
+    private MaskedGrid? _firewalkerJumperGrid;
     private MaskedGrid? _landJumperGrid;
     private MaskedGrid? _swimmerJumperGrid;
 
@@ -131,6 +133,13 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return _waterGrids[key] ??= new MaskedGrid(this, (terrainMask & TerrainMask.WaterTiers) | TerrainMask.Grounded);
         }
 
+        if (TerrainMask.IgnoresLava(terrainMask) && !TerrainMask.CanSwim(terrainMask))
+        {
+            return TerrainMask.IsJumping(terrainMask)
+                ? (_firewalkerJumperGrid ??= new MaskedGrid(this, uint.MaxValue & ~(TerrainMask.Lava | TerrainMask.Grounded)))
+                : (_firewalkerGrid ??= new MaskedGrid(this, uint.MaxValue & ~TerrainMask.Lava));
+        }
+
         if (TerrainMask.IsJumping(terrainMask))
         {
             return TerrainMask.CanSwim(terrainMask)
@@ -139,6 +148,14 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         }
 
         return this;
+    }
+
+    /// <inheritdoc/>
+    public bool IsLavaAt(Vector2 position)
+    {
+        (int x, int y) = TileSpace.TileOf(position, _ground.TileSize);
+        MapTile tile = _ground.PeekTile(x, y);
+        return tile.IsLava;
     }
 
     /// <inheritdoc/>
@@ -241,8 +258,8 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     /// <summary>
     /// Gets whether a collider with <paramref name="terrainMask"/> may stand on a tile: walkable ground, deep water for
-    /// a swimmer, or one of its own depth tiers for a water creature. Water itself is the only thing a swimmer or water
-    /// creature passes; props and structures in or beside it still stop them.
+    /// a swimmer, one of its own depth tiers for a water creature, or lava for whom it does not stop
+    /// (<see cref="TerrainMask.EntersLava"/>). Water and lava are all that any of them passes; props and structures in or beside it still stop them.
     /// </summary>
     /// <param name="x">World tile X.</param>
     /// <param name="y">World tile Y.</param>
@@ -259,10 +276,11 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return true;
         }
 
-        bool waterOpen = waterBound
+        bool groundOpen = waterBound
             ? TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile))
-            : TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome);
-        return waterOpen &&
+            : (TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome)) ||
+                (TerrainMask.EntersLava(terrainMask) && tile.IsLava);
+        return groundOpen &&
             !_props.HasSolidPropAt(x, y) &&
             !_pieces.TryGet(x, y, out _);
     }
@@ -291,5 +309,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             grid.CanTraverse(fromX, fromY, toX, toY, terrainMask);
 
         public ITileWalkabilityGrid ForTerrainMask(uint mask) => grid.ForTerrainMask(mask);
+
+        public bool IsLavaAt(Vector2 position) => grid.IsLavaAt(position);
     }
 }

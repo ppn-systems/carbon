@@ -89,7 +89,7 @@ internal sealed class RemoteFigurePresenter(
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && ActorFooting.TryRig(views.Profile, in remote, art, out rig, out palette);
         uint wadeSeed = (uint)remote.NetworkId;
-        WadingRenderer.Wade wade = footing.Wade;
+        WadingRenderer.Wade wade = LavaSwim.Posed(footing.Wade, in remote, animTime, feel.ReduceMotion);
         bool remoteRiding = footing.IsRiding;
         CastScene fishing = default;
         if (remote.Kind == EntityKind.Player && remote.Cast.Cast != SeenCast.None)
@@ -228,6 +228,10 @@ internal sealed class RemoteFigurePresenter(
                     Upright = acting && feel.ReduceMotion,
                 };
                 FigureFrame frame = this.Pose(views.Terrain, combat, in remote, impact, footPos, wade.IsWading, in moment);
+
+                // One that swims takes no steps and lifts no legs.
+                frame = frame with { Clip = LavaSwim.Clip(in wade, frame.Clip) };
+
                 ActorMotion.DrawBehindFigure(batch, remote.Position, in remoteAction);
                 float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
                 float figureHeight = drawnHeight * spawnScale;

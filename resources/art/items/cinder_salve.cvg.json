@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "itemId": 587,
+  "id": "cinder_salve",
+  "displayName": "Cinder Salve",
+  "tier": 3,
+  "categoryLabel": "Consumable",
+  "accentColor": "#5EEAD4",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.17,
+      "rx": 8.75,
+      "ry": 6.13,
+      "color": "#0E7490",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.11,
+      "rx": 7.88,
+      "ry": 3.28,
+      "color": "#CCFBF1",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 0.11,
+      "rx": 5.91,
+      "ry": 2.19,
+      "color": "#5EEAD4"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.22,
+          -7.11
+        ],
+        [
+          7.22,
+          -7.11
+        ],
+        [
+          6.56,
+          -3.39
+        ],
+        [
+          -6.56,
+          -3.39
+        ]
+      ],
+      "color": "#334155",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.88,
+          -9.3
+        ],
+        [
+          7.88,
+          -9.3
+        ],
+        [
+          7.88,
+          -7.11
+        ],
+        [
+          -7.88,
+          -7.11
+        ]
+      ],
+      "color": "#334155",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          2.3
+        ],
+        [
+          2.41,
+          5.14
+        ],
+        [
+          1.53,
+          7.33
+        ],
+        [
+          -1.53,
+          7.33
+        ],
+        [
+          -2.41,
+          5.14
+        ]
+      ],
+      "color": "#F97316",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}

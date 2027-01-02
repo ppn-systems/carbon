@@ -50,7 +50,7 @@ internal sealed class DeathScreenWidget
         float offsetY)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        DeathScreenText text = this.GetText(in death, pending, diamonds);
+        DeathScreenText text = this.GetText(in death, pending, diamonds, !skin.Mood.IsNeutral);
         RectangleF panel = Panel(viewportWidth, viewportHeight, in text);
         HudPlate.Draw(spriteBatch, skin, Below(panel, offsetY), edge: s_bar, opacity: opacity);
 
@@ -71,14 +71,23 @@ internal sealed class DeathScreenWidget
         int viewportWidth,
         int viewportHeight,
         float opacity,
-        float offsetY)
+        float offsetY,
+        bool below = false)
     {
-        DeathScreenText text = this.GetText(in death, pending, diamonds);
+        DeathScreenText text = this.GetText(in death, pending, diamonds, below);
         bool affordable = death.AffordsRevival(diamonds);
         RectangleF panel = Below(Panel(viewportWidth, viewportHeight, in text), offsetY);
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         float y = panel.Y + DeathWindowLayout.Pad;
-        Line(spriteBatch, font, text.Cause, panel, ref y, DeathWindowLayout.CauseHeight, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.TitleScale);
+        if (text.Title.Length > 0)
+        {
+            Line(spriteBatch, font, text.Title, panel, ref y, DeathWindowLayout.CauseHeight, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.TitleScale);
+            Line(spriteBatch, font, text.Cause, panel, ref y, DeathWindowLayout.LineHeight, UiPalette.TextMuted.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
+        }
+        else
+        {
+            Line(spriteBatch, font, text.Cause, panel, ref y, DeathWindowLayout.CauseHeight, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.TitleScale);
+        }
         if (text.LootLine.Length > 0)
         {
             Line(spriteBatch, font, text.LootLine, panel, ref y, DeathWindowLayout.LineHeight, UiPalette.TextWarm.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
@@ -119,26 +128,30 @@ internal sealed class DeathScreenWidget
     internal string DescribeWait(int seconds) => _wait.Format("rift.run.respawn", new TextArg("seconds", seconds));
 
     /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>
-    internal DeathScreenText GetText(in DeathView death, bool pending, long diamonds = 0L) => new(
+    internal DeathScreenText GetText(in DeathView death, bool pending, long diamonds = 0L, bool below = false) => new(
         this.DescribeCause(in death),
         this.DescribeLoot(in death),
         this.DescribeDiamonds(in death, diamonds),
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
         _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get("settings.key.confirm"))),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
-        this.DescribePrice(death.ReviveDiamonds));
+        this.DescribePrice(death.ReviveDiamonds),
+        below ? GameText.Get("underworld.death.title") : string.Empty);
 
+    /// <summary>Gets the cause of the death.</summary>
     internal string DescribeCause(in DeathView death) => death.Cause switch
     {
-        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key => _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
+        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key =>
+            _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
         DeathCause.Starvation => GameText.Get("death.cause.starvation"),
         DeathCause.Drowning => GameText.Get("death.cause.drowning"),
         DeathCause.Explosion => GameText.Get("death.cause.explosion"),
+        DeathCause.Lava => GameText.Get("death.cause.lava"),
         DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.cause.unknown"),
         _ => GameText.Get("death.cause.unknown"),
     };
 
-    private static int Notes(in DeathScreenText text) => (text.LootLine.Length > 0 ? 1 : 0) + (text.DiamondsLine.Length > 0 ? 1 : 0);
+    private static int Notes(in DeathScreenText text) => (text.Title.Length > 0 ? 1 : 0) + (text.LootLine.Length > 0 ? 1 : 0) + (text.DiamondsLine.Length > 0 ? 1 : 0);
 
     private static RectangleF Below(RectangleF box, float offsetY) => new(box.X, box.Y + offsetY, box.Width, box.Height);
 

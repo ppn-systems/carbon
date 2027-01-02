@@ -29,7 +29,10 @@ public sealed class PropHarvestTableTests
         "floorSpikeTrap": { "item": "iron_nails", "quantity": 2, "xp": 12 },
         "toxicSporeVent": { "item": "wild_mushroom", "quantity": 1, "xp": 12 },
         "frostRimeTrap": { "item": "stone_chunk", "quantity": 1, "xp": 12 }, "sandBladeTrap": { "item": "iron_nails", "quantity": 2, "xp": 12 },
-        "emberVent": { "item": "coal", "quantity": 1, "xp": 12 }
+        "emberVent": { "item": "coal", "quantity": 1, "xp": 12 },
+        "glowcapBed": { "item": "lumen_cap", "quantity": 2, "xp": 16 }, "pearlClam": { "item": "black_pearl", "quantity": 1, "xp": 24 },
+        "geodeBoulder": { "item": "rough_gem", "quantity": 1, "xp": 30 }, "resonantVein": { "item": "resonant_shard", "quantity": 2, "xp": 34 },
+        "slagheartVein": { "item": "slagheart", "quantity": 2, "xp": 48 }
         """;
 
     private static string Document(string extra) => "{ \"harvest\": { " + Breakable + extra + " } }";

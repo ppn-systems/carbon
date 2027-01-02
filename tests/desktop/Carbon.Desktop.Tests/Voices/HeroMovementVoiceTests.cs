@@ -32,6 +32,22 @@ public sealed class HeroMovementVoiceTests
         _stage.Heard().Should().ContainSingle().Which.Should().StartWith("splash");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Update_IntoOrOutOfLava_SplashesAndHisses(bool into)
+    {
+        HeroMovementVoice voice = new(_stage.Audio);
+        HeroStance ashore = new() { Biome = BiomeKind.SeaOfFire };
+        HeroStance molten = ashore with { InLava = true };
+
+        voice.Update(into ? molten : ashore, into ? ashore : molten, Tile, dead: false, Frame);
+
+        string[] heard = _stage.Heard();
+        heard.Should().HaveCount(2);
+        heard.Should().Contain(cue => cue.StartsWith("splash"));
+    }
+
     [Fact]
     public void Update_StandingStill_IsSilent()
     {

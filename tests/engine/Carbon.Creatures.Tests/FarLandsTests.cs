@@ -94,7 +94,9 @@ public sealed class FarLandsTests
 
         foreach (MonsterDefinition def in s_catalog.Definitions.ToArray().Where(d => !d.IsBoss && !d.IsElite && d.Habitat is null))
         {
-            BiomeKind[] listed = [.. s_config.SpawnTables.Where(t => t.Entries.Any(e => e.Monster == def.Id)).Select(t => t.Biome)];
+            // A lake of lava lies in the Sea of Fire only.
+            IEnumerable<BiomeKind> lake = s_config.Underworld!.Lake!.Entries.Any(e => e.Monster == def.Id) ? [BiomeKind.SeaOfFire] : [];
+            BiomeKind[] listed = [.. s_config.SpawnTables.Where(t => t.Entries.Any(e => e.Monster == def.Id)).Select(t => t.Biome), .. lake];
             def.PreferredBiomes.Order().Should().Equal(listed.Order(), $"'{def.Id}' says where it lives");
         }
     }

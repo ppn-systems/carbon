@@ -181,7 +181,8 @@ public sealed class AchievementProgress
     }
 
     private static bool IsBestValue(AchievementCounter counter) =>
-        counter is AchievementCounter.PowerStage or AchievementCounter.TowerFloor or AchievementCounter.Friends or AchievementCounter.GuildJoined;
+        counter is AchievementCounter.PowerStage or AchievementCounter.TowerFloor or AchievementCounter.Friends or AchievementCounter.GuildJoined
+            or AchievementCounter.DeepRegions;
 
     private bool Grants(string titleId) =>
         _catalog.TryGetByTitle(titleId, out AchievementDefinition? definition) && _earned[_catalog.IndexOf(definition!.Id)];

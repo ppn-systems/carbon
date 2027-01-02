@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.Land;
+using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -21,6 +23,7 @@ internal sealed class WorldMapAtlasCache : IMinimapTextureSink, IDisposable
 
     private readonly IGraphicsDevice _device;
     private readonly WorldMapAtlasSlots _slots = new();
+    private readonly UnknownDark _edges = new(WorldMapAtlasSlots.RingSize * WorldMapAtlasSlots.RingSize);
     private Texture2D? _atlas;
     private bool _disposed;
 
@@ -37,8 +40,33 @@ internal sealed class WorldMapAtlasCache : IMinimapTextureSink, IDisposable
     }
 
     /// <inheritdoc/>
-    void IMinimapTextureSink.UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba) =>
+    void IMinimapTextureSink.UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba)
+    {
+        _edges.Read((slotY * WorldMapAtlasSlots.RingSize) + slotX, rgba);
         _atlas?.SetData(rgba, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
+    }
+
+    /// <summary>Draws the dark that stirs where the explored land ends, over the chunks in view.</summary>
+    public void DrawStir(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapView view, in RectangleF clip)
+    {
+        (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
+        for (int cy = minY; cy <= maxY; cy++)
+        {
+            for (int cx = minX; cx <= maxX; cx++)
+            {
+                int slot = this.SlotOf(cx, cy);
+                if (slot >= 0)
+                {
+                    UnknownDark.Chunk chunk = new(
+                        cx, cy, slot, this.SlotOf(cx - 1, cy), this.SlotOf(cx + 1, cy), this.SlotOf(cx, cy - 1), this.SlotOf(cx, cy + 1));
+                    _edges.Draw(spriteBatch, skin, in chunk, in view, in clip);
+                }
+            }
+        }
+    }
+
+    private int SlotOf(int chunkX, int chunkY) =>
+        _slots.Holds(chunkX, chunkY, out int slotX, out int slotY) ? (slotY * WorldMapAtlasSlots.RingSize) + slotX : -1;
 
     public void Draw(SpriteBatch spriteBatch, in WorldMapView view, ColorRgba tint)
     {

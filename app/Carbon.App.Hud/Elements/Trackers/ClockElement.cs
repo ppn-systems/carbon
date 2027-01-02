@@ -29,7 +29,8 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             terrain.Sky.TimeHour,
             terrain.Sky.MoonPhase,
             terrain.Sky.NightEvent,
-            terrain.Sky.NightEventPhase);
+            terrain.Sky.NightEventPhase,
+            f.Skin.Mood);
 
     internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         clock.DrawText(
@@ -43,5 +44,6 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             terrain.Sky.MoonPhase,
             terrain.Sky.NightEvent,
             terrain.Sky.NightEventPhase,
-            terrain.LocalPlayerInterpolatedPosition / MathF.Max(1f, terrain.ChunkWorld.TileSize));
+            terrain.LocalPlayerInterpolatedPosition / MathF.Max(1f, terrain.ChunkWorld.TileSize),
+            f.Skin.Mood);
 }

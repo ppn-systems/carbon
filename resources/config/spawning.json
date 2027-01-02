@@ -72,6 +72,13 @@
       "sinkKeepTiles": 4,
       "bornTiles": 20,
       "giveUpSeconds": 8
+    },
+    "lake": {
+      "shoreTiles": 3,
+      "apartDistance": 768,
+      "entries": [
+        { "monster": "magma_tortoise", "weight": 1 }
+      ]
     }
   },
   "level": {
@@ -617,8 +624,7 @@
     {
       "biome": "SeaOfFire",
       "entries": [
-        { "monster": "magma_tortoise", "weight": 35 },
-        { "monster": "kiln_hound", "weight": 65 }
+        { "monster": "kiln_hound", "weight": 100 }
       ]
     }
   ],

@@ -57,6 +57,19 @@ public sealed class ChunkBakeQueueTests
     }
 
     [Fact]
+    public void TryTake_OnlyABakeNobodySeesYet_CanWait()
+    {
+        _queue.Plan(in s_view);
+
+        _queue.TryTake(out _).Should().BeTrue();
+        _queue.CanWait.Should().BeFalse("a chunk in view without a mesh is baked at once");
+
+        this.Settle(s_view);
+        this.Frame(new ChunkRange(0, 1, 1, 2), s_slow);
+        _queue.CanWait.Should().BeTrue("the ring ahead has time");
+    }
+
+    [Fact]
     public void Plan_ARowComesIntoView_ItWasBakedBefore()
     {
         this.Settle(s_view);

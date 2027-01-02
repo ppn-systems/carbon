@@ -10,6 +10,7 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
+using Carbon.Physics.Obstacles;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -27,6 +28,11 @@ public static class MonsterFactory
     {
         ArgumentNullException.ThrowIfNull(def);
         uint mask = Collider2D.CreateCircle(def.Radius).Mask;
+        if (def.WalksInLava)
+        {
+            mask &= ~TerrainMask.Lava;
+        }
+
         return def.Habitat is { } habitat ? habitat.ToTerrainMask(mask) : mask;
     }
 
@@ -95,7 +101,8 @@ public static class MonsterFactory
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier,
-            EmergeTicks: behavior.EmergeTicks));
+            EmergeTicks: behavior.EmergeTicks,
+            LurksInLava: behavior.LurksInLava));
         entities.SetComponent(monster, new MonsterComponent(
             monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, damage, resolvedRank, birth.AffixMask,
             birth.Traits));

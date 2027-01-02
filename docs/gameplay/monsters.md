@@ -33,6 +33,14 @@ choice of its species as in its numbers, and a kill there pays `experienceMultip
 ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md)). There is no blood moon and the lakes hold no sea creature. Eight species live
 there, two a region, and nowhere else. A bounty board asks for them from Platinum up.
 
+The Magma Tortoise is born only in a lake of lava of the Sea of Fire (`spawning.json:underworld.lake`): at least `shoreTiles` tiles from
+any shore, and no nearer another than `apartDistance`. It lies there with the two cones of its shell showing and now and
+then a bubble. A player who wades within its aggro range wakes it, or a blow; walking the shore does not. It follows out
+of the lava only as far as its leash, goes back, hides again and heals as any monster that goes home.
+
+Both beasts of the Sea of Fire swim in lava rather than walk on it: nothing under the surface is seen, by the shore they
+stand higher step by step, and the dead sink. What they drop there lies on the nearest ground.
+
 | Region | Species | Fight | Material |
 | :--- | :--- | :--- | :--- |
 | `GlowcapForest` | Glowcap Brute | slam that stuns | glowcap |
@@ -41,7 +49,7 @@ there, two a region, and nowhere else. A bounty board asks for them from Platinu
 | `SunlessShore` | Pale Wader | narrow thrust that makes bleed | storm feather |
 | `CrystalForest` | Shard Stag | leap that makes bleed | rough gem |
 | `CrystalForest` | Prism Weaver | shot from afar that weakens | silk thread |
-| `SeaOfFire` | Magma Tortoise | slam that burns | salamander scale |
+| `SeaOfFire` | Magma Tortoise | lies under the lava; slam that burns | salamander scale |
 | `SeaOfFire` | Kiln Hound | leap that burns | hound fang |
 
 ![Glowcap Brute: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_glowcap_brute.png)
@@ -52,6 +60,15 @@ there, two a region, and nowhere else. A bounty board asks for them from Platinu
 ![Prism Weaver: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_prism_weaver.png)
 ![Magma Tortoise: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_magma_tortoise.png)
 ![Kiln Hound: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_kiln_hound.png)
+![The Magma Tortoise and the Kiln Hound in lava, lit: hidden, coming up, slam, gliding, climbing out, death](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts.png)
+
+![The Magma Tortoise up close: gliding and about to slam](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts_close.png)
+
+![The hero, the Magma Tortoise and the Kiln Hound in the same lava](../screenshots/461-what-lives-in-the-deep/underworld_lava_together.png)
+
+Lava hides what is in it; water is seen through, and what stands in it looks as it did:
+
+![The hero and a slime in water, before and after the lava's curved line: the same](../screenshots/461-what-lives-in-the-deep/water_before_after.png)
 
 ### World, Abyss & Crypt Bosses
 

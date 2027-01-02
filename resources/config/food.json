@@ -57,5 +57,9 @@
   {"itemId": "golden_mudskipper", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
   {"itemId": "ice_smelt", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
   {"itemId": "snow_char", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
-  {"itemId": "ash_lungfish", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"}
+  {"itemId": "ash_lungfish", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "blindfin", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "pale_eel", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "hearthcap_stew", "nutrition": 60, "quality": "fine", "poisonChance": 0.0, "moodOffset": 5, "moodDurationSeconds": 900, "eatSeconds": 5, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "pearl_broth", "nutrition": 45, "quality": "fine", "poisonChance": 0.0, "moodOffset": 5, "moodDurationSeconds": 900, "eatSeconds": 5, "spoilSeconds": 0, "spoilsInto": ""}
 ]

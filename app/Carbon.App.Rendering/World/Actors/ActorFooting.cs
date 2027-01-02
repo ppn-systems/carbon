@@ -7,6 +7,7 @@ using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Water;
 using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Mounts;
@@ -20,6 +21,8 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks.Places;
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -96,6 +99,7 @@ internal readonly record struct ActorFooting(
         WadingRenderer.Wade wade = flying || aboard
             ? default
             : WadingRenderer.Resolve(views.Terrain.ChunkWorld, position, height, radius);
+        wade = InLava(views.Terrain, position, height, radius, flying || aboard) ?? wade;
         CompiledRideArt? mount = flying || fallen
             ? null
             : MountRiding.ArtUnder(art, views.Terrain, views.Inventory, held, WorldActorRenderer.ResolveLocalStatusVisuals(own.Combat).VisualEffects, position);
@@ -122,14 +126,17 @@ internal readonly record struct ActorFooting(
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float jump = MathF.Max(0f, remote.JumpHeight);
         float height = DefaultHeight;
+        float draught = 0f;
         if (art is not null && TryRig(views.Profile, in remote, art, out CompiledVectorRig? rig, out _))
         {
             height = rig!.WorldHeight;
+            draught = rig.LavaDraught;
         }
 
         bool alivePlayer = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
         bool aboard = BoatAboard.Is(views.Terrain, views.Inventory, in remote);
         WadingRenderer.Wade wade = aboard ? default : WadingRenderer.Resolve(views.Terrain.ChunkWorld, remote.Position, height, radius);
+        wade = InLava(views.Terrain, remote.Position, height, radius, aboard, draught) ?? wade;
         CompiledRideArt? mount = alivePlayer
             ? MountRiding.ArtUnder(art, views.Terrain, views.Inventory, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
@@ -142,6 +149,36 @@ internal readonly record struct ActorFooting(
             InBed = alivePlayer && remote.Rest.InBed,
             OnWaterTile = views.Terrain.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry,
         };
+    }
+
+    // Where the server burns one: at the body's own position, as the slowing is read.
+    private static WadingRenderer.Wade? InLava(IWorldTerrainView terrain, Vector2 position, float height, float radius, bool carried, float draught = 0f)
+    {
+        float depth = carried ? 0f : LavaWading.DepthAt(terrain.ChunkWorld, position);
+        if (depth <= 0f)
+        {
+            return null;
+        }
+
+        if (draught > 0f)
+        {
+            return WadingRenderer.SwimmingMelt(depth, draught, height, radius);
+        }
+
+        WadingRenderer.Wade wade = WadingRenderer.Molten(depth, height, radius, 0);
+
+        // A quarter of a ring is drawn where its widest reach is still lava.
+        Vector2 widest = BodyRings.Radii(wade.HalfWidth, 1f);
+        int arcs = 0;
+        for (int arc = 0; arc < BodyRings.Arcs; arc++)
+        {
+            (float from, float sweep) = BodyRings.Arc(arc);
+            float middle = from + (sweep * 0.5f);
+            Vector2 at = position + new Vector2(MathF.Cos(middle) * widest.X, MathF.Sin(middle) * widest.Y);
+            arcs |= LavaShore.IsInLava(terrain.ChunkWorld, at) ? 1 << arc : 0;
+        }
+
+        return wade with { RingArcs = arcs };
     }
 
     // A hot spring is no water of the terrain (ADR-213): only the picture stands a body in it to the waist.

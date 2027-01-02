@@ -37,9 +37,9 @@ internal static class WorldSoundCues
 
         return biome switch
         {
-            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.StepSand,
+            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.SunlessShore => AudioCueIds.StepSand,
             BiomeKind.FrozenTundra => AudioCueIds.StepSnow,
-            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or
                 BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.StepStone,
             BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => AudioCueIds.StepWater,
             BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest or _ => AudioCueIds.StepGrass,
@@ -162,11 +162,11 @@ internal static class WorldSoundCues
         PropCategory.Structure => material == StructureMaterial.Wood ? AudioCueIds.HarvestChop : AudioCueIds.HarvestMine,
         PropCategory.None or PropCategory.Flora or _ => prop switch
         {
-            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster => AudioCueIds.HarvestPick,
+            MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster or MapPropKind.GlowcapBed => AudioCueIds.HarvestPick,
             MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or MapPropKind.SilverVein or MapPropKind.CrystalCluster or MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.AncientShrine or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.GlacialCrystal or MapPropKind.LooseStones or MapPropKind.EmberiteVein or MapPropKind.StarfallVein or MapPropKind.BonePile or MapPropKind.SoulBrazier or MapPropKind.StalagmiteSpire or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent or MapPropKind.Motherlode
                 or MapPropKind.IcicleCluster or MapPropKind.FrozenBones or MapPropKind.BuriedPillar or MapPropKind.SandDrift or MapPropKind.CaveRoots or MapPropKind.GlowCaps
                 or MapPropKind.EmberCrack or MapPropKind.BasaltShards or MapPropKind.FrostRimeTrap or MapPropKind.SandBladeTrap or MapPropKind.EmberVent or
-                MapPropKind.GiantGlowcap or MapPropKind.MossyBoulder or MapPropKind.SporePods or MapPropKind.DripstoneCluster or MapPropKind.GlowcapBed or
+                MapPropKind.GiantGlowcap or MapPropKind.MossyBoulder or MapPropKind.SporePods or MapPropKind.DripstoneCluster or
                 MapPropKind.DrownedPillar or MapPropKind.LightReeds or MapPropKind.WaveWornRock or MapPropKind.ShellHeap or MapPropKind.PearlClam or
                 MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.GeodeBoulder or MapPropKind.SingingShards or MapPropKind.ResonantVein or
                 MapPropKind.CinderChimney or MapPropKind.ObsidianBlades or MapPropKind.CooledFlow or MapPropKind.EmberGeode or MapPropKind.SlagheartVein or MapPropKind.GreatRock or MapPropKind.CrackedWall or _ => AudioCueIds.HarvestChop,
@@ -185,7 +185,10 @@ internal static class WorldSoundCues
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
         BiomeKind.VolcanicAshland => AudioCueIds.AmbienceVolcanic,
         BiomeKind.Cavern => AudioCueIds.AmbienceCave,
-        BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.AmbienceUnderworld,
+        BiomeKind.GlowcapForest => AudioCueIds.AmbienceGlowcap,
+        BiomeKind.SunlessShore => AudioCueIds.AmbienceSunless,
+        BiomeKind.CrystalForest => AudioCueIds.AmbienceCrystal,
+        BiomeKind.SeaOfFire => AudioCueIds.AmbienceFireSea,
         BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };
@@ -209,8 +212,8 @@ internal static class WorldSoundCues
     };
 
     /// <summary>
-    /// Exploration music: Skyhaven town theme, dungeon theme, or the overworld set of the biome group. An arena has the
-    /// dungeons' theme, whatever its kind.
+    /// Exploration music: Skyhaven town theme, the underworld's piece, dungeon theme, or the overworld set of the biome
+    /// group. An arena has the dungeons' theme, whatever its kind.
     /// </summary>
     public static string ExplorationMusic(WorldKind kind, bool arena, BiomeKind biome, bool night)
     {
@@ -222,6 +225,12 @@ internal static class WorldSoundCues
         if (kind == WorldKind.TownHub)
         {
             return AudioCueIds.MusicTown;
+        }
+
+        // The underworld is a dungeon to the server; its regions tell it apart.
+        if (BiomeLand.IsUnderworld(biome))
+        {
+            return AudioCueIds.MusicUnderworld;
         }
 
         if (kind == WorldKind.Dungeon)

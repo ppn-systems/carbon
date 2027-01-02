@@ -1,47 +1,61 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Reveal;
 using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Actors;
 using Carbon.App.Rendering.World.Flight;
 using Carbon.App.Ui.Fonts;
 using Carbon.App.Ui.Skin;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Maps.Generators;
 
 namespace Carbon.App.Hud.Composition;
 
 /// <summary>Draws a frame of the HUD, layer over layer, in the one order they stand in.</summary>
 public sealed class FramePainter
 {
+    private const int MostActors = 96;
+
     private readonly HudSurface _surface;
     private readonly ElementCatalog _elements;
     private readonly InputRouting _input;
     private readonly TownFlight _flight;
+    private readonly DeepClimb _climb;
     private readonly FrameStepper _stepper;
     private readonly ModalLayerRenderer _modalLayer;
     private readonly DamageVignetteWidget _vignette = new();
     private readonly HudReveal _reveal;
 
+    // Where actors stand on the canvas this frame, for the dark edge to keep off them.
+    private readonly RectangleF[] _actors = new RectangleF[MostActors];
+
     internal FramePainter(
-        HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, FrameStepper stepper, HudReveal reveal)
+        HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, DeepClimb climb, FrameStepper stepper,
+        HudReveal reveal)
     {
         _reveal = reveal;
         _surface = surface;
         _elements = elements;
         _input = input;
         _flight = flight;
+        _climb = climb;
         _stepper = stepper;
         _modalLayer = new ModalLayerRenderer(surface.State.Windows);
     }
@@ -88,7 +102,15 @@ public sealed class FramePainter
         Vector2? bgMouse = state.Windows.HasOpen ? null : mouseScreenPos;
 
         _surface.LowHealth.Step(world, _stepper.AnimTime, state.Windows.HasOpen, _surface.Settings.Display);
+        UnderworldMood mood = _stepper.Underworld.Mood;
+        resources.UiSkin.Mood = mood;
         resources.GeometryBatch.Begin(screenProj);
+        if (!mood.IsNeutral)
+        {
+            int actors = this.PlaceActors(world, viewportWidth, viewportHeight, playerCanvasPos, behind.CameraZoom);
+            DreadEdge.Draw(resources.GeometryBatch, in mood, viewportWidth, viewportHeight, _actors.AsSpan(0, actors), _surface.LowHealth.Alpha);
+        }
+
         _vignette.DrawGeometry(
             resources.GeometryBatch, world, viewportWidth, viewportHeight, _stepper.AnimTime, _surface.LowHealth.Alpha);
         resources.GeometryBatch.End();
@@ -175,6 +197,50 @@ public sealed class FramePainter
             };
             _flight.Draw(in flight, frameDt);
         }
+
+        _climb.Draw(resources.GeometryBatch, windowWidth, windowHeight, frameDt, _surface.Settings.Display.ReduceMotion);
+    }
+
+    // The hero and every actor in sight, each from its feet up, as the dark edge has to leave them.
+    private int PlaceActors(IWorldReadModel world, int viewportWidth, int viewportHeight, Vector2? playerCanvasPos, float cameraZoom)
+    {
+        Vector2 hero = playerCanvasPos ?? new Vector2(viewportWidth * 0.5f, viewportHeight * 0.5f);
+        float scale = cameraZoom / _surface.Resources.UiScale.Scale;
+        float tile = WorldGenerationConfig.DefaultTileSize * scale;
+        _actors[0] = ActorRect(hero, tile, 0f);
+        int count = 1;
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int i = 0; i < remotes.Count && count < _actors.Length; i++)
+        {
+            Vector2 at = hero + ((remotes[i].Position - world.LocalPlayerInterpolatedPosition) * scale);
+            RemoteEntityView remote = remotes[i];
+            float drawn = this.DrawnHeight(in remote) * scale;
+            RectangleF box = ActorRect(at, tile, drawn);
+            if (box.Right > 0f && box.X < viewportWidth && box.Bottom > 0f && box.Y < viewportHeight)
+            {
+                _actors[count++] = box;
+            }
+        }
+
+        return count;
+    }
+
+    // A monster is drawn by its rig, grown by its rank; 0 for what keeps to a person's room.
+    private float DrawnHeight(in RemoteEntityView remote) =>
+        remote.Kind == EntityKind.Monster && _surface.Art is { } art && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? rig)
+            ? ActorClipResolver.DrawnHeight(rig, in remote)
+            : 0f;
+
+    /// <summary>
+    /// Gets the room an actor takes about its feet: a person's, or more for a rig <paramref name="drawn"/> high, whose
+    /// wings and tail reach a little past its height to either side.
+    /// </summary>
+    internal static RectangleF ActorRect(Vector2 feet, float tile, float drawn)
+    {
+        // A low, long beast is wider than a person however little it stands.
+        float half = drawn > 0f ? MathF.Max(1.5f * tile, 1.1f * drawn) : tile;
+        float above = MathF.Max(2.5f * tile, 1.2f * drawn);
+        return new RectangleF(feet.X - half, feet.Y - above, 2f * half, above + (0.5f * tile));
     }
 
     // Keyboard focus is an ember ring just outside the control, over whichever window holds it.

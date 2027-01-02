@@ -24,4 +24,8 @@ public static class BiomeLand
     public static bool IsOpenSurface(BiomeKind biome) =>
         !IsUnderground(biome) &&
         biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss);
+
+    /// <summary>Gets whether the land is one of the four of the underworld (ADR-227 D6).</summary>
+    public static bool IsUnderworld(BiomeKind biome) =>
+        biome is BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire;
 }

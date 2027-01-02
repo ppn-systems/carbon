@@ -51,6 +51,11 @@ internal static class PropYields
         [MapPropKind.FrostRimeTrap] = "stone_chunk",
         [MapPropKind.SandBladeTrap] = "iron_nails",
         [MapPropKind.EmberVent] = "coal",
+        [MapPropKind.GlowcapBed] = "lumen_cap",
+        [MapPropKind.PearlClam] = "black_pearl",
+        [MapPropKind.GeodeBoulder] = "rough_gem",
+        [MapPropKind.ResonantVein] = "resonant_shard",
+        [MapPropKind.SlagheartVein] = "slagheart",
     }.ToFrozenDictionary();
 
     /// <summary>Gets the items by prop.</summary>

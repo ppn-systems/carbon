@@ -5,6 +5,7 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Core;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 
 namespace Carbon.Application.World.Players.Entry;
 
@@ -22,7 +23,10 @@ internal sealed class ArrivalSpot(DebugArrival debug, WorldTraits traits, ChunkW
             chunkWorld.Generator.SampleTile(
                 TileSpace.TileOf(character.PositionX, tileSize),
                 TileSpace.TileOf(character.PositionY, tileSize)).IsSolid);
+        // ADR-227 D8: whoever left the game in lava comes back at its edge.
         return debug.SpawnPosition
-            ?? (diedBeforeLogout || invalidHubPosition ? chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
+            ?? (diedBeforeLogout || invalidHubPosition
+                ? chunkWorld.SpawnWorldPosition
+                : LavaShore.Ashore(chunkWorld, new Vector2(character.PositionX, character.PositionY)));
     }
 }

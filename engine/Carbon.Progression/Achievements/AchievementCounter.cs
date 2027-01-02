@@ -86,6 +86,12 @@ public enum AchievementCounter : byte
     /// <summary>The story ended with the fire given back to the land (ADR-223 D6).</summary>
     FireReturned = 24,
 
+    /// <summary>Climbs down a shaft into the underworld (ADR-227 D1).</summary>
+    Descents = 25,
+
+    /// <summary>Most regions of the underworld discovered (ADR-227 D6).</summary>
+    DeepRegions = 26,
+
     /// <summary>Times the one that follows was slain (ADR-231 D6).</summary>
-    StalkersSlain = 25,
+    StalkersSlain = 28,
 }

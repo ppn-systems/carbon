@@ -37,6 +37,12 @@ public sealed class HudReveal
 
     internal RevealShow Show { get; } = new();
 
+    /// <summary>
+    /// Gets or sets whether something covers the whole screen. A held reveal waits behind it: its clock stands and presses
+    /// do nothing to it, so it is not over before it was seen.
+    /// </summary>
+    internal bool IsHeld { get; set; }
+
     /// <summary>Gets the button the keyboard is on: 0 shows all or closes, 1 asks for the next draw, -1 none.</summary>
     internal int Focus => _focusedIn == (this.Show.Shown, this.Show.IsRolling) && _focus < this.Buttons ? _focus : -1;
 
@@ -66,7 +72,7 @@ public sealed class HudReveal
     internal void Press(Vector2 point, int viewportWidth, int viewportHeight)
     {
         _focus = -1;
-        if (this.Show.Content is not null)
+        if (this.Show.Content is not null && !this.IsHeld)
         {
             RevealLayout layout = new(viewportWidth, viewportHeight, this.Show.Timeline.Count);
             this.Show.Press(layout.Again.Contains(in point));
@@ -83,10 +89,22 @@ public sealed class HudReveal
     }
 
     /// <summary>Enter presses the focused button; with none it shows all or closes, and asks for nothing.</summary>
-    public void Confirm() => this.Show.Press(onRepeat: this.Focus == 1);
+    public void Confirm()
+    {
+        if (!this.IsHeld)
+        {
+            this.Show.Press(onRepeat: this.Focus == 1);
+        }
+    }
 
     /// <summary>The jump key: a press away from the buttons.</summary>
-    public void Skip() => this.Show.Press(onRepeat: false);
+    public void Skip()
+    {
+        if (!this.IsHeld)
+        {
+            this.Show.Press(onRepeat: false);
+        }
+    }
 
     /// <summary>
     /// How many of item <paramref name="itemId"/> have been won and not yet shown. Whatever draws what the player holds
@@ -95,7 +113,13 @@ public sealed class HudReveal
     public int StillHidden(ushort itemId) => this.Show.StillHidden(itemId);
 
     /// <summary>The close key.</summary>
-    public void Escape() => this.Show.Escape();
+    public void Escape()
+    {
+        if (!this.IsHeld)
+        {
+            this.Show.Escape();
+        }
+    }
 
     /// <summary>Takes it down at once.</summary>
     public void Clear() => this.Show.Clear();

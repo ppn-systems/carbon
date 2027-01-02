@@ -68,4 +68,7 @@ internal enum AchievementDeed : byte
 
     /// <summary>The story ended with the last answer taken (ADR-223 D6). Subject: the answer to <c>root_fire</c>, 1 or 2.</summary>
     StoryEnded,
+
+    /// <summary>Came down a shaft into the underworld (ADR-227 D1). Subject: none.</summary>
+    WentBelow,
 }

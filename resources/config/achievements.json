@@ -4,6 +4,8 @@
     { "id": "kill_10", "group": "combat", "counter": "monsterKills", "goal": 10 },
     { "id": "kill_100", "group": "combat", "counter": "monsterKills", "goal": 100 },
     { "id": "kill_1000", "group": "combat", "counter": "monsterKills", "goal": 1000, "title": "slayer", "rare": true },
+    { "id": "deep_way", "group": "underworld", "counter": "descents", "goal": 1 },
+    { "id": "deep_lands", "group": "underworld", "counter": "deepRegions", "goal": 4, "title": "deepwalker", "rare": true },
     { "id": "boss_1", "group": "combat", "counter": "bossKinds", "goal": 1 },
     { "id": "boss_4", "group": "combat", "counter": "bossKinds", "goal": 4 },
     { "id": "boss_8", "group": "combat", "counter": "bossKinds", "goal": 8, "title": "boss_hunter", "rare": true },
@@ -50,6 +52,6 @@
     { "id": "world_boss_50", "group": "social", "counter": "worldBossWins", "goal": 50, "title": "giant_slayer", "rare": true },
     { "id": "story_keeper", "group": "life", "counter": "fireKept", "goal": 1, "title": "fire_keeper", "hidden": true },
     { "id": "story_returner", "group": "life", "counter": "fireReturned", "goal": 1, "title": "fire_returner", "hidden": true },
-    { "id": "story_follower", "group": "combat", "counter": "stalkersSlain", "goal": 1 }
+    { "id": "story_follower", "group": "underworld", "counter": "stalkersSlain", "goal": 1 }
   ]
 }

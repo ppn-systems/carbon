@@ -5,7 +5,7 @@ using Carbon.App.Rendering.World.Terrain.Baking;
 
 namespace Carbon.App.Rendering.World.Terrain.Underground;
 
-/// <summary>Which tiles around the one being baked are solid rock, read from the chunk's tiles and their border.</summary>
+/// <summary>Which tiles around the one being baked are solid rock or lava, read from the chunk's tiles and their border.</summary>
 internal readonly struct RockNeighbourhood(ChunkGroundSampler tiles, int lx, int ly)
 {
     /// <summary>Gets the neighbourhood of the tile this far south.</summary>

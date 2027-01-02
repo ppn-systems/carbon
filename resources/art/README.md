@@ -48,6 +48,8 @@ drawn through `GeometryBatch`.
     `attack`.
   - A monster rig may set `meleeClip` (the melee clip, `attack` by default) and `windupTremble` (how far it shakes at the
     end of the windup, in world units).
+  - A monster that walks in lava may set `lavaDraught`, the share of its height under the surface as it swims there: put
+    the line at the top of its legs or above, for nothing under it is seen. Without it, it wades as a person does.
   - A character rig may set `skillClips`: a map from the kind of skill action (lower_snake, such as `spin_slash` or
     `volley_shot`) to a clip name. A skill that is not in the map uses the shared `slash` or `cast` clip.
 - `monsters/*.cvg.json`: each monster of the catalogue with the `idle`, `walk` and `attack` clips. A species that can be

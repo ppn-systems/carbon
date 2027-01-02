@@ -70,7 +70,7 @@ public sealed class AchievementCatalog
     public static AchievementCatalog Embedded => s_embedded.Value;
 
     /// <summary>The number of counters.</summary>
-    public static int CounterCount { get; } = Enum.GetValues<AchievementCounter>().Length;
+    public static int CounterCount { get; } = (int)Enum.GetValues<AchievementCounter>()[^1] + 1;
 
     /// <summary>Gets every achievement in document order.</summary>
     public IReadOnlyList<AchievementDefinition> Achievements => _achievements;

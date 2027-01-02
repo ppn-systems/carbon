@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "kiln_hound",
   "build": "beast",
+  "lavaDraught": 0.42,
   "designHeight": 36.0,
   "worldHeight": 38.0,
   "impactMaterial": "ember",

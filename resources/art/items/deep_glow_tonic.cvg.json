@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "itemId": 590,
+  "id": "deep_glow_tonic",
+  "displayName": "Deep Glow Tonic",
+  "tier": 3,
+  "categoryLabel": "Consumable",
+  "accentColor": "#5EE6C4",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.3,
+          -6.58
+        ],
+        [
+          2.3,
+          -6.58
+        ],
+        [
+          2.3,
+          -1.36
+        ],
+        [
+          -2.3,
+          -1.36
+        ]
+      ],
+      "color": "#CBD5E1",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.03,
+      "rx": 6.9,
+      "ry": 6.27,
+      "color": "#CBD5E1",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.66,
+      "rx": 5.43,
+      "ry": 4.81,
+      "color": "#14B8A6"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.09,
+      "y": 1.78,
+      "rx": 1.67,
+      "ry": 2.3,
+      "color": "#99F6E4"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.13,
+          -9.3
+        ],
+        [
+          3.13,
+          -9.3
+        ],
+        [
+          2.72,
+          -6.58
+        ],
+        [
+          -2.72,
+          -6.58
+        ]
+      ],
+      "color": "#475569",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.67,
+      "y": 4.49,
+      "rx": 1.04,
+      "ry": 1.04,
+      "color": "#F0FDFA"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.63,
+      "y": 6.17,
+      "rx": 0.63,
+      "ry": 0.63,
+      "color": "#F0FDFA"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.93,
+      "y": 1.78,
+      "rx": 0.52,
+      "ry": 0.52,
+      "color": "#F0FDFA"
+    }
+  ]
+}

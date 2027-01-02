@@ -114,6 +114,8 @@ public sealed class TickTimingReport(ITestOutputHelper output)
         int above = WorldProbe.CreatureSystemsOf(surface).Spawner.LiveMonsterCount;
         int deep = WorldProbe.CreatureSystemsOf(below).Spawner.LiveMonsterCount;
         this.Report($"TICK worlds=surface+underworld players={Players} monsters={above}+{deep} {line}");
+        above.Should().BeGreaterThan(0);
+        deep.Should().BeGreaterThan(0);
         p99.Should().BeLessThan(1000d / 30d);
     }
 

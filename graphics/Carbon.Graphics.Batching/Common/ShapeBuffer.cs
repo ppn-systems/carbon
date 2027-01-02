@@ -26,6 +26,10 @@ internal sealed class ShapeBuffer
     // Vertices less opaque than this cast no edge: a shadow or a glow is not the body.
     private const uint SolidAlpha = 200u;
 
+    // A triangle cut by three straight lines has six corners at most.
+    private const int MostCorners = 6;
+    private const float OnTheCurve = 0.01f;
+
     /// <summary>Gets the queued vertices.</summary>
     public ReadOnlySpan<VertexColor> Vertices => _vertices.AsSpan(0, _vertexCount);
 
@@ -175,6 +179,142 @@ internal sealed class ShapeBuffer
         this.AddTriangle(apex, tip, tip + 1);
         this.AddTriangle(foot, left, right);
         this.AddTriangle(foot, right, foot + 1);
+    }
+
+    /// <summary>
+    /// Removes what lies below <paramref name="curve"/> of the triangles queued since <paramref name="first"/>. The curve
+    /// is straight between its points, which run left to right, and level beyond the first and the last. A triangle that
+    /// crosses it is split, so nothing above it changes.
+    /// </summary>
+    /// <returns>Where the solid triangles meet the curve; left above right when none does.</returns>
+    public (float Left, float Right) CutBelow(int first, ReadOnlySpan<Vector2> curve)
+    {
+        (float Left, float Right) edge = (float.PositiveInfinity, float.NegativeInfinity);
+        if (curve.IsEmpty)
+        {
+            return edge;
+        }
+
+        first = Math.Max(0, first);
+        int start = _indexCount;
+        while (start >= 3 && _indices[start - 3] >= first)
+        {
+            start -= 3;
+        }
+
+        int count = _indexCount - start;
+        _indices.AsSpan(start, count).CopyTo(_split);
+        _indexCount = start;
+
+        float highest = curve[0].Y;
+        float lowest = curve[0].Y;
+        foreach (Vector2 point in curve)
+        {
+            highest = MathF.Min(highest, point.Y);
+            lowest = MathF.Max(lowest, point.Y);
+        }
+
+        // The most one triangle can become: a hexagon in each stretch of the curve.
+        int most = (curve.Length + 1) * MostCorners;
+        for (int t = 0; t < count; t += 3)
+        {
+            int a = _split[t];
+            int b = _split[t + 1];
+            int c = _split[t + 2];
+            float ya = _vertices[a].Position.Y;
+            float yb = _vertices[b].Position.Y;
+            float yc = _vertices[c].Position.Y;
+            if ((ya <= highest && yb <= highest && yc <= highest) || !this.Fits(most, (most * 3) + (count - t - 3)))
+            {
+                this.AddTriangle(a, b, c);
+            }
+            else if (ya < lowest || yb < lowest || yc < lowest)
+            {
+                this.Cut(a, b, c, curve, ref edge);
+            }
+        }
+
+        return edge;
+    }
+
+    // The part of one triangle above the curve, stretch by stretch.
+    private void Cut(int a, int b, int c, ReadOnlySpan<Vector2> curve, ref (float Left, float Right) edge)
+    {
+        Span<VertexColor> shape = stackalloc VertexColor[MostCorners + 1];
+        Span<VertexColor> cut = stackalloc VertexColor[MostCorners + 1];
+        bool solid = (_vertices[a].Color >> 24) >= SolidAlpha;
+        for (int stretch = 0; stretch <= curve.Length; stretch++)
+        {
+            Vector2 from = curve[Math.Max(0, stretch - 1)];
+            Vector2 to = curve[Math.Min(curve.Length - 1, stretch)];
+            float slope = to.X > from.X ? (to.Y - from.Y) / (to.X - from.X) : 0f;
+            shape[0] = _vertices[a];
+            shape[1] = _vertices[b];
+            shape[2] = _vertices[c];
+
+            // Each side of the stretch is a half-plane: x * nx + y * ny <= limit.
+            int corners = 3;
+            if (stretch > 0)
+            {
+                corners = Clip(shape, corners, cut, -1f, 0f, -from.X);
+                cut[..corners].CopyTo(shape);
+            }
+
+            if (stretch < curve.Length)
+            {
+                corners = Clip(shape, corners, cut, 1f, 0f, to.X);
+                cut[..corners].CopyTo(shape);
+            }
+
+            float level = from.Y - (slope * from.X);
+            corners = Clip(shape, corners, cut, -slope, 1f, level);
+            if (corners < 3)
+            {
+                continue;
+            }
+
+            int apex = _vertexCount;
+            for (int i = 0; i < corners; i++)
+            {
+                Vector2 at = cut[i].Position;
+                _vertices[_vertexCount++] = cut[i];
+                if (solid && MathF.Abs(at.Y - ((slope * at.X) + level)) < OnTheCurve)
+                {
+                    edge = (MathF.Min(edge.Left, at.X), MathF.Max(edge.Right, at.X));
+                }
+            }
+
+            for (int i = 1; i + 1 < corners; i++)
+            {
+                this.AddTriangle(apex, apex + i, apex + i + 1);
+            }
+        }
+    }
+
+    // A convex shape cut to one side of a line; returns how many corners are left.
+    private static int Clip(ReadOnlySpan<VertexColor> shape, int corners, Span<VertexColor> into, float nx, float ny, float limit)
+    {
+        int kept = 0;
+        for (int i = 0; i < corners; i++)
+        {
+            VertexColor from = shape[i];
+            VertexColor to = shape[(i + 1) % corners];
+            float here = (from.Position.X * nx) + (from.Position.Y * ny) - limit;
+            float there = (to.Position.X * nx) + (to.Position.Y * ny) - limit;
+            if (here <= 0f)
+            {
+                into[kept++] = from;
+            }
+
+            if ((here < 0f && there > 0f) || (here > 0f && there < 0f))
+            {
+                float share = here / (here - there);
+                Vector2 at = Vector2.Lerp(from.Position, to.Position, share);
+                into[kept++] = new VertexColor(at.X, at.Y, Towards(from.Color, to.Color, (uint)(share * 256f), alpha: true));
+            }
+        }
+
+        return kept;
     }
 
     // Where the edge from one vertex to another crosses the line, and its colour there.

@@ -34,6 +34,7 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival, Outpost
     private const float Cell = 1.5f;
 
     private readonly CaveEffects _caves = new();
+    private readonly DeepGlows _deep = new();
     private readonly StationFires _fires = new();
     private readonly PillarLampRenderer _lamps = new();
     private readonly RainSplashes _splashes = new();
@@ -64,6 +65,10 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival, Outpost
             {
                 _caves.Draw(
                     batch, chunkWorld, lights, in seen, sky.Time, sky.ReduceMotion, sky.Rich, scene.CollectLights);
+            }
+            else if (spot.Place == UndergroundPlace.Deep)
+            {
+                _deep.Draw(batch, chunkWorld, lights, in seen, sky.Time, sky.ReduceMotion, sky.Rich, scene.CollectLights);
             }
 
             ArenaFloorEffects.Draw(

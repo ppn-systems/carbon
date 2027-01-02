@@ -45,4 +45,13 @@ public interface ISpawnSurface
         tier = WaterDepthTier.Dry;
         return false;
     }
+
+    /// <summary>
+    /// Samples <paramref name="worldPosition"/> for one that lies under the lava: lava on every side for
+    /// <paramref name="shoreTiles"/> tiles, free of props and of what keeps monsters off. Surfaces without lava have none.
+    /// </summary>
+    /// <param name="worldPosition">Candidate world position.</param>
+    /// <param name="shoreTiles">How far the nearest shore must be.</param>
+    /// <returns><see langword="true"/> deep in a lake of lava.</returns>
+    bool TrySampleSpawnLava(Vector2 worldPosition, int shoreTiles) => false;
 }
