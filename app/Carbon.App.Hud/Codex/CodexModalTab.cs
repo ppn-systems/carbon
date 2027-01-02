@@ -11,9 +11,12 @@ public enum CodexModalTab : byte
     /// <summary>World Atlas showing all 16 biomes and discovery status.</summary>
     Biomes = 1,
 
+    /// <summary>What is built in the world, and what one does there.</summary>
+    Places = 2,
+
     /// <summary>Consumables, food, weapons, and armor compendium.</summary>
-    Compendium = 2,
+    Compendium = 3,
 
     /// <summary>Achievement progress by group and the title to show (ADR-108).</summary>
-    Achievements = 3,
+    Achievements = 4,
 }

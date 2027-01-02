@@ -51,7 +51,7 @@ internal sealed class WindowCatalog : IDisposable
         this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget, session.Social, session.Chat, session, session));
         this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface, session.Bounties, session, session));
         this.InnBoardWindow = windows.Register(new InnBoardWindow(surface, map.Villages, session));
-        this.CodexWindow = windows.Register(new CodexWindow(surface, session, session, session.Codex, session.Achievements));
+        this.CodexWindow = windows.Register(new CodexWindow(surface, session, session, session.Codex, session.Achievements, map.Exploration.Map.Chunks));
         this.PetsWindow = windows.Register(new PetsWindow(surface, time, session, session.Pets, session));
         this.WorldMapWindow = windows.Register(map.Window);
         _ = new StationScreenSwitcher(stations, this.PlayerWindow, this.CraftingTab, forge, repair, session);

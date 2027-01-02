@@ -25,6 +25,9 @@ public sealed class CodexModalState
     /// <summary>Gets or sets the selected Biome index (<c>0..15</c>).</summary>
     public int SelectedBiomeIndex { get; set; }
 
+    /// <summary>Gets or sets the chosen place, as its row of the places.</summary>
+    public int SelectedPlaceIndex { get; set; }
+
     /// <summary>Gets or sets the selected Compendium item ID (0 = auto-select first).</summary>
     public ushort SelectedCompendiumItemId { get; set; }
 
@@ -34,6 +37,11 @@ public sealed class CodexModalState
     internal ScrollRange BestiaryScroll { get; } = new();
 
     internal ScrollRange AtlasScroll { get; } = new();
+
+    internal ScrollRange PlaceScroll { get; } = new();
+
+    /// <summary>Gets the scroll of the chosen place's text, in lines.</summary>
+    internal ScrollRange PlaceTextScroll { get; } = new();
 
     /// <summary>Gets the scroll of the chosen monster's drops, in rows.</summary>
     internal ScrollRange DropScroll { get; } = new();
@@ -53,6 +61,8 @@ public sealed class CodexModalState
     {
         _ = this.BestiaryScroll.MoveTo(0);
         _ = this.AtlasScroll.MoveTo(0);
+        _ = this.PlaceScroll.MoveTo(0);
+        _ = this.PlaceTextScroll.MoveTo(0);
         _ = this.DropScroll.MoveTo(0);
         _ = this.RecipeScroll.MoveTo(0);
         _ = this.CompendiumScroll.MoveTo(0);

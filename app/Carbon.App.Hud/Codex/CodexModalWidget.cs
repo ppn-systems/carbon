@@ -8,8 +8,10 @@ using Carbon.App.Abstractions.World.Activities;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Hud.Codex.Bestiary;
 using Carbon.App.Hud.Codex.Compendium;
+using Carbon.App.Hud.Codex.Places;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.Minimap.Exploration;
 using Carbon.App.Ui.Controls;
 using Carbon.App.Ui.Skin;
 using Carbon.App.Ui.Skin.Elements;
@@ -26,10 +28,11 @@ namespace Carbon.App.Hud.Codex;
 /// <summary>The codex window (ADR-079, ADR-108): its frame and tabs, around the page of the active tab.</summary>
 internal sealed class CodexModalWidget
 {
-    private static readonly string[] s_tabKeys = ["codex.tab.bestiary", "codex.tab.biomes", "codex.tab.compendium", "codex.tab.achievements"];
+    private static readonly string[] s_tabKeys = ["codex.tab.bestiary", "codex.tab.biomes", "codex.tab.places", "codex.tab.compendium", "codex.tab.achievements"];
 
     private readonly CodexCompendiumPage _compendiumPage;
     private readonly IWorldCombatView _combat;
+    private readonly CodexPlacesPage _places;
     private readonly ICodexSession _codex;
 
     // In the order of the tabs.
@@ -37,15 +40,19 @@ internal sealed class CodexModalWidget
     private readonly UiTabStrip _tabs = new();
     private readonly CachedText _summary = new();
 
-    public CodexModalWidget(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements)
+    public CodexModalWidget(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements,
+        ExploredChunks? explored = null)
     {
         _combat = combat;
         _codex = codex;
         _compendiumPage = new CodexCompendiumPage(combat, inventory, codex);
-        _pages = [new CodexBestiaryPage(combat, inventory, codex), new CodexAtlasPage(combat, codex), _compendiumPage, new CodexAchievementsPage(achievements)];
+        _places = new CodexPlacesPage(explored);
+        _pages = [new CodexBestiaryPage(combat, inventory, codex), new CodexAtlasPage(combat, codex), _places, _compendiumPage, new CodexAchievementsPage(achievements)];
     }
 
     public CodexCompendiumPage Compendium => _compendiumPage;
+
+    public CodexPlacesPage Places => _places;
 
     public void Render(in WindowFrame hud, CodexModalState state, bool pointerDown)
     {

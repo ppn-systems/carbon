@@ -15,7 +15,7 @@ internal readonly struct CodexModalLayout
     public const float Width = 940f;
     public const float Height = 590f;
     public const float LeftWidth = 360f;
-    public const int Tabs = 4;
+    public const int Tabs = 5;
 
     private CodexModalLayout(float x, float y, float width, float height)
     {

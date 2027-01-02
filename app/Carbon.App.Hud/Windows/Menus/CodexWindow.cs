@@ -7,6 +7,7 @@ using Carbon.App.Hud.Codex;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Minimap.Exploration;
 
 namespace Carbon.App.Hud.Windows.Menus;
 
@@ -16,10 +17,11 @@ public sealed class CodexWindow : InGameWindow
     private readonly HudSurface _surface;
     private readonly CodexModalWidget _widget;
 
-    internal CodexWindow(HudSurface surface, IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements)
+    internal CodexWindow(HudSurface surface, IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements,
+        ExploredChunks explored)
     {
         _surface = surface;
-        _widget = new CodexModalWidget(combat, inventory, codex, achievements);
+        _widget = new CodexModalWidget(combat, inventory, codex, achievements, explored);
     }
 
     /// <summary>Gets the Codex and Cosmetic Wardrobe state (ADR-079).</summary>
