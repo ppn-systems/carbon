@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "itemId": 585,
+  "id": "blindfin",
+  "displayName": "Blindfin",
+  "tier": 2,
+  "categoryLabel": "Fish",
+  "accentColor": "#E8B7C0",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.02,
+          0.63
+        ],
+        [
+          9.3,
+          -3.65
+        ],
+        [
+          7.94,
+          0.63
+        ]
+      ],
+      "color": "#B98A99",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.02,
+          0.63
+        ],
+        [
+          7.94,
+          0.63
+        ],
+        [
+          9.3,
+          4.92
+        ]
+      ],
+      "color": "#B98A99",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.81,
+          0.63
+        ],
+        [
+          -6.67,
+          -2.09
+        ],
+        [
+          -2.78,
+          -3.26
+        ],
+        [
+          2.09,
+          -2.48
+        ],
+        [
+          5.99,
+          -0.15
+        ],
+        [
+          5.99,
+          1.41
+        ],
+        [
+          2.09,
+          3.75
+        ],
+        [
+          -2.78,
+          4.53
+        ],
+        [
+          -6.67,
+          3.36
+        ]
+      ],
+      "color": "#E8C3C9",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.67,
+          1.61
+        ],
+        [
+          -1.8,
+          1.22
+        ],
+        [
+          4.04,
+          1.61
+        ],
+        [
+          1.12,
+          3.36
+        ],
+        [
+          -2.78,
+          3.75
+        ]
+      ],
+      "color": "#FBE4E4"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.87,
+      "y": -0.73,
+      "x2": -4.92,
+      "y2": -0.73,
+      "thickness": 0.88,
+      "color": "#7A5566"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -8.42,
+      "y": 1.22,
+      "x2": -9.01,
+      "y2": 4.53,
+      "thickness": 0.58,
+      "color": "#FBE4E4"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.25,
+      "y": 2.19,
+      "x2": -6.67,
+      "y2": 5.31,
+      "thickness": 0.58,
+      "color": "#FBE4E4"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.8,
+          -3.16
+        ],
+        [
+          1.12,
+          -5.6
+        ],
+        [
+          3.07,
+          -2.29
+        ]
+      ],
+      "color": "#B98A99",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}

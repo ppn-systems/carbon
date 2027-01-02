@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Linq;
+using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
 using Carbon.Items.Crafting;
 using FluentAssertions;
@@ -53,6 +56,47 @@ public sealed class RecipeArbitrageTests
         }
 
         checkedCount.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void Recipes_OfTheDeep_SellForLessThanWhatCanBeBoughtOfThemCostsAtItsCheapest()
+    {
+        TraderCatalog traders = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees, traders);
+
+        int checkedCount = 0;
+        foreach (CraftingRecipe recipe in ShippedConfig.Recipes.All.ToArray().Where(static r => r.Id is >= 294 and <= 303))
+        {
+            // What only play gives is counted as free, so the bought part alone has to cost more than the product sells for.
+            long bought = recipe.Ingredients.Sum(i => CheapestPurchase(traders, prices, i.ItemId) * i.Quantity);
+            if (bought == 0L)
+            {
+                continue;
+            }
+
+            long maxSell = prices.GetMaxSellPrice(recipe.Output.ItemId) * recipe.Output.Quantity;
+            maxSell.Should().BeLessThan(bought + prices.GetCraftingFee(recipe), $"recipe {recipe.Id} ({recipe.Code}) must not turn bought goods into gold");
+            checkedCount++;
+        }
+
+        checkedCount.Should().BeGreaterThan(0);
+    }
+
+    // The lowest unit price any gold seller can roll for the item, or 0 when nobody sells it.
+    private static long CheapestPurchase(TraderCatalog traders, PriceBook prices, uint itemId)
+    {
+        long cheapest = prices.GetBuyPrice(itemId);
+        foreach (TraderProfile profile in traders.Profiles.Where(static p => p.Currency == CurrencyKind.Gold))
+        {
+            foreach (TraderStockEntry entry in profile.Entries.Where(e => e.ItemId == itemId))
+            {
+                int offset = profile.PriceMarkupPercent - (entry.Guaranteed ? 0 : profile.PriceVariancePercent);
+                long price = TraderStockRoller.UnitPrice(prices, new TraderStockSlot(entry.ItemId, 1, offset, entry.DiamondPrice), buyerLevel: 0);
+                cheapest = cheapest <= 0L ? price : Math.Min(cheapest, price);
+            }
+        }
+
+        return Math.Max(0L, cheapest);
     }
 
     [Fact]

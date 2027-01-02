@@ -2,26 +2,26 @@
 items 302,107,161,160,14,106,182
 prices 21,5,129,12,627,9,64
 remaining 6,9,1,6,2,6,1
-sells 222,142,151,184,225,243,261,302,311,337,346,355,364,425,487
-sellPrices 1,5,4,133,3,17,245,7,544,14,15,84,1,2,1662
+sells 222,106,144,160,229,239,267,308,336,345,354,364,489,582,591
+sellPrices 1,3,31,4,3,8,147,157,1,9,29,1,1662,10,16
 ## general: kind=General epoch=665926 restock=2487 repair=False currency=1
 items 440,101,1,4,188,111,219,110
 prices 5000,2,13,2,13,2,18,4
 remaining 1,23,1,31,1,14,1,3
-sells 234
-sellPrices 12
+sells 220
+sellPrices 19
 ## ore_broker: kind=OreBroker epoch=665926 restock=2241 repair=False currency=1
 items 5,12,108,102,7,254,6
 prices 2,182,4,12,22,47,18
 remaining 11,1,9,11,4,4,8
-sells 6,102,252,578
-sellPrices 5,4,35,4
+sells 6,102,248
+sellPrices 5,4,9
 ## provisioner: kind=Provisioner epoch=998889 restock=1606 repair=False currency=1
 items 410,120,30,126,124,412,121,408,409,122,214,406,29,407
 prices 2,2,40,2,17,3,4,3,3,6,2,23,15,17
 remaining 20,7,1,12,3,5,6,10,13,6,4,2,2,1
-sells 383,506,536,545
-sellPrices 4,6,7,1
+sells 122,383,500,509,549
+sellPrices 2,4,2,9,1
 ## scroll_merchant: kind=ScrollMerchant epoch=998889 restock=1442 repair=False currency=2
 items 368,227,229,363,223,366,222,225,224,367,226,230,364,365,228,370
 prices 3,6,10,3,3,4,3,10,3,3,6,6,4,4,10,25
@@ -32,8 +32,8 @@ sellPrices
 items 531,17,205,103,104,180,3,20,181
 prices 30,380,93,13,18,55,94,371,81
 remaining 19,1,1,7,8,2,1,1,1
-sells 1,104,205,320,328,497
-sellPrices 3,5,27,3975,1660,270
+sells 1,187,257,317,327,440
+sellPrices 3,2236,78,777,1555,1500
 wanderer stands 1015 Npc 212 "Wandering Trader" level=12 at=22640,-2896 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=wanderer key=9471141385128865921 style=0 departs=1798012799
 ## wanderer: kind=None epoch=249723 restock=1740 repair=False currency=1
 items 141,253,263,260,109

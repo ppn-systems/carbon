@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "itemId": 583,
+  "id": "resonant_shard",
+  "displayName": "Resonant Shard",
+  "tier": 3,
+  "categoryLabel": "Rare Material",
+  "accentColor": "#5FC8E8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.14,
+          -9.3
+        ],
+        [
+          3.62,
+          -5.17
+        ],
+        [
+          4.03,
+          7.23
+        ],
+        [
+          0.72,
+          9.3
+        ],
+        [
+          -2.58,
+          6.2
+        ],
+        [
+          -3.0,
+          -5.17
+        ]
+      ],
+      "color": "#5FC8E8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.93,
+          -8.27
+        ],
+        [
+          0.93,
+          -5.17
+        ],
+        [
+          1.14,
+          8.27
+        ],
+        [
+          -1.76,
+          5.79
+        ],
+        [
+          -2.17,
+          -4.96
+        ]
+      ],
+      "color": "#C4F2FF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          4.65,
+          -1.03
+        ],
+        [
+          7.96,
+          1.03
+        ],
+        [
+          7.54,
+          7.23
+        ],
+        [
+          4.86,
+          8.27
+        ]
+      ],
+      "color": "#3A8FC0",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.51,
+      "y": -3.1,
+      "x2": -5.27,
+      "y2": -0.62,
+      "thickness": 1.03,
+      "color": "#C4F2FF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.75,
+      "y": 1.65,
+      "x2": -5.68,
+      "y2": 1.65,
+      "thickness": 1.03,
+      "color": "#C4F2FF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.75,
+      "y": -6.2,
+      "x2": 6.3,
+      "y2": -4.34,
+      "thickness": 1.03,
+      "color": "#C4F2FF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.72,
+      "y": -4.13,
+      "rx": 0.83,
+      "ry": 0.83,
+      "color": "#FFFFFF"
+    }
+  ]
+}
