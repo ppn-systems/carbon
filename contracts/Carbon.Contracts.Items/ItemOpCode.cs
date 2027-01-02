@@ -258,4 +258,10 @@ public static class ItemOpCode
 
     /// <summary>S2C: the outcome of a mail request, or the arrival of a letter.</summary>
     public const ushort MailNoticeEvent = 0x5920;
+
+    // ── Bags ────────────────────────────────────────────────────────────────────
+    // Bags that are opened (ADR-230).
+
+    /// <summary>S2C: what came out of a bag the player opened.</summary>
+    public const ushort ItemBagOpenedEvent = 0x5940;
 }
