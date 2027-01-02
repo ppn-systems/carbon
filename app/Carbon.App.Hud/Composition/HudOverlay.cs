@@ -72,19 +72,21 @@ public sealed class HudOverlay : IDisposable
 
         ToastFeedWidget toasts = new();
         this.Map = new LandMap(_surface, stores.MapsDirectory, toasts, session);
-        this.Elements = new ElementCatalog(_surface, this.Map, toasts, session);
-        _windows = new WindowCatalog(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
-        this.Input = new InputRouting(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
-        this.Typing = new TypingRouting(_surface, this.State.Windows, this.Input);
-        this.Flight = new TownFlight();
         this.Reveal = new HudReveal(
             id => session.Items.GetDisplayName(id),
             id => (byte)ItemRarities.Of(session.Items.Rules, id),
             () => this.Settings.Display.ReduceMotion,
             _surface.Cards.Card());
+        RevealVeil veil = new(session, this.Reveal);
+        _surface.Veil = veil;
+        this.Elements = new ElementCatalog(_surface, this.Map, toasts, session);
+        _windows = new WindowCatalog(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
+        this.Input = new InputRouting(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
+        this.Typing = new TypingRouting(_surface, this.State.Windows, this.Input);
+        this.Flight = new TownFlight();
         this.Stepper = new FrameStepper(
             _surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal, new BagOpeningWatch(
-                this.Reveal, session, session, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions));
+                this.Reveal, session, veil, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions));
         this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper, this.Reveal);
         this.Toasts = toasts;
     }

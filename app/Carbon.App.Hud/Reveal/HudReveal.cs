@@ -105,6 +105,9 @@ public sealed class HudReveal
     /// <summary>The jump key: takes the thing on the stage to its stop, or goes on to the next.</summary>
     public void Skip() => this.Show.Press(onRepeat: false);
 
+    /// <summary>Writes what has been won and not yet shown, and returns how many things that is.</summary>
+    internal int CopyHidden(Span<RevealPrize> into) => this.Show.CopyHidden(into);
+
     /// <summary>The close key.</summary>
     public void Escape() => this.Show.Escape();
 

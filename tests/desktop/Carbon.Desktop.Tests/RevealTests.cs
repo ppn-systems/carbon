@@ -3,9 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.Catalogs;
+using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Gameplay.Input;
+using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Reveal;
 using Carbon.App.Input;
+using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 
@@ -21,6 +25,7 @@ public sealed class RevealTests
 
     [Theory]
     [InlineData(1, 2.6f)]
+    [InlineData(3, 5f)]
     [InlineData(5, 7f)]
     [InlineData(8, 8f)]
     public void EveryReel_EndsOnItsThing_FromTheLeft_InTime(int count, float longest)
@@ -270,6 +275,67 @@ public sealed class RevealTests
         stage.Hud.Reveal.Show.IsLeaving.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSlots_ShowNothingOfAThing_BeforeItHasLanded(bool hadSome)
+    {
+        using WindowRecordStage stage = new();
+        Slots slots = new();
+        if (hadSome)
+        {
+            slots.Held[1] = new ItemSlot(10, 3);
+        }
+
+        RevealVeil veil = new(slots, stage.Hud.Reveal);
+        veil.Remember();
+
+        // The first thing joins a stack or starts one; the second takes a slot of its own.
+        slots.Held[1] = new ItemSlot(10, (hadSome ? 3 : 0) + 24);
+        slots.Held[12] = new ItemSlot(50, 1);
+        veil.MarkArrivals();
+        stage.Hud.Reveal.Open(7, "source", s_five.AsSpan(0, 2), []);
+        RevealShow show = stage.Hud.Reveal.Show;
+        int first = show.Content!.Prizes[0].ItemId == 10 ? 0 : 1;
+
+        for (float time = 0f; time < show.Timeline.Length; time += Frame)
+        {
+            show.Step(Frame, Vector2.Zero);
+            bool landed = show.Elapsed >= show.Timeline.LandAt(first);
+            veil.GetInventorySlot(1).Quantity.Should().Be((hadSome ? 3 : 0) + (landed ? 24 : 0));
+            veil.GetInventorySlot(12).Quantity.Should().Be(show.Elapsed >= show.Timeline.LandAt(1 - first) ? 1 : 0);
+        }
+
+        slots.Held[1].Quantity.Should().Be((hadSome ? 3 : 0) + 24, "only the drawing holds anything back");
+    }
+
+    [Fact]
+    public void ShowAll_AndClosing_LeaveNothingHidden()
+    {
+        RevealShow all = Shown(Content(5));
+        RevealShow closed = Shown(Content(5));
+        RevealPrize[] hidden = new RevealPrize[RevealShow.MostHidden];
+        Run(all, 0.5f);
+        Run(closed, 0.5f);
+        all.CopyHidden(hidden).Should().Be(5);
+
+        all.ShowAll();
+        closed.ShowAll();
+        closed.Press(onRepeat: false);
+
+        all.CopyHidden(hidden).Should().Be(0);
+        closed.CopyHidden(hidden).Should().Be(0);
+    }
+
+    [Fact]
+    public void MoreThingsThanItShows_AreCut_AndStayInTime()
+    {
+        RevealContent content = Content(9);
+
+        content.Prizes.Length.Should().Be(RevealContent.MostPrizes);
+        new RevealTimeline(content.Prizes.Length, Still: false).Length.Should().BeLessThanOrEqualTo(RevealTimeline.MostSeconds);
+    }
+
     [Fact]
     public void TheJumpKey_IsTheRevealsWhileThingsComeAndTheGamesAfter()
     {
@@ -309,6 +375,19 @@ public sealed class RevealTests
         {
             show.Step(Frame, Vector2.Zero);
         }
+    }
+
+    private sealed class Slots : IWorldInventoryView
+    {
+        public ItemSlot[] Held { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+
+        public SyncedItemCatalog Items { get; } = new();
+
+        public SyncedFoodCatalog Foods { get; } = new();
+
+        public byte SelectedHotbarSlot => 0;
+
+        public void CopyInventorySlots(Span<ItemSlot> destination) => this.Held.CopyTo(destination);
     }
 
     private sealed class Again : IRevealRepeat

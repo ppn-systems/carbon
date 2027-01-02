@@ -25,6 +25,9 @@ internal sealed class RevealShow
 
     private const int MostWaiting = 4;
 
+    /// <summary>The most things that can be still to show: the shown reveal's and the waiting ones'.</summary>
+    public const int MostHidden = RevealContent.MostPrizes * (MostWaiting + 1);
+
     private readonly RevealContent?[] _waiting = new RevealContent?[MostWaiting];
     private int _waitingCount;
     private Vector2? _openedAt;
@@ -69,6 +72,35 @@ internal sealed class RevealShow
         this.Content is null ? 0f
         : _leaving >= 0f ? 1f - Math.Clamp(_leaving / FadeSeconds, 0f, 1f)
         : Math.Clamp(this.Elapsed / RevealTimeline.AppearSeconds, 0f, 1f);
+
+    /// <summary>
+    /// Writes the things that have not landed in a cell yet, the waiting draws' too, and returns how many. A reveal that
+    /// is going hides nothing of its own.
+    /// </summary>
+    public int CopyHidden(Span<RevealPrize> into)
+    {
+        int count = 0;
+        if (this.Content is { } content && !this.IsLeaving)
+        {
+            for (int i = 0; i < content.Prizes.Length; i++)
+            {
+                if (this.Elapsed < this.Timeline.LandAt(i))
+                {
+                    into[count++] = content.Prizes[i];
+                }
+            }
+        }
+
+        for (int w = 0; w < _waitingCount; w++)
+        {
+            foreach (RevealPrize prize in _waiting[w]!.Prizes)
+            {
+                into[count++] = prize;
+            }
+        }
+
+        return count;
+    }
 
     /// <summary>
     /// Shows <paramref name="content"/>. With another on screen it waits for that one; from the same source it ends the
@@ -136,7 +168,8 @@ internal sealed class RevealShow
     {
         if (this.Content is not null && !this.IsLeaving)
         {
-            this.Finish();
+            // All at once: every cell has its thing, the last too.
+            this.JumpTo(this.Timeline.LandAt(this.Timeline.Count - 1));
         }
     }
 

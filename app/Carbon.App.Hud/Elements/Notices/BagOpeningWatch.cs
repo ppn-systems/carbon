@@ -17,6 +17,7 @@ namespace Carbon.App.Hud.Elements.Notices;
 internal sealed class BagOpeningWatch : IRevealRepeat
 {
     private readonly HudReveal _reveal;
+    private readonly RevealVeil _veil;
     private readonly IWorldInventoryView _inventory;
     private readonly IBagOpenings _openings;
     private readonly Func<Vector2> _at;
@@ -26,11 +27,12 @@ internal sealed class BagOpeningWatch : IRevealRepeat
     private ushort _bagItemId;
 
     internal BagOpeningWatch(
-        HudReveal reveal, IBagOpenings openings, IWorldInventoryView inventory, IHeroRequests hero, Func<Vector2> at, SlotReactions hotbar)
+        HudReveal reveal, IBagOpenings openings, RevealVeil veil, IHeroRequests hero, Func<Vector2> at, SlotReactions hotbar)
     {
         _reveal = reveal ?? throw new ArgumentNullException(nameof(reveal));
         _openings = openings ?? throw new ArgumentNullException(nameof(openings));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _veil = veil ?? throw new ArgumentNullException(nameof(veil));
+        _inventory = veil.Real;
         _at = at ?? throw new ArgumentNullException(nameof(at));
         _hero = hero ?? throw new ArgumentNullException(nameof(hero));
         _hotbar = hotbar ?? throw new ArgumentNullException(nameof(hotbar));
@@ -66,8 +68,11 @@ internal sealed class BagOpeningWatch : IRevealRepeat
     {
         if (_openings.BagOpening is not { } opening || opening.Serial == _told)
         {
+            _veil.Remember();
             return;
         }
+
+        _veil.MarkArrivals();
 
         _told = opening.Serial;
         _bagItemId = opening.BagItemId;
