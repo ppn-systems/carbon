@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "bags": [
+    {
+      "item": "tower_bag_1", "picks": 1,
+      "gemKinds": ["ruby", "topaz", "garnet", "emerald"],
+      "contents": [
+        { "item": "iron_ingot", "min": 1, "max": 3, "weight": 50 },
+        { "item": "rough_gem", "min": 1, "max": 1, "weight": 10 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
+        { "gem": 1, "weight": 10 }
+      ]
+    },
+    {
+      "item": "tower_bag_2", "picks": 2,
+      "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"],
+      "contents": [
+        { "item": "enchant_scroll_minor", "min": 1, "max": 1, "weight": 30 },
+        { "item": "steel_ingot", "min": 1, "max": 3, "weight": 30 },
+        { "item": "rough_gem", "min": 1, "max": 1, "weight": 8 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 6 },
+        { "gem": 1, "weight": 10 }
+      ]
+    },
+    {
+      "item": "tower_bag_3", "picks": 2,
+      "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"],
+      "contents": [
+        { "item": "enchant_scroll_minor", "min": 1, "max": 2, "weight": 24 },
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
+        { "item": "silverthorn_ingot", "min": 2, "max": 4, "weight": 28 },
+        { "item": "rough_gem", "min": 1, "max": 1, "weight": 14 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
+        { "gem": 1, "weight": 14 },
+        { "gem": 2, "weight": 4 }
+      ]
+    },
+    {
+      "item": "tower_bag_4", "picks": 3,
+      "gemKinds": ["ruby", "topaz", "garnet", "emerald"],
+      "contents": [
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 24 },
+        { "item": "emberite_ingot", "min": 1, "max": 3, "weight": 30 },
+        { "item": "rough_gem", "min": 1, "max": 2, "weight": 18 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 10 },
+        { "gem": 2, "weight": 14 }
+      ]
+    },
+    {
+      "item": "tower_bag_5", "picks": 3,
+      "gemKinds": ["sapphire", "amethyst", "turquoise", "jade"],
+      "contents": [
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 140 },
+        { "item": "enchant_scroll_ancient", "min": 1, "max": 1, "weight": 30 },
+        { "item": "starfall_ingot", "min": 1, "max": 2, "weight": 300 },
+        { "item": "rough_gem", "min": 1, "max": 2, "weight": 180 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 100 },
+        { "gem": 2, "weight": 120 },
+        { "gem": 3, "weight": 30 },
+        { "gem": 4, "weight": 3 }
+      ]
+    },
+    {
+      "item": "tower_bag_6", "picks": 3,
+      "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"],
+      "contents": [
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 140 },
+        { "item": "enchant_scroll_ancient", "min": 1, "max": 1, "weight": 30 },
+        { "item": "starfall_ingot", "min": 1, "max": 2, "weight": 300 },
+        { "item": "rough_gem", "min": 1, "max": 2, "weight": 180 },
+        { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 100 },
+        { "gem": 2, "weight": 120 },
+        { "gem": 3, "weight": 30 },
+        { "gem": 4, "weight": 2 },
+        { "gem": 5, "weight": 1 }
+      ]
+    },
+    {
+      "item": "gem_bag_1", "picks": 1,
+      "gemKinds": ["ruby", "topaz", "garnet", "emerald", "sapphire", "amethyst", "turquoise", "jade"],
+      "contents": [
+        { "gem": 1, "weight": 1 }
+      ]
+    },
+    {
+      "item": "gem_bag_2", "picks": 1,
+      "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"],
+      "contents": [
+        { "gem": 2, "weight": 1 }
+      ]
+    },
+    {
+      "item": "gem_bag_3", "picks": 1,
+      "gemKinds": ["ruby", "topaz", "garnet", "emerald", "sapphire", "amethyst", "turquoise", "jade", "citrine", "aquamarine", "pearl", "onyx"],
+      "contents": [
+        { "gem": 3, "weight": 1 }
+      ]
+    }
+  ]
+}

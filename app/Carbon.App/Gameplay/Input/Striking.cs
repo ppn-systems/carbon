@@ -1,13 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.App.Hud.Composition;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Charges;
+using Carbon.Maps.Data;
 
 namespace Carbon.App.Gameplay.Input;
 
@@ -21,7 +25,8 @@ internal sealed class Striking(
     IWorldCombatView combat,
     IHeroRequests hero,
     HudOverlay hud,
-    PointerOverHud pointer) : IPressHandler
+    PointerOverHud pointer,
+    ChargeAiming charges) : IPressHandler
 {
     private bool _pressIsTheWorlds;
 
@@ -77,12 +82,39 @@ internal sealed class Striking(
     private void Strike(Vector2 aim)
     {
         ItemSlot held = inventory.GetInventorySlot(inventory.SelectedHotbarSlot);
-        if (ItemUseRules.Refusal(inventory, terrain, combat, in held) is { } refusal)
+        if (charges.Refusal(in held) is { } refusal)
         {
             hud.Toasts.Push(refusal.Text, refusal.Tone);
             return;
         }
 
+        if (charges.TryGetHeld(out ItemChargeConfig? charge))
+        {
+            this.SetDown(aim, charge);
+            return;
+        }
+
         _ = hero.TryTriggerPrimaryAction(aim);
+    }
+
+    // A tile that takes no charge is said here too, and nothing is sent.
+    private void SetDown(Vector2 aim, ItemChargeConfig charge)
+    {
+        if (terrain.TryGetChunkWorld() is not { } world)
+        {
+            return;
+        }
+
+        ChargeSpot spot = charges.Judge(world, aim, charge, out int tileX, out int tileY);
+        if (spot != ChargeSpot.Free)
+        {
+            hud.Toasts.Push(GameText.Get(ChargeAiming.ReasonKey(spot)), NoticeTone.Warning);
+            return;
+        }
+
+        if (hero.TryTriggerPrimaryAction(aim))
+        {
+            terrain.Hazards.Charges.Asked(TileSpace.Middle(tileX, tileY, world.TileSize));
+        }
     }
 }

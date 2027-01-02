@@ -69,6 +69,7 @@ public sealed class DefaultMergeKeyPolicy : IMergeKeyPolicy
             ["tables"] = singleId,
             ["profiles"] = singleId,
             ["families"] = singleId,
+            ["bags"] = ArrayKeySelector.ByProperty("item"),
             ["fuels"] = ArrayKeySelector.ByProperty("item"),
             ["effects"] = keyOrId,
             ["enchants"] = keyOrId,

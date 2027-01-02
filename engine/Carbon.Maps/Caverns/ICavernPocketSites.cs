@@ -26,4 +26,10 @@ public interface ICavernPocketSites
 
     /// <summary>Gets the motherlode of the pocket in a cell (ADR-194 D7); <see langword="null"/> when it has none.</summary>
     Motherlodes.MotherlodeSite? MotherlodeOf(int cellX, int cellY);
+
+    /// <summary>
+    /// Gets the side chamber behind a cracked wall of the pocket in a cell (ADR-228 D11); <see langword="null"/> when it
+    /// has none.
+    /// </summary>
+    Hidden.HiddenChamberSite? HiddenChamberOf(int cellX, int cellY);
 }

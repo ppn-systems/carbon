@@ -68,7 +68,7 @@ public sealed class LavaPaintAheadTests
                 int lava = 0;
                 for (int i = 0; i < Chunk2D.Size * Chunk2D.Size; i++)
                 {
-                    lava += BiomeLand.IsLava(in chunk.GetTile(i % Chunk2D.Size, i / Chunk2D.Size)) ? 1 : 0;
+                    lava += chunk.GetTile(i % Chunk2D.Size, i / Chunk2D.Size).IsLava ? 1 : 0;
                 }
 
                 if (lava >= Chunk2D.Size * Chunk2D.Size / 4)

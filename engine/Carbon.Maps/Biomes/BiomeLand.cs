@@ -2,8 +2,6 @@
 
 using System;
 
-using Carbon.Maps.Data;
-
 namespace Carbon.Maps.Biomes;
 
 /// <summary>What kind of land a biome is, asked in one place so that a new biome is classed once (ADR-227).</summary>
@@ -27,10 +25,4 @@ public static class BiomeLand
     /// <summary>Gets whether the land is one of the four of the underworld (ADR-227 D6).</summary>
     public static bool IsUnderworld(BiomeKind biome) =>
         biome is BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire;
-
-    /// <summary>
-    /// Gets whether a tile is lava (ADR-227 D8): solid ground of the underworld no higher than the floor, where rock
-    /// stands above it and water has biomes of its own.
-    /// </summary>
-    public static bool IsLava(in MapTile tile) => tile.IsSolid && tile.HeightLevel == 0 && IsUnderworld(tile.Biome);
 }

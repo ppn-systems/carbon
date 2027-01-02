@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Audio;
 using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Events;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Effects.Sheets;
@@ -64,6 +65,18 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device, ResourceRoots resour
         }
 
         _layer.Update(terrain, events, _library, dt);
+    }
+
+    /// <summary>Has a sheet read before it is needed.</summary>
+    public void Prepare(VfxClipId clip) => _ = _library?.Request(clip, _layer.Presentation.ArtPixel > 0f, out _);
+
+    /// <summary>Starts an effect that no event of the feed asks for, as a blast's.</summary>
+    public void Play(in WorldVfxEvent effect)
+    {
+        if (_library is not null)
+        {
+            _layer.Play(in effect, _library);
+        }
     }
 
     /// <summary>Tells how this frame is presented.</summary>

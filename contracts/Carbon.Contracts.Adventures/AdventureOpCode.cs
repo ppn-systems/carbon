@@ -160,8 +160,11 @@ public static class AdventureOpCode
     /// <summary>C2S: leave the tower run; answered with <see cref="TowerChangedEvent"/>.</summary>
     public const ushort LeaveTower = 0x6126;
 
-    /// <summary>C2S: claim a milestone reward; answered with <see cref="TowerChangedEvent"/>.</summary>
+    /// <summary>C2S: take what waits at the Tower Keeper; answered with <see cref="TowerChangedEvent"/>.</summary>
     public const ushort ClaimTowerReward = 0x6128;
+
+    /// <summary>C2S: end the rest between two floors; answered with <see cref="TowerChangedEvent"/>.</summary>
+    public const ushort StartNextTowerFloor = 0x612A;
 
     /// <summary>S2C: tower progress and the state of the own run.</summary>
     public const ushort TowerChangedEvent = 0x6920;

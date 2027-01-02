@@ -338,7 +338,7 @@ public sealed class LavaWorldTests
     private static bool IsLavaTile(ChunkWorld2D world, int x, int y)
     {
         MapTile tile = world.Ground.PeekTile(x, y);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 
     // The west end of a stretch of lava with dry, level, empty floor before it.
@@ -354,7 +354,7 @@ public sealed class LavaWorldTests
                     for (int dx = -3; dx <= 4 && fits; dx++)
                     {
                         MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                        fits = dx < 0 ? tile.IsDryGround && tile.HeightLevel == 0 : BiomeLand.IsLava(in tile);
+                        fits = dx < 0 ? tile.IsDryGround && tile.HeightLevel == 0 : tile.IsLava;
                     }
                 }
 

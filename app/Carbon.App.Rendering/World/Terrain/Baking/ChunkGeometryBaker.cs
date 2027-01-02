@@ -23,6 +23,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using static Carbon.App.Rendering.World.Terrain.ChunkTerrainRenderer;
@@ -220,6 +221,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                if (HiddenChambers.Hides(world, wtx, wty))
+                {
+                    continue;
+                }
+
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
                 this.HoldsWidePiece |= IsWide(world, wtx, wty, art);
@@ -360,7 +366,8 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 float tileWorldX = cMinX + (lx * tileSize);
-                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                // The tile as drawn: floor behind a cracked wall is rock until the wall is down.
+                ref readonly MapTile tile = ref _ground.Tile(lx, ly);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 SkyReach reach = _sky[lx, ly];

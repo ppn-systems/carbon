@@ -40,7 +40,8 @@ internal sealed class WreckVoice(GameAudio audio)
         // A felled tree is heard to break when it meets the ground.
         if (impact.IsDestroyed && !(MapProp.IsTree(impact.PropType) && impact.Previous.IsFullStage))
         {
-            audio.PlayAt(AudioCueIds.HarvestBreak, impact.WorldPosition);
+            // A great rock splits with a sound of its own, the same whatever comes out.
+            audio.PlayAt(impact.PropType == MapPropKind.GreatRock ? AudioCueIds.RockSplit : AudioCueIds.HarvestBreak, impact.WorldPosition);
         }
     }
 

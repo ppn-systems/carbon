@@ -6,7 +6,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Landmarks;
 

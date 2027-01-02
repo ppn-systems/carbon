@@ -10,7 +10,6 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Creatures.Spawning;
 

@@ -56,7 +56,7 @@ public sealed class UnderworldSoundTests
             {
                 for (int dx = -r; dx <= r; dx += 4)
                 {
-                    if (BiomeLand.IsLava(world.Ground.PeekTile(dx, dy)))
+                    if (world.Ground.PeekTile(dx, dy).IsLava)
                     {
                         return (dx, dy);
                     }

@@ -6,7 +6,6 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Tests;
 
@@ -96,9 +95,10 @@ internal sealed class DeepShaftMine : IDisposable
 
     public void Dispose() => this.Floor.Dispose();
 
-    // The floor of a made plan, read back.
+    // The floor of a made plan, read back as it was when the shaft was chosen: a hidden chamber is carved after that.
     private static CavernFloor FloorOf(CavernPocketPlan plan, in CaveEntranceSite site)
     {
+        HashSet<(int X, int Y)> chamber = plan.HiddenChamber is { } hidden ? [.. hidden.Floor, .. hidden.Wall] : [];
         CavernFloor floor = new();
         for (int y = 0; y < CavernPocketPlan.GridSize; y++)
         {
@@ -106,7 +106,7 @@ internal sealed class DeepShaftMine : IDisposable
             {
                 _ = plan.TrySampleTile(
                     site.TileX + x - CavernPocketPlan.HalfExtent, site.TileY + y - CavernPocketPlan.HalfExtent, out MapTile tile);
-                if (!tile.IsSolid)
+                if (!tile.IsSolid && !chamber.Contains((site.TileX + x - CavernPocketPlan.HalfExtent, site.TileY + y - CavernPocketPlan.HalfExtent)))
                 {
                     floor.Open(x, y, default);
                 }

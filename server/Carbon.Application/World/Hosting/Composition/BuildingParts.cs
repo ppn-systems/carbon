@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Underworld;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Construction.Damage;
 using Carbon.Application.World.Construction.Doors;

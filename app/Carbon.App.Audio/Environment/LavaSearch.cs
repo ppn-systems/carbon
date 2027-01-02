@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.App.Audio.Environment;
@@ -27,7 +26,7 @@ public static class LavaSearch
             for (int dx = -RadiusTiles; dx <= RadiusTiles; dx++)
             {
                 int d2 = (dx * dx) + (dy * dy);
-                if (d2 < nearest && BiomeLand.IsLava(world.Ground.PeekTile(heroTileX + dx, heroTileY + dy)))
+                if (d2 < nearest && world.Ground.PeekTile(heroTileX + dx, heroTileY + dy).IsLava)
                 {
                     nearest = d2;
                     lava = new Vector2((heroTileX + dx + 0.5f) * world.TileSize, (heroTileY + dy + 0.5f) * world.TileSize);

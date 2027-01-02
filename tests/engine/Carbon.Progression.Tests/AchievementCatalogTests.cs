@@ -12,11 +12,11 @@ namespace Carbon.Progression.Tests;
 public sealed class AchievementCatalogTests
 {
     [Fact]
-    public void Shipped_HasFortyEightAchievementsAndNineteenTitles_WithEveryIdOnce()
+    public void Shipped_HasFortyNineAchievementsAndNineteenTitles_WithEveryIdOnce()
     {
         AchievementCatalog catalog = AchievementCatalog.LoadEmbedded();
 
-        catalog.Achievements.Should().HaveCount(48);
+        catalog.Achievements.Should().HaveCount(49);
         catalog.Achievements.Select(a => a.Id).Should().OnlyHaveUniqueItems();
         catalog.Achievements.Where(a => a.Title.Length > 0).Select(a => a.Title).Should().OnlyHaveUniqueItems().And.HaveCount(19);
         catalog.Achievements.GroupBy(a => a.Group).Should().HaveCount(6).And.OnlyContain(g => g.Count() <= 9, "the tab lists nine rows");

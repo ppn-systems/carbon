@@ -38,7 +38,7 @@ internal sealed class TerrainSpeed(TileGround ground, PieceStore pieces, WorldWa
             return water.Rules.SpeedAtDepth(water.GetWaterDepthAt(worldPosition));
         }
 
-        if (BiomeLand.IsLava(in tile))
+        if (tile.IsLava)
         {
             // Heavy to move in, by the water's own speeds: from those of its shore to that of swimming (water.json).
             float depth = LavaWading.DepthAt(ground, worldPosition);
@@ -52,6 +52,6 @@ internal sealed class TerrainSpeed(TileGround ground, PieceStore pieces, WorldWa
     {
         (int tx, int ty) = TileSpace.TileOf(worldPosition, ground.TileSize);
         MapTile tile = ground.PeekTile(tx, ty);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 }

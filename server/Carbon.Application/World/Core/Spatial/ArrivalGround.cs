@@ -5,7 +5,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Application.World.Core.Spatial;
 

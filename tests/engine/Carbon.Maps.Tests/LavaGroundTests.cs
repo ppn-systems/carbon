@@ -113,9 +113,9 @@ public sealed class LavaGroundTests
             MapTile lava = new(land, 0.5f, 0.5f, 0.5f, IsSolid: true, 0, HeightLevel: 0);
             MapTile rock = lava with { HeightLevel = 2 };
 
-            BiomeLand.IsLava(in lava).Should().BeTrue();
+            lava.IsLava.Should().BeTrue();
             lava.IsRock.Should().BeFalse();
-            BiomeLand.IsLava(in rock).Should().BeFalse();
+            rock.IsLava.Should().BeFalse();
             rock.IsRock.Should().BeTrue();
         }
     }
@@ -146,7 +146,7 @@ public sealed class LavaGroundTests
             for (int dx = -2; dx <= 5; dx++)
             {
                 MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                bool fits = dx < 0 ? tile.IsDryGround && tile.HeightLevel == 0 : BiomeLand.IsLava(in tile);
+                bool fits = dx < 0 ? tile.IsDryGround && tile.HeightLevel == 0 : tile.IsLava;
                 if (!fits)
                 {
                     return false;

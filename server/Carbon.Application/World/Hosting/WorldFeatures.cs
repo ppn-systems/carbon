@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Data.Stores.World;
+using Carbon.Application.World.Blasts;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Admin;
@@ -161,6 +162,8 @@ internal sealed class WorldFeatures
     public required RainOnFire RainOnFire { get; init; }
 
     public required LightningStep Lightning { get; init; }
+
+    public required BlastStep Blasts { get; init; }
 
     public required Rain Rain { get; init; }
 
@@ -333,6 +336,9 @@ internal sealed class WorldFeatures
 
     /// <summary>Gets the packs the motherlodes call.</summary>
     public required MotherlodePacks MotherlodePacks { get; init; }
+
+    /// <summary>Gets what the great rocks hold.</summary>
+    public required GreatRocks GreatRocks { get; init; }
 
     /// <summary>Gets the coming back of the motherlodes.</summary>
     public required MotherlodeRegrowth MotherlodeRegrowth { get; init; }
