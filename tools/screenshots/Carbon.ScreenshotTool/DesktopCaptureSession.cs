@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Launch;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Composition;
@@ -96,6 +97,8 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
         private readonly CaptureDrivers _drivers;
         private readonly AutoCapture _capture;
         private Func<string?>? _missing;
+        private readonly DreadPin? _dread;
+        private int _frame;
 
         public WorldCaptureAdapter(CaptureSetup setup)
         {
@@ -103,12 +106,20 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
             _preview = PreviewList.Create(new PreviewSeed(setup.Session, setup.Hud, setup.Words, setup.Automation.UiPreview ?? string.Empty, string.Empty));
             _drivers = new CaptureDrivers(DriverList.Create(setup, _preview));
             _capture = new AutoCapture(setup.Automation, setup.Words);
+            _dread = DreadPin.Read(setup.Words.Dread);
         }
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _drivers.PinInput(
             _setup.Words.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input);
 
-        public void BeforeUpdate(int frame) => _drivers.Update(frame);
+        public void BeforeUpdate(int frame)
+        {
+            _frame = frame;
+            _drivers.Update(frame);
+        }
+
+        public DreadView PinDread(DreadView seen, Vector2 hero, float tileSize) =>
+            _dread is { } pin ? pin.Over(in seen, hero, tileSize, _capture.FramesSince(_frame)) : seen;
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
         {

@@ -2,6 +2,7 @@
 
 using Carbon.App.Abstractions.Audio;
 using Carbon.App.Abstractions.World.Combat;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Audio.Tracking;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Attacks;
@@ -182,10 +183,29 @@ internal static class WorldSoundCues
         BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.AmbienceDesert,
         BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => AudioCueIds.AmbienceBeach,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
-        BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => AudioCueIds.AmbienceVolcanic,
-        BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest => AudioCueIds.AmbienceCave,
+        BiomeKind.VolcanicAshland => AudioCueIds.AmbienceVolcanic,
+        BiomeKind.Cavern => AudioCueIds.AmbienceCave,
+        BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.AmbienceUnderworld,
         BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
+    };
+
+    /// <summary>The cue of a sign that is heard; <see langword="null"/> for one that makes no sound.</summary>
+    public static string? SignCue(SignKind kind) => kind switch
+    {
+        SignKind.Steps => AudioCueIds.DreadSteps,
+        SignKind.Stone => AudioCueIds.DreadStone,
+        SignKind.Drag => AudioCueIds.DreadDrag,
+        SignKind.Breath => AudioCueIds.DreadBreath,
+        SignKind.Knock => AudioCueIds.DreadKnock,
+        SignKind.Whisper => AudioCueIds.DreadWhisper,
+        SignKind.Groan => AudioCueIds.DreadGroan,
+        SignKind.Shape => AudioCueIds.DreadPass,
+        SignKind.LanternSinks => AudioCueIds.DreadGutter,
+        SignKind.GlowcapsDark => AudioCueIds.DreadWilt,
+        SignKind.Ripple => AudioCueIds.DreadDrip,
+        SignKind.LateReflection => AudioCueIds.DreadChime,
+        SignKind.None or SignKind.Hush or SignKind.Eyes or _ => null,
     };
 
     /// <summary>

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Audio;
 using Carbon.App.Audio.Playback;
@@ -53,7 +54,7 @@ internal sealed class SceneSound
     }
 
     /// <summary>Sounds a frame that shows the world, under the death screen and the pause menu too.</summary>
-    public void Play(HudState state, float dt)
+    public void Play(HudState state, DreadView dread, float dt)
     {
         if (_held)
         {
@@ -61,6 +62,7 @@ internal sealed class SceneSound
         }
 
         WorldSoundFrame frame = _probe.Read(state, _camera.Position, _world.NightFactor > 0.5f, _world.RainIntensity, _world.Feel.ReduceMotion, dt);
+        frame.Dread = dread;
         this.Director.Update(in frame, _terrain.RemoteEntities, dt);
     }
 }
