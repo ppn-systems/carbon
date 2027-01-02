@@ -26,19 +26,13 @@ public sealed class CreatureSystems
         MonsterBrainSystem brain,
         AttackSystem attacks,
         MonsterSpawnerSystem spawner,
-        BossLairSystem? bossLairs,
-        IReadOnlyList<BossLairSystem> landBossLairs,
-        BossLairSystem? cavernBossLairs,
-        BossLairSystem? underworldBossLairs)
+        in LairSystems lairs)
     {
         this.Ai = ai;
         this.Brain = brain;
         this.Attacks = attacks;
         this.Spawner = spawner;
-        this.BossLairs = bossLairs;
-        this.LandBossLairs = landBossLairs;
-        this.CavernBossLairs = cavernBossLairs;
-        this.UnderworldBossLairs = underworldBossLairs;
+        (this.BossLairs, this.LandBossLairs, this.CavernBossLairs, this.UnderworldBossLairs) = lairs;
     }
 
     /// <summary>Gets the AI behavior system.</summary>
@@ -141,6 +135,10 @@ public sealed class CreatureSystems
             }
         }
 
-        return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs, cavernBossLairs, underworldBossLairs);
+        return new CreatureSystems(aiSystem, brain, attacks, spawner, new LairSystems(bossLairs, landLairs, cavernBossLairs, underworldBossLairs));
     }
+
+    // The lair systems of every layer, handed to the constructor as one group.
+    private readonly record struct LairSystems(
+        BossLairSystem? Abyss, IReadOnlyList<BossLairSystem> Land, BossLairSystem? Cavern, BossLairSystem? Underworld);
 }

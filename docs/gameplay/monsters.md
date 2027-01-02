@@ -48,6 +48,10 @@ enough to step out of; its spells leave the ground burning for some seconds, wid
 strikes harder still. Your map marks the lair once you have seen the keeper, and the codex has a page for the keeper and
 one for the lair.
 
+![The keeper's sweep, slam and ring of fire beside a hero](../screenshots/473-the-keeper-of-the-root-fire/keeper_attacks_1.png)
+![The wider fire of the second phase and the slam in rage](../screenshots/473-the-keeper-of-the-root-fire/keeper_attacks_2.png)
+![The keeper falls](../screenshots/473-the-keeper-of-the-root-fire/keeper_death.png)
+
 When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](../world/travel-and-shrines.md)).
 
 Some ground species also appear on a schedule for everyone to fight ([world-boss.md](world-boss.md)).
