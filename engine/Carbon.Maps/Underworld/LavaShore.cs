@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
