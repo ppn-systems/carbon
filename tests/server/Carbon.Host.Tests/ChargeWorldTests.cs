@@ -3,16 +3,19 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Application.World.Actors;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Progression.Actors;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -238,6 +241,21 @@ public sealed class ChargeWorldTests
         f.H.Step(Burnt);
 
         f.Health(other).Should().Be(100f);
+    }
+
+    [Fact]
+    public void AVillagerBesideIt_IsNotHurt()
+    {
+        Fixture f = new("ember_charge");
+        ulong villager = WorldProbe.Villagers(f.H.World).Spawn(new NpcActorProfile(
+            EntityKind.Npc, WorldActorCatalog.GeneralTrader, "trader", 1, new Vector2(3f * Tile, 0f), 100f, 0f, 8f, 0f, 1UL));
+        f.H.Simulation.TryGetEntityByNetworkId(villager, out Entity body).Should().BeTrue();
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.H.Simulation.Entities.GetHealth(body).Current.Should().Be(100f);
+        f.H.Sinks.CombatHits.Should().BeEmpty();
     }
 
     [Fact]
