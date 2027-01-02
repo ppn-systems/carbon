@@ -39,7 +39,7 @@ internal static class DreadPainter
         }
         else if (sign.Kind == SignKind.Ripple)
         {
-            RippleSign.Draw(batch, in sign, frame.TileSize, WildPixels.Of(batch));
+            RippleSign.Draw(batch, in sign, frame.Chunks, WildPixels.Of(batch));
         }
     }
 

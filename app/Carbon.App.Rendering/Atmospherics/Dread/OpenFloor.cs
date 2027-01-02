@@ -27,6 +27,23 @@ internal static class OpenFloor
         return WaterWading.IsWater(tile.Biome) && !world.Buildings.TryGetStructure(tileX, tileY, out _);
     }
 
+    /// <summary>Gets whether a tile lies in water, water all around it, with nothing standing there.</summary>
+    public static bool IsOpenWater(ChunkWorld2D world, int tileX, int tileY)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (!IsWater(world, tileX + dx, tileY + dy))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return !HoldsProp(world, tileX, tileY, PropSpan, crystalsOnly: false);
+    }
+
     /// <summary>Gets whether a crystal stands on a tile.</summary>
     public static bool HoldsCrystal(ChunkWorld2D world, int tileX, int tileY) => HoldsProp(world, tileX, tileY, 0.75f, crystalsOnly: true);
 

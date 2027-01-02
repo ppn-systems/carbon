@@ -35,8 +35,7 @@ internal sealed class DreadGround : IDreadGround
 
     /// <inheritdoc/>
     public bool IsStillWater(int tileX, int tileY) =>
-        _world is { } world && this.IsUnattended(world, tileX, tileY) && OpenFloor.IsWater(world, tileX, tileY) &&
-        OpenFloor.IsWater(world, tileX - 1, tileY) && OpenFloor.IsWater(world, tileX + 1, tileY);
+        _world is { } world && this.IsUnattended(world, tileX, tileY) && OpenFloor.IsOpenWater(world, tileX, tileY);
 
     /// <inheritdoc/>
     public bool IsCrystal(int tileX, int tileY) =>

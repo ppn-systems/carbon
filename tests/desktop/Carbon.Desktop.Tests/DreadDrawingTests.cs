@@ -127,6 +127,18 @@ public sealed class DreadDrawingTests
     }
 
     [Fact]
+    public void A_ring_is_drawn_on_water_only()
+    {
+        using GeometryCapture capture = new();
+        ChunkWorld2D world = Underworld();
+        WorldFrame frame = Frame(world, ImpactFeelOptions.Default);
+        int floor = capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, default)).Count;
+        DreadView onDryGround = Running(SignKind.Ripple, 1f);
+
+        capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in onDryGround)).Count.Should().Be(floor);
+    }
+
+    [Fact]
     public void A_frame_with_a_sign_running_allocates_nothing()
     {
         using GeometryCapture capture = new();
