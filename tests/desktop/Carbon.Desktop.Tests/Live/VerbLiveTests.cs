@@ -57,6 +57,8 @@ public sealed class VerbLiveTests
 
             // The live server stands a double in for the achievement ledger, whose answers its own tests cover.
             await verbs.ReachedAsync<ListAchievements>().ConfigureAwait(true);
+            // Apart from the other gem verbs: six in a row are more than the burst of their one budget.
+            await verbs.MutatedAsync<CombineAllGems>().ConfigureAwait(true);
             await verbs.ReachedAsync<SelectTitle>(p => p.TitleId = string.Empty).ConfigureAwait(true);
             await verbs.AnsweredAsync<ListBounties, BountyBoardReply>().ConfigureAwait(true);
             await verbs.AnsweredAsync<AcceptBounty, BountyBoardReply>().ConfigureAwait(true);
@@ -106,7 +108,6 @@ public sealed class VerbLiveTests
             await verbs.MutatedAsync<RemoveGem>().ConfigureAwait(true);
             await verbs.MutatedAsync<CutGem>().ConfigureAwait(true);
             await verbs.MutatedAsync<CombineGems>().ConfigureAwait(true);
-            await verbs.MutatedAsync<CombineAllGems>().ConfigureAwait(true);
             await verbs.AnsweredAsync<DrillSocket, DrillSocketReply>(p => p.Attempts = 1).ConfigureAwait(true);
 
             live.ShouldHaveSent(

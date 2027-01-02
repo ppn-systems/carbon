@@ -65,6 +65,47 @@ public sealed class WindowFocusControlsTests : IDisposable
     }
 
     [Fact]
+    public void CombineTab_OffersItsKindsItsLevelsAndOnlyTheButtonsThatCanRun()
+    {
+        _world.Inventory[0] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, 1)), 2);
+        this.OpenForge(tab: 3);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        List<RectangleF> always =
+        [
+            .. Tabs(ox, oy),
+            .. Enum.GetValues<GemKind>().Select(kind => CombineLayout.KindRect(ox, oy, kind)),
+            .. Enumerable.Range(1, Gem.Levels).Select(level => CombineLayout.LevelRect(ox, oy, level)),
+            ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+            .. Switch(ox, oy),
+        ];
+
+        this.ForgeControls().Should().BeEquivalentTo(always, "two gems are too few and no rough gem is carried");
+
+        _world.Inventory[0] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, 1)), 3);
+        _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
+
+        this.ForgeControls().Should().BeEquivalentTo(
+            always.Append(CombineLayout.OneRect(ox, oy)).Append(CombineLayout.AllRect(ox, oy)).Append(CombineLayout.CutRect(ox, oy)));
+    }
+
+    [Fact]
+    public void SocketTab_LeadsToTheCombineTabWithTheGemItShows()
+    {
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 1);
+        _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).DrillNext());
+        _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Pearl, 2)), 1);
+        this.OpenForge(tab: 2);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        RectangleF open = SocketLayout.CombineOpenRect(ox, oy);
+        WindowInput press = new(new Vector2(open.X + (open.Width * 0.5f), open.Y + (open.Height * 0.5f)), Width, Height);
+
+        _ = _hud.ForgeWindow.HandlePointer(in press);
+
+        _hud.ForgeWindow.Widget.Tab.Should().Be(ForgeTab.Combine);
+        this.ForgeControls().Should().Contain(CombineLayout.LevelRect(ox, oy, 2));
+    }
+
+    [Fact]
     public void EnchantTab_OffersItsLinesAndTheActionOnlyWhileItCanRun()
     {
         ItemEnchantments two = new(0x0102_0101UL, 2);
@@ -128,6 +169,7 @@ public sealed class WindowFocusControlsTests : IDisposable
             SocketLayout.SocketRect(ox, oy, 0, 1),
             .. Enum.GetValues<GemKind>().Select(kind => SocketLayout.KindRect(ox, oy, kind)),
             .. Enumerable.Range(1, Gem.Levels).Select(level => SocketLayout.LevelRect(ox, oy, level)),
+            SocketLayout.CombineOpenRect(ox, oy),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
             .. Switch(ox, oy),
         ];
