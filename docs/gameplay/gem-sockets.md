@@ -44,7 +44,7 @@ It shows the kinds with how many of each the bag holds, the five levels of the c
 into the next, and what the chosen gem and the next give in a weapon and in armour. It opens on a gem that can be combined
 and paid for, and its tab wears a mark while there is one. The socket tab leads to it with the gem it shows. The bag's
 answer plays the combination: the three run together and a light grows with the level; Reduce Motion, Reduce Flashes and
-low graphics quality tone it down. `CombineAllGems` asks for all of a kind; one combination uses `SocketItemRequest`.
+low graphics quality tone it down. `CombineAllGems` asks for all of a kind and `CombineGems` for one combination.
 
 Levels IV and V come from combining. ADR-226 D4 also gives them to the high chests of the tower, which are not in the game yet.
 

@@ -123,7 +123,7 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
             frame.Window.SpriteBatch, frame.Window.Font, GameText.Get("forge.socket.cut_hint"), CutHintRect(forge.Ox, forge.Oy), UiPalette.TextMuted, scale: UiMetrics.CaptionScale);
 
         long fee = top ? 0L : forge.Rules.Gems.GetCombineGold(picked.Level + 1);
-        Price(in frame, signs, GameText.Get("forge.combine.one"), fee, gold >= fee, OneRect(forge.Ox, forge.Oy), tab.CanCombineOne(in forge));
+        Price(in frame, signs, GameText.Get("forge.combine.single"), fee, gold >= fee, OneRect(forge.Ox, forge.Oy), tab.CanCombineOne(in forge));
         Price(in frame, signs, _words.All, all.Gold, affordable: true, AllRect(forge.Ox, forge.Oy), tab.CanCombineAll(in forge));
         RectangleF cut = CutRect(forge.Ox, forge.Oy);
         UiButton.DrawLabel(
