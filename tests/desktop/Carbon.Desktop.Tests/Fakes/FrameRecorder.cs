@@ -37,7 +37,7 @@ internal static unsafe class FrameRecorder
     private static Dictionary<uint, uint>? s_strides;
 
     [ThreadStatic]
-    private static HashSet<(float X, float Y, float U, float V)>? s_points;
+    private static Dictionary<(float X, float Y, float U, float V), int>? s_points;
 
     [ThreadStatic]
     private static uint s_buffers;
@@ -47,11 +47,11 @@ internal static unsafe class FrameRecorder
 
     /// <summary>
     /// Runs <paramref name="draw"/> and returns every corner it drew: its place and, for a textured one, what of the
-    /// texture it shows. Colours are left out, so two frames that differ only in light give the same set.
+    /// texture it shows, with how often it was drawn. Colours are left out, so two frames that differ only in light agree.
     /// </summary>
-    public static HashSet<(float X, float Y, float U, float V)> Corners(Action draw)
+    public static Dictionary<(float X, float Y, float U, float V), int> Corners(Action draw)
     {
-        HashSet<(float X, float Y, float U, float V)> points = [];
+        Dictionary<(float X, float Y, float U, float V), int> points = [];
         s_points = points;
         try
         {
@@ -98,7 +98,8 @@ internal static unsafe class FrameRecorder
             {
                 float* at = (float*)vertex;
                 bool textured = stride >= 5 * sizeof(float);
-                _ = points.Add((at[0], at[1], textured ? at[3] : 0f, textured ? at[4] : 0f));
+                (float, float, float, float) corner = (at[0], at[1], textured ? at[3] : 0f, textured ? at[4] : 0f);
+                points[corner] = points.GetValueOrDefault(corner) + 1;
             }
         }
 

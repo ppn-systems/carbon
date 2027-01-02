@@ -215,6 +215,11 @@ public sealed class UnderworldMoodTests
 
                 localizer.TryGet(key, out string text).Should().BeTrue(key);
                 text.Should().NotBeNullOrWhiteSpace();
+                if (language != "en")
+                {
+                    // A line that fell back to English is not written.
+                    text.Should().NotBe(EnglishText.Create().TryGet(key, out string english) ? english : string.Empty);
+                }
             }
         }
     }

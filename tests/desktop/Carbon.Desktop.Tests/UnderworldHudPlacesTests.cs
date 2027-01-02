@@ -48,13 +48,13 @@ public sealed class UnderworldHudPlacesTests
                 hud.Painter.Render(world, sprites, Width, Height, 1f / 60f);
             }
 
-            HashSet<(float X, float Y, float U, float V)> above = FrameRecorder.Corners(() => hud.Painter.Render(world, sprites, Width, Height, 0f));
+            Dictionary<(float X, float Y, float U, float V), int> above = FrameRecorder.Corners(() => hud.Painter.Render(world, sprites, Width, Height, 0f));
 
             // The same world and the same moment: only the sense is told that the hero is below.
             IWorldTerrainView deep = Substitute.For<IWorldTerrainView>();
             deep.TryGetChunkWorld().Returns(new ChunkWorld2D(new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL)), 32f));
             hud.Stepper.Underworld.Step(deep, 0.95f, 60f, new DisplaySettings());
-            HashSet<(float X, float Y, float U, float V)> below = FrameRecorder.Corners(() => hud.Painter.Render(world, sprites, Width, Height, 0f));
+            Dictionary<(float X, float Y, float U, float V), int> below = FrameRecorder.Corners(() => hud.Painter.Render(world, sprites, Width, Height, 0f));
 
             above.Should().HaveCountGreaterThan(500, "the frame is a filled HUD");
 
@@ -64,9 +64,9 @@ public sealed class UnderworldHudPlacesTests
             RectangleF map = RightColumnLayout.GetMinimapMapRect(Width);
             (float X, float Y, float U, float V)[] lost =
             [
-                .. above.Where(p => !below.Contains(p)
+                .. above.Keys.Where(p => below.GetValueOrDefault(p) < above[p]
                     && !(p.X >= clock.X && p.X <= clock.Right && p.Y >= clock.Y && p.Y <= clock.Bottom)
-                    && MathF.Abs(Vector2.Distance(new Vector2(p.X, p.Y), map.Center) - (map.Width * 0.5f)) > 0.5f),
+                    && !IsOfTheWash(new Vector2(p.X, p.Y), in map)),
             ];
             lost.Should().BeEmpty("every plate, bar, slot, mark and word stays where it is and says what it said");
         }
@@ -74,5 +74,12 @@ public sealed class UnderworldHudPlacesTests
         {
             GameText.Current = previous;
         }
+    }
+
+    // The wash is a filled disc over the radar: its middle and the corners on its rim.
+    private static bool IsOfTheWash(Vector2 at, in RectangleF map)
+    {
+        float away = Vector2.Distance(at, map.Center);
+        return away < 0.5f || MathF.Abs(away - (map.Width * 0.5f)) < 0.5f;
     }
 }
