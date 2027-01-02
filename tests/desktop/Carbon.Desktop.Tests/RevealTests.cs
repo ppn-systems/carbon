@@ -1,0 +1,225 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.App.Gameplay.Input;
+using Carbon.App.Hud.Reveal;
+using Carbon.App.Input;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The reveal of a draw (ADR-230 D6, D7): its times, its presses, and that it only pictures what is done.</summary>
+[Collection("GameText")]
+public sealed class RevealTests
+{
+    private const float Frame = 1f / 60f;
+
+    private static readonly RevealPrize[] s_five = [new(50, 1), new(10, 24), new(40, 1), new(20, 6), new(30, 2)];
+
+    [Theory]
+    [InlineData(1, 2.5f)]
+    [InlineData(5, 4.5f)]
+    [InlineData(8, 4.5f)]
+    public void EveryReel_EndsOnItsThing_FromTheLeft_InTime(int count, float longest)
+    {
+        RevealContent content = Content(count);
+        RevealTimeline timeline = new(count, Still: false);
+
+        timeline.Length.Should().BeLessThanOrEqualTo(longest);
+        for (int reel = 0; reel < count; reel++)
+        {
+            int length = timeline.ReelLength(reel);
+            timeline.ReelPosition(reel, timeline.StopAt(reel)).Should().Be(length);
+            RevealReel.ItemAt(content, reel, length, length, shown: 3).Should().Be(content.Prizes[reel].ItemId);
+            if (reel > 0)
+            {
+                timeline.StopAt(reel).Should().BeGreaterThan(timeline.StopAt(reel - 1));
+            }
+        }
+    }
+
+    [Fact]
+    public void TheThings_AreShownByRarity_TheRarestLast()
+    {
+        RevealContent content = Content(5);
+
+        content.Prizes.ToArray().Should().Equal(
+            new RevealPrize(10, 24), new RevealPrize(20, 6), new RevealPrize(30, 2), new RevealPrize(40, 1), new RevealPrize(50, 1));
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(0.6f)]
+    [InlineData(1.5f)]
+    [InlineData(2.5f)]
+    public void APress_AtAnyMoment_EndsTheSame_WithEverythingShown(float at)
+    {
+        RevealShow show = Shown(Content(5));
+        Run(show, at);
+
+        show.Press(onRepeat: false);
+        show.Step(Frame, Vector2.Zero);
+
+        show.IsRolling.Should().BeFalse();
+        show.IsLeaving.Should().BeFalse("the first press only ends the rolling");
+        for (int reel = 0; reel < 5; reel++)
+        {
+            show.Timeline.ReelPosition(reel, show.Elapsed).Should().Be(show.Timeline.ReelLength(reel));
+        }
+
+        show.Press(onRepeat: false);
+        Run(show, RevealShow.FadeSeconds + Frame);
+        show.IsOpen.Should().BeFalse("the second press closes it");
+    }
+
+    [Fact]
+    public void WithReducedMotion_NothingRollsOrShakes()
+    {
+        RevealShow show = new();
+        show.Show(Content(5), reduceMotion: true);
+        for (float time = 0f; time < 1f; time += Frame)
+        {
+            show.Step(Frame, Vector2.Zero);
+            show.Timeline.Shake(show.Elapsed, out float aside, out float swell, out _);
+            (aside, swell).Should().Be((0f, 0f));
+            for (int reel = 0; reel < 5; reel++)
+            {
+                show.Timeline.ReelLength(reel).Should().Be(0);
+                show.Timeline.ReelPosition(reel, show.Elapsed).Should().Be(0f);
+            }
+        }
+    }
+
+    [Fact]
+    public void PassingPictures_NeverStandAfterTheStop_AndNoneAtAllStillRolls()
+    {
+        ushort[] passing = [91, 92, 93];
+        RevealContent content = Content(2, passing);
+        RevealContent bare = Content(2);
+        RevealTimeline timeline = new(2, Still: false);
+        for (int reel = 0; reel < 2; reel++)
+        {
+            int length = timeline.ReelLength(reel);
+            for (int place = 0; place < length; place++)
+            {
+                passing.Should().Contain(RevealReel.ItemAt(content, reel, place, length, shown: 7));
+                new ushort[] { 10, 50 }.Should().Contain(RevealReel.ItemAt(bare, reel, place, length, shown: 7));
+            }
+
+            RevealReel.ItemAt(content, reel, length, length, shown: 7).Should().Be(content.Prizes[reel].ItemId);
+        }
+    }
+
+    [Fact]
+    public void ItGoes_WhenLeftAlone_OrWalkedAwayFrom_ButNotForAStep()
+    {
+        RevealShow left = Shown(Content(1));
+        Run(left, left.Timeline.Length + RevealShow.HoldSeconds + 1f);
+        left.IsOpen.Should().BeFalse();
+
+        RevealShow walked = Shown(Content(1));
+        walked.Step(Frame, Vector2.Zero);
+        walked.Step(Frame, new Vector2(RevealShow.WalkAway - 1f, 0f));
+        walked.IsLeaving.Should().BeFalse("the hero may walk while it is shown");
+        walked.Step(Frame, new Vector2(RevealShow.WalkAway + 1f, 0f));
+        walked.IsLeaving.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ANewDraw_WaitsForAnother_AndEndsTheRollingOfItsOwnSource()
+    {
+        RevealShow show = Shown(Content(1));
+        show.Step(Frame, Vector2.Zero);
+        show.Show(new RevealContent(8, "other", s_five.AsSpan(0, 1), Rarity, []), reduceMotion: false);
+        show.IsRolling.Should().BeTrue("a draw of another source waits");
+
+        show.Show(Content(1), reduceMotion: false);
+
+        show.IsRolling.Should().BeFalse();
+    }
+
+    [Fact]
+    public void TheButtonOfTheNextDraw_Asks_AndEnterAloneDoesNot()
+    {
+        Again again = new();
+        RevealShow show = Shown(new RevealContent(7, "source", s_five, Rarity, [], again));
+        show.Press(onRepeat: true);
+        again.Asked.Should().Be(0, "a press ends the rolling first");
+
+        show.Press(onRepeat: true);
+
+        again.Asked.Should().Be(1);
+        show.IsLeaving.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ThePressThatCloses_DoesNothingInTheWorld_AndTheHeroStillWalks()
+    {
+        using WindowRecordStage stage = new();
+        stage.Hud.Reveal.Open(7, "source", s_five.AsSpan(0, 1), []);
+        RevealPresses presses = new();
+        DesktopInputFrame press = default(DesktopInputFrame) with
+        {
+            LeftClickPressed = true,
+            LeftMouseDown = true,
+            MoveDirection = Vector2.UnitX,
+            MouseScreenPosition = new Vector2(5f, 5f),
+        };
+
+        DesktopInputFrame skip = presses.Apply(in press, stage.Hud, 1280, 720);
+        DesktopInputFrame held = press with { LeftClickPressed = false };
+        _ = presses.Apply(in held, stage.Hud, 1280, 720);
+        DesktopInputFrame up = default;
+        _ = presses.Apply(in up, stage.Hud, 1280, 720);
+        DesktopInputFrame close = presses.Apply(in press, stage.Hud, 1280, 720);
+        DesktopInputFrame still = presses.Apply(in held, stage.Hud, 1280, 720);
+
+        skip.LeftClickPressed.Should().BeFalse();
+        close.LeftClickPressed.Should().BeFalse();
+        close.LeftMouseDown.Should().BeFalse();
+        still.LeftMouseDown.Should().BeFalse("the press stays the reveal's until the button is let go");
+        close.MoveDirection.Should().Be(Vector2.UnitX);
+        stage.Hud.Reveal.TakesPresses.Should().BeFalse();
+    }
+
+    private static byte Rarity(ushort item) => (byte)((item / 10) - 1);
+
+    // The first `count` of the five, repeated past five.
+    private static RevealContent Content(int count, ushort[]? passing = null)
+    {
+        List<RevealPrize> prizes = [];
+        for (int i = 0; i < count; i++)
+        {
+            prizes.Add(count == 2 ? s_five[i] : s_five[i % s_five.Length]);
+        }
+
+        return new RevealContent(7, "source", prizes.ToArray(), Rarity, passing ?? []);
+    }
+
+    private static RevealShow Shown(RevealContent content)
+    {
+        RevealShow show = new();
+        show.Show(content, reduceMotion: false);
+        return show;
+    }
+
+    private static void Run(RevealShow show, float seconds)
+    {
+        for (float time = 0f; time < seconds; time += Frame)
+        {
+            show.Step(Frame, Vector2.Zero);
+        }
+    }
+
+    private sealed class Again : IRevealRepeat
+    {
+        public int Asked { get; private set; }
+
+        public bool CanRepeat => true;
+
+        public void Repeat() => this.Asked++;
+    }
+}
