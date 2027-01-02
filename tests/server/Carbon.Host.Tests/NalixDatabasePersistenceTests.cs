@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
@@ -91,6 +92,65 @@ public sealed class NalixDatabasePersistenceTests
     }
 
     [Fact]
+    public async Task AutomaticCheckpoint_RunsOncePerInterval_AndACommitSurvivesAStopWithoutDispose()
+    {
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-checkpoint-");
+        try
+        {
+            string dbDir = Path.Combine(temp.FullName, "db");
+            TimerClock clock = new(new DateTimeOffset(2026, 12, 30, 8, 0, 0, TimeSpan.Zero));
+            TimeSpan interval = TimeSpan.FromSeconds(300);
+            using CarbonDatabase database = CarbonDatabase.OpenDirectory(dbDir, clock);
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            await database.Accounts.TryCreateAsync(Account("first")).ConfigureAwait(true);
+
+            clock.Advance(interval - TimeSpan.FromSeconds(1));
+            Snapshots(dbDir).Should().BeEmpty("the interval is not over");
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            string[] first = Snapshots(dbDir);
+            first.Should().ContainSingle();
+
+            clock.Advance(interval);
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            Snapshots(dbDir).Should().Equal(first, "nothing was committed since");
+
+            await database.Accounts.TryCreateAsync(Account("second")).ConfigureAwait(true);
+            clock.Advance(interval);
+            await clock.NextTimerAsync().ConfigureAwait(true);
+            Snapshots(dbDir).Should().HaveCount(2);
+
+            // What is on the disk now is what a process that is killed leaves.
+            await database.Accounts.TryCreateAsync(Account("last")).ConfigureAwait(true);
+            string left = Directory.CreateDirectory(Path.Combine(temp.FullName, "left")).FullName;
+            foreach (string file in Directory.GetFiles(dbDir).Where(file => Path.GetFileName(file) != "db.lock"))
+            {
+                File.Copy(file, Path.Combine(left, Path.GetFileName(file)));
+            }
+
+            using CarbonDatabase reopened = CarbonDatabase.OpenDirectory(left);
+            foreach (string name in new[] { "first", "second", "last" })
+            {
+                (await reopened.Accounts.FindByUsernameAsync(name).ConfigureAwait(true)).Should().NotBeNull(name);
+            }
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+
+        static AccountRecord Account(string name) =>
+            new(Guid.NewGuid(), name, name, new PasswordVerifier("v1"), DateTimeOffset.UnixEpoch, IsBanned: false);
+
+        static string[] Snapshots(string directory)
+        {
+            string[] files = Directory.GetFiles(directory, "snap_*.dat");
+            Array.Sort(files, StringComparer.Ordinal);
+            return files;
+        }
+    }
+
+    [Fact]
     public async Task Backup_WritesSnapshotRestoresIntoCleanDirectory_AndPrunesOlderFiles()
     {
         DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-backup-");
@@ -119,7 +179,7 @@ public sealed class NalixDatabasePersistenceTests
 
             string restoreDir = Path.Combine(temp.FullName, "restored");
             _ = Directory.CreateDirectory(restoreDir);
-            File.Copy(third, Path.Combine(restoreDir, "snap_00000000000000000001.dat"));
+            File.Copy(third, Path.Combine(restoreDir, $"snap_{Path.GetFileNameWithoutExtension(third).Split('-')[^1]}.dat"));
 
             using CarbonDatabase restored = CarbonDatabase.OpenDirectory(restoreDir);
             (await restored.GameplaySecrets.GetOrCreateAsync(new byte[16]).ConfigureAwait(true)).Should().Equal(secret);
@@ -144,6 +204,46 @@ public sealed class NalixDatabasePersistenceTests
             _ = act.Should().Throw<SchemaVersionException>();
             Directory.GetFiles(temp.FullName).Should().Equal(foreignFile);
             (await File.ReadAllTextAsync(foreignFile).ConfigureAwait(true)).Should().Be("untouched");
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DatabaseGuard_OpensDirectoryThatHoldsOnlyTheLockOfAStartThatEndedBeforeItsFirstCommit()
+    {
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-lock-");
+        try
+        {
+            await File.WriteAllBytesAsync(Path.Combine(temp.FullName, "db.lock"), []).ConfigureAwait(true);
+
+            using CarbonDatabase database = CarbonDatabase.OpenDirectory(temp.FullName);
+
+            database.DirectoryPath.Should().Be(temp.FullName);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DatabaseGuard_RefusesFilesItCannotRead_AndLeavesTheDirectoryAsItWas()
+    {
+        DirectoryInfo temp = Directory.CreateTempSubdirectory("carbon-nalix-unreadable-");
+        try
+        {
+            string snapshot = Path.Combine(temp.FullName, "snap_00000000000000000001.dat");
+            byte[] unreadable = [1, 2, 3, 4, 5, 6, 7, 8];
+            await File.WriteAllBytesAsync(snapshot, unreadable).ConfigureAwait(true);
+
+            Action act = () => CarbonDatabase.OpenDirectory(temp.FullName);
+
+            _ = act.Should().Throw<SchemaVersionException>();
+            Directory.GetFiles(temp.FullName).Should().Equal(snapshot);
+            (await File.ReadAllBytesAsync(snapshot).ConfigureAwait(true)).Should().Equal(unreadable);
         }
         finally
         {

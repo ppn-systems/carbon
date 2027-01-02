@@ -44,7 +44,7 @@ public sealed partial class OperatorHostProcessTests
             string copy = Directory.GetFiles(Path.Combine(database, "backups")).Should().ContainSingle().Subject;
 
             string restored = Directory.CreateDirectory(Path.Combine(directory.FullName, "restored")).FullName;
-            File.Copy(copy, Path.Combine(restored, "snap_00000000000000000001.dat"));
+            File.Copy(copy, Path.Combine(restored, $"snap_{Path.GetFileNameWithoutExtension(copy).Split('-')[^1]}.dat"));
             using HostProcess verify = new(directory.FullName, restored, new Dictionary<string, string>(StringComparer.Ordinal), "--verify-boot");
             await verify.WaitForExitAsync().ConfigureAwait(true);
 

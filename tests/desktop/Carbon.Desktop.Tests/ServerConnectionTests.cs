@@ -1,10 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.Hud;
+using Carbon.App.Abstractions.Localization;
 using Carbon.App.Networking.Connection;
+using Carbon.App.Networking.Connection.Auth;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Testing;
 using FluentAssertions;
@@ -135,6 +139,38 @@ public sealed class ServerConnectionTests : IAsyncDisposable
 
         _lost.Should().Be(0, "a cut link skips the loss notice");
         _reconnects.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Reconnect_ServerCannotProveThePinnedKey_GivesUpAndSaysUnreachable()
+    {
+        LiveServer server = await LiveServer.StartAsync().ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable serving = server.ConfigureAwait(true);
+        List<HudNotice> notices = [];
+        ServerConnection connection = new(
+            new string('5', 64), (_, _) => { }, (_, _) => { }, notices.Add, _clock, CancellationToken.None);
+        await using ConfiguredAsyncDisposable connected = connection.ConfigureAwait(true);
+        connection.SignIn.KeepPassword("127.0.0.1", server.TcpPort, "hero", "password");
+        HeroRejoin hero = new(() => true, (_, _, _) => Task.FromResult(true));
+        Task reconnect = Task.CompletedTask;
+        int tries = 0;
+        Task Reconnect()
+        {
+            tries++;
+            return reconnect = connection.Reconnect.RunAsync(hero);
+        }
+
+        EnterWorld(connection);
+        connection.Step(hasHero: true, () => { }, Reconnect);
+        _clock.Advance(TimeSpan.FromSeconds(1.1));
+        connection.Step(hasHero: true, () => { }, Reconnect);
+        await reconnect.ConfigureAwait(true);
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        connection.Step(hasHero: true, () => { }, Reconnect);
+
+        tries.Should().Be(1, "a server that cannot prove its key is not a lost line");
+        connection.State.Phase.Should().Be(ConnectionPhase.GivenUp);
+        notices.Should().Equal(HudNotice.Error(GameText.Get("auth.server_unreachable")));
     }
 
     public async ValueTask DisposeAsync() => await _connection.DisposeAsync().ConfigureAwait(true);
