@@ -5,8 +5,8 @@ using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.Mines;
 using Carbon.App.Rendering.World.Terrain.Baking;
 using Carbon.App.Rendering.World.Underground;
-using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
+using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -25,12 +25,15 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 
     // The landmarks of the squares the chunk being baked reaches into: at most three each way.
     private readonly CaveLandmark[] _landmarks = new CaveLandmark[9];
+    private readonly LavaTiles _lava = new();
     private ChunkWorld2D? _world;
+    private ChunkWorld2D? _lavaWorld;
     private int _landmarkCount;
 
     /// <summary>Finds the landmarks of a chunk before its tiles are baked.</summary>
     public void Begin(Chunk2D chunk, ChunkWorld2D world)
     {
+        this.Keep(world);
         _world = world;
         _landmarkCount = 0;
         if (world.Generator is not ICavernPocketSites)
@@ -78,7 +81,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
             }
             else
             {
-                LavaPainter.Paint(in canvas, in around);
+                LavaPainter.Paint(_lava, in canvas, in around, spot.Region);
             }
 
             return;
@@ -111,6 +114,52 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 
         FloorShadePainter.Paint(in canvas, in around);
         this.PaintOnFloor(in canvas);
+    }
+
+    /// <summary>Lays on a tile of the underworld's floor what reaches onto it from a lake of lava beside it.</summary>
+    /// <param name="builder">Destination builder.</param>
+    /// <param name="lx">Column in the chunk.</param>
+    /// <param name="ly">Row in the chunk.</param>
+    /// <param name="tileX">World column.</param>
+    /// <param name="tileY">World row.</param>
+    public void BakeLavaShore(ChunkMeshBuilder builder, int lx, int ly, int tileX, int tileY)
+    {
+        ChunkWorld2D world = _world ?? throw new InvalidOperationException("Begin names the world first.");
+        TileCanvas canvas = new(builder, tileX, tileY, world.TileSize);
+        RockNeighbourhood around = new(tiles, lx, ly);
+        LavaPainter.PaintShore(_lava, in canvas, in around, UndergroundPlaces.At(world.Generator, tileX, tileY).Region);
+    }
+
+    /// <summary>
+    /// Paints ahead what a tile of the underworld will show of a lake of lava; gives whether there was anything to paint.
+    /// </summary>
+    /// <param name="world">The streaming world.</param>
+    /// <param name="lx">Column in the chunk.</param>
+    /// <param name="ly">Row in the chunk.</param>
+    /// <param name="tileX">World column.</param>
+    /// <param name="tileY">World row.</param>
+    public bool PrepareLava(ChunkWorld2D world, int lx, int ly, int tileX, int tileY)
+    {
+        this.Keep(world);
+        RockNeighbourhood around = new(tiles, lx, ly);
+        bool molten = around.Lava(0, 0);
+        if ((!molten && tiles.Tile(lx, ly).IsSolid) || !LavaPainter.Reaches(in around))
+        {
+            return false;
+        }
+
+        BiomeKind land = UndergroundPlaces.At(world.Generator, tileX, tileY).Region;
+        return LavaPainter.Prepare(_lava, tileX, tileY, in around, land, molten);
+    }
+
+    // The painted lava is dropped with its world, as the glows of the deep are.
+    private void Keep(ChunkWorld2D world)
+    {
+        if (!ReferenceEquals(world, _lavaWorld))
+        {
+            _lavaWorld = world;
+            _lava.Clear();
+        }
     }
 
     // The pool of a thin fall lies on the floor below its wall.

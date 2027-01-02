@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "itemId": 584,
+  "id": "slagheart",
+  "displayName": "Slagheart",
+  "tier": 4,
+  "categoryLabel": "Rare Material",
+  "accentColor": "#E0521C",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.3,
+          -3.18
+        ],
+        [
+          -5.9,
+          -8.85
+        ],
+        [
+          -0.23,
+          -6.58
+        ],
+        [
+          -0.23,
+          9.3
+        ],
+        [
+          -7.03,
+          3.63
+        ]
+      ],
+      "color": "#2E2527",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.23,
+          -6.58
+        ],
+        [
+          5.44,
+          -9.3
+        ],
+        [
+          9.3,
+          -3.18
+        ],
+        [
+          6.58,
+          3.63
+        ],
+        [
+          -0.23,
+          9.3
+        ]
+      ],
+      "color": "#2E2527",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.9,
+          -3.18
+        ],
+        [
+          -3.18,
+          -5.9
+        ],
+        [
+          -0.23,
+          -3.18
+        ],
+        [
+          -0.23,
+          5.9
+        ],
+        [
+          -4.31,
+          2.04
+        ]
+      ],
+      "color": "#E0521C"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.23,
+          -3.18
+        ],
+        [
+          3.18,
+          -5.9
+        ],
+        [
+          5.9,
+          -2.72
+        ],
+        [
+          3.63,
+          2.5
+        ],
+        [
+          -0.23,
+          5.9
+        ]
+      ],
+      "color": "#E0521C"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.18,
+          -2.5
+        ],
+        [
+          -0.23,
+          -0.45
+        ],
+        [
+          -0.23,
+          3.63
+        ],
+        [
+          -2.5,
+          1.13
+        ]
+      ],
+      "color": "#FFB238"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.23,
+          -0.45
+        ],
+        [
+          2.95,
+          -2.95
+        ],
+        [
+          2.04,
+          1.81
+        ],
+        [
+          -0.23,
+          3.63
+        ]
+      ],
+      "color": "#FFB238"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.23,
+      "y": 0.23,
+      "rx": 1.36,
+      "ry": 1.36,
+      "color": "#FFF0B8"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -8.17,
+      "y": -2.04,
+      "x2": -5.22,
+      "y2": -0.91,
+      "thickness": 1.36,
+      "color": "#1A1315"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.49,
+      "y": -0.91,
+      "x2": 4.76,
+      "y2": 0.0,
+      "thickness": 1.36,
+      "color": "#1A1315"
+    }
+  ]
+}

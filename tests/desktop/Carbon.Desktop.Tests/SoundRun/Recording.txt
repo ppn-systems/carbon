@@ -144,16 +144,17 @@
   ambience amb_cave
 ## biome GlowcapForest
   play step_grass 0.10 0.00
-  ambience amb_swamp
+  music music_underworld
+  ambience amb_glowcap
 ## biome SunlessShore
   play step_sand 0.10 0.00
-  ambience amb_cave
+  ambience amb_sunless
 ## biome CrystalForest
   play step_snow 0.10 0.00
-  ambience amb_sky
+  ambience amb_crystal
 ## biome SeaOfFire
   play step_stone 0.10 0.00
-  ambience amb_volcanic
+  ambience amb_firesea
   music music_temperate_day
   ambience amb_plains_day
 ## act None

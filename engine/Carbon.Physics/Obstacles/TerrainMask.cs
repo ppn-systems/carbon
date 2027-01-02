@@ -6,7 +6,8 @@ namespace Carbon.Physics.Obstacles;
 /// Terrain bits of a collider's collision mask (ADR-032). Every collider holds them all by default, which is a land
 /// walker that wades: deep water blocks it (<see cref="DeepWater"/>) and dry land does not.
 /// <list type="bullet">
-/// <item>A swimmer (a player) clears <see cref="DeepWater"/> and may also enter Deep and Abyss water.</item>
+/// <item>A swimmer (a player) clears <see cref="DeepWater"/> and may also enter Deep and Abyss water, and lava.</item>
+/// <item>A creature of the fire clears <see cref="Lava"/> and walks in it as on the floor.</item>
 /// <item>A water-bound creature clears <see cref="LandWalker"/>: dry land blocks it, and it may enter only the depth
 /// tiers whose bit (<see cref="WaterTierBit"/>, Shore = 1 to Abyss = 5) is still set, deep ones included.</item>
 /// </list>
@@ -26,6 +27,11 @@ public static class TerrainMask
     /// <summary>All five water tier bits (Shore to Abyss).</summary>
     public const uint WaterTiers = 0x1FU << FirstWaterTierBit;
 
+    /// <summary>
+    /// Lava blocks the collider, unless it swims (a player); cleared for a creature that does not mind it (ADR-227 D8).
+    /// </summary>
+    public const uint Lava = 1U << 23;
+
     private const int FirstWaterTierBit = 24;
 
     /// <summary>Gets whether a collider with <paramref name="mask"/> can enter deep water.</summary>
@@ -37,6 +43,17 @@ public static class TerrainMask
     /// <param name="mask">The collider's collision mask.</param>
     /// <returns><c>true</c> for a water creature.</returns>
     public static bool IsWaterBound(uint mask) => (mask & LandWalker) == 0;
+
+    /// <summary>
+    /// Gets whether a collider with <paramref name="mask"/> can walk into lava: a swimmer, which is a player, whom it
+    /// burns, and a creature that does not mind it. Everyone else keeps out, and so does a water creature.
+    /// </summary>
+    /// <param name="mask">The collider's collision mask.</param>
+    public static bool EntersLava(uint mask) => !IsWaterBound(mask) && (CanSwim(mask) || (mask & Lava) == 0);
+
+    /// <summary>Gets whether a collider with <paramref name="mask"/> takes lava for floor, also where it chooses its way.</summary>
+    /// <param name="mask">The collider's collision mask.</param>
+    public static bool IgnoresLava(uint mask) => !IsWaterBound(mask) && (mask & Lava) == 0;
 
     /// <summary>Gets whether a collider with <paramref name="mask"/> is airborne in a jump.</summary>
     /// <param name="mask">The collider's collision mask.</param>

@@ -13,9 +13,9 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.App.Rendering.World.Underground;
 
 /// <summary>
-/// The two ways of the underworld (ADR-227 D1): a cold glow breathing out of the shaft with the air it draws down, and a
-/// warm light falling from above on the ascent. In the first moment after a climb, grit comes down the way the hero came
-/// down, or cold breath comes up out of the one they climbed from. Allocation-free.
+/// The two ways of the underworld (ADR-227 D1): a cold glow and pale motes breathing out of the shaft, and a warm light falling from
+/// above on the ascent. In the first moment after a climb, grit comes down the way the hero came down, or cold breath comes up out
+/// of the one they climbed from. Allocation-free.
 /// </summary>
 internal static class DeepWayLights
 {
@@ -24,14 +24,17 @@ internal static class DeepWayLights
 
     private const float GlowSpan = 150f;
     private const float Cell = 1.5f;
-    private const int Draught = 16;
+    private const int Motes = 22;
+    private const float MouthHalfWidth = 14f;
+    private const float Rise = 58f;
     private const int Grit = 22;
-    private const int Breath = 20;
+    private const int Puffs = 20;
 
     // A way farther from the hero than this is not the one they came by.
     private const float CameBy = 160f;
 
     private static readonly ColorRgba s_below = new(110, 210, 220, 255);
+    private static readonly ColorRgba s_mote = new(205, 248, 246, 255);
     private static readonly ColorRgba s_above = new(255, 214, 150, 255);
     private static readonly ColorRgba s_stone = new(190, 172, 148, 255);
 
@@ -48,16 +51,18 @@ internal static class DeepWayLights
         CaveExitDaylight.Shine(batch, lights, ascents, tileSize, in view, s_above, 0.9f, time, reduceMotion, collectLights);
         ViewBounds near = view.Grown(GlowSpan);
         bool climbed = !reduceMotion && arrived < Climb;
+        float clock = reduceMotion ? 0f : time;
         float breath = reduceMotion ? 0f : MathF.Sin(time * 1.3f);
-        foreach ((int tx, int ty) in shafts)
+        for (int i = 0; i < shafts.Length; i++)
         {
+            (int tx, int ty) = shafts[i];
             Vector2 heart = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
             if (!near.Holds(heart))
             {
                 continue;
             }
 
-            DrawnIn(batch, heart, reduceMotion ? 0f : time);
+            Breath(batch, heart, clock, i);
             float flare = 0f;
             if (climbed && Vector2.DistanceSquared(heart, hero) < CameBy * CameBy)
             {
@@ -83,22 +88,6 @@ internal static class DeepWayLights
             {
                 Falling(batch, foot, arrived / Climb);
             }
-        }
-    }
-
-    // The air the shaft draws down: motes that come round and in, quicker and dimmer the nearer the mouth.
-    private static void DrawnIn(GeometryBatch batch, Vector2 heart, float time)
-    {
-        for (int i = 0; i < Draught; i++)
-        {
-            float seed = AmbientAnimator.Hash01(2203u, i);
-            float pull = ((time * 0.22f) + seed) % 1f;
-            float out01 = float.Lerp(46f, 6f, pull * pull);
-            float turn = (seed * MathF.Tau * 5f) + (pull * pull * 5f);
-            Vector2 at = heart + new Vector2(MathF.Cos(turn) * out01, MathF.Sin(turn) * out01 * 0.66f);
-            Vector2 cell = WildPixels.Snap(at, Cell);
-            byte alpha = (byte)(MathF.Sin(pull * MathF.PI) * 170f);
-            batch.FillRectangle(new RectangleF(cell.X, cell.Y, Cell, Cell), s_below with { A = alpha });
         }
     }
 
@@ -133,7 +122,7 @@ internal static class DeepWayLights
     // The cold of the deep coming up after the hero.
     private static void Rising(GeometryBatch batch, Vector2 heart, float share)
     {
-        for (int i = 0; i < Breath; i++)
+        for (int i = 0; i < Puffs; i++)
         {
             float seed = AmbientAnimator.Hash01(2213u, i);
             float rise = (share - (0.4f * seed)) * 1.8f;
@@ -147,6 +136,22 @@ internal static class DeepWayLights
             Vector2 cell = WildPixels.Snap(at, Cell);
             byte alpha = (byte)((1f - rise) * 150f);
             batch.FillRectangle(new RectangleF(cell.X, cell.Y, Cell * 2f, Cell * 2f), s_below with { A = alpha });
+        }
+    }
+
+    // The cold air coming up the shaft: pale motes that lift out of the mouth, drift aside and are gone.
+    private static void Breath(GeometryBatch batch, Vector2 heart, float time, int shaft)
+    {
+        for (int i = 0; i < Motes; i++)
+        {
+            int seed = (shaft * Motes) + i;
+            float rise = ((time * float.Lerp(0.18f, 0.32f, AmbientAnimator.Hash01(1423u, seed))) + AmbientAnimator.Hash01(1427u, seed)) % 1f;
+            float aside = ((AmbientAnimator.Hash01(1429u, seed) * 2f) - 1f) * MouthHalfWidth;
+            float drift = MathF.Sin((rise * MathF.Tau) + seed) * 2.5f;
+            Vector2 cell = WildPixels.Snap(heart + new Vector2(aside + drift, 2f - (rise * Rise)), Cell);
+            float size = i % 3 == 0 ? Cell * 3f : Cell * 2f;
+            byte alpha = (byte)(MathF.Sin(rise * MathF.PI) * 235f);
+            batch.FillRectangle(new RectangleF(cell.X, cell.Y, size, size), s_mote with { A = alpha });
         }
     }
 }

@@ -107,7 +107,8 @@ internal static class AudioCueIds
     public const string StatusSlimed = "status_slimed";
     public const string StatusWarHaste = "status_war_haste";
     public const string Campfire = "campfire_crackle";
-    public const string ShaftWind = "shaft_wind_loop";
+    public const string AscentWind = "ascent_wind_loop";
+    public const string Lava = "lava_bubble";
     public const string Rain = "rain_loop";
     public const string RainOnRoof = "rain_roof_loop";
     public const string ForgeCharge = "forge_charge";
@@ -147,6 +148,26 @@ internal static class AudioCueIds
     public const string AmbienceVolcanic = "amb_volcanic";
     public const string AmbienceSky = "amb_sky";
     public const string AmbienceCave = "amb_cave";
+    public const string AmbienceGlowcap = "amb_glowcap";
+    public const string AmbienceSunless = "amb_sunless";
+    public const string AmbienceCrystal = "amb_crystal";
+    public const string AmbienceFireSea = "amb_firesea";
+    public const string MusicUnderworldThin = "music_underworld_thin";
+    public const string DreadSteps = "dread_steps";
+    public const string DreadStone = "dread_stone";
+    public const string DreadDrag = "dread_drag";
+    public const string DreadBreath = "dread_breath";
+    public const string DreadKnock = "dread_knock";
+    public const string DreadWhisper = "dread_whisper";
+    public const string DreadGroan = "dread_groan";
+    public const string DreadPass = "dread_pass";
+    public const string DreadGutter = "dread_gutter";
+    public const string DreadWilt = "dread_wilt";
+    public const string DreadDrip = "dread_drip";
+    public const string DreadChime = "dread_chime";
+    public const string DreadHidden = "dread_hidden";
+    public const string DreadLayer = "dread_layer";
+    public const string MineShaftWind = "mine_shaft_wind";
     public const string MusicMenu = "music_menu";
     public const string MusicTown = "music_town";
     public const string MusicCombat = "music_combat";
@@ -159,5 +180,6 @@ internal static class AudioCueIds
     public const string MusicColdDay = "music_cold_day";
     public const string MusicColdNight = "music_cold_night";
     public const string MusicVolcanic = "music_volcanic";
+    public const string MusicUnderworld = "music_underworld";
     public const string DeathSting = "music_death_sting";
 }

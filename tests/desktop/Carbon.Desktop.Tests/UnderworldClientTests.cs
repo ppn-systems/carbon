@@ -48,7 +48,7 @@ public sealed class UnderworldClientTests
     {
         UnderworldWorldGenerator below = Below();
 
-        MapTile lava = Enumerable.Range(0, 8).Select(i => below.SampleTile(-56 + i, -153)).First(tile => tile.IsLava);
+        MapTile lava = Enumerable.Range(0, 64 * 64).Select(i => below.SampleTile(-88 + (i % 64), -185 + (i / 64))).First(tile => tile.IsLava);
 
         lava.IsSolid.Should().BeTrue();
         CavernRock.IsRock(in lava).Should().BeFalse("lava lies level with the floor and is drawn as fire, not as a wall");

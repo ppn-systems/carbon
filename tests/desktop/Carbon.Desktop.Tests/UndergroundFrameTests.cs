@@ -52,10 +52,10 @@ public sealed class UndergroundFrameTests
     }
 
     [Theory]
-    [InlineData(BiomeKind.GlowcapForest, "amb_swamp", "step_grass")]
-    [InlineData(BiomeKind.SunlessShore, "amb_cave", "step_sand")]
-    [InlineData(BiomeKind.CrystalForest, "amb_sky", "step_snow")]
-    [InlineData(BiomeKind.SeaOfFire, "amb_volcanic", "step_stone")]
+    [InlineData(BiomeKind.GlowcapForest, "amb_glowcap", "step_grass")]
+    [InlineData(BiomeKind.SunlessShore, "amb_sunless", "step_sand")]
+    [InlineData(BiomeKind.CrystalForest, "amb_crystal", "step_snow")]
+    [InlineData(BiomeKind.SeaOfFire, "amb_firesea", "step_stone")]
     public void Each_land_below_has_its_own_air_and_footfall(BiomeKind land, string ambience, string step)
     {
         WorldSoundCues.AmbienceCue(land, night: false).Should().Be(ambience);

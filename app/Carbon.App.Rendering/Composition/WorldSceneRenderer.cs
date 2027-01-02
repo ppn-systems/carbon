@@ -71,6 +71,8 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly LootDropTracker _loot = new();
     private readonly TownSky _townSky = new();
     private readonly List<PointLight> _lights = new(128);
+    private readonly HeroEcho _echo = new();
+    private Vector2 _before;
     private readonly DepthOrder _order = new();
     private readonly WorldEntityOverlayRenderer _overlays;
     private readonly ResourceRoots _resources;
@@ -210,6 +212,9 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <summary>Gets the combat &amp; gathering feedback tracker shared with HUD target unit frames.</summary>
     public CombatFeedbackTracker FeedbackTracker => _feedback;
 
+    /// <summary>Gets or sets what is seen of the dread of the underworld in the next frame.</summary>
+    public DreadView Dread { get; set; }
+
     /// <summary>Gets or sets a value indicating whether solid collision debug overlays are rendered.</summary>
     public bool ShowDebugOverlay { get; set; }
 
@@ -266,6 +271,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _feedback.Forget();
         _vfx.Forget();
         _grass.Forget();
+        _echo.Forget();
         this.DuelRing.Clear();
         this.WarFlags.Clear();
         _clocks.Air.Reset(_sky.Scene);
@@ -369,6 +375,8 @@ public sealed class WorldSceneRenderer : IDisposable
 
         _geometryBatch.Begin(frame.ViewProj);
         _land.Draw(in frame, _geometryBatch, _lights, _terrainRenderer.Meshes, world, world.Tower);
+        DreadView dread = this.Dread;
+        DreadPainter.DrawGround(in frame, _geometryBatch, in dread);
         _props.HandLightsTo(_lights);
         if (frame.Chunks.Generator is UnderworldWorldGenerator)
         {
@@ -393,12 +401,18 @@ public sealed class WorldSceneRenderer : IDisposable
         _canopies.Draw(in frame, _geometryBatch);
         _marks.DrawAir(in frame, _geometryBatch, _bound.Houses, world);
         _effects.Draw(in frame, _geometryBatch, _lights, _bound.Houses?.InView, in views, in own, travel);
+        _echo.Note(frame.Hero, world.Pose.Facing, Vector2.DistanceSquared(frame.Hero, _before) > 0.04f, step.Dt);
+        _before = frame.Hero;
+        DreadPainter.DrawInCrystals(in frame, _geometryBatch, in dread, _echo, in views, _art.Library);
         _weather.Draw(in frame, _geometryBatch, _lights, in views);
         _geometryBatch.End();
 
         _vfx.DrawUnder(sprites, in frame, _lights);
-        _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in frame);
+        DreadPainter.DimLights(_lights, in dread, frame.TileSize, frame.Feel);
+        WorldFrame lit = frame with { HeroLight = DreadPainter.Carried(frame.HeroLight, in dread, frame.Feel) };
+        _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in lit);
         _vfx.DrawOver(sprites, in frame);
+        DreadPainter.DrawGlints(in frame, _geometryBatch, in dread);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Hazards.Lightning, views.Season);

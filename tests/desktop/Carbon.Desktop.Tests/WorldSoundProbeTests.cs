@@ -198,17 +198,15 @@ public sealed class WorldSoundProbeTests : IDisposable
         _sound.Count("furnace_loop").Should().Be(0);
     }
 
-    [Theory]
-    [InlineData(StructureKind.DeepShaft)]
-    [InlineData(StructureKind.DeepAscent)]
-    public void TheWind_IsHeard_AtAShaftAndItsAscent(StructureKind kind)
+    [Fact]
+    public void TheWind_IsHeard_AtAnAscent()
     {
-        _world.Buildings.ForcePlaceStructure(HeroX + 3, HeroY, kind);
+        _world.Buildings.ForcePlaceStructure(HeroX + 3, HeroY, StructureKind.DeepAscent);
 
         this.Look();
         this.Look();
 
-        _sound.Count("snow").Should().Be(1, "the wind is the howl of the snow bed, looped at the shaft");
+        _sound.Count("snow").Should().Be(1, "the wind is the howl of the snow bed, looped at the ascent; a mine's shaft has its own");
     }
 
     [Theory]

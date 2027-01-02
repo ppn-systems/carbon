@@ -23,14 +23,18 @@ Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamicall
 Files (path | author | source | license | note)
 ambience/beach.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/cave.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+ambience/crystal.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/desert.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+ambience/firesea.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/forest_day.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/forest_night.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+ambience/glowcap.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/jungle.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/plains_day.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/plains_night.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/sky.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/snow.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+ambience/sunless.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/swamp.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/volcanic.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 music/arid_day.ogg | KarateStudios | https://opengameart.org/content/desert-overworld | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Desert Overworld: Desert Overworld.flac (trimmed to a seamless loop by Carbon)
@@ -45,6 +49,8 @@ music/menu.ogg | RandomMind | https://opengameart.org/content/medieval-explorati
 music/temperate_day.ogg | RandomMind | https://opengameart.org/content/medieval-harvest-season | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Medieval: Harvest Season: harvestseason.wav (trimmed to a seamless loop by Carbon)
 music/temperate_night.ogg | CleytonKauffman | https://opengameart.org/content/forest-whisper-theme | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Forest Whisper Theme: Forest Whisper.wav
 music/town.ogg | RandomMind | https://opengameart.org/content/medieval-the-bards-tale | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Medieval: The Bard's Tale: Loop_The_Bards_Tale.wav
+music/underworld.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Underworld: eight slow chords in D minor under bells (underworld_music), synthesized seamless loop
+music/underworld_thin.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Underworld worn thin: single low notes over a held fifth (underworld_thin), synthesized seamless loop
 music/volcanic.ogg | Umplix | https://opengameart.org/content/ambience-of-a-fallen-age | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Ambience of a Fallen Age: entering the volcano: entering_the_volcano.wav (trimmed to a seamless loop by Carbon)
 sfx/combat/boss_death.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_exp_long1.wav
 sfx/combat/boss_enrage.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_exp_double1.wav
@@ -176,6 +182,45 @@ sfx/world/door_close.ogg | Juhani Junkala | https://opengameart.org/content/512-
 sfx/world/door_close_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_dooropen3.wav (pitch-shifted, low-passed variant by Carbon, tools/audio/master_audio.py)
 sfx/world/door_open.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_dooropen1.wav
 sfx/world/door_open_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_dooropen1.wav (pitch-shifted, low-passed variant by Carbon, tools/audio/master_audio.py)
+sfx/world/dread_breath_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_breath_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_breath_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_chime_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_chime_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_chime_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_drag_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_drag_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_drag_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_drip_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_drip_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_drip_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_groan_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_groan_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_groan_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_gutter_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_gutter_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_gutter_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_hidden_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_hidden_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_hidden_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_knock_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_knock_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_knock_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_layer.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+sfx/world/dread_pass_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_pass_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_pass_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_steps_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_steps_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_steps_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_stone_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_stone_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_stone_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_whisper_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_whisper_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_whisper_3.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_wilt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/dread_wilt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/farm_pour_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/farm_pour_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/farm_sow_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
@@ -203,6 +248,7 @@ sfx/world/jump_1.ogg | Juhani Junkala | https://opengameart.org/content/512-soun
 sfx/world/jump_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_jump2.wav
 sfx/world/land_1.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_jump9_landing.wav
 sfx/world/land_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_jump12_landing.wav
+sfx/world/lava_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 sfx/world/loot_diamond.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_sound_bling.wav
 sfx/world/loot_gold_1.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_coin_single1.wav
 sfx/world/loot_gold_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_coin_single3.wav
@@ -213,6 +259,7 @@ sfx/world/mount_call_1.ogg | original, Carbon (procedural, tools/audio/build_aud
 sfx/world/mount_call_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/rain_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 sfx/world/rock_split.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/shaft_wind_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 sfx/world/splash_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/splash_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/step_grass_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized

@@ -6940,6 +6940,281 @@
       "actionHint": "Charge | Set it down, then stand clear"
     },
     {
+      "id": 581,
+      "code": "lumen_cap",
+      "name": "Lumen Cap",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 14,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "plant",
+        "potion"
+      ]
+    },
+    {
+      "id": 582,
+      "code": "black_pearl",
+      "name": "Black Pearl",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 30,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ]
+    },
+    {
+      "id": 583,
+      "code": "resonant_shard",
+      "name": "Resonant Shard",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 32,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "crystal"
+      ]
+    },
+    {
+      "id": 584,
+      "code": "slagheart",
+      "name": "Slagheart",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 44,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "ore"
+      ]
+    },
+    {
+      "id": 585,
+      "code": "blindfin",
+      "name": "Blindfin",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 586,
+      "code": "pale_eel",
+      "name": "Pale Eel",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 587,
+      "code": "cinder_salve",
+      "name": "Cinder Salve",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 30,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "potion"
+      ],
+      "healHealth": 60.0,
+      "cleansesStatusEffects": [
+        "burning"
+      ],
+      "actionHint": "Salve | Restores +60 HP & puts out Burning"
+    },
+    {
+      "id": 588,
+      "code": "hearthcap_stew",
+      "name": "Hearthcap Stew",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 36,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 50.0,
+      "restoreStamina": 60.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
+      "actionHint": "Fine Food | Use: +50 HP, +60 Stamina & Vigor"
+    },
+    {
+      "id": 589,
+      "code": "pearl_broth",
+      "name": "Pearl Broth",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 40,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food"
+      ],
+      "healHealth": 30.0,
+      "restoreStamina": 50.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
+      "actionHint": "Fine Food | Use: +30 HP, +50 Stamina & Focus"
+    },
+    {
+      "id": 590,
+      "code": "deep_glow_tonic",
+      "name": "Deep Glow Tonic",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 48,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "potion"
+      ],
+      "grantsStatusEffect": "night_vision",
+      "grantsStatusDurationSeconds": 480.0,
+      "grantsStatusLevel": 1,
+      "actionHint": "Potion | See clearly in the dark for 8 min"
+    },
+    {
+      "id": 591,
+      "code": "resonant_draught",
+      "name": "Resonant Draught",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 20,
+      "basePrice": 48,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "potion"
+      ],
+      "restoreMana": 75.0,
+      "restoreStamina": 50.0,
+      "actionHint": "Consumable | Use: +75 MP & +50 Stamina"
+    },
+    {
+      "id": 592,
+      "code": "heartglow_lantern",
+      "name": "Heartglow Lantern",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 4,
+      "requiredLevel": 35,
+      "maxStack": 1,
+      "basePrice": 900,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "accessory",
+        "light_source"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 3.0,
+      "bonusHealth": 10.0,
+      "blindnessWard": 0.7,
+      "lightRadius": 380,
+      "lightColorHex": "#FFC27A",
+      "lightIntensity": 1.0,
+      "lightFlicker": false,
+      "actionHint": "Lantern | The widest light there is to carry & -70% Blindness"
+    },
+    {
+      "id": 593,
+      "code": "tide_pearl_charm",
+      "name": "Tide Pearl Charm",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 5,
+      "requiredLevel": 55,
+      "maxStack": 1,
+      "basePrice": 1400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "accessory",
+        "light_source"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 6.0,
+      "bonusHealth": 14.0,
+      "blindnessWard": 0.6,
+      "lightRadius": 260,
+      "lightColorHex": "#CFE8FF",
+      "lightIntensity": 1.0,
+      "lightFlicker": false,
+      "actionHint": "Accessory | +6 DEF, +14 HP, a pale light & -60% Blindness"
+    },
+    {
+      "id": 594,
+      "code": "slagheart_brooch",
+      "name": "Slagheart Brooch",
+      "category": "accessory",
+      "rarity": "legendary",
+      "tier": 6,
+      "requiredLevel": 75,
+      "maxStack": 1,
+      "basePrice": 2000,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "accessory",
+        "light_source"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 8.0,
+      "bonusHealth": 18.0,
+      "bonusMana": 26.0,
+      "blindnessWard": 0.4,
+      "lightRadius": 230,
+      "lightColorHex": "#FF7A45",
+      "lightIntensity": 1.0,
+      "lightFlicker": true,
+      "actionHint": "Accessory | +8 DEF, +18 HP, +26 MP, a low fire's light & -40% Blindness"
+    },
+    {
       "id": 640,
       "code": "tower_bag_1",
       "name": "Tower bag I",
