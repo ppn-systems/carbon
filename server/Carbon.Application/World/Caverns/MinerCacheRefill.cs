@@ -15,8 +15,9 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Caverns;
 
 /// <summary>
-/// The miner's caches the world has laid out, and which of them fill again: empty since the crypt's refill time and
-/// nobody within thirty tiles (ADR-194 D5). Looked at once a second, under the world lock.
+/// The miner's caches the world has laid out, and the chests of the ruins below (ADR-227 D12), and which of them fill
+/// again: empty since the crypt's refill time and nobody within thirty tiles (ADR-194 D5). Looked at once a second, under
+/// the world lock.
 /// </summary>
 internal sealed class MinerCacheRefill(
     WorldTables tables,
@@ -62,7 +63,7 @@ internal sealed class MinerCacheRefill(
             (int x, int y) = _caches[i];
             if (chests.IsEmptySinceLocked(x, y, due) &&
                 chunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
-                structure.Type == StructureKind.MinerCache &&
+                structure.Type is StructureKind.MinerCache or StructureKind.OldChest &&
                 !this.IsAnyoneNear(x, y))
             {
                 fill.SeedLocked(x, y);

@@ -3,8 +3,8 @@
 namespace Carbon.Maps.Landmarks.Places;
 
 /// <summary>
-/// The kinds of generated place that stand alone out in the land (ADR-212): each is marked on the map once seen and found
-/// by <c>/locate</c> under its name here.
+/// The kinds of generated place that stand alone (ADR-212, ADR-227 D12). Those of the surface are marked on the map once
+/// seen and found by <c>/locate</c> under their name here.
 /// </summary>
 public enum PlaceKind : byte
 {

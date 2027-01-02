@@ -34,7 +34,9 @@ internal static class MapLandmarkMapper
         PlaceKind.HotSpring => MapLandmarkKind.HotSpring,
         PlaceKind.Shipwreck => MapLandmarkKind.Shipwreck,
         PlaceKind.SunkenTemple => MapLandmarkKind.SunkenTemple,
-        _ => MapLandmarkKind.None,
+
+        // The ruins below are not marked on the map.
+        PlaceKind.LeftHome or PlaceKind.MinersCamp or _ => MapLandmarkKind.None,
     };
 
     public static MapLandmarkKind FromCavePortal(StructureKind portalKind)

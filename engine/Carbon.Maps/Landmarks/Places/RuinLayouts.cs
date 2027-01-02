@@ -29,7 +29,7 @@ internal static class RuinLayouts
             "W...W.htW",
             "Wu......W",
             "....W....",
-            "Wv..WuuuW",
+            "Wv.RWuuuW",
             "WW.WWW.WW"),
         new(
             ".WWWWW.",
@@ -72,20 +72,15 @@ internal static class RuinLayouts
     /// <summary>Gets the layout of a site of a kind.</summary>
     public static RuinLayout Of(PlaceKind kind, byte variant)
     {
-        RuinLayout[] layouts = kind switch
-        {
-            PlaceKind.LeftHome => s_homes,
-            PlaceKind.MinersCamp => s_camps,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a ruin."),
-        };
-        return layouts[variant % layouts.Length];
+        RuinLayout[] layouts = LayoutsOf(kind);
+        return layouts.Length > 0
+            ? layouts[variant % layouts.Length]
+            : throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a ruin.");
     }
 
-    /// <summary>Gets how many layouts a kind of ruin has.</summary>
-    public static int CountOf(PlaceKind kind) => kind switch
-    {
-        PlaceKind.LeftHome => s_homes.Length,
-        PlaceKind.MinersCamp => s_camps.Length,
-        _ => 0,
-    };
+    /// <summary>Gets how many layouts a kind of ruin has, none for another place.</summary>
+    public static int CountOf(PlaceKind kind) => LayoutsOf(kind).Length;
+
+    private static RuinLayout[] LayoutsOf(PlaceKind kind) =>
+        kind == PlaceKind.LeftHome ? s_homes : kind == PlaceKind.MinersCamp ? s_camps : [];
 }
