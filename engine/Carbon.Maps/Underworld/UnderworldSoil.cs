@@ -17,6 +17,6 @@ internal enum UnderworldSoil : byte
 
     DeepWater,
 
-    /// <summary>Solid until it can burn (ADR-227 D8).</summary>
+    /// <summary>Solid ground: nothing stands or lies on it. Who can swim walks into it and burns (ADR-227 D8).</summary>
     Lava,
 }

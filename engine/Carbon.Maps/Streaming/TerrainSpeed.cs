@@ -5,15 +5,18 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Streaming;
 
-/// <summary>How fast a body moves where it stands: on a floor, in water by its depth, or on the terrain's own.</summary>
+/// <summary>How fast a body moves where it stands: on a floor, in water or lava by its depth, or on the terrain's own.</summary>
 internal sealed class TerrainSpeed(TileGround ground, PieceStore pieces, WorldWater water)
 {
     public float Multiplier(Vector2 worldPosition, uint terrainMask) =>
-        TerrainMask.IsWaterBound(terrainMask) ? 1f : this.Multiplier(worldPosition);
+        TerrainMask.IsWaterBound(terrainMask) || (TerrainMask.IgnoresLava(terrainMask) && this.IsLava(worldPosition))
+            ? 1f
+            : this.Multiplier(worldPosition);
 
     public float Multiplier(Vector2 worldPosition)
     {
@@ -35,6 +38,20 @@ internal sealed class TerrainSpeed(TileGround ground, PieceStore pieces, WorldWa
             return water.Rules.SpeedAtDepth(water.GetWaterDepthAt(worldPosition));
         }
 
+        if (tile.IsLava)
+        {
+            // Heavy to move in, by the water's own speeds: from those of its shore to that of swimming (water.json).
+            float depth = LavaWading.DepthAt(ground, worldPosition);
+            return water.Rules.SpeedAtDepth(WaterDepth.MinDepth + (depth * (WaterDepth.MediumFrom - WaterDepth.MinDepth)));
+        }
+
         return tile.MoveSpeedMultiplier;
+    }
+
+    private bool IsLava(Vector2 worldPosition)
+    {
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, ground.TileSize);
+        MapTile tile = ground.PeekTile(tx, ty);
+        return tile.IsLava;
     }
 }

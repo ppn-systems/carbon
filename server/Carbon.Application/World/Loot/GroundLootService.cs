@@ -10,6 +10,7 @@ using Carbon.Economy.Loot;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 using Carbon.Physics.Obstacles;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -77,6 +78,7 @@ internal sealed class GroundLootService
             return;
         }
 
+        worldPos = LavaShore.Ashore(_ground, worldPos);
         int maxStack = _tables.ItemRules.GetMaxStackSize(item.ItemId);
         if (maxStack > 1 && item.IsStackable)
         {
@@ -195,6 +197,8 @@ internal sealed class GroundLootService
 
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {
+        // ADR-227 D8: what falls into lava is not lost: it lies at the edge.
+        worldPos = LavaShore.Ashore(_ground, worldPos);
         ulong netId = _ids.Next();
         ulong now = _clock.CurrentTick;
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, GroundLootBook.ColliderRadius);
