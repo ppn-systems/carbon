@@ -62,6 +62,7 @@ internal static class PreviewList
         new("pinned-column", static seed => new PinnedColumnPreview(seed)),
         new("quest-done:", static seed => new QuestPreview(seed, handsIn: true)),
         new("quest:", static seed => new QuestPreview(seed, handsIn: false)),
+        new("quest-story:", static seed => new QuestStoryPreview(seed)),
         new("reconnecting", static seed => new LinkPreview(seed, SessionLinkState.Reconnecting)),
         new("sheet-potential", static seed => new SheetPotentialPreview(seed)),
         new("signed-out", static seed => new LinkPreview(seed, SessionLinkState.SignedOut)),
