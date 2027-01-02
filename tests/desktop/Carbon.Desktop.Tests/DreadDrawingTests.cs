@@ -11,7 +11,6 @@ using Carbon.App.Rendering.Camera;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Composition;
 using Carbon.App.Rendering.Common.LightingAndWeather;
-using Carbon.App.Rendering.Composition;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Tests.Fakes;
