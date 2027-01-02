@@ -7,7 +7,6 @@ using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.World.Ports;
-using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Build;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
@@ -297,7 +296,7 @@ internal sealed class HotbarWidget
     private void Observe(IWorldInventoryView inventory, float animTime)
     {
         // The gains are watched on the real slots: a thing landing in a reveal is no gain of its own.
-        inventory = inventory is RevealVeil veil ? veil.Real : inventory;
+        inventory = inventory is IDrawnInventory drawn ? drawn.Real : inventory;
         _reactions.Step(animTime);
         Span<uint> ids = stackalloc uint[SlotCount];
         Span<int> counts = stackalloc int[SlotCount];

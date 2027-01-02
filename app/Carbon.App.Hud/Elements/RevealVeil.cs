@@ -3,6 +3,7 @@
 using System;
 using Carbon.App.Abstractions.Catalogs;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Reveal;
 using Carbon.Items.Containers;
 
@@ -12,7 +13,7 @@ namespace Carbon.App.Hud.Elements;
 /// The inventory as it is drawn while a reveal runs: what was won is left out until it has landed in its cell, so the
 /// hotbar and the open bag give nothing away. Only for drawing: requests and hit tests read <see cref="Real"/>.
 /// </summary>
-internal sealed class RevealVeil(IWorldInventoryView real, HudReveal reveal) : IWorldInventoryView
+internal sealed class RevealVeil(IWorldInventoryView real, HudReveal reveal) : IDrawnInventory
 {
     // The slots as they were before the latest opening, and how much each rose with it: what arrived is hidden first.
     private readonly ItemSlot[] _before = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
