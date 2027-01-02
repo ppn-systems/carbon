@@ -641,12 +641,13 @@
       "kind": "polygon",
       "bone": "head",
       "facing": "side",
-      "points": [[2.3, -18.13], [11.72, -20.62], [11.28, -22.58], [1.7, -20.87]],
+      "points": [[2.58, -16.86], [11.72, -20.62], [11.28, -22.58], [1.42, -22.14]],
       "color": "$hide",
       "outlineColor": "$outline",
       "outlineThickness": 0.6,
       "shade": 0
     },
+    {"kind": "ellipse", "bone": "head", "facing": "side", "x": 2, "y": -19.5, "rx": 2.7, "ry": 2.7, "color": "$hide", "shade": 0},
     {
       "kind": "polygon",
       "bone": "head",
