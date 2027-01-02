@@ -138,6 +138,39 @@ internal static class LandmarkGlyphs
         "@@@@@@@@@@@@@@",
     ];
 
+    // A round well of stone seen from above, dark to its bottom.
+    private static readonly string[] s_deepShaft =
+    [
+        "....@@@@@@....",
+        "..@@++++++@@..",
+        ".@++@@@@@@%%@.",
+        "@++@------@%=@",
+        "@+@--------@=@",
+        "@+@--------@=@",
+        "@%@--------@=@",
+        "@%%@------@==@",
+        ".@%%@@@@@@==@.",
+        "..@@%%%===@@..",
+        "....@@@@@@....",
+    ];
+
+    // A ladder with an arrow over it: the way up.
+    private static readonly string[] s_deepAscent =
+    [
+        "......@@......",
+        ".....@^^@.....",
+        "....@^^^^@....",
+        "...@^^^^^^@...",
+        "..@@@@^^@@@@..",
+        ".....@^^@.....",
+        "...@+@@@@=@...",
+        "...@+@..@=@...",
+        "...@+@@@@=@...",
+        "...@+@..@=@...",
+        "...@+@@@@=@...",
+        "...@@@..@@@...",
+    ];
+
     // A tall stone with a rune, on a step.
     private static readonly string[] s_waystone =
     [
@@ -369,6 +402,8 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.MountainShrine => new(s_shrine, new(new ColorRgba(174, 248, 232, 255), new ColorRgba(94, 234, 212, 255), new ColorRgba(45, 160, 148, 255), new ColorRgba(203, 213, 225, 255), new ColorRgba(120, 134, 154, 255))),
         MapLandmarkKind.CaveEntrance => new(s_caveEntrance, CaveColors(lit: new ColorRgba(251, 146, 60, 255), mouth: new ColorRgba(30, 26, 38, 255))),
         MapLandmarkKind.CaveExit => new(s_caveExit, CaveColors(lit: new ColorRgba(146, 100, 58, 255), mouth: new ColorRgba(186, 230, 253, 255))),
+        MapLandmarkKind.DeepShaft => new(s_deepShaft, CaveColors(lit: new ColorRgba(94, 234, 212, 255), mouth: new ColorRgba(8, 34, 44, 255))),
+        MapLandmarkKind.DeepAscent => new(s_deepAscent, CaveColors(lit: new ColorRgba(94, 180, 170, 255), mouth: new ColorRgba(255, 222, 150, 255))),
         MapLandmarkKind.Balloon => new(s_balloon, new(new ColorRgba(255, 160, 130, 255), new ColorRgba(248, 113, 80, 255), new ColorRgba(190, 72, 52, 255), new ColorRgba(254, 232, 170, 255), new ColorRgba(160, 112, 70, 255))),
         MapLandmarkKind.Motherlode => new(s_motherlode, new(new ColorRgba(255, 245, 190, 255), new ColorRgba(250, 204, 40, 255), new ColorRgba(190, 140, 24, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255))),
         MapLandmarkKind.OutpostHeld => new(s_outpostHeld, new(new ColorRgba(255, 120, 110, 255), new ColorRgba(225, 45, 52, 255), new ColorRgba(150, 24, 36, 255), new ColorRgba(214, 178, 122, 255), new ColorRgba(140, 108, 72, 255))),
