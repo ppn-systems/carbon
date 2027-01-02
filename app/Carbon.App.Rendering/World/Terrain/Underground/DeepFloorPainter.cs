@@ -131,8 +131,8 @@ internal static class DeepFloorPainter
         // The edges of a tone are shaken, so that none runs straight along the patches it is laid in.
         int pixelX = (int)MathF.Floor(x / ArtPixels.Size);
         int pixelY = (int)MathF.Floor(y / ArtPixels.Size);
-        x += (Shake * ShoreLine.Noise(pixelX, pixelY, 16, 0xDEE5u)) + (Shake * 0.5f * ShoreLine.Noise(pixelX, pixelY, 6, 0xDEE6u));
-        y += (Shake * ShoreLine.Noise(pixelX, pixelY, 16, 0xDEE7u)) + (Shake * 0.5f * ShoreLine.Noise(pixelX, pixelY, 6, 0xDEE8u));
+        x += Shake * ShoreLine.Noise(pixelX, pixelY, 16, 0xDEE5u);
+        y += Shake * ShoreLine.Noise(pixelX, pixelY, 16, 0xDEE7u);
         float noise = (Value(x / Field, y / Field) * 0.75f) + (Value(x / (Field * 0.3f), y / (Field * 0.3f)) * 0.25f);
         return noise < 0.38f ? -1 : noise > 0.62f ? 1 : 0;
     }

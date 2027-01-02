@@ -15,8 +15,6 @@ internal readonly struct ShapeColouring
 {
     private const float FarSideMix = 0.25f;
 
-    /// <summary>A shape less opaque than this is a glow or a shade, not a body.</summary>
-    public const byte SolidFrom = 200;
 
     private readonly float _hitFlash;
     private readonly byte _alpha;
@@ -71,9 +69,7 @@ internal readonly struct ShapeColouring
     {
         if (this.Flat.A > 0)
         {
-            // A glow is no part of a shape's body and takes nothing.
-            ColorRgba flat = s.Color.A < SolidFrom ? default : this.Flat;
-            return new ShapeInk(flat, flat, true);
+            return new ShapeInk(this.Flat, this.Flat, true);
         }
 
         ColorRgba baseCol = this.Brighten(this.Palette.ColorOf(in s, this.SupportsModularHuman));

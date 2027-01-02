@@ -21,6 +21,8 @@ namespace Carbon.App.Rendering.World.Props;
 internal sealed class PropsPainter(
     IArtInUse art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
 {
+    private readonly PropRimShapes _edges = new();
+
     public void DrawStanding(in WorldFrame frame, GeometryBatch batch, int index)
     {
         ref readonly PropPayload standing = ref props.Standing[index];
@@ -35,7 +37,7 @@ internal sealed class PropsPainter(
         {
             Vector2 foot = standing.Prop.WorldPosition / frame.TileSize;
             VectorPropRenderer.DrawRim(
-                batch, in standing.Prop, art.Library, standing.ShakeOffset,
+                batch, in standing.Prop, art.Library, _edges, standing.ShakeOffset,
                 DeepLooks.Of(deep.RegionAt((int)MathF.Floor(foot.X), (int)MathF.Floor(foot.Y))).Rim);
         }
 

@@ -50,7 +50,7 @@ Each land has its own floor (three tones and marks of its own), rock, water and 
 - Rock far from any floor shows faint shapes of the caves beyond.
 - The shaft draws the air down. For a moment after a climb, grit falls in the beam of the ascent, or cold breath rises from the shaft.
 - Low leaves out bubbles, specks and glints and gives less light at the banks; the glows of clustered props still read as a soft haze there. Reduce Motion holds everything still.
-- The brightest frame (Glowcap Forest, High) is about 210 000 vertices in 17 draws; `smoke_deep` holds it to 260 000 and 21. That is under the budget of the heaviest surface scene and over that of the night scene.
+- The brightest frame (Glowcap Forest, High) is about 220 000 vertices in 18 draws; `smoke_deep` holds it to 260 000 and 21. That is under the budget of the heaviest surface scene and over that of the night scene.
 
 The scenes `deep_*` of `tools/screenshots/scenarios.txt` take these pictures.
 
