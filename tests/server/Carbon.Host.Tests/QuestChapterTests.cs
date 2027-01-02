@@ -161,7 +161,12 @@ public sealed class QuestChapterTests
 
         quests.Select(q => q.Id).Should().NotContain(
             ["bat_wings", "stronger", "supplies", "mastery_level", "tower_forge", "tower_level", "together_hunt", "far_boots", "far_level", "storm_ready", "storm_level"]);
-        quests.Should().OnlyContain(q => q.Choice == QuestChoice.None && q.Scene.Length == 0);
+        quests.Where(q => q.Choice != QuestChoice.None).Select(q => (q.Id, q.Choice)).Should().Equal(
+            ("together_outpost", QuestChoice.Confession), ("far_titan", QuestChoice.Embers), ("storm_elder", QuestChoice.RootFire));
+        quests.Where(q => q.Scene.Length > 0).Select(q => (q.Id, q.Scene)).Should().Equal(
+            ("land_breathes", "land_answers"), ("tower_fifteen", "fifteenth"), ("tower_asks", "who_climbed"),
+            ("together_outpost", "confession"), ("together_boss", "standing_together"), ("far_titan", "four_wardens"),
+            ("storm_summit", "memory"));
         quests.Select(q => q.RecommendedLevel).Should().BeInAscendingOrder();
         quests[^1].Id.Should().Be("storm_elder");
     }

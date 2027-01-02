@@ -24,8 +24,10 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
 {
     private const ulong Conn = QuestWorldFixture.Conn;
 
-    [Fact]
-    public void WholeChain_PlayedInOrder_IsOver()
+    [Theory]
+    [InlineData((byte)1)]
+    [InlineData((byte)2)]
+    public void WholeChain_PlayedInOrderWithEitherAnswer_IsOver(byte answer)
     {
         QuestWorldFixture f = new();
         QuestCatalog chain = QuestCatalog.Embedded;
@@ -60,12 +62,17 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
             }
 
             f.ClearBag();
-            f.World.TryTurnInQuest(Conn, npc).Should().Be(OpStatus.Ok, quest.Id);
+            byte given = quest.Choice == QuestChoice.None ? QuestAnswers.NotAnswered : answer;
+            f.World.TryTurnInQuest(Conn, npc, given).Should().Be(OpStatus.Ok, quest.Id);
             f.Step(1);
         }
 
         f.Quest.Completed.Should().Be(chain.Count);
         f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.NotFound, "the story is told");
+        foreach (QuestChoice choice in Enumerable.Range(0, chain.Count).Select(i => chain[i].Choice).Where(static c => c != QuestChoice.None))
+        {
+            f.Quest.Answers.Of(choice).Should().Be(answer, choice.ToString());
+        }
     }
 
     // Chapters 6 to 10: the deed as the feature that sees it announces it.
