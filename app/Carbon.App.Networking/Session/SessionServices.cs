@@ -18,6 +18,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Worlds;
 using Nalix.SDK.Transport;
 
 namespace Carbon.App.Networking.Session;
@@ -112,14 +113,20 @@ internal sealed class SessionServices
         this.Defence = new DefenceSession(
             (phase, seconds) => feedback.Notify(DefenceSession.NoticeFor(phase, seconds)),
             () => (long)core.WorldTime.GetElapsedTime(0L).TotalMilliseconds);
-        this.Death = new DeathSession(new RespawnRequests(Tcp, feedback).SendAsync, core.MonsterNameKey, core.IsInWorld, core.WorldTime);
+        RiftSession rift = new(() => outbox.Ready);
+        GuildWarSession guildWars = new(outbox);
+        // A fall in a rift or on the warfield is no death: no PlayerDiedEvent tells of it.
+        bool IsFelled() => rift.View.IsSelfDown ||
+            (string.Equals(core.World.Id, WorldGeneratorKinds.Warfield, StringComparison.Ordinal) && guildWars.Current is { RespawnAt: not null });
+        this.Death = new DeathSession(
+            new RespawnRequests(Tcp, feedback).SendAsync, core.MonsterNameKey, core.IsInWorld, core.WorldTime, IsFelled);
         this.Farming = new FarmingSession(outbox, feedback, ActAtTile);
         this.Quests = new QuestSession(outbox, data.Quests, data.Npcs, feedback, core.World, core.Avatar);
         this.Season = new SeasonSession(Tcp, data.Items, core.WorldTime);
         this.Repair = new RepairSession(outbox, Told, MendHere);
         this.PlayerTrade = new PlayerTradeSession(outbox);
         this.Duels = new DuelSession(outbox);
-        this.GuildWars = new GuildWarSession(outbox);
+        this.GuildWars = guildWars;
         this.WorldBoss = new Activities.WorldBossSession(core.MonsterNameKey);
         this.Party = new PartySession(outbox);
         this.Pets = new PetSession(outbox);
@@ -138,7 +145,7 @@ internal sealed class SessionServices
         this.Achievements = new AchievementSession(outbox, data.Achievements);
         this.Social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), this.Achievements.GetTitle);
         this.Tower = new TowerSession(() => outbox.Ready, reason => feedback.Notify(TowerSession.NoticeFor(reason)));
-        this.Rift = new RiftSession(() => outbox.Ready);
+        this.Rift = rift;
         this.Travel = new TravelSession(() => outbox.Ready, () => core.World.Id, feedback.Notify, ActAtTile);
         this.Lightning = new LightningSession(core.WorldTime, core.Clock);
     }
