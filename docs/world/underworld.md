@@ -64,6 +64,16 @@ Captured from play on seed 1337 (`tools/screenshots/scenarios.txt`).
 
 ![The map of the underworld](../screenshots/459-the-way-further-down/below_map.jpg)
 
+![Veins in the Glowcap Forest](../screenshots/470-what-the-deep-gives/veins_glowcap.jpg)
+
+![Veins on the Sunless Shore](../screenshots/470-what-the-deep-gives/veins_shore.jpg)
+
+![Veins in the Crystal Forest](../screenshots/470-what-the-deep-gives/veins_crystal.jpg)
+
+![Veins at the Sea of Fire](../screenshots/470-what-the-deep-gives/veins_fire.jpg)
+
+![The new items above, items there were below](../screenshots/470-what-the-deep-gives/icons.jpg)
+
 ## For operators
 
 The underworld is a row of `worlds.json` with the surface's seed, frequency and tile size. Every mine gained a shaft and lost the props on the way to it: **a new world is needed** for this change.
