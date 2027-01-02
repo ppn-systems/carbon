@@ -620,7 +620,7 @@ public sealed class FireLightTests
     }
 
     // CompositeShader without its bloom, vignette and dither.
-    private static Vector3 Composite(Vector3 scene, Vector3 light, Vector3 ambient, in ColorGrade grade, bool stepBack)
+    internal static Vector3 Composite(Vector3 scene, Vector3 light, Vector3 ambient, in ColorGrade grade, bool stepBack)
     {
         foreach (ColorRgba flame in FlamePalette.Colors)
         {

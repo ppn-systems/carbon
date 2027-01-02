@@ -16,7 +16,8 @@ namespace Carbon.App.Rendering.PostProcessing;
 
 /// <summary>
 /// The program of the composite pass (ADR-041): its text, its inputs and the full-screen triangle it is drawn with. It
-/// writes <c>grade(scene × light) + bloom</c>, vignetted and dithered; the light map stores half the light.
+/// writes <c>grade(scene × light) + bloom</c>, vignetted and dithered. The light is the ambient plus the light map, which
+/// holds only the lamps, scaled by <see cref="LightMapRange"/>, and is limited by its strongest channel with its hue kept.
 /// </summary>
 internal sealed class CompositeShader : IDisposable
 {
@@ -56,9 +57,25 @@ internal sealed class CompositeShader : IDisposable
             vec2(0.5, -0.8660254)
         );
 
-        vec3 overbright(vec2 uv)
+        // The ambient and the lamps at a pixel of the map, limited by the strongest channel so that the hue stays. The limit
+        // begins at the highest light one lamp at full strength reaches over this ambient, so one lamp is never touched.
+        vec3 mapLight(vec2 uv, vec3 ambient, float knee)
         {
-            return max((texture(uLight, uv).rgb * 2.0) - 1.0, 0.0);
+            vec3 light = ambient + (texture(uLight, uv).rgb * LIGHT_HELD);
+            float peak = max(light.r, max(light.g, light.b));
+            if (peak <= knee)
+            {
+                return light;
+            }
+
+            float room = LIGHT_CEILING - knee;
+            float over = peak - knee;
+            return light * ((knee + ((room * over) / (over + room))) / peak);
+        }
+
+        vec3 overbright(vec2 uv, vec3 ambient, float knee)
+        {
+            return max(mapLight(uv, ambient, knee) - 1.0, 0.0);
         }
 
         void main()
@@ -75,7 +92,11 @@ internal sealed class CompositeShader : IDisposable
                 }
             }
 
-            vec3 light = uHasLightMap != 0 ? texture(uLight, uv).rgb * 2.0 : uAmbient;
+            // The ambient in the steps of 2/255 it had while the map was cleared to it (far from a lamp nothing changed), and
+            // where the limit begins over it: the same for every tap of the bloom.
+            vec3 ambient = floor((uAmbient * 127.5) + 0.5) / 127.5;
+            float knee = min(LIGHT_CEILING, max(ambient.r, max(ambient.g, ambient.b)) + LAMP_PEAK);
+            vec3 light = uHasLightMap != 0 ? mapLight(uv, ambient, knee) : uAmbient;
             vec3 c = scene * light;
             // How much a point light (not the ambient) lights this pixel: lit pools keep their colour at night.
             float lit = uHasLightMap != 0 ? clamp((dot(light, LUMA_WEIGHTS) - uAmbientLuma) * 2.5, 0.0, 1.0) : 0.0;
@@ -87,8 +108,8 @@ internal sealed class CompositeShader : IDisposable
                 for (int i = 0; i < 6; i++)
                 {
                     vec2 d = kBloomDirs[i] * uLightTexel;
-                    b += overbright(uv + (d * 6.0));
-                    b += overbright(uv + (vec2(-d.y, d.x) * 14.0)) * 0.6;
+                    b += overbright(uv + (d * 6.0), ambient, knee);
+                    b += overbright(uv + (vec2(-d.y, d.x) * 14.0), ambient, knee) * 0.6;
                 }
 
                 c += b * (uBloom / 9.6);
@@ -124,12 +145,15 @@ internal sealed class CompositeShader : IDisposable
         """;
 
     /// <summary>
-    /// Gets the fragment shader, with the colours of <see cref="FlamePalette"/> and the weights of
-    /// <see cref="ColorGrade.LumaWeights"/> written into it.
+    /// Gets the fragment shader, with the colours of <see cref="FlamePalette"/>, the weights of
+    /// <see cref="ColorGrade.LumaWeights"/> and the scale of <see cref="LightMapRange"/> written into it.
     /// </summary>
     internal static string FragmentSource { get; } = FragmentTemplate
         .Replace("FLAME_COLORS", FlameConstants(), StringComparison.Ordinal)
-        .Replace("LUMA_WEIGHTS", Constant(ColorGrade.LumaWeights), StringComparison.Ordinal);
+        .Replace("LUMA_WEIGHTS", Constant(ColorGrade.LumaWeights), StringComparison.Ordinal)
+        .Replace("LIGHT_HELD", Constant(LightMapRange.Held), StringComparison.Ordinal)
+        .Replace("LIGHT_CEILING", Constant(LightMapRange.Ceiling), StringComparison.Ordinal)
+        .Replace("LAMP_PEAK", Constant(LightMapRange.LampPeak), StringComparison.Ordinal);
 
     // Share of the light map's averaged overbright halo added on High (LearnOpenGL suggests 0.03–0.15 for HDR bloom;
     // this source is already only the overbright light, so it can be stronger).
@@ -182,7 +206,7 @@ internal sealed class CompositeShader : IDisposable
     /// <summary>Binds the program and gives it the inputs of one frame.</summary>
     /// <param name="plan">The active pass plan.</param>
     /// <param name="grade">The colour grade (ignored unless the plan grades).</param>
-    /// <param name="ambient">The ambient light the light map was cleared to.</param>
+    /// <param name="ambient">The ambient light, which the shader adds to the light map.</param>
     /// <param name="hasLightMap">Whether active point lights populated the light map this frame.</param>
     /// <param name="target">The size of the target drawn into, in pixels.</param>
     /// <param name="lightMap">The size of the light map, in texels.</param>
@@ -229,6 +253,8 @@ internal sealed class CompositeShader : IDisposable
         _emptyVao.Dispose();
         _shader.Dispose();
     }
+
+    private static string Constant(float value) => string.Create(CultureInfo.InvariantCulture, $"{value:0.0###}");
 
     private static string Constant(Vector3 value) =>
         string.Create(CultureInfo.InvariantCulture, $"vec3({value.X}, {value.Y}, {value.Z})");

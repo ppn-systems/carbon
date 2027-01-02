@@ -11,16 +11,17 @@ namespace Carbon.App.Rendering.PostProcessing;
 
 /// <summary>
 /// The order of the world's post pass (ADR-041). The world renders into a full-resolution scene target; lights render
-/// additively into a half-resolution light map cleared to the ambient colour; one composite then draws the two onto the
-/// back buffer. The light map stores half the light so torches can push the scene up to 2× (warm, overbright pools at
-/// night). Pixel art composites at the low resolution and scales the graded picture up (ADR-051). Frames allocate
-/// nothing.
+/// additively into a half-resolution light map cleared to black; one composite then adds the ambient and draws the two
+/// onto the back buffer. The map holds <see cref="LightMapRange.Held"/> at a full channel, so that fires that overlap keep
+/// their colour (warm, overbright pools at night). Pixel art composites at the low resolution and scales the graded
+/// picture up (ADR-051). Frames allocate nothing.
 /// </summary>
 internal sealed class WorldPostPipeline : IDisposable
 {
     private readonly IGraphicsDevice _device;
     private readonly CompositeShader _composite;
     private readonly PostTargets _targets;
+    private Vector3 _mapAmbient;
     private bool _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="WorldPostPipeline"/> class (compiles the composite shader).</summary>
@@ -50,26 +51,30 @@ internal sealed class WorldPostPipeline : IDisposable
         _device.Clear(ClearBufferMask.ColorBufferBit);
     }
 
-    /// <summary>Binds the light map and clears it to the ambient light (stored halved, see the class remarks).</summary>
-    /// <param name="ambient">Ambient light, 0..1 per channel.</param>
+    /// <summary>
+    /// Binds the light map and clears it to black: the map holds the lamps alone. The ambient is kept for
+    /// <see cref="Composite"/> to add, as a map with this much headroom would store it too coarsely.
+    /// </summary>
+    /// <param name="ambient">The ambient light under the lamps, 0..1 per channel.</param>
     public void BeginLightMap(Vector3 ambient)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        _mapAmbient = ambient;
         _targets.Light.Bind();
-        Vector3 half = Vector3.Clamp(ambient, Vector3.Zero, Vector3.One) * 0.5f;
-        _device.SetClearColor(new Vector4(half, 1f));
+        _device.SetClearColor(new Vector4(0f, 0f, 0f, 1f));
         _device.Clear(ClearBufferMask.ColorBufferBit);
     }
 
     /// <summary>Composites the scene and light map onto the back buffer with one full-screen triangle.</summary>
     /// <param name="plan">The active pass plan.</param>
     /// <param name="grade">The colour grade (ignored unless the plan grades).</param>
-    /// <param name="ambient">The ambient light the light map was cleared to.</param>
+    /// <param name="ambient">The ambient light of a frame without a light map.</param>
     /// <param name="viewportWidth">Viewport width in pixels.</param>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
     /// <param name="pixelScale">The down-scale the scene was rendered at (1 = full resolution).</param>
     /// <param name="hasLightMap">Whether active point lights populated the light map this frame.</param>
-    public void Composite(in PostPassPlan plan, in ColorGrade grade, Vector3 ambient, int viewportWidth, int viewportHeight, int pixelScale, bool hasLightMap = true)
+    public void Composite(
+        in PostPassPlan plan, in ColorGrade grade, Vector3 ambient, int viewportWidth, int viewportHeight, int pixelScale, bool hasLightMap)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         GlStateCache cache = _device.StateCache;
@@ -94,7 +99,8 @@ internal sealed class WorldPostPipeline : IDisposable
         }
 
         RenderTarget2D light = _targets.Light;
-        _composite.Use(in plan, in grade, ambient, hasLightMap, target, new Vector2(light.Width, light.Height), graded is not null ? 1f : scale);
+        Vector3 under = hasLightMap ? _mapAmbient : ambient;
+        _composite.Use(in plan, in grade, under, hasLightMap, target, new Vector2(light.Width, light.Height), graded is not null ? 1f : scale);
         _composite.Draw(_targets.Scene.Texture, hasLightMap ? light.Texture : null);
 
         if (graded is not null)
