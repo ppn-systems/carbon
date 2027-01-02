@@ -63,7 +63,7 @@ internal static class FloorRelics
                     Vector2 at = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
                     if (near.Holds(at) && OpenFloor.Is(world, tileX, tileY))
                     {
-                        Mark(batch, WildPixels.Snap(at, pixel), one >> 8, i, pixel * 2f);
+                        Mark(batch, WildPixels.Snap(at, pixel), one >> 8, i, pixel);
                     }
                 }
             }
@@ -77,34 +77,40 @@ internal static class FloorRelics
         uint kind = index == 0 ? 0u : 1u + ((chance >> 1) % 2);
         if (kind == 0)
         {
-            // Two furrows, broken where what was dragged caught.
-            for (int i = 0; i < 16; i++)
+            // Two furrows that drift, broken once or twice where what was dragged caught.
+            int caught = 3 + (int)((chance >> 2) % 6);
+            for (int i = 0; i < 12; i++)
             {
-                if (((chance >> (i + 2)) & 1) == 0 || i % 3 == 0)
+                if (i == caught || i == caught + 1)
                 {
-                    int x = (i - 8) * way * 2;
-                    WildPixels.Block(batch, at, x, (i / 4) - 3, 2, 1, s_scratch, block);
-                    WildPixels.Block(batch, at, x, (i / 4) + 1, 2, 1, s_scratch, block);
-                    WildPixels.Block(batch, at, x, (i / 4) + 2, 2, 1, s_scored, block);
+                    continue;
                 }
+
+                int x = way * ((i * 4) - 24);
+                int y = i / 3;
+                WildPixels.Block(batch, at, x, y - 6, 4, 2, s_scratch, block);
+                WildPixels.Block(batch, at, x, y + 4, 4, 2, s_scratch, block);
+                WildPixels.Block(batch, at, x, y + 6, 4, 1, s_scored, block);
             }
         }
         else if (kind == 1)
         {
-            // Three slashes side by side.
+            // Three slashes side by side, the middle one the longest.
             for (int claw = 0; claw < 3; claw++)
             {
-                for (int i = 0; i < 7; i++)
+                int length = claw == 1 ? 16 : 12;
+                for (int i = 0; i < length; i++)
                 {
-                    int x = ((claw * 3) + i - 6) * way;
-                    WildPixels.Block(batch, at, x, i - 4, 1, 1, s_scratch, block);
-                    WildPixels.Block(batch, at, x + way, i - 4, 1, 1, s_scored, block);
+                    int x = way * ((claw * 7) + (i / 2) - 10);
+                    WildPixels.Block(batch, at, x, i - (length / 2), 2, 1, s_scratch, block);
+                    WildPixels.Block(batch, at, x + 2, i - (length / 2), 1, 1, s_scored, block);
                 }
             }
         }
         else
         {
             // A long bone, a rib or two beside it.
+            block *= 2f;
             WildPixels.Block(batch, at, -4, 2, 9, 1, s_under, block);
             WildPixels.Block(batch, at, -4, 1, 9, 1, s_bone, block);
             WildPixels.Block(batch, at, -5, 0, 2, 3, s_bone, block);

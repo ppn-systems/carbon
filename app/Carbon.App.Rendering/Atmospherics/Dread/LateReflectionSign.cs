@@ -17,7 +17,7 @@ internal static class LateReflectionSign
 {
     private const float TurnsAt = 1.7f;
 
-    private static readonly ColorRgba s_body = new(0xD8, 0xCC, 0xFF, 0x80);
+    private static readonly ColorRgba s_body = new(0xD8, 0xCC, 0xFF, 0x68);
     private static readonly ColorRgba s_eye = new(0x1C, 0x10, 0x30, 0xE0);
 
     /// <summary>Draws the figure in the crystal.</summary>
@@ -29,9 +29,9 @@ internal static class LateReflectionSign
             return;
         }
 
-        Vector2 at = WildPixels.Snap(sign.Place + new Vector2(0f, -14f), pixel);
+        Vector2 at = WildPixels.Snap(sign.Place + new Vector2(0f, -10f), pixel);
         ColorRgba body = new(s_body.R, s_body.G, s_body.B, (byte)(s_body.A * shown));
-        float block = pixel * 2f;
+        float block = pixel;
         int look = (sign.Age < TurnsAt) == (sign.Number % 2 == 0) ? -1 : 1;
         WildPixels.Block(batch, at, -2, -6, 4, 4, body, block);
         WildPixels.Block(batch, at, -3, -2, 6, 5, body, block);
