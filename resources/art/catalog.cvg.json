@@ -2307,6 +2307,22 @@
       "file": "items/ruby_3.cvg.json"
     },
     {
+      "itemId": 554,
+      "id": "ruby_4",
+      "displayName": "Ruby IV",
+      "tier": 6,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_4.cvg.json"
+    },
+    {
+      "itemId": 555,
+      "id": "ruby_5",
+      "displayName": "Ruby V",
+      "tier": 6,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_5.cvg.json"
+    },
+    {
       "itemId": 391,
       "id": "sapphire_1",
       "displayName": "Sapphire I",
@@ -2329,6 +2345,22 @@
       "tier": 5,
       "accentColor": "#2563EB",
       "file": "items/sapphire_3.cvg.json"
+    },
+    {
+      "itemId": 556,
+      "id": "sapphire_4",
+      "displayName": "Sapphire IV",
+      "tier": 6,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_4.cvg.json"
+    },
+    {
+      "itemId": 557,
+      "id": "sapphire_5",
+      "displayName": "Sapphire V",
+      "tier": 6,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_5.cvg.json"
     },
     {
       "itemId": 394,
@@ -2355,6 +2387,22 @@
       "file": "items/emerald_3.cvg.json"
     },
     {
+      "itemId": 558,
+      "id": "emerald_4",
+      "displayName": "Emerald IV",
+      "tier": 6,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_4.cvg.json"
+    },
+    {
+      "itemId": 559,
+      "id": "emerald_5",
+      "displayName": "Emerald V",
+      "tier": 6,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_5.cvg.json"
+    },
+    {
       "itemId": 397,
       "id": "topaz_1",
       "displayName": "Topaz I",
@@ -2377,6 +2425,22 @@
       "tier": 5,
       "accentColor": "#EAB308",
       "file": "items/topaz_3.cvg.json"
+    },
+    {
+      "itemId": 560,
+      "id": "topaz_4",
+      "displayName": "Topaz IV",
+      "tier": 6,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_4.cvg.json"
+    },
+    {
+      "itemId": 561,
+      "id": "topaz_5",
+      "displayName": "Topaz V",
+      "tier": 6,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_5.cvg.json"
     },
     {
       "itemId": 400,
@@ -2403,6 +2467,22 @@
       "file": "items/amethyst_3.cvg.json"
     },
     {
+      "itemId": 562,
+      "id": "amethyst_4",
+      "displayName": "Amethyst IV",
+      "tier": 6,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_4.cvg.json"
+    },
+    {
+      "itemId": 563,
+      "id": "amethyst_5",
+      "displayName": "Amethyst V",
+      "tier": 6,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_5.cvg.json"
+    },
+    {
       "itemId": 510,
       "id": "citrine_1",
       "displayName": "Citrine I",
@@ -2425,6 +2505,22 @@
       "tier": 5,
       "accentColor": "#F97316",
       "file": "items/citrine_3.cvg.json"
+    },
+    {
+      "itemId": 564,
+      "id": "citrine_4",
+      "displayName": "Citrine IV",
+      "tier": 6,
+      "accentColor": "#F97316",
+      "file": "items/citrine_4.cvg.json"
+    },
+    {
+      "itemId": 565,
+      "id": "citrine_5",
+      "displayName": "Citrine V",
+      "tier": 6,
+      "accentColor": "#F97316",
+      "file": "items/citrine_5.cvg.json"
     },
     {
       "itemId": 513,
@@ -2451,6 +2547,22 @@
       "file": "items/aquamarine_3.cvg.json"
     },
     {
+      "itemId": 566,
+      "id": "aquamarine_4",
+      "displayName": "Aquamarine IV",
+      "tier": 6,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_4.cvg.json"
+    },
+    {
+      "itemId": 567,
+      "id": "aquamarine_5",
+      "displayName": "Aquamarine V",
+      "tier": 6,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_5.cvg.json"
+    },
+    {
       "itemId": 516,
       "id": "pearl_1",
       "displayName": "Pearl I",
@@ -2473,6 +2585,22 @@
       "tier": 5,
       "accentColor": "#E2E8F0",
       "file": "items/pearl_3.cvg.json"
+    },
+    {
+      "itemId": 568,
+      "id": "pearl_4",
+      "displayName": "Pearl IV",
+      "tier": 6,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_4.cvg.json"
+    },
+    {
+      "itemId": 569,
+      "id": "pearl_5",
+      "displayName": "Pearl V",
+      "tier": 6,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_5.cvg.json"
     },
     {
       "itemId": 519,
@@ -2499,6 +2627,22 @@
       "file": "items/garnet_3.cvg.json"
     },
     {
+      "itemId": 570,
+      "id": "garnet_4",
+      "displayName": "Garnet IV",
+      "tier": 6,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_4.cvg.json"
+    },
+    {
+      "itemId": 571,
+      "id": "garnet_5",
+      "displayName": "Garnet V",
+      "tier": 6,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_5.cvg.json"
+    },
+    {
       "itemId": 522,
       "id": "turquoise_1",
       "displayName": "Turquoise I",
@@ -2521,6 +2665,22 @@
       "tier": 5,
       "accentColor": "#0D9488",
       "file": "items/turquoise_3.cvg.json"
+    },
+    {
+      "itemId": 572,
+      "id": "turquoise_4",
+      "displayName": "Turquoise IV",
+      "tier": 6,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_4.cvg.json"
+    },
+    {
+      "itemId": 573,
+      "id": "turquoise_5",
+      "displayName": "Turquoise V",
+      "tier": 6,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_5.cvg.json"
     },
     {
       "itemId": 525,
@@ -2547,6 +2707,22 @@
       "file": "items/jade_3.cvg.json"
     },
     {
+      "itemId": 574,
+      "id": "jade_4",
+      "displayName": "Jade IV",
+      "tier": 6,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_4.cvg.json"
+    },
+    {
+      "itemId": 575,
+      "id": "jade_5",
+      "displayName": "Jade V",
+      "tier": 6,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_5.cvg.json"
+    },
+    {
       "itemId": 528,
       "id": "onyx_1",
       "displayName": "Onyx I",
@@ -2569,6 +2745,22 @@
       "tier": 5,
       "accentColor": "#3F3F5E",
       "file": "items/onyx_3.cvg.json"
+    },
+    {
+      "itemId": 576,
+      "id": "onyx_4",
+      "displayName": "Onyx IV",
+      "tier": 6,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_4.cvg.json"
+    },
+    {
+      "itemId": 577,
+      "id": "onyx_5",
+      "displayName": "Onyx V",
+      "tier": 6,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_5.cvg.json"
     },
     {
       "itemId": 403,

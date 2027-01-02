@@ -4,6 +4,7 @@
 - **Status**: Accepted (by delegation of the owner, prompt 366)
 - **Scope**: `engine/`, `server/`, `desktop/`, `resources/`, `tools/`, `tests/`, `docs/`
 - **Amends**: [ADR-093](ADR-093-gem-sockets.md) (D2, D3), [ADR-100](ADR-100-gem-values.md) (bảng trị số)
+- **Amended by**: [ADR-226](ADR-226-gems-to-level-five.md) (2027-01-02: levels IV and V, limit 14 %)
 
 ## Context
 

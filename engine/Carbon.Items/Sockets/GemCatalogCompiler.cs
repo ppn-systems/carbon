@@ -35,6 +35,11 @@ internal static class GemCatalogCompiler
             throw Fail($"needs cutCount from 1 to {MostCut}.");
         }
 
+        if (!Rising(document.CombineGold, Gem.Levels - 1))
+        {
+            throw Fail($"needs {Gem.Levels - 1} combineGold values from 0 to 1000000, one for each level made, each above the one before.");
+        }
+
         if (!items.TryGetByCode(document.RoughGem, out ItemCatalogEntry? rough))
         {
             throw Fail($"names unknown rough gem '{document.RoughGem}'.");
@@ -45,8 +50,26 @@ internal static class GemCatalogCompiler
             CompileKinds(document.Gems, items),
             document.InsertGoldPerTier,
             document.RemoveCostMultiplier,
-            new GemCraft(rough.Id, document.CutCount, document.CombineCount),
+            new GemCraft(rough.Id, document.CutCount, document.CombineCount, [.. document.CombineGold]),
             CompileDrill(document.Drill, document.SocketsByTier.Count, items));
+    }
+
+    private static bool Rising(IReadOnlyList<long>? values, int count)
+    {
+        if (values?.Count != count || !Within(values, 0L, 1_000_000L))
+        {
+            return false;
+        }
+
+        for (int i = 1; i < count; i++)
+        {
+            if (values[i] <= values[i - 1])
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static DrillRules CompileDrill(GemDrillDefinition? drill, int tiers, ItemCatalog items)

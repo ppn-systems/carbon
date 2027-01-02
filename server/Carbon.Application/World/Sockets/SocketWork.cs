@@ -14,6 +14,7 @@ using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Gems;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Quests;
@@ -50,7 +51,9 @@ internal sealed class SocketWork(
 
         ulong tick = clock.CurrentTick;
         DeterministicRandom random = GemWorkshop.CreateRandom(entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_cuts);
-        SocketOrder order = new(action, SlotIndex: command.Arg0, SocketIndex: (byte)((command.Arg2 >> 8) & 0xFF), GemSlotIndex: command.Arg1);
+        // The second byte is the socket of an insert or removal, and the kind of a combination of all.
+        byte second = (byte)((command.Arg2 >> 8) & 0xFF);
+        SocketOrder order = new(action, SlotIndex: command.Arg0, SocketIndex: second, GemSlotIndex: command.Arg1, Kind: (GemKind)second);
         SocketAttempt attempt = GemWorkshop.TryApply(tables.ItemRules, state.Wallet, state.Inventory, in order, ref random, tick);
         if (!attempt.IsOk)
         {

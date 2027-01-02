@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Items.Rift;
+using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 
@@ -288,7 +289,7 @@ public sealed class ItemReachabilityTests
     {
         using JsonDocument gems = JsonDocument.Parse(ShippedConfig.Read("gems.json"));
         string[] kinds = [.. gems.RootElement.GetProperty("gems").EnumerateArray().Select(g => g.GetProperty("kind").GetString()!)];
-        return kinds.SelectMany(kind => Enumerable.Range(1, 3).Select(level => $"{kind.ToLowerInvariant()}_{level}"));
+        return kinds.SelectMany(kind => Enumerable.Range(1, Gem.Levels).Select(level => $"{kind.ToLowerInvariant()}_{level}"));
     }
 
     private static void CollectStrings(JsonElement element, HashSet<string> into)
