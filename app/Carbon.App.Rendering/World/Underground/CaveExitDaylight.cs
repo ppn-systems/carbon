@@ -32,13 +32,22 @@ internal static class CaveExitDaylight
         GeometryBatch batch, List<PointLight> lights, ReadOnlySpan<(int Tx, int Ty)> exits, float tileSize, in ViewBounds view,
         float hour, float time, bool reduceMotion, bool collectLights)
     {
+        Shine(
+            batch, lights, exits, tileSize, in view, OutsideDaylight.ColorAt(hour), OutsideDaylight.StrengthAt(hour), time,
+            reduceMotion, collectLights);
+    }
+
+    /// <summary>Draws a beam of <paramref name="color"/> from above on every way in view and adds its light.</summary>
+    public static void Shine(
+        GeometryBatch batch, List<PointLight> lights, ReadOnlySpan<(int Tx, int Ty)> ways, float tileSize, in ViewBounds view,
+        ColorRgba color, float strength, float time, bool reduceMotion, bool collectLights)
+    {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
         ViewBounds near = view.Grown(LightSpan);
-        ColorRgba color = OutsideDaylight.ColorAt(hour);
-        for (int i = 0; i < exits.Length; i++)
+        for (int i = 0; i < ways.Length; i++)
         {
-            (int tx, int ty) = exits[i];
+            (int tx, int ty) = ways[i];
             Vector2 corner = new(tx * tileSize, ty * tileSize);
             Vector2 foot = corner + new Vector2(tileSize * 0.5f, BeamFoot);
             if (!near.Holds(foot))
@@ -50,7 +59,7 @@ internal static class CaveExitDaylight
             Dust(batch, foot, color, reduceMotion ? 0f : time, i);
             if (collectLights)
             {
-                lights.Add(new PointLight(foot - new Vector2(0f, 14f), LightSpan, color, OutsideDaylight.StrengthAt(hour)));
+                lights.Add(new PointLight(foot - new Vector2(0f, 14f), LightSpan, color, strength));
             }
         }
     }

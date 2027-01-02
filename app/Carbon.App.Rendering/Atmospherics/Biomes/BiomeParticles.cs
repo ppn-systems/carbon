@@ -95,13 +95,21 @@ internal static class BiomeParticles
     }
 
     /// <summary>Gets what hangs and falls in a place under the ground; a rift room's sparks rise from its crack instead.</summary>
-    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine) => place switch
+    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine, BiomeKind region = BiomeKind.Cavern) => place switch
     {
         UndergroundPlace.Cave => MineLooks.Of(mine).Sheds,
+        UndergroundPlace.Deep => ShedDeep(region),
         UndergroundPlace.Crypt => s_crypt,
         UndergroundPlace.TowerArena => s_tower,
         UndergroundPlace.None or UndergroundPlace.RiftRoom or _ => s_none,
     };
+
+    // Ash over the fire, spores under the caps, glints of dust among the crystals.
+    private static ParticleShed[] ShedDeep(BiomeKind region) =>
+        region == BiomeKind.SeaOfFire ? s_ash
+        : region == BiomeKind.GlowcapForest ? s_spores
+        : region == BiomeKind.CrystalForest ? s_tower
+        : s_none;
 
     /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>
     public static float CountFor(int perScreen, GraphicsQuality quality, bool reduceMotion)
