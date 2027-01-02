@@ -4,6 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Carbon.Maps.Topography;
+using Carbon.Maps.Settlements;
+using Carbon.Maps.Landmarks.Places;
+using Carbon.Maps.Generators;
+using Carbon.Economy.Chests;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -18,7 +24,8 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// The underworld (ADR-227), which the run does not walk: what an hour of hunting gives there against an hour on the
 /// surface, for the run's hero of a level against monsters of that level. The species and their chances are those of the
-/// underworld's habitats, and a kill pays what the block <c>underworld</c> of <c>spawning.json</c> says.
+/// underworld's habitats, and a kill pays what the block <c>underworld</c> of <c>spawning.json</c> says. The hour below also
+/// holds the chests of the ruins round the hunting ground, as the generator lays them.
 /// </summary>
 internal static class UnderworldModel
 {
@@ -30,6 +37,14 @@ internal static class UnderworldModel
 
     // Kills rolled for the mean loot of one species at one rank and level.
     private const int LootSamples = 4000;
+
+    // Where ruins are counted: squares of this side, spread round the ring of the level.
+    private const int SurveyTiles = 640;
+    private const int SurveyPoints = 6;
+    private const ulong SurveySeed = 1337UL;
+
+    // A miner's cache holds one to three stacks (MinerCacheFill), so two in the mean.
+    private const double StacksPerChest = 2d;
 
     private static readonly int[] s_levels = [20, 30, 40, 50, 60, 70, 80, 90, 100];
 
@@ -45,6 +60,7 @@ internal static class UnderworldModel
 
         LandSpawns surface = new(content, combat);
         LandSpawns underworld = new(content, combat, deep, below.LevelOffset);
+        UnderworldWorldGenerator ground = new(new ProceduralWorldGenerator(SurveySeed));
         List<UnderworldRow> rows = [];
         foreach (int level in s_levels)
         {
@@ -56,10 +72,91 @@ internal static class UnderworldModel
             DerivedCharacterStats stats = combat.Stats(hero);
             HuntingHour above = Hour(content, profile, combat, hero, in stats, level, 1d, (surface, false, 1d - profile.NightShare), (surface, true, profile.NightShare));
             HuntingHour deeper = Hour(content, profile, combat, hero, in stats, level, below.ExperienceMultiplier, (underworld, false, 1d - profile.NightShare), (underworld, true, profile.NightShare));
-            rows.Add(new UnderworldRow(level, above, deeper));
+            (double chests, double chestGold) = Chests(content, profile, ground, level - below.LevelOffset);
+            rows.Add(new UnderworldRow(level, above, deeper with { Gold = deeper.Gold + chestGold }, chests, chestGold));
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// Gets the ruin chests a hero opens in an hour where the surface overhead is of <paramref name="surfaceLevel"/>, and
+    /// what they hold: every chest within the reach of the hunting ground, once each time it fills.
+    /// </summary>
+    public static (double Chests, double Gold) Chests(
+        BalanceContent content, BalanceProfile profile, UnderworldWorldGenerator generator, int surfaceLevel)
+    {
+        if (content.Economy.Treasure is not { } treasure)
+        {
+            return (0d, 0d);
+        }
+
+        float tileSize = generator.Settings.TileSize;
+        float distance = 0f;
+        while (content.Scaling.LevelAt(distance, out _) < surfaceLevel)
+        {
+            distance += 16f * tileSize;
+        }
+
+        double radius = distance / tileSize;
+        int found = 0;
+        double worth = 0d;
+        List<VillagePlacement> pieces = [];
+        for (int point = 0; point < SurveyPoints; point++)
+        {
+            double angle = Math.Tau * point / SurveyPoints;
+            int left = (int)(radius * Math.Cos(angle)) - (SurveyTiles / 2);
+            int top = (int)(radius * Math.Sin(angle)) - (SurveyTiles / 2);
+            foreach (PlaceSites sites in generator.Places)
+            {
+                int cell = sites.Grid.CellTiles;
+                for (int cy = Floor(top, cell); cy <= Floor(top + SurveyTiles - 1, cell); cy++)
+                {
+                    for (int cx = Floor(left, cell); cx <= Floor(left + SurveyTiles - 1, cell); cx++)
+                    {
+                        PlaceSite site = sites.GetCell(cx, cy);
+                        if (!site.Exists || site.TileX < left || site.TileX >= left + SurveyTiles || site.TileY < top || site.TileY >= top + SurveyTiles)
+                        {
+                            continue;
+                        }
+
+                        pieces.Clear();
+                        sites.Expand(in site, pieces);
+                        foreach (VillagePlacement piece in pieces.Where(static p => p.Type is StructureKind.OldChest or StructureKind.MinerCache))
+                        {
+                            found++;
+                            double tiles = Math.Sqrt(((double)piece.X * piece.X) + ((double)piece.Y * piece.Y));
+                            ChestLootPool cache = treasure.MineLoot.For(ZoneProgression.GetZoneTier(generator.Seed, piece.X, piece.Y), tiles).Cache;
+                            worth += StacksPerChest * StackWorth(content, cache);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (found == 0)
+        {
+            return (0d, 0d);
+        }
+
+        double area = (double)SurveyPoints * SurveyTiles * SurveyTiles;
+        double chests = found / area * Math.PI * profile.RuinReachTiles * profile.RuinReachTiles / treasure.Settings.CryptRefillHours;
+        return (chests, chests * (worth / found));
+    }
+
+    private static int Floor(int tile, int cell) => (int)Math.Floor((double)tile / cell);
+
+    private static double StackWorth(BalanceContent content, ChestLootPool pool)
+    {
+        double weights = 0d;
+        double total = 0d;
+        foreach (ChestLootEntry entry in pool.Entries)
+        {
+            weights += entry.Weight;
+            total += entry.Weight * (entry.Min + entry.Max) * 0.5d * content.Economy.Prices.GetMaxSellPrice(entry.Item.Id);
+        }
+
+        return weights <= 0d ? 0d : total / weights;
     }
 
     /// <summary>Flags a level whose hour below is off target.</summary>

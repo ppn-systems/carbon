@@ -115,6 +115,7 @@ internal static class BalanceAnalysis
             Rifts = rifts,
             Underworld = underworld,
             UnderworldLevelOffset = content.Creatures.Spawning.ForUnderworld().LevelOffset,
+            RuinReachTiles = profile.RuinReachTiles,
             Signatures = signatures,
             GreatRocks = greatRocks,
         };

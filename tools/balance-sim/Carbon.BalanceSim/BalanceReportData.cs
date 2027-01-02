@@ -72,6 +72,9 @@ internal sealed record BalanceReportData(
     /// <summary>Gets the levels a monster below is above the tile over it.</summary>
     public int UnderworldLevelOffset { get; init; }
 
+    /// <summary>Gets how far round a hunting ground below the ruins' chests are counted, in tiles.</summary>
+    public double RuinReachTiles { get; init; }
+
     /// <summary>Gets the critical violations: the tool and CI fail on any of them.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);
 }

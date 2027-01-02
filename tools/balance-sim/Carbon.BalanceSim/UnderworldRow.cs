@@ -11,8 +11,10 @@ internal readonly record struct HuntingHour(double Kills, double Power, double G
 /// <summary>An hour in the underworld against an hour on the surface for the run's hero of a level.</summary>
 /// <param name="Level">Level of the hero and of the monsters.</param>
 /// <param name="Above">The surface's hour.</param>
-/// <param name="Below">The underworld's hour.</param>
-internal sealed record UnderworldRow(int Level, HuntingHour Above, HuntingHour Below)
+/// <param name="Below">The underworld's hour, the ruins' chests included.</param>
+/// <param name="Chests">Ruin chests opened in the hour below.</param>
+/// <param name="ChestGold">What they hold, at the best price a trader pays; a part of the gold below.</param>
+internal sealed record UnderworldRow(int Level, HuntingHour Above, HuntingHour Below, double Chests = 0d, double ChestGold = 0d)
 {
     /// <summary>Gets the Power below as a share of the Power above.</summary>
     public double PowerShare => this.Below.Power / this.Above.Power;

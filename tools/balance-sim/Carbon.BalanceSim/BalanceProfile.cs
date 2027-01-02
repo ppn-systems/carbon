@@ -56,6 +56,12 @@ internal sealed record BalanceProfile
     /// <summary>Gets the seconds between fights: finding the next target, looting and resting.</summary>
     public double SecondsBetweenKills { get; init; } = 18d;
 
+    /// <summary>
+    /// How far round their hunting ground below a hero tends the chests of the ruins, in tiles (ADR-227 D12): each is opened
+    /// once each time it fills. The walk to one is not measured, which makes the hour richer than it is.
+    /// </summary>
+    public double RuinReachTiles { get; init; } = 120d;
+
     /// <summary>Gets the share of play time spent fighting.</summary>
     public double CombatShare { get; init; } = 0.75d;
 

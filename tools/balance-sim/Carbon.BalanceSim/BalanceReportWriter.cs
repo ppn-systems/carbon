@@ -335,13 +335,13 @@ internal static class BalanceReportWriter
     {
         Line(md, $"## The underworld: an hour below against an hour above at the same level (ADR-227)");
         Line(md, $"");
-        Line(md, $"The run's hero of the level hunts monsters of that level, by day and night: the surface's habitats against the habitats of the underworld, which lie {data.UnderworldLevelOffset} levels above their tile. Gold is looted gold and the items at the best price a trader pays. Worth is the mean of the two shares, held to {UnderworldModel.Least:0.0#}-{UnderworldModel.Most:0.0#}.");
+        Line(md, $"The run's hero of the level hunts monsters of that level, by day and night: the surface's habitats against the habitats of the underworld, which lie {data.UnderworldLevelOffset} levels above their tile. Gold is looted gold and the items at the best price a trader pays; below it also holds the ruin chests within {data.RuinReachTiles:0} tiles of the hunting ground, each opened once each time it fills, with no walk counted. Worth is the mean of the two shares, held to {UnderworldModel.Least:0.0#}-{UnderworldModel.Most:0.0#}.");
         Line(md, $"");
-        Line(md, $"| Level | Kills/h above | Kills/h below | SM/h above | SM/h below | Gold/h above | Gold/h below | SM share | Gold share | Worth |");
-        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        Line(md, $"| Level | Kills/h above | Kills/h below | SM/h above | SM/h below | Gold/h above | Gold/h below | Chests/h | Chest gold/h | SM share | Gold share | Worth |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
         foreach (UnderworldRow r in data.Underworld)
         {
-            Line(md, $"| {r.Level} | {r.Above.Kills:N0} | {r.Below.Kills:N0} | {r.Above.Power:N0} | {r.Below.Power:N0} | {r.Above.Gold:N0} | {r.Below.Gold:N0} | {r.PowerShare:0.00} | {r.GoldShare:0.00} | {r.Worth:0.00} |");
+            Line(md, $"| {r.Level} | {r.Above.Kills:N0} | {r.Below.Kills:N0} | {r.Above.Power:N0} | {r.Below.Power:N0} | {r.Above.Gold:N0} | {r.Below.Gold:N0} | {r.Chests:0.0} | {r.ChestGold:N0} | {r.PowerShare:0.00} | {r.GoldShare:0.00} | {r.Worth:0.00} |");
         }
 
         Line(md, $"");

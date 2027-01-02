@@ -23,7 +23,7 @@ public sealed class SignatureItemBalanceTests
         List<Violation> violations = [];
         SignatureItemModel.Check(rows, violations);
 
-        rows.Should().HaveCount(10);
+        rows.Should().HaveCount(11);
         rows.Should().OnlyContain(r => r.Strength > 0.9d && r.Strength <= 1.05d + 1e-9 && r.Crafted.Length > 0);
         rows.Should().OnlyContain(r => r.DropKills == 50d && r.Kills < r.CraftKills);
         rows.Should().OnlyContain(r => r.Kills >= SignatureItemModel.MinKills && r.Kills <= SignatureItemModel.MaxKills);
