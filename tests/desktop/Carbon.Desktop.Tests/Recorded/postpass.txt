@@ -49,7 +49,7 @@ bindFramebuffer 36160 3
 clear 16384
 bindFramebuffer 36160 5
 viewport 0 0 640 360
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 0
 viewport 0 0 1280 720
@@ -71,7 +71,7 @@ clearColor 0.1 0.2 0.3 1
 clear 16384
 bindFramebuffer 36160 5
 viewport 0 0 640 360
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 0
 viewport 0 0 1280 720
@@ -106,7 +106,7 @@ clearColor 0.1 0.2 0.3 1
 clear 16384
 bindFramebuffer 36160 9
 viewport 0 0 400 300
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 0
 viewport 0 0 800 600
@@ -152,7 +152,7 @@ clearColor 0.1 0.2 0.3 1
 clear 16384
 bindFramebuffer 36160 15
 viewport 0 0 133 100
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 13
 viewport 0 0 266 200
@@ -174,7 +174,7 @@ clearColor 0.1 0.2 0.3 1
 clear 16384
 bindFramebuffer 36160 15
 viewport 0 0 133 100
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 13
 viewport 0 0 266 200
@@ -241,7 +241,7 @@ bindFramebuffer 36160 17
 clear 16384
 bindFramebuffer 36160 19
 viewport 0 0 400 300
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 0
 viewport 0 0 800 600
@@ -283,7 +283,7 @@ viewport 0 0 1 1
 clearColor 0.1 0.2 0.3 1
 clear 16384
 bindFramebuffer 36160 23
-clearColor 0.105 0.12 0.21 1
+clearColor 0 0 0 1
 clear 16384
 bindFramebuffer 36160 0
 uniform2f uViewport 1 1

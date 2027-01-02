@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -41,7 +42,7 @@ internal static class LampQuads
         float strength = MathF.Pow(gloom, 1.3f);
         if (strength >= Faintest)
         {
-            DrawGlows(batch, glows, lights, strength, DirectShare);
+            DrawGlows(batch, glows, lights, strength, DirectShare, map: false);
         }
     }
 
@@ -67,15 +68,15 @@ internal static class LampQuads
     }
 
     /// <summary>
-    /// The light-map pass (ADR-041): lights added into a map cleared to the ambient, which the composite multiplies over
-    /// the scene. The map stores half the light, so these peaks (0.7 × intensity) light the scene up to about 1.4×.
+    /// The light-map pass (ADR-041): lights added into a black map, which the composite adds to the ambient and multiplies
+    /// over the scene. One lamp at full strength lights the scene up to 1.4× (0.7 of a quad of <see cref="LightMapRange.OfAQuad"/>).
     /// </summary>
     public static void DrawLightMap(SpriteBatch batch, ITexture glows, List<PointLight> lights, float gloom)
     {
         float strength = MathF.Pow(gloom, 1.1f);
         if (strength >= Faintest)
         {
-            DrawGlows(batch, glows, lights, strength, LampShare);
+            DrawGlows(batch, glows, lights, strength, LampShare, map: true);
         }
     }
 
@@ -87,7 +88,17 @@ internal static class LampQuads
         return k < Faintest ? ((byte)0, light.Coreless) : ((byte)Math.Clamp(255f * of * k, 0f, 255f), light.Coreless);
     }
 
-    private static void DrawGlows(SpriteBatch batch, ITexture glows, List<PointLight> lights, float strength, float share)
+    /// <summary>
+    /// Gets the colour of a quad in the light map, which holds <see cref="LightMapRange.Held"/> at a full channel. The
+    /// colour carries the scale and not the opacity, which has fewer steps to spare.
+    /// </summary>
+    internal static ColorRgba MapColor(ColorRgba color)
+    {
+        const float scale = LightMapRange.OfAQuad / LightMapRange.Held;
+        return new ColorRgba((byte)(color.R * scale), (byte)(color.G * scale), (byte)(color.B * scale));
+    }
+
+    private static void DrawGlows(SpriteBatch batch, ITexture glows, List<PointLight> lights, float strength, float share, bool map)
     {
         Span<PointLight> span = CollectionsMarshal.AsSpan(lights);
         for (int i = 0; i < span.Length; i++)
@@ -99,11 +110,12 @@ internal static class LampQuads
                 continue;
             }
 
+            ColorRgba color = map ? MapColor(light.Color) : light.Color;
             batch.Draw(
                 glows,
                 light.Position - new Vector2(light.Radius),
                 new RectangleF(coreless ? GlowSize : 0f, 0f, GlowSize, GlowSize),
-                new ColorRgba(light.Color.R, light.Color.G, light.Color.B, alpha),
+                new ColorRgba(color.R, color.G, color.B, alpha),
                 0f,
                 Vector2.Zero,
                 new Vector2(light.Radius * 2f / GlowSize));
