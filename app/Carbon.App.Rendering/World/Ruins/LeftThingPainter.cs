@@ -10,14 +10,15 @@ namespace Carbon.App.Rendering.World.Ruins;
 /// </summary>
 internal static class LeftThingPainter
 {
-    public const int Width = 30;
+    public const int Width = 32;
     public const int Height = 30;
-    public const int AnchorX = 15;
+    public const int AnchorX = 16;
     public const int Foot = 26;
 
     public static void Paint(CellSketch<RuinInk> s, int look)
     {
         ArgumentNullException.ThrowIfNull(s);
+        s.Across = 1;
         if (look == 0)
         {
             Table(s);

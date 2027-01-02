@@ -11,7 +11,7 @@ namespace Carbon.App.Rendering.World.Ruins;
 /// </summary>
 internal static class ColumnPainter
 {
-    public const int Width = 48;
+    public const int Width = 50;
     public const int Height = 66;
     public const int AnchorX = 20;
     public const int Foot = 62;

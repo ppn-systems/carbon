@@ -12,14 +12,15 @@ namespace Carbon.App.Rendering.World.Ruins;
 /// </summary>
 internal static class ShelterPainter
 {
-    public const int Width = 72;
+    public const int Width = 76;
     public const int Height = 48;
-    public const int AnchorX = 36;
+    public const int AnchorX = 38;
     public const int Foot = 44;
 
     public static void Paint(CellSketch<RuinInk> s, int look)
     {
         ArgumentNullException.ThrowIfNull(s);
+        s.Across = 2;
         if (look == 0)
         {
             LeanTo(s);

@@ -13,14 +13,15 @@ namespace Carbon.App.Rendering.World.Ruins;
 /// </summary>
 internal static class GatePillarPainter
 {
-    public const int Width = 52;
+    public const int Width = 54;
     public const int Height = 68;
-    public const int AnchorX = 26;
+    public const int AnchorX = 27;
     public const int Foot = 64;
 
     public static void Paint(CellSketch<RuinInk> s, int look)
     {
         ArgumentNullException.ThrowIfNull(s);
+        s.Across = 1;
 
         RuinMasonry.Stone(s, new(15, 65), new(15, 59), new(17, 57), new(35, 57), new(37, 59), new(37, 65));
         s.Seal();

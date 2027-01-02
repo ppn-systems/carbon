@@ -11,9 +11,9 @@ namespace Carbon.App.Rendering.World.Ruins;
 /// </summary>
 internal static class KneelingPainter
 {
-    public const int Width = 34;
+    public const int Width = 36;
     public const int Height = 46;
-    public const int AnchorX = 17;
+    public const int AnchorX = 18;
     public const int Foot = 43;
 
     public static void Paint(CellSketch<RuinInk> s, int look)
@@ -58,6 +58,6 @@ internal static class KneelingPainter
 
         RuinMasonry.Growth(s, west ? 21 : 9, 16, 4, 7);
         s.Settle();
-        RuinMasonry.Fallen(s, west ? 1 : 28, 45, 5, 3);
+        RuinMasonry.Fallen(s, west ? 2 : 28, 45, 5, 3);
     }
 }

@@ -12,7 +12,7 @@ namespace Carbon.App.Rendering.World.Ruins;
 /// </summary>
 internal static class BowlPainter
 {
-    public const int Width = 72;
+    public const int Width = 74;
     public const int Height = 48;
     public const int AnchorX = 36;
     public const int Foot = 44;

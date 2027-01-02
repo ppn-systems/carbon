@@ -40,6 +40,9 @@ internal sealed class CellSketch<TInk>
     /// <summary>Gets or sets how many rows everything drawn is moved down.</summary>
     public int Down { get; set; }
 
+    /// <summary>Gets or sets how many columns everything drawn is moved to the right.</summary>
+    public int Across { get; set; }
+
     /// <summary>Lays what was drawn since the last call over the picture, with a dark edge around it.</summary>
     public void Seal() => this.Seal(_edge);
 
@@ -101,6 +104,7 @@ internal sealed class CellSketch<TInk>
 
     public void Dot(int x, int y, TInk ink)
     {
+        x += this.Across;
         y += this.Down;
         if ((uint)x < (uint)this.Width && (uint)y < (uint)this.Height)
         {
@@ -141,9 +145,9 @@ internal sealed class CellSketch<TInk>
 
         for (int y = Math.Max(0, (int)least.Y + this.Down - 1); y <= Math.Min(this.Height - 1, (int)most.Y + this.Down + 1); y++)
         {
-            for (int x = Math.Max(0, (int)least.X - 1); x <= Math.Min(this.Width - 1, (int)most.X + 1); x++)
+            for (int x = Math.Max(0, (int)least.X + this.Across - 1); x <= Math.Min(this.Width - 1, (int)most.X + this.Across + 1); x++)
             {
-                if (Inside(x + 0.5f, y - this.Down + 0.5f, points))
+                if (Inside(x - this.Across + 0.5f, y - this.Down + 0.5f, points))
                 {
                     this.Put(x, y, ink);
                 }
@@ -182,6 +186,7 @@ internal sealed class CellSketch<TInk>
     /// <summary>Gives a cell of the part in hand another ink; where the part has none, nothing is drawn.</summary>
     public void Mark(int x, int y, TInk ink)
     {
+        x += this.Across;
         y += this.Down;
         if (this.InPart(x, y))
         {
