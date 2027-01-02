@@ -106,6 +106,8 @@ Buildings of a vanished people that fell, drawn by code from the ruin's plan (`a
 - **Stone** is two thirds the colour of the region's rock and one third ash grey (`RuinStones`), so a ruin stands out from raw rock. Each region has one growth: moss in the Glowcap Forest, silt on the Sunless Shore, small crystals in the Crystal Forest, soot and a few ember cracks at the Sea of Fire.
 - **Walls** join their four neighbours: large blocks in uneven courses, one dark band at one height through every wall, a crest that rises and falls and steps down at a free end. At most one detail a tile.
 - **Floor** is painted, no structure: slabs that run towards the fire, a kerb along the walls, a path from the opening, a missing slab here and there, loose ones past the walls. A camp has trodden earth and a ring of ash.
+- **Fallen stones** are tumbled blocks of the same stone, never grit. The **carved stone** stands whole, leaning or split by its tile, with the Root Flame (a drop-shaped flame over three crossing roots) cut into it as a dark groove, never a violet rune.
+- **The surface keeps its own.** The broken watchtower's walls and stones are drawn as before.
 - **Dark.** No torch. A wall is read by the tone of its lit crest, never by a light.
 
 The first home before and after, in the Glowcap Forest and at the Sea of Fire:
@@ -113,6 +115,10 @@ The first home before and after, in the Glowcap Forest and at the Sea of Fire:
 ![A home in the Glowcap Forest, before and after](../screenshots/480-ruins-that-were-once-built/home-glowcap-before-after.png)
 
 ![A home at the Sea of Fire, before and after](../screenshots/480-ruins-that-were-once-built/home-sea-of-fire-before-after.png)
+
+The broken watchtower of the surface, before and after:
+
+![The broken watchtower, before and after](../screenshots/480-ruins-that-were-once-built/watchtower-before-after.png)
 
 ## Beasts of the underworld
 

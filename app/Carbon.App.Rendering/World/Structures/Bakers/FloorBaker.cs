@@ -39,7 +39,15 @@ internal static class FloorBaker
         // ADR-205: fallen stones lie loose and cast no edge shadow.
         if (floorType == StructureKind.Rubble)
         {
-            RubbleBaker.Bake(in t, wtx, wty, x, y, u);
+            if (RuinSpot.TryFind(world, wtx, wty, out RuinSpot ruin))
+            {
+                RubbleBaker.Bake(in t, wtx, wty, x, y, u, ruin.Stones);
+            }
+            else
+            {
+                RubbleBaker.Bake(in t, wtx, wty, x, y, u);
+            }
+
             return;
         }
 

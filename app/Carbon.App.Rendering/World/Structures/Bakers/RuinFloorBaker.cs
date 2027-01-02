@@ -28,7 +28,7 @@ internal static class RuinFloorBaker
 
     private static readonly ColorRgba s_earth = new(0x42, 0x36, 0x30, 255);
     private static readonly ColorRgba s_earthOther = new(0x4A, 0x3D, 0x35, 255);
-    private static readonly ColorRgba s_ash = new(0x70, 0x6C, 0x70, 255);
+    private static readonly ColorRgba s_ash = new(0x5E, 0x58, 0x5C, 255);
     private static readonly ColorRgba s_char = new(0x1C, 0x17, 0x1B, 255);
 
     /// <summary>Paints what the tile has of a ruin's floor.</summary>
@@ -234,37 +234,16 @@ internal static class RuinFloorBaker
     {
         Ring(in canvas, in ruin, CourtRadius - 16f);
         Ring(in canvas, in ruin, 2.6f * 32f);
-        RootFlame(in canvas, (ruin.Plan.FocusX * 32f) + 16f, (ruin.Plan.FocusY * 32f) + 16f, 3f, ruin.Stones.Seam);
+        Flame(in canvas, (ruin.Plan.FocusX * 32f) + 16f, (ruin.Plan.FocusY * 32f) + 16f, 3f, ruin.Stones.Seam);
     }
 
-    /// <summary>A drop-shaped flame over three crossing roots, cut as a dark groove; <paramref name="unit"/> is one of its cells.</summary>
-    internal static void RootFlame(in RuinCanvas canvas, float x, float y, float unit, ColorRgba groove)
+    private static void Flame(in RuinCanvas canvas, float x, float y, float unit, ColorRgba groove)
     {
-        // The flame: its tip, its two flanks and the round foot.
-        Cut(in canvas, x, y, unit, -1, -14, 2, 3, groove);
-        Cut(in canvas, x, y, unit, -3, -11, 2, 3, groove);
-        Cut(in canvas, x, y, unit, 1, -11, 2, 3, groove);
-        Cut(in canvas, x, y, unit, -5, -8, 2, 3, groove);
-        Cut(in canvas, x, y, unit, 3, -8, 2, 3, groove);
-        Cut(in canvas, x, y, unit, -6, -5, 2, 5, groove);
-        Cut(in canvas, x, y, unit, 4, -5, 2, 5, groove);
-        Cut(in canvas, x, y, unit, -5, 0, 2, 2, groove);
-        Cut(in canvas, x, y, unit, 3, 0, 2, 2, groove);
-        Cut(in canvas, x, y, unit, -3, 2, 6, 2, groove);
-        Cut(in canvas, x, y, unit, -1, -6, 2, 4, groove);
-
-        // Three roots under it that cross one another.
-        for (int step = 0; step < 8; step++)
+        foreach ((int left, int top, int wide, int high) in RootFlame.Groove)
         {
-            Cut(in canvas, x, y, unit, -9 + (2 * step), 5 + step, 3, 2, groove);
-            Cut(in canvas, x, y, unit, 6 - (2 * step), 5 + step, 3, 2, groove);
+            canvas.Fill(x + (left * unit), y + (top * unit), x + ((left + wide) * unit), y + ((top + high) * unit), groove);
         }
-
-        Cut(in canvas, x, y, unit, -1, 4, 2, 11, groove);
     }
-
-    private static void Cut(in RuinCanvas canvas, float x, float y, float unit, int left, int top, int wide, int high, ColorRgba color) =>
-        canvas.Fill(x + (left * unit), y + (top * unit), x + ((left + wide) * unit), y + ((top + high) * unit), color);
 
     // Each building fell once, to one side: its blocks lie along that side, within and without.
     private static void Fallen(in RuinCanvas canvas, in RuinSpot ruin, ChunkWorld2D world)
@@ -308,36 +287,68 @@ internal static class RuinFloorBaker
         canvas.Fill(x, y, x + w - 3f, y + Joint, stones.Crest);
     }
 
-    // Trodden earth round the fire of a camp, its edge worn ragged, and a ring of ash.
+    // Trodden earth round the fire of a camp, its edge worn ragged, and a ring of ash; in runs of four units along a row.
     private static void Camp(in RuinCanvas canvas, in RuinSpot ruin)
     {
-        const float Block = 8f;
-        float fx = (ruin.Plan.FocusX * 32f) + 16f;
-        float fy = (ruin.Plan.FocusY * 32f) + 16f;
-        float radiusX = ruin.Plan.Width * 16f;
-        float radiusY = ruin.Plan.Height * 16f;
-        for (int j = 0; j < 4; j++)
+        const float Block = 4f;
+        const int Blocks = 8;
+        for (int j = 0; j < Blocks; j++)
         {
             float y = canvas.Top + (j * Block);
-            for (int i = 0; i < 4; i++)
+            float from = canvas.Left;
+            ColorRgba? laid = null;
+            for (int i = 0; i <= Blocks; i++)
             {
                 float x = canvas.Left + (i * Block);
-                float dx = (x + 4f - fx) / radiusX;
-                float dy = (y + 4f - fy) / radiusY;
-                uint grain = CellHash.Of((int)(x / Block), (int)(y / Block), EdgeSalt);
-                uint patch = CellHash.Of((int)(x / 24f), (int)(y / 24f), EdgeSalt + 1u);
-                if ((dx * dx) + (dy * dy) + (patch % 5u * 0.08f) + (grain % 3u * 0.04f) < 1f)
+                ColorRgba? here = i < Blocks ? Ground(in ruin, x + 2f, y + 2f) : null;
+                if (here == laid)
                 {
-                    canvas.Fill(x, y, x + Block, y + Block, patch % 2u == 0u ? s_earth : s_earthOther);
+                    continue;
                 }
 
-                float from = MathF.Sqrt(((x + 4f - fx) * (x + 4f - fx)) + ((y + 4f - fy) * (y + 4f - fy)));
-                if (from < 34f && from > 18f && grain % 4u != 0u)
+                if (laid is ColorRgba color)
                 {
-                    canvas.Fill(x, y, x + 6f, y + 4.5f, grain % 5u == 0u ? s_char : s_ash);
+                    canvas.Fill(from, y, x, y + Block, color);
                 }
+
+                (from, laid) = (x, here);
             }
         }
+    }
+
+    // What lies on one cell of a camp: ash about the fire, else earth as far as it is trodden, else nothing.
+    private static ColorRgba? Ground(in RuinSpot ruin, float x, float y)
+    {
+        float dx = x - (ruin.Plan.FocusX * 32f) - 16f;
+        float dy = y - (ruin.Plan.FocusY * 32f) - 16f;
+        uint grain = CellHash.Of((int)(x / 4f), (int)(y / 4f), EdgeSalt);
+        float from = MathF.Sqrt((dx * dx) + (dy * dy * 1.5f)) + (grain % 5u);
+        if (from is > 17f and < 27f && grain % 7u != 0u)
+        {
+            return grain % 6u == 0u ? s_char : s_ash;
+        }
+
+        // A soft noise over eight units draws the edge, so that no side of it runs straight.
+        float reach = Wander(x / 40f, y / 40f);
+        float ex = dx / (ruin.Plan.Width * 15f);
+        float ey = dy / (ruin.Plan.Height * 15f);
+        if ((ex * ex) + (ey * ey) + (reach * 0.6f) + (grain % 4u * 0.03f) >= 1.15f)
+        {
+            return null;
+        }
+
+        return Wander((x / 28f) + 9f, y / 28f) > 0.55f ? s_earthOther : s_earth;
+    }
+
+    private static float Wander(float x, float y)
+    {
+        int x0 = (int)MathF.Floor(x);
+        int y0 = (int)MathF.Floor(y);
+        float tx = x - x0;
+        float ty = y - y0;
+        float top = float.Lerp(CellHash.Unit(x0, y0, SlabSalt), CellHash.Unit(x0 + 1, y0, SlabSalt), tx);
+        float bottom = float.Lerp(CellHash.Unit(x0, y0 + 1, SlabSalt), CellHash.Unit(x0 + 1, y0 + 1, SlabSalt), tx);
+        return float.Lerp(top, bottom, ty);
     }
 
     private static bool NearFloor(in RuinSpot ruin, int x, int y)

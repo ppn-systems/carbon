@@ -185,10 +185,17 @@ internal static class StructureTileBaker
             return;
         }
 
-        // Below, the walls of a ruin are built by code; the broken tower of the surface keeps its picture.
+        // Below, the walls and carved stones of a ruin are built by code; the broken tower and the altar of the surface keep
+        // their pictures.
         if (structure.Type == StructureKind.RuinedWall && !structure.IsDestroyed && RuinSpot.TryFind(world, wtx, wty, out RuinSpot ruin))
         {
             RuinWallBaker.Bake(builder, wtx, wty, x, y, world, ruin.Stones, s);
+            return;
+        }
+
+        if (structure.Type == StructureKind.RunedStone && !structure.IsDestroyed && RuinSpot.TryFind(world, wtx, wty, out RuinSpot carved))
+        {
+            RuinStoneBaker.Bake(builder, wtx, wty, x, y, carved.Stones, s);
             return;
         }
 
