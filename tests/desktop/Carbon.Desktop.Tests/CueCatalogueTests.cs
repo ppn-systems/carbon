@@ -27,6 +27,14 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The catalogue and the client agree both ways: every cue asked for ships, and every cue shipped is asked for.</summary>
 public sealed partial class CueCatalogueTests
 {
+    [Theory]
+    [InlineData(BiomeKind.GlowcapForest, "step_grass")]
+    [InlineData(BiomeKind.SunlessShore, "step_sand")]
+    [InlineData(BiomeKind.CrystalForest, "step_stone")]
+    [InlineData(BiomeKind.SeaOfFire, "step_stone")]
+    public void EveryRegionBelow_HasTheStepOfItsFloor(BiomeKind region, string cue) =>
+        WorldSoundCues.StepCue(region, StructureKind.None, SwimState.Walking).Should().Be(cue);
+
     [Fact]
     public void Catalogue_AndClient_NameTheSameCues()
     {

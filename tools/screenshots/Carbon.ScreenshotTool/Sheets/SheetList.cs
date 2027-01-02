@@ -35,6 +35,7 @@ internal static class SheetList
         new CaveDwellersSheet(),
         new ArenaFilmstrip(),
         new FlightSheet(),
+        new DeepClimbSheet(),
         new MountsFilmstrip(),
         new BoatsFilmstrip(),
         new FishingFilmstrip(),

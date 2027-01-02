@@ -33,12 +33,13 @@ public sealed class FrameStepper
     private readonly ElementCatalog _elements;
     private readonly ForgeWindow _forge;
     private readonly TownFlight _flight;
+    private readonly DeepClimb _climb;
     private readonly HudReveal _reveal;
     private readonly BagOpeningWatch _openings;
 
     internal FrameStepper(
-        HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, HudReveal reveal, BagOpeningWatch openings,
-        UnderworldSense underworld)
+        HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, DeepClimb climb, HudReveal reveal,
+        BagOpeningWatch openings, UnderworldSense underworld)
     {
         this.Underworld = underworld;
         _reveal = reveal;
@@ -47,6 +48,7 @@ public sealed class FrameStepper
         _elements = elements;
         _forge = forge;
         _flight = flight;
+        _climb = climb;
     }
 
     /// <summary>Gets what makes the underworld's mood of this frame.</summary>
@@ -94,8 +96,11 @@ public sealed class FrameStepper
         }
 
         _flight.Watch(world, state.IsVisible);
+        _climb.Watch(world, state.IsVisible);
         _elements.Toasts.Age(frameDt);
         this.Underworld.Step(world, state.DreadPreview ?? state.Dread, frameDt, _surface.Settings.Display);
+        // Nothing of the underworld plays behind the film of a climb, where it would run out unseen.
+        this.Underworld.IsFilmed = _climb.IsRunning;
         this.StepReveal(world, frameDt);
         if (!state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
@@ -141,6 +146,8 @@ public sealed class FrameStepper
     {
         HudState state = _surface.State;
         _openings.Step();
+        // Behind the film of a climb a reveal would run out unseen.
+        _reveal.IsHeld = _climb.IsRunning;
         if (!_reveal.IsOpen)
         {
             return;
@@ -153,7 +160,10 @@ public sealed class FrameStepper
             return;
         }
 
-        _reveal.Show.Step(frameDt, world.LocalPlayerInterpolatedPosition);
+        if (!_reveal.IsHeld)
+        {
+            _reveal.Show.Step(frameDt, world.LocalPlayerInterpolatedPosition);
+        }
     }
 
     // The war card is not drawn behind a window, so it holds no place there.

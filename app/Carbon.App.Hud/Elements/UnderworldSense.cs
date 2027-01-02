@@ -33,6 +33,9 @@ internal sealed class UnderworldSense
     /// <summary>Gets the land of the underworld the hero stands in, or <see langword="null"/> when they are not below.</summary>
     public BiomeKind? Land { get; private set; }
 
+    /// <summary>Gets or sets whether the film of a climb covers the screen: what runs out by itself waits behind it.</summary>
+    public bool IsFilmed { get; set; }
+
     /// <summary>Moves on by one frame.</summary>
     /// <param name="terrain">The world the hero is in.</param>
     /// <param name="dread">How afraid the place is, 0 to 1.</param>

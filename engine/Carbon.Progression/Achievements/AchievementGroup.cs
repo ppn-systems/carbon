@@ -25,4 +25,7 @@ public enum AchievementGroup : byte
 
     /// <summary>Hard milestones.</summary>
     Challenge = 5,
+
+    /// <summary>The land under the mines.</summary>
+    Underworld = 6,
 }

@@ -42,7 +42,7 @@ internal sealed class DeepArrivalElement(HudSurface surface, UnderworldSense sen
     {
         _clock += step.FrameDt;
         _widget.ReduceFlashes = surface.Settings.Display.ReduceFlashes;
-        _widget.Step(step.FrameDt, step.Covered || this.IsHeld);
+        _widget.Step(step.FrameDt, step.Covered || this.IsHeld || sense.IsFilmed);
         // A fall takes the name with it: the death screen has the dark to itself.
         if (surface.TopStack.IsEvicted(TopBanner.Deep) || surface.Death.Age > 0f)
         {
@@ -68,7 +68,7 @@ internal sealed class DeepArrivalElement(HudSurface surface, UnderworldSense sen
         }
 
         float before = _stood;
-        _stood += step.FrameDt;
+        _stood += sense.IsFilmed ? 0f : step.FrameDt;
         if (before < SettleSeconds && _stood >= SettleSeconds && (_visits[(int)here] == 0 || _clock - _named[(int)here] >= AgainSeconds))
         {
             _widget.Show(here, _visits[(int)here]++);

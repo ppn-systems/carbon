@@ -85,10 +85,11 @@ public sealed class HudOverlay : IDisposable
         this.Input = new InputRouting(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
         this.Typing = new TypingRouting(_surface, this.State.Windows, this.Input);
         this.Flight = new TownFlight();
+        this.Climb = new DeepClimb();
         this.Stepper = new FrameStepper(
-            _surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal, new BagOpeningWatch(
+            _surface, this.Elements, this.ForgeWindow, this.Flight, this.Climb, this.Reveal, new BagOpeningWatch(
                 this.Reveal, session, veil, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions), underworld);
-        this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper, this.Reveal);
+        this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Climb, this.Stepper, this.Reveal);
         this.Toasts = toasts;
     }
 
@@ -112,6 +113,8 @@ public sealed class HudOverlay : IDisposable
 
     /// <summary>Gets the flight that covers the world on the way into or out of the sky.</summary>
     internal TownFlight Flight { get; }
+
+    internal DeepClimb Climb { get; }
 
     /// <summary>Gets the toasts on screen; other parts push their notices into them.</summary>
     internal ToastFeedWidget Toasts { get; }

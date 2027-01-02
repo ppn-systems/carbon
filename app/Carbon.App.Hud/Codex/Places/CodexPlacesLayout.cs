@@ -13,7 +13,7 @@ internal readonly record struct CodexPlacesLayout(CodexModalLayout Modal)
 {
     public const int Columns = 4;
     public const float CellWidth = 76f;
-    public const float CellHeight = 66f;
+    public const float CellHeight = 63f;
     public const float PictureWidth = 208f;
     public const float PictureHeight = 136f;
 

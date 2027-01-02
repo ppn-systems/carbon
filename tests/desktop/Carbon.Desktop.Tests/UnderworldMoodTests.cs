@@ -1,5 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
+using Carbon.App.Hud.Composition;
+using Carbon.App.VectorArt;
+using Carbon.Graphics.OpenGL.Device;
+using Silk.NET.OpenGL;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -305,6 +310,38 @@ public sealed class UnderworldMoodTests
         lights.Distinct().Should().HaveCountGreaterThan(1);
         levels.Distinct().Should().HaveCountGreaterThan(1);
         lights.Should().OnlyContain(light => light >= 0.7f, "a letter is read before it is a flame");
+    }
+
+    [Fact]
+    public void Update_BehindTheFilmOfAClimb_NamesTheLandOnlyAfterIt()
+    {
+        StillWorld world = new(generator: new UnderworldWorldGenerator(new ProceduralWorldGenerator(1337UL))) { WorldId = "caverns" };
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using HudOverlay hud = new(
+            ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        hud.Stepper.Update(world, 1280, 720, 0.1f);
+        world.WorldId = "underworld";
+
+        for (int i = 0; i < 40; i++)
+        {
+            hud.Stepper.Update(world, 1280, 720, 0.1f);
+        }
+
+        hud.Climb.IsRunning.Should().BeTrue("nothing has drawn the film on");
+        hud.Elements.DeepArrival.Widget.IsVisible.Should().BeFalse("a name behind the film is read by nobody");
+
+        for (int i = 0; i < 40; i++)
+        {
+            hud.Climb.Step(0.1f, reduceMotion: false);
+        }
+
+        for (int i = 0; i < 25; i++)
+        {
+            hud.Stepper.Update(world, 1280, 720, 0.1f);
+        }
+
+        hud.Elements.DeepArrival.Widget.IsVisible.Should().BeTrue();
     }
 
     private static ColorRgba Opaque(ColorRgba color) => new(color.R, color.G, color.B, 255);
