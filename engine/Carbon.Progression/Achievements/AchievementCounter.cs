@@ -85,4 +85,7 @@ public enum AchievementCounter : byte
 
     /// <summary>The story ended with the fire given back to the land (ADR-223 D6).</summary>
     FireReturned = 24,
+
+    /// <summary>Keepers of the Root Fire killed (ADR-227 D10).</summary>
+    KeepersSlain = 25,
 }

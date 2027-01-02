@@ -22,6 +22,7 @@ internal static class AchievementText
     public static string CounterKey(AchievementCounter counter) => counter switch
     {
         AchievementCounter.MonsterKills => "monster_kills",
+        AchievementCounter.KeepersSlain => "keepers_slain",
         AchievementCounter.BossKinds => "boss_kinds",
         AchievementCounter.SpeciesKinds => "species_kinds",
         AchievementCounter.Biomes => "biomes",

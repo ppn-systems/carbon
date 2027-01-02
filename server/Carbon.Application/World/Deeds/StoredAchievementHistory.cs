@@ -35,6 +35,11 @@ public sealed class StoredAchievementHistory(CodexStore? codex, TowerStore? towe
 
                 counts[(int)AchievementCounter.MonsterKills] += kills[i];
                 counts[(int)AchievementCounter.SpeciesKinds]++;
+                if (i == AchievementRecorder.KeeperArchetype)
+                {
+                    counts[(int)AchievementCounter.KeepersSlain] += kills[i];
+                }
+
                 if (_metadata.IsBoss((ushort)i))
                 {
                     counts[(int)AchievementCounter.BossKinds]++;
