@@ -27,3 +27,11 @@ The menus ask `MenuStage.QualityInUse`, the answer of `GraphicsQualityPolicy.Res
 ## Note (2026-12-26, prompt 329): the line of the choice
 
 The line is `display.quality`. The old `display.graphics_quality` is an unknown line: reported, dropped at the next save and kept in the `.bak`, with no conversion. A new player once started on High and saving any row wrote it, so the old line cannot say whether High was chosen. Whoever had chosen Low or Medium starts once on auto.
+
+## Note (2027-01-02, prompt 488): headroom in the light map
+
+- The map is cleared to black and holds the lamps alone. The composite adds the ambient, in the steps of 2/255 the old clear colour had, so a pixel no lamp reaches is the same.
+- A full channel of the map stands for 3, not 2 (`LightMapRange`). The scale is in the colour of each quad, not its opacity, so that one lamp stays within 2/255 of what it was on grey paving.
+- The light (ambient plus map) is limited by its strongest channel to 2, with its hue kept, for the bloom too. The limit begins at one full lamp over the ambient (1.4 above its strongest channel). Before, each channel clipped at 2 by itself and fires that overlap turned yellow, then greenish white.
+- Where the hue comes back, red can rise on screen as green falls, because the shoulder works on luminance. Luminance does not rise.
+- No new pass, draw call or float target.

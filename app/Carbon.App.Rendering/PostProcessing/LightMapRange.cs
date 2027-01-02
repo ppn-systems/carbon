@@ -11,6 +11,9 @@ internal static class LightMapRange
     /// <summary>The light a quad of full colour and full opacity adds.</summary>
     public const float OfAQuad = 2f;
 
+    /// <summary>The light of the middle of one lamp at full strength: where the limit begins, over the ambient.</summary>
+    public const float LampPeak = 1.4f;
+
     /// <summary>The most light the strongest channel of a pixel keeps; the other two come down with it.</summary>
     public const float Ceiling = 2f;
 }

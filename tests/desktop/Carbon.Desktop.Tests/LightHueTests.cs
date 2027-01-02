@@ -131,9 +131,7 @@ public sealed class LightHueTests
     [Fact]
     public void TheMap_HoldsTwoFullLampsOnTopOfEachOther()
     {
-        float lampPeak = LampQuads.LampShare * LightMapRange.OfAQuad;
-
-        LightMapRange.Held.Should().BeGreaterThanOrEqualTo(2f * lampPeak);
+        LightMapRange.Held.Should().BeGreaterThanOrEqualTo(2f * LightMapRange.LampPeak);
         LightMapRange.Held.Should().BeGreaterThan(LightMapRange.Ceiling, "the limit needs the channels the map still tells apart");
     }
 
@@ -154,7 +152,7 @@ public sealed class LightHueTests
     {
         Vector3 a = new(Step(ambient.X), Step(ambient.Y), Step(ambient.Z));
         Vector3 light = a + (map * LightMapRange.Held);
-        float knee = MathF.Min(LightMapRange.Ceiling, MathF.Max(a.X, MathF.Max(a.Y, a.Z)) + (LampQuads.LampShare * LightMapRange.OfAQuad));
+        float knee = MathF.Min(LightMapRange.Ceiling, MathF.Max(a.X, MathF.Max(a.Y, a.Z)) + LightMapRange.LampPeak);
         float peak = MathF.Max(light.X, MathF.Max(light.Y, light.Z));
         if (peak <= knee)
         {

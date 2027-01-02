@@ -28,7 +28,7 @@ internal static class LampQuads
     /// The share of a light's brightness its one quad is drawn with in the light map; the lamp's falloff is divided by it,
     /// so that the middle of a light adds up to one.
     /// </summary>
-    internal const float LampShare = 0.70f;
+    internal const float LampShare = LightMapRange.LampPeak / LightMapRange.OfAQuad;
 
     /// <summary>
     /// The side of one falloff in the glow texture, which holds the lamp's on the left and the plain ring's on the right:
@@ -69,7 +69,7 @@ internal static class LampQuads
 
     /// <summary>
     /// The light-map pass (ADR-041): lights added into a black map, which the composite adds to the ambient and multiplies
-    /// over the scene. One lamp at full strength lights the scene up to 1.4× (0.7 of a quad of <see cref="LightMapRange.OfAQuad"/>).
+    /// over the scene. One lamp at full strength lights the scene up to <see cref="LightMapRange.LampPeak"/>.
     /// </summary>
     public static void DrawLightMap(SpriteBatch batch, ITexture glows, List<PointLight> lights, float gloom)
     {

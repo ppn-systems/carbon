@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -153,7 +152,7 @@ internal sealed class CompositeShader : IDisposable
         .Replace("LUMA_WEIGHTS", Constant(ColorGrade.LumaWeights), StringComparison.Ordinal)
         .Replace("LIGHT_HELD", Constant(LightMapRange.Held), StringComparison.Ordinal)
         .Replace("LIGHT_CEILING", Constant(LightMapRange.Ceiling), StringComparison.Ordinal)
-        .Replace("LAMP_PEAK", Constant(LampQuads.LampShare * LightMapRange.OfAQuad), StringComparison.Ordinal);
+        .Replace("LAMP_PEAK", Constant(LightMapRange.LampPeak), StringComparison.Ordinal);
 
     // Share of the light map's averaged overbright halo added on High (LearnOpenGL suggests 0.03–0.15 for HDR bloom;
     // this source is already only the overbright light, so it can be stronger).
