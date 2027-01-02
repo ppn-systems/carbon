@@ -8,8 +8,10 @@ using Carbon.App.Abstractions.World.Combat;
 using Carbon.App.Abstractions.World.Economy;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Social;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.Contracts.Entities.Death;
+using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Seasons;
 using Carbon.Progression.Achievements;
@@ -26,7 +28,10 @@ internal sealed class QuietFeatures :
     IFarmingSession,
     ITreasureSession,
     IDefenceSession,
+    IHazardSessions,
+    IDuelSession,
     ILightningSession,
+    IChargeSession,
     IWorldBossSession,
     IDeathSession,
     ISeasonSession,
@@ -67,9 +72,33 @@ internal sealed class QuietFeatures :
 
     DefenceView IDefenceSession.View => default;
 
+    DuelView? IDuelSession.Current => null;
+
+    (DuelResult Result, ulong OpponentNetworkId, DateTimeOffset At) IDuelSession.LastEnd => default;
+
+    bool IDuelSession.TryInvite(ulong targetNetworkId) => false;
+
+    bool IDuelSession.TryAccept(ulong challengerNetworkId) => false;
+
+    bool IDuelSession.TryDecline(ulong challengerNetworkId) => false;
+
+    bool IDuelSession.TryForfeit() => false;
+
+    ILightningSession IHazardSessions.Lightning => this;
+
+    IChargeSession IHazardSessions.Charges => this;
+
     int ILightningSession.Copy(Span<LightningView> destination) => 0;
 
     (uint Count, Vector2 Position) ILightningSession.Landed() => default;
+
+    bool IChargeSession.IsOwnBurning => false;
+
+    void IChargeSession.Asked(Vector2 at)
+    {
+    }
+
+    int IChargeSession.Copy(Span<ChargeView> destination) => 0;
 
     WorldBossView IWorldBossSession.View => default;
 
@@ -220,11 +249,13 @@ internal sealed class QuietFeatures :
 
     bool ITowerSession.TryView(ulong npcNetworkId) => false;
 
-    bool ITowerSession.TryEnter(ulong npcNetworkId, byte floor) => false;
+    bool ITowerSession.TryEnter(ulong npcNetworkId, ushort floor) => false;
 
     bool ITowerSession.TryLeave() => false;
 
-    bool ITowerSession.TryClaimReward(ulong npcNetworkId, byte floor) => false;
+    bool ITowerSession.TryClaimReward(ulong npcNetworkId) => false;
+
+    bool ITowerSession.TryStartNextFloor() => false;
 
     NightSleepView IHeroSleep.Night => default;
 

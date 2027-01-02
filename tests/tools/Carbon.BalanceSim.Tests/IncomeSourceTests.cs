@@ -19,9 +19,22 @@ public sealed class IncomeSourceTests
     {
         BalanceReportData data = BalanceAnalysis.Analyze(s_content.Value, BalanceProfile.Fast);
 
-        data.Income.Select(r => r.Source).Distinct().Should().BeEquivalentTo("quests", "treasure maps", "fishing", "bounties");
+        data.Income.Select(r => r.Source).Distinct().Should().BeEquivalentTo("quests", "treasure maps", "fishing", "bounties", "mining with charges");
         data.Income.Should().OnlyContain(r => r.GoldPerHour > 0d && r.Hunting > 0d);
         data.TicketValue.Should().BeGreaterThan(0d);
+    }
+
+    // ADR-228: a charge spares the swinging, and what it finds must still not beat hunting by more than the limit.
+    [Fact]
+    public void ChargeMining_EarnsWithinTheLimitOfARepeatableSource_ByTheBestChargeForAVein()
+    {
+        ProgressionSimulator simulator = new(s_content.Value, BalanceProfile.Fast);
+        IReadOnlyList<IncomeSourceRow> rows = ChargeMiningModel.Measure(s_content.Value, BalanceProfile.Fast, simulator.Run());
+        List<Violation> violations = [];
+        IncomeSourceRow.Check(rows, violations);
+
+        rows.Should().NotBeEmpty().And.OnlyContain(r => r.Repeatable && r.GoldPerHour > 0d && r.Basis.Contains("_charge on "));
+        violations.Should().BeEmpty();
     }
 
     [Fact]

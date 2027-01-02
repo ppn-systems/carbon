@@ -1,13 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
+
 namespace Carbon.Abstractions.Persistence.Progression;
 
-/// <summary>A character's challenge tower progress (<c>tower_progress</c>, ADR-095 D8).</summary>
-/// <param name="HighestFloor">Highest floor ever cleared.</param>
-/// <param name="Week">Week of <paramref name="ClaimedMask"/>.</param>
-/// <param name="ClaimedMask">Milestones paid in <paramref name="Week"/>, one bit each.</param>
-public readonly record struct TowerProgressRecord(int HighestFloor, int Week, int ClaimedMask)
+/// <summary>A character's challenge tower progress (<c>tower_progress</c>, ADR-225 D8).</summary>
+/// <param name="HighestFloor">Highest floor ever passed; every floor up to it has paid.</param>
+/// <param name="WaitingGold">Gold that waits at the keeper.</param>
+/// <param name="WaitingItems">Items that wait at the keeper, each item once.</param>
+public readonly record struct TowerProgressRecord(int HighestFloor, long WaitingGold, IReadOnlyList<TowerHolding>? WaitingItems)
 {
-    /// <summary>Gets the milestones already paid in <paramref name="week"/>.</summary>
-    public int ClaimedIn(int week) => this.Week == week ? this.ClaimedMask : 0;
+    /// <summary>Gets whether anything waits.</summary>
+    public bool HasWaiting => this.WaitingGold > 0L || this.WaitingItems is { Count: > 0 };
 }

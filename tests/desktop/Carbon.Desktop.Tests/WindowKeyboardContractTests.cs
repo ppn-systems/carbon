@@ -369,14 +369,12 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     [Fact]
-    public void Enter_InTheTower_StartsTheFocusedFloorOnce()
+    public void Enter_InTheTower_ClimbsOnFromTheHighestStartOnce()
     {
         _fake.Inner.Tower.View.Returns(new TowerView { HasProgress = true, HighestFloor = 5 });
         _hud.TowerWindow.Show(7UL);
 
-        // Tab twice, to the second start button (floor 6), and press Enter with the pointer resting outside the window.
-        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
-        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        // One press, with the pointer resting outside the window.
         for (int frame = 0; frame < 3; frame++)
         {
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });

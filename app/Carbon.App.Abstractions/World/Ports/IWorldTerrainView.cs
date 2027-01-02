@@ -78,8 +78,8 @@ public interface IWorldTerrainView
     /// <summary>Gets the night attack feature.</summary>
     IDefenceSession Defence { get; }
 
-    /// <summary>Gets the lightning feature.</summary>
-    ILightningSession Lightning { get; }
+    /// <summary>Gets the features of the warned blows on the ground.</summary>
+    IHazardSessions Hazards { get; }
 
     /// <summary>Gets the world boss feature.</summary>
     IWorldBossSession WorldBoss { get; }

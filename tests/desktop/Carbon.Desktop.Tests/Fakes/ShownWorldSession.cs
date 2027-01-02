@@ -147,7 +147,7 @@ internal sealed class ShownWorldSession(IWorldReadModel shown) : IWorldSession
     global::Carbon.App.Abstractions.World.Exploration.IFarmingSession global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.Farming => _shown.Farming;
     global::Carbon.App.Abstractions.World.Activities.ITreasureSession global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.Treasure => _shown.Treasure;
     global::Carbon.App.Abstractions.World.Combat.IDefenceSession global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.Defence => _shown.Defence;
-    global::Carbon.App.Abstractions.World.Exploration.ILightningSession global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.Lightning => _shown.Lightning;
+    global::Carbon.App.Abstractions.World.Exploration.IHazardSessions global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.Hazards => _shown.Hazards;
     global::Carbon.App.Abstractions.World.Activities.Runs.IWorldBossSession global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.WorldBoss => _shown.WorldBoss;
     global::Carbon.Maps.Streaming.ChunkWorld2D? global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.TryGetChunkWorld() => _shown.TryGetChunkWorld();
     global::System.Byte global::Carbon.App.Abstractions.World.Ports.IWorldTerrainView.GetZoneTier(global::System.Int32 tileX, global::System.Int32 tileY) => _shown.GetZoneTier(tileX, tileY);

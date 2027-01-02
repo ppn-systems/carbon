@@ -3,11 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Session;
-using Carbon.App.Hud.Composition;
 using Carbon.App.Gameplay.Input.WorldPresses;
 using Carbon.App.Gameplay.Interaction;
 using Carbon.App.Gameplay.Trade;
+using Carbon.App.Hud.Composition;
 using Carbon.App.Input;
+using Carbon.App.Rendering.World;
 
 namespace Carbon.App.Gameplay.Input;
 
@@ -21,6 +22,7 @@ internal sealed class WorldInteractionInput
     private readonly HudOverlay _hud;
     private readonly InteractionKeys _keys;
     private readonly PointerOverHud _pointer;
+    private readonly ChargeAiming _charges;
     private readonly BuildGesture _building;
     private readonly SkillCasting _skills;
     private readonly Striking _striking;
@@ -46,11 +48,12 @@ internal sealed class WorldInteractionInput
         ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(traders);
         ArgumentNullException.ThrowIfNull(windows);
-        _keys = new InteractionKeys(session, session, interaction, windows);
+        _keys = new InteractionKeys(session, session, interaction, windows, session.Tower);
         _pointer = new PointerOverHud(session, hud);
         _building = new BuildGesture(session.Building, session, session, hud);
         _skills = new SkillCasting(session, session, session);
-        _striking = new Striking(session, session, session, session, hud, _pointer);
+        _charges = new ChargeAiming(session, session, session, session.Duels);
+        _striking = new Striking(session, session, session, session, hud, _pointer, _charges);
         _demolish = new DemolishPress(session.Building);
         _left = PressOrder.Left(session, hud, _pointer, traders, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);
@@ -58,6 +61,12 @@ internal sealed class WorldInteractionInput
         _downLeft = PressOrder.LeftWhileDown(session, hud, _pointer);
         _downMiddle = PressOrder.MiddleWhileDown(session, hud);
     }
+
+    /// <summary>Gets the charge to show on the aimed tile: none with the pointer over the HUD or a build tool chosen.</summary>
+    public ChargeAim ChargeAimAt(Vector2 mouseScreen, Vector2 cursor, int width, int height) =>
+        _hud.State.BuildPalette.HasActiveTool || _pointer.PlaceOf(mouseScreen, width, height) != PointerPlace.Open
+            ? default
+            : _charges.Look(cursor);
 
     /// <summary>Remembers the last walking direction, which the skill bar aims along.</summary>
     /// <param name="move">This frame's movement input.</param>

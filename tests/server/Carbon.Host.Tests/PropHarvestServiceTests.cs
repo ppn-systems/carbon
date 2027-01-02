@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text.Json;
+using System.Linq;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Construction.Damage;
@@ -13,11 +14,13 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -182,23 +185,126 @@ public sealed class PropHarvestServiceTests
         h.DroppedItemIds().Contains(coconut).Should().Be(expected, $"a felled {tree.Type} drops a coconut only when its harvest entry has that bonus");
     }
 
+    [Fact]
+    public void Broke_WithNobodyToCredit_StillDropsTheYield()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp prop) = h.FindDestructibleProp(minimumTier: 1, category: PropCategory.Mineral);
+        MapProp broken = prop with { Destructibility = prop.Destructibility.ApplyDamage(float.MaxValue) };
+
+        _ = h.Breaking.Broke(breaker: null, tx, ty, in prop, in broken);
+
+        h.DroppedItemIds().Should().NotBeEmpty("what falls out lies there for anyone");
+        h.ExperienceGrants.Should().BeEmpty("nobody broke it");
+    }
+
+    [Theory]
+    [InlineData(MapPropKind.GreatRock, 1)]
+    [InlineData(MapPropKind.Boulder, 0)]
+    public void Broke_OpensAGreatRockAndNoOtherProp(MapPropKind kind, int opened)
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp mineral) = h.FindDestructibleProp(category: PropCategory.Mineral);
+        MapProp before = mineral with { Type = kind };
+
+        _ = h.Breaking.Broke(h.Player, tx, ty, in before, before with { Destructibility = before.Destructibility.ApplyDamage(float.MaxValue) });
+
+        h.GreatRocks.Opened.Should().HaveCount(opened);
+    }
+
+    [Fact]
+    public void Broke_TheSameRockTwice_PaysOnce()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp mineral) = h.FindDestructibleProp(category: PropCategory.Mineral);
+        MapProp rock = mineral with { Type = MapPropKind.GreatRock };
+        MapProp broken = rock with { Destructibility = rock.Destructibility.ApplyDamage(float.MaxValue) };
+        _ = h.Breaking.Broke(h.Player, tx, ty, in rock, in broken);
+        int lying = h.DroppedItemIds().Count;
+
+        _ = h.Breaking.Broke(h.Player, tx, ty, in broken, in broken);
+
+        h.GreatRocks.Opened.Should().ContainSingle();
+        h.DroppedItemIds().Should().HaveCount(lying);
+        h.ExperienceGrants.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Strike_UntilAGreatRockBreaks_ItPaysOnceAndNoSwingFindsIt()
+    {
+        CavernWorldGenerator caverns = new(Seed);
+        Harness h = new(caverns);
+        (int tx, int ty, MapProp rock) = h.FindGreatRock(caverns);
+        ItemSlot pick = h.StrongestToolFor(rock);
+        for (int i = 0; i < 400 && h.GreatRocks.Opened.Count == 0; i++)
+        {
+            _ = h.Chunks.Props.TryGetPropAt(tx, ty, out MapProp current);
+            _ = h.Strikes.Strike(h.Player, tx, ty, in current, in pick, out _);
+        }
+
+        h.GreatRocks.Opened.Should().ContainSingle();
+        h.Reach.TryGetStandingProp(tx, ty, out _).Should().BeFalse("no swing finds what is broken, so it pays once");
+        h.ExperienceGrants.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void ACrackedWall_TakesNothingFromAnyPick_CostsItNothing_AndIsToldAsItStands()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp wall) = h.LayCrackedWall(4, 4);
+        Vector2 centre = new((tx + 0.5f) * TileSize, (ty + 0.5f) * TileSize);
+        h.Simulation.Entities.SetTransform(h.Player.Entity, new Transform2D(centre));
+        h.Player.PendingAttackAim = centre;
+        ItemSlot pick = h.StrongestToolFor(wall);
+        h.Player.Inventory.SetSlot(h.Player.Session.SelectedHotbarSlot, in pick);
+
+        PropStrikeOutcome strike = h.Strikes.Strike(h.Player, tx, ty, in wall, in pick, out ItemSlot? wear);
+        h.Swing.SwingAtWorld(h.Player, centre, Vector2.UnitX, in pick);
+
+        strike.Damaged.Should().BeFalse("only a blast brings it down");
+        wear.Should().BeNull();
+        h.Outbound.Pending.SlotChanges.Should().BeEmpty();
+        h.DirtyChunks.Should().BeEmpty();
+        h.Outbound.Pending.PropChanges.Should().ContainSingle().Which.Durability.Should().Be(wall.Destructibility.MaxDurability);
+    }
+
+    [Fact]
+    public void ACrackedWall_IsClearedByACreativeStrike_AsEverythingIs()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp wall) = h.LayCrackedWall(4, 4);
+        h.Player.SourceCharacter = h.Player.SourceCharacter with { Flags = h.Player.SourceCharacter.Flags | CharacterTraits.CreativeMode };
+
+        PropStrikeOutcome strike = h.Strikes.Strike(h.Player, tx, ty, in wall, ItemSlot.Empty, out _);
+
+        strike.Damaged.Should().BeTrue();
+        strike.Prop.Destructibility.IsDestroyed.Should().BeTrue();
+    }
+
     private sealed class Harness
     {
         private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
         private readonly NetworkIds _ids = new(8000UL);
 
-        public Harness()
+        public Harness(IWorldGenerator? generator = null)
         {
+            this.Chunks = new ChunkWorld2D(generator ?? new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
             GroundLootRig loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL));
             this.Loot = loot.Book;
             BuildingRig building = new(this.Chunks, this.Simulation, _tables, TileSize, this.Outbound, this.DirtyChunks, loot);
             this.Reach = new PropSwingTarget(this.Chunks, TileSize, (_, _, _) => true);
-            this.Strikes = new PropStrikeService(
-                new PropDamage(this.Chunks, _tables, TestClock.At(100UL), 30, this.DirtyChunks),
+            PropDamage damage = new(this.Chunks, _tables, TestClock.At(100UL), 30, this.DirtyChunks);
+            this.Breaking = new PropBreaking(
+                damage,
                 _tables,
-                new EquipmentWearService(_tables, this.Outbound, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), new NoWornGear()),
                 new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
                 new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f),
+                this.GreatRocks);
+            this.Strikes = new PropStrikeService(
+                damage,
+                _tables,
+                new EquipmentWearService(_tables, this.Outbound, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), new NoWornGear()),
+                this.Breaking,
                 this.Motherlodes);
             this.Swing = new PropSwing(
                 this.Simulation,
@@ -216,6 +322,8 @@ public sealed class PropHarvestServiceTests
         public ItemRules Rules => _tables.ItemRules;
 
         public RecordingMotherlodeBlows Motherlodes { get; } = new();
+
+        public RecordingGreatRocks GreatRocks { get; } = new();
 
         public PropHarvestTable Harvest
         {
@@ -265,7 +373,7 @@ public sealed class PropHarvestServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public ChunkWorld2D Chunks { get; } = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
+        public ChunkWorld2D Chunks { get; }
 
         public OutboundTickBuffer Outbound { get; } = new();
 
@@ -274,6 +382,8 @@ public sealed class PropHarvestServiceTests
         public List<uint> ExperienceGrants { get; } = [];
 
         public PropStrikeService Strikes { get; }
+
+        public PropBreaking Breaking { get; }
 
         public PropSwingTarget Reach { get; }
 
@@ -304,6 +414,40 @@ public sealed class PropHarvestServiceTests
             }
 
             throw new InvalidOperationException("The seeded world has no matching prop near the origin.");
+        }
+
+        public (int TileX, int TileY, MapProp Prop) LayCrackedWall(int tileX, int tileY)
+        {
+            Chunk2D chunk = this.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
+            _ = chunk.Props.RemoveAll(static _ => true);
+            MapProp wall = MapProp.Create(
+                MapPropKind.CrackedWall,
+                new PropSite((Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY)), new Vector2((tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize)),
+                18f,
+                isSolid: true,
+                default);
+            chunk.Props.Add(wall);
+            return (tileX, tileY, wall);
+        }
+
+        public (int TileX, int TileY, MapProp Prop) FindGreatRock(CavernWorldGenerator caverns)
+        {
+            CaveEntranceSite site = Enumerable.Range(0, 64)
+                .Select(i => caverns.Caves.GetCell((i % 8) - 4, (i / 8) - 4))
+                .First(cell => cell.Exists);
+            for (int ty = site.TileY - 48; ty < site.TileY + 48; ty++)
+            {
+                for (int tx = site.TileX - 48; tx < site.TileX + 48; tx++)
+                {
+                    _ = this.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
+                    if (this.Chunks.Props.TryGetPropAt(tx, ty, out MapProp prop) && prop.Type == MapPropKind.GreatRock)
+                    {
+                        return (tx, ty, prop);
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("The pocket holds no great rock.");
         }
 
         public ItemSlot StrongestToolFor(MapProp prop)

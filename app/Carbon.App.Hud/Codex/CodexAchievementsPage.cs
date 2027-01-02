@@ -288,9 +288,15 @@ internal sealed class CodexAchievementsPage : ICodexPage
         for (int i = 0; i < total; i++)
         {
             AchievementDefinition definition = _catalog.Achievements[i];
+            bool earned = _view.Earned.Contains(definition.Id);
+            if (!definition.IsListed(earned))
+            {
+                continue;
+            }
+
             int group = (int)definition.Group;
             _totalByGroup[group]++;
-            if (_view.Earned.Contains(definition.Id))
+            if (earned)
             {
                 _earnedByGroup[group]++;
             }

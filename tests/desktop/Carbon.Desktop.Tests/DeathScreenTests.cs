@@ -158,6 +158,17 @@ public sealed class DeathScreenTests : IDisposable
         text.Should().NotBe(GameText.Get("death.cause.unknown"));
     }
 
+    // ADR-228: who stays beside their own charge is told so.
+    [Fact]
+    public void DescribeCause_Explosion_NamesTheBlast()
+    {
+        string text = new DeathScreenWidget().DescribeCause(new DeathView(DeathCause.Explosion, 0));
+
+        text.Should().Be(GameText.Get("death.cause.explosion"));
+        text.Should().NotBe("death.cause.explosion", "the key must exist in the locale files");
+        text.Should().NotBe(GameText.Get("death.cause.unknown"));
+    }
+
     [Fact]
     public void TryRequestRespawn_AnsweredOkForAnEarlierDeath_KeepsTheNewOne()
     {

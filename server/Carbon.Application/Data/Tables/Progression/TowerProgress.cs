@@ -12,6 +12,8 @@ internal partial struct TowerProgress
     public Guid CharacterId;
 
     public int HighestFloor;
-    public int Week;
-    public int ClaimedMask;
+    public long WaitingGold;
+
+    // Item id and count, eight bytes each, little endian.
+    public byte[] WaitingItems;
 }

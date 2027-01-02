@@ -101,6 +101,7 @@ internal sealed class LastLifeWidget
         DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key => _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
         DeathCause.Starvation => GameText.Get("death.cause.starvation"),
         DeathCause.Drowning => GameText.Get("death.cause.drowning"),
+        DeathCause.Explosion => GameText.Get("death.cause.explosion"),
         DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.final_cause"),
         _ => GameText.Get("death.final_cause"),
     };

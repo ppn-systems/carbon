@@ -158,5 +158,31 @@ public sealed class ItemCatalogValidationTests
         _ = act.Should().Throw<InvalidDataException>().WithMessage("*mystery_tool*material*");
     }
 
+    [Theory]
+    [InlineData(0f, 5f, 2f, 10f, 1, 10f, 0.2f)]
+    [InlineData(3f, 11f, 2f, 10f, 1, 10f, 0.2f)]
+    [InlineData(3f, 5f, 4.5f, 10f, 1, 10f, 0.2f)]
+    [InlineData(3f, 5f, 2f, 0f, 1, 10f, 0.2f)]
+    [InlineData(3f, 5f, 2f, 10f, 6, 10f, 0.2f)]
+    [InlineData(3f, 5f, 2f, 10f, 1, float.NaN, 0.2f)]
+    [InlineData(3f, 5f, 2f, 10f, 1, 10f, 1.5f)]
+    public void Create_ChargeOutOfRange_IsRejected(float burn, float setDownTiles, float reach, float rock, byte tier, float monster, float self)
+    {
+        ItemChargeConfig charge = new()
+        {
+            BurnSeconds = burn,
+            SetDownTiles = setDownTiles,
+            ReachTiles = reach,
+            RockDamage = rock,
+            RockTier = tier,
+            MonsterDamage = monster,
+            SelfHarmShare = self,
+        };
+
+        Action act = () => ItemCatalog.Create([Item(14, "dud") with { Charge = charge }]);
+
+        _ = act.Should().Throw<InvalidDataException>().WithMessage("*dud*charge*");
+    }
+
     private static ItemCatalogEntry Item(uint id, string code) => new() { Id = id, Code = code, MaxStack = 10 };
 }

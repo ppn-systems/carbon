@@ -78,6 +78,9 @@ public sealed record ItemArchetype(
     /// <summary>Gets the season value of the firework this item sets off (ADR-109 D5); <c>0</c> = not a firework.</summary>
     public byte Firework { get; init; }
 
+    /// <summary>Gets what the charge this item is does (ADR-228 D5); <see langword="null"/> = not a charge.</summary>
+    public ItemChargeConfig? Charge { get; init; }
+
     /// <summary>Gets the optional status effect key granted when consuming this item.</summary>
     public string? GrantsStatusEffect { get; init; }
 
@@ -104,6 +107,9 @@ public sealed record ItemArchetype(
 
     /// <summary>Gets a value indicating whether consuming this item resets all allocated primary attributes and refunds 100% of spent Potential (ADR-081).</summary>
     public bool ResetsAttributes { get; init; }
+
+    /// <summary>Gets the free slots opening this bag asks for (ADR-230); <c>0</c> = not a bag.</summary>
+    public byte BagPlaces { get; init; }
 
     /// <summary>Gets the point light emission specification when held or equipped.</summary>
     public ItemLightSpec Light { get; init; }

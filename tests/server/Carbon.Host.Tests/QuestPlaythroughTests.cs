@@ -1,12 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Linq;
-using Carbon.Application.World.Players;
+using System.Threading.Tasks;
+using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Creatures;
-using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
 using FluentAssertions;
 using Xunit;
@@ -26,11 +23,14 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
     [Theory]
     [InlineData((byte)1)]
     [InlineData((byte)2)]
-    public void WholeChain_PlayedInOrder_IsOverAndKeepsTheAnswer(byte answer)
+    public async Task WholeChain_PlayedInOrder_IsOverAndKeepsTheAnswer(byte answer)
     {
         QuestWorldFixture f = new();
+        AchievementProbe achievements = new();
+        f.World.Shared.Achievements.Set(achievements.Ledger);
+        achievements.Ledger.OnPlayerEntered(Conn, f.Hero.SourceCharacter.Id, "Quester", 1UL);
+        await achievements.Storage.WaitForLoadsAsync();
         QuestCatalog chain = QuestCatalog.Embedded;
-        const int firstChapters = 25;
         f.Quest.Accepted.Should().BeTrue("the first quest is taken on entering the game");
 
         for (int i = 0; i < chain.Count; i++)
@@ -46,14 +46,7 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
 
             ulong npc = 0UL;
             f.ClearBag();
-            if (i < firstChapters)
-            {
-                QuestScript.Do(f, quest, ref npc);
-            }
-            else
-            {
-                Report(f, quest, ref npc);
-            }
+            QuestScript.Do(f, quest, ref npc);
 
             if (quest.Kind != QuestGoalKind.Talk)
             {
@@ -67,48 +60,16 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
         }
 
         f.Quest.Completed.Should().Be(chain.Count);
-        f.Quest.Answers.FirstEmber.Should().Be(answer, "the letters after the first Ember are picked by it");
         f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.NotFound, "the story is told");
-    }
-
-    // Chapters 6 to 10: the deed as the feature that sees it announces it.
-    private static void Report(QuestWorldFixture f, QuestDefinition quest, ref ulong npc)
-    {
-        if (quest.Kind == QuestGoalKind.Talk)
+        foreach (QuestChoice choice in Enumerable.Range(0, chain.Count).Select(i => chain[i].Choice).Where(static c => c != QuestChoice.None))
         {
-            NpcCatalog.Embedded.TryGetByCode(quest.Target, out NpcArchetypeSpec person).Should().BeTrue();
-            npc = f.SpawnNpc(person.ArchetypeId);
-            f.Step(2);
-            return;
+            f.Quest.Answers.Of(choice).Should().Be(answer, choice.ToString());
         }
 
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        uint boss = quest.Kind == QuestGoalKind.Boss ? creatures.Catalog.GetDefinition(creatures.Catalog.GetIndex(quest.Target)).ArchetypeId : 0U;
-        uint target = quest.Kind switch
-        {
-            QuestGoalKind.Boss => boss,
-            QuestGoalKind.Craft => f.Id(quest.Target),
-            QuestGoalKind.Build => (uint)Enum.Parse<StructureKind>(quest.Target),
-            QuestGoalKind.Sleep => quest.Target == QuestGoalRules.InnTarget ? QuestGoalRules.InnBed : 0U,
-            QuestGoalKind.None or QuestGoalKind.Kill or QuestGoalKind.Gather or QuestGoalKind.Reach or QuestGoalKind.Talk or
-            QuestGoalKind.Fish or QuestGoalKind.Enhance or QuestGoalKind.TowerFloor or QuestGoalKind.RiftTier or
-            QuestGoalKind.WorldBoss or QuestGoalKind.Socket or QuestGoalKind.Harvest or QuestGoalKind.Tame or
-            QuestGoalKind.Outpost or QuestGoalKind.Treasure or QuestGoalKind.Bounty or QuestGoalKind.SeaChest or _ => 0U,
-        };
-        PlayerDeed deed = Enum.GetValues<PlayerDeed>().First(d => QuestGoalRules.Counts(quest.Kind, d, target, target, targetIsBoss: true));
-        Action<PlayerState, PlayerDeed, uint, int> announce = WorldProbe.PlayerDeeds(f.World);
-        if (QuestGoalRules.IsHeight(quest.Kind))
-        {
-            announce(f.Hero, deed, target, quest.Count);
-        }
-        else
-        {
-            for (int done = 0; done < quest.Count; done++)
-            {
-                announce(f.Hero, deed, target, 1);
-            }
-        }
-
-        f.Step(2);
+        (string earned, string refused) = answer == 1 ? ("fire_keeper", "fire_returner") : ("fire_returner", "fire_keeper");
+        achievements.Ledger.SelectTitle(Conn, refused);
+        achievements.Statuses[^1].Result.Should().Be(AchievementResult.NotEarned);
+        achievements.Ledger.SelectTitle(Conn, earned);
+        achievements.Statuses[^1].Result.Should().Be(AchievementResult.Ok);
     }
 }

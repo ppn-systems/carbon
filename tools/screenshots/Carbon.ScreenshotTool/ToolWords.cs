@@ -65,6 +65,9 @@ internal sealed class ToolWords
     /// <summary>Gets whether <c>CARBON_CAPTURE_PET_FEED=1</c>.</summary>
     public bool PetMeal { get; init; }
 
+    /// <summary>Gets whether <c>CARBON_CAPTURE_FLY=1</c> takes off in Creative Mode.</summary>
+    public bool Fly { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_VOYAGE</c>, the sailing plan.</summary>
     public string? Voyage { get; init; }
 
@@ -133,6 +136,7 @@ internal sealed class ToolWords
             Cast = get("CARBON_CAPTURE_CAST"),
             Act = get("CARBON_CAPTURE_ACT"),
             PetMeal = get("CARBON_CAPTURE_PET_FEED") == "1",
+            Fly = get("CARBON_CAPTURE_FLY") == "1",
             Voyage = get("CARBON_CAPTURE_VOYAGE"),
             Fishing = get("CARBON_CAPTURE_FISHING"),
             Combine = get("CARBON_CAPTURE_COMBINE"),
