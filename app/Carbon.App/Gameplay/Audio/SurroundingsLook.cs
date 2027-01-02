@@ -26,17 +26,21 @@ internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionSta
         BuildingGrid buildings, (int X, int Y) tile, bool night, float rain, BiomeKind ground, (uint Count, Vector2 Where) lightning)
     {
         float tileSize = terrain.ChunkWorld.TileSize;
+        NearbyFires fires = FireSearch.Around(buildings, tile.X, tile.Y, tileSize, out Vector2? shaft);
         return new Surroundings(
             terrain.WorldId,
             terrain.WorldKind,
             night,
             new Rainfall(rain, RainPlaceAt(buildings, tile.X, tile.Y, ground)),
             tileSize,
-            FireSearch.Around(buildings, tile.X, tile.Y, tileSize),
+            fires,
             _doors.Look(buildings, tile.X, tile.Y, tileSize, terrain.WorldId),
             lightning.Count,
             lightning.Where,
-            connection.LinkState != SessionLinkState.Online);
+            connection.LinkState != SessionLinkState.Online)
+        {
+            Shaft = shaft,
+        };
     }
 
     /// <summary>The line in the water. The cast's own story says when its float lands and its fish breaks out.</summary>

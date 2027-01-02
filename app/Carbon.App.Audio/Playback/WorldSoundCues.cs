@@ -36,9 +36,9 @@ internal static class WorldSoundCues
 
         return biome switch
         {
-            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.StepSand,
+            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.SunlessShore => AudioCueIds.StepSand,
             BiomeKind.FrozenTundra => AudioCueIds.StepSnow,
-            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or
                 BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.StepStone,
             BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => AudioCueIds.StepWater,
             BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest or _ => AudioCueIds.StepGrass,

@@ -2225,6 +2225,23 @@
       "maxDistance": 480
     },
     {
+      "id": "shaft_wind_loop",
+      "files": [
+        "ambience/sky.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.55,
+      "pitchMin": 0.75,
+      "pitchMax": 0.75,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 35,
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 320
+    },
+    {
       "id": "enchant_roll",
       "files": [
         "sfx/systems/enchant_roll.ogg"
