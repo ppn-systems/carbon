@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
@@ -43,6 +44,13 @@ internal static class WorldLandmarkLocator
             return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
         }
 
+        // Under the ground the places are the ruins.
+        if (generator is UnderworldWorldGenerator below &&
+            Enum.TryParse(target, ignoreCase: true, out PlaceKind ruin) && Enum.IsDefined(ruin) && !char.IsAsciiDigit(target[0]))
+        {
+            return FindPlace(below.Places, ruin, target, fromX, fromY);
+        }
+
         if (generator is not ProceduralWorldGenerator procGen)
         {
             return WorldAdminOutcome.Failed(OpStatus.Forbidden, target);
@@ -70,15 +78,7 @@ internal static class WorldLandmarkLocator
 
         if (Enum.TryParse(target, ignoreCase: true, out PlaceKind place) && Enum.IsDefined(place) && !char.IsAsciiDigit(target[0]))
         {
-            foreach (PlaceSites sites in procGen.Places)
-            {
-                if (sites.Kind == place && sites.TryFindNearest(fromX, fromY, PlaceSearchCellRadius, out PlaceSite found))
-                {
-                    return FoundOutcome(place.ToString(), found.TileX, found.TileY, fromX, fromY);
-                }
-            }
-
-            return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
+            return FindPlace(procGen.Places, place, target, fromX, fromY);
         }
 
         if (Enum.TryParse(target, ignoreCase: true, out BiomeKind biome) && Enum.IsDefined(biome))
@@ -92,6 +92,19 @@ internal static class WorldLandmarkLocator
         }
 
         return WorldAdminOutcome.Failed(OpStatus.Invalid, target);
+    }
+
+    private static WorldAdminOutcome FindPlace(IReadOnlyList<PlaceSites> places, PlaceKind place, string target, int fromX, int fromY)
+    {
+        foreach (PlaceSites sites in places)
+        {
+            if (sites.Kind == place && sites.TryFindNearest(fromX, fromY, PlaceSearchCellRadius, out PlaceSite found))
+            {
+                return FoundOutcome(place.ToString(), found.TileX, found.TileY, fromX, fromY);
+            }
+        }
+
+        return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
     }
 
     private static bool IsCaveTarget(string target) =>

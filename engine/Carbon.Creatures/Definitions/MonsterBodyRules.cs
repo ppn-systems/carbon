@@ -78,6 +78,11 @@ internal static class MonsterBodyRules
             return $"Monster '{id}' lives in water, so it cannot walk in lava.";
         }
 
+        if (def.Behavior.LurksInLava && (!def.WalksInLava || def.Behavior.EmergeTicks == 0 || !string.IsNullOrEmpty(def.Behavior.Pack)))
+        {
+            return $"Monster '{id}' lurks in lava, so it walks in lava, takes time to emerge and has no pack.";
+        }
+
         if (def.MinLevel < 1 || def.MaxLevel < def.MinLevel)
         {
             return $"Monster '{id}' must satisfy 1 <= minLevel <= maxLevel.";

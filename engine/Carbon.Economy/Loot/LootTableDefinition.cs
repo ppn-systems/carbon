@@ -21,6 +21,12 @@ public sealed record LootTableDefinition
     /// <summary>Gets a value indicating whether this table belongs to a boss (rolled with boss multipliers, ADR-032 D15).</summary>
     public bool Boss { get; set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the source lives only in the underworld. Such a table is no part of the surface's
+    /// pace (<see cref="HunterIncome.GoldPerHour"/>).
+    /// </summary>
+    public bool Underworld { get; set; }
+
     /// <summary>Gets the boss's signature piece, or <see langword="null"/>; only a boss table may have one.</summary>
     public LootSignatureDefinition? Signature { get; set; }
 

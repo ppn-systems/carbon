@@ -6,6 +6,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 
 - `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash, health comes back while walking home at `ReturnHomeState.RegenFractionPerSecond`, full heal on arrival). A chase that makes no progress for `ChaseState.GiveUpStuckTicks` gives up and walks home; only a walk home that itself stalls for `ReturnHomeState.MoveHomeStuckTicks` teleports.
 - A newcomer somebody can see is born into `Arriving` ([ADR-134](../adr/ADR-134-a-monster-arrives.md)): it stands, faces its target and starts no attack for `MonsterArrival.Seconds` (a boss for the longer `MonsterArrival.BossSeconds`), then takes up the state it was born for. A blow or a call for help gives it its target without cutting the time short.
+- A species with `behavior.emergeTicks` is born into `Hidden` and lies there again when left alone. Noticing somebody, it takes `emergeTicks` to come out; until then it neither moves nor strikes. One that `lurksInLava` and is left on dry ground walks home first.
 - One class per state (`Carbon.AI/States`); what the body lets the mind do is `IAiBody`, which `CreatureAiBody` implements for creatures.
 - The brain decides where, the attack system decides when: a chaser enters `Attack` with the target in reach and sight and leaves it out of sight or beyond the attack range times `AttackState.DisengageRangeFactor`, a margin that stops it flipping between the two. A wind-up that is under way holds it in `Attack` (`IAiBody.IsWindingUp`, read from `AttackStateComponent`).
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
@@ -32,6 +33,8 @@ What a key left out means is in `MonsterBehaviorDefinition` (`engine/Carbon.Crea
 | `giveUpTicks` | Unreachable-target evade timer (not reset by hits) |
 | `threatSwitchMargin` | Threat factor required to switch targets (`ThreatTable.Taunt` overrides) |
 | `nightAggroMultiplier` / `nightLeashMultiplier` | Night detection and leash scaling |
+| `emergeTicks` | Lies hidden until it notices somebody; ticks it takes to come out |
+| `lurksInLava` | Picks a fight only with one who wades in lava (a blow is answered from anywhere), and lies hidden only in lava; needs `walksInLava`, `emergeTicks` and no `pack` |
 
 ## 3. Mechanics & Constraints
 
@@ -43,4 +46,4 @@ What a key left out means is in `MonsterBehaviorDefinition` (`engine/Carbon.Crea
 - **Walls**: monster melee, cone, circle and leap damage needs the line of sight a player's strike needs. It is taken from the monster, or from the targeted point for a ground circle (from the monster when it cannot see that point, or the point is inside a wall). Water hides nothing from anyone, but a straight way still ends at it: a land monster picks no fight across deep water by itself, and one that is struck answers ([ADR-144](../adr/ADR-144-what-stops-a-body-and-what-hides-a-target.md)).
 - **Decks**: a bridge deck has no steps ([ADR-049](../adr/ADR-049-entity-jump-and-cliff-traversal.md)). Onto one or off one, the path search, the line of sight and the cliff lip compare no heights, so a monster on a high bank sees a target on the bridge and can walk over to it; the deck hides nothing, and a water creature's way follows its movement.
 - **Enrage**: a boss at or below `BossEnrage.HealthFraction` of its health is faster while chasing as well as while attacking.
-- **Constraints**: Bit-identical determinism (no `System.Random` or trig), zero steady-state allocations (`stackalloc` + reused buffers), simulation-only (of `AiState` only `Arriving` reaches clients, as a visual effect bit). Verified by `tests/engine/Carbon.Creatures.Tests/MonsterTacticsTests.cs`.
+- **Constraints**: Bit-identical determinism (no `System.Random` or trig), zero steady-state allocations (`stackalloc` + reused buffers), simulation-only (of `AiState` only `Arriving` and lying hidden reach clients, each as a visual effect bit). Verified by `tests/engine/Carbon.Creatures.Tests/MonsterTacticsTests.cs`.

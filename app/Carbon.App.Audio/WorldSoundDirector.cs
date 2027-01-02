@@ -7,6 +7,7 @@ using Carbon.App.Abstractions.Audio;
 using Carbon.App.Abstractions.Events;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Views;
+using Carbon.Maps.Biomes;
 using Carbon.App.Audio.Environment;
 using Carbon.App.Audio.Playback;
 using Carbon.App.Audio.Voices.Combat;
@@ -73,7 +74,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _craft = new CraftVoice(audio);
         _passers = new PasserVoice(audio);
         _statuses = new StatusVoice(audio);
-        _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
+        _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss, new SurfacingVoice(audio));
     }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
@@ -115,7 +116,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         {
             _voices.Carry(frame.Passers);
             _passers.Update(frame.Passers, frame.Around.TileSize, dt);
-            _sighted.Hear(remotes, frame.Stance.Position);
+            _sighted.Hear(remotes, frame.Stance.Position, frame.Stance.Biome == BiomeKind.SeaOfFire);
         }
 
         DreadView dread = frame.Dread;

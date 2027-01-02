@@ -16,6 +16,9 @@ namespace Carbon.Creatures.Spawning;
 /// </summary>
 internal sealed class MonsterPlacer
 {
+    // Enough to find a lake that is there: most samples miss, and a miss reads one tile.
+    private const int LakeAttempts = 96;
+
     private readonly MonsterCatalog _catalog;
     private readonly SpawningConfig _config;
     private readonly IGameplayEntropy _entropy;
@@ -52,7 +55,8 @@ internal sealed class MonsterPlacer
 
         // A fraction of a monster spawns by chance, so a nearly full area still fills.
         int wanted = anchor.IsFirstFill ? allowed : Math.Min((int)((missing * fill) + rng.NextFloat()), allowed);
-        int spawned = 0;
+        // The lakes are asked first: deep lava is a small part of the ground, and the land around it would fill the budget.
+        int spawned = wanted > 0 && _config.LavaLake is { } lake ? this.FillLake(world, anchors, a, lake, in now, ref rng) : 0;
         for (int attempt = wanted * _config.PlacementAttempts; attempt > 0 && spawned < wanted && anchor.Count < anchor.Budget; attempt--)
         {
             spawned += this.TrySpawnAround(world, anchors, a, in now, ref rng);
@@ -93,6 +97,42 @@ internal sealed class MonsterPlacer
         return count;
     }
 
+    // At most one a fill, and one to a lake or to a stretch of a long one.
+    private int FillLake(
+        WorldSimulation world, Span<ScanAnchor> anchors, int a, LavaLakeConfig lake, in SpawnConditions now, ref DeterministicRandom rng)
+    {
+        bool first = anchors[a].IsFirstFill;
+        float min = first ? _config.FirstFillMinDistance : MathF.Min(now.Sight, _config.SpawnRadius);
+        for (int attempt = 0; attempt < LakeAttempts; attempt++)
+        {
+            Vector2 position = Around(anchors[a].Position, min, _config.SpawnRadius, ref rng);
+            if (_habitats.Lake(position, lake) is not { } table ||
+                !_clearance.IsClearOfPlayers(anchors, position, first, now.Sight) ||
+                _bringer.HasLurkerWithin(position, lake.ApartDistance))
+            {
+                continue;
+            }
+
+            int level = _bringer.LevelAt(position, out float originDistance);
+            if (table.TryPick(rng.NextFloat(), now.IsNight, now.IsBloodMoon, level, out ushort index, out bool nightOnly))
+            {
+                PickedMonster picked = new(position, index, originDistance, NightOnly: nightOnly, IsSeen: false);
+                _ = _bringer.Create(world, anchors, in picked, in now, ref rng);
+                return 1;
+            }
+        }
+
+        return 0;
+    }
+
+    // Uniform over the ring's area.
+    private static Vector2 Around(Vector2 middle, float min, float max, ref DeterministicRandom rng)
+    {
+        float distance = MathF.Sqrt((min * min) + (rng.NextFloat() * ((max * max) - (min * min))));
+        float angle = rng.NextFloat() * MathF.Tau;
+        return middle + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance);
+    }
+
     // Tries one position around the player and returns how many monsters appeared there: none, one or a pack.
     private int TrySpawnAround(WorldSimulation world, Span<ScanAnchor> anchors, int a, in SpawnConditions now, ref DeterministicRandom rng)
     {
@@ -100,10 +140,7 @@ internal sealed class MonsterPlacer
         float min = first ? _config.FirstFillMinDistance : MathF.Min(now.Sight, _config.SpawnRadius);
         float max = _config.SpawnRadius;
 
-        // Uniform over the ring's area.
-        float distance = MathF.Sqrt((min * min) + (rng.NextFloat() * ((max * max) - (min * min))));
-        float angle = rng.NextFloat() * MathF.Tau;
-        Vector2 position = anchors[a].Position + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance);
+        Vector2 position = Around(anchors[a].Position, min, max, ref rng);
         if (!_clearance.IsClearOfPlayers(anchors, position, first, now.Sight))
         {
             return 0;

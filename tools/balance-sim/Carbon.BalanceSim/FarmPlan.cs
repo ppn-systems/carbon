@@ -21,7 +21,7 @@ internal sealed class FarmPlan(BalanceContent content, GearLadder ladder, CraftP
     public const int ReachStages = 3;
 
     private readonly GameEconomy _economy = content.Economy;
-    private readonly List<SpawnTable> _landTables = [.. content.Creatures.Spawning.SpawnTables];
+    private readonly List<SpawnTable> _landTables = [.. content.SurfaceTables];
     private readonly MonsterDefinition[] _landBosses = BossesOf(content);
     private readonly List<(ushort Index, int Level)> _targets = [];
 
