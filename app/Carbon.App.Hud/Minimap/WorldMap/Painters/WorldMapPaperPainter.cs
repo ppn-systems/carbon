@@ -16,7 +16,8 @@ internal static class WorldMapPaperPainter
     public static void Draw(
         SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapView view, in RectangleF sheet, in RectangleF grained)
     {
-        skin.DrawFill(spriteBatch, in sheet, MapColors.Paper);
+        UnderworldMood mood = skin.Mood;
+        skin.DrawFill(spriteBatch, in sheet, ColorRgba.MixOpaque(MapColors.Paper, UnknownDark.Dark, mood.Depth));
         int step = PaperGrain.StepTiles(view.PixelsPerTile);
         float spacing = step * view.PixelsPerTile;
         Vector2 origin = view.Project(0f, 0f);
@@ -59,7 +60,7 @@ internal static class WorldMapPaperPainter
         float y1 = MathF.Min(rect.Bottom, clip.Bottom);
         if (x1 > x0 && y1 > y0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(x0, y0, x1 - x0, y1 - y0), MapColors.Grain);
+            skin.DrawFill(spriteBatch, new RectangleF(x0, y0, x1 - x0, y1 - y0), ColorRgba.MixOpaque(MapColors.Grain, UnknownDark.Grain, skin.Mood.Depth));
         }
     }
 }

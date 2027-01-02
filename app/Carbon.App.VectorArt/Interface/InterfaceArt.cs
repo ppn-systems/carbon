@@ -29,7 +29,7 @@ internal static class InterfaceArt
         return batch.ArtPixels();
     }
 
-    /// <summary>Draws <paramref name="rig"/> facing south within <paramref name="side"/> units around <paramref name="center"/>.</summary>
+    /// <summary>Draws <paramref name="rig"/> facing south, unless told otherwise, within <paramref name="side"/> units around <paramref name="center"/>.</summary>
     public static void Portrait(
         GeometryBatch batch,
         CompiledVectorRig rig,
@@ -38,10 +38,11 @@ internal static class InterfaceArt
         IVectorArtLibrary? art,
         float time = 0f,
         string clip = "idle",
-        CharacterPalette? palette = null)
+        CharacterPalette? palette = null,
+        Direction8 facing = Direction8.South)
     {
         using ArtPixelScope scope = Scope(batch);
-        VectorRigRenderer.DrawPortraitRig(batch, rig, batch.SnapToArtPixel(center), side, Direction8.South, clip, time, palette: palette, art: art);
+        VectorRigRenderer.DrawPortraitRig(batch, rig, batch.SnapToArtPixel(center), side, facing, clip, time, palette: palette, art: art);
     }
 
     /// <summary>Draws <paramref name="rig"/> whole, standing on <paramref name="feet"/>, <paramref name="height"/> units tall.</summary>

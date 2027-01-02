@@ -53,8 +53,8 @@ internal static class UiLineCard
     {
         ArgumentNullException.ThrowIfNull(skin);
         skin.DrawFill(spriteBatch, new RectangleF(box.X, box.Bottom, box.Width, HudPlate.ShadowOffset), UiPalette.Scrim.WithAlphaFactor(alpha));
-        skin.DrawFill(spriteBatch, in box, UiPalette.CardSolid.WithAlphaFactor(alpha));
-        skin.DrawRing(spriteBatch, in box, 1f, UiPalette.Hairline.WithAlphaFactor(alpha));
+        skin.DrawFill(spriteBatch, in box, skin.Mood.Glass(UiPalette.CardSolid).WithAlphaFactor(alpha));
+        MoodLines.Hairline(spriteBatch, skin, in box, UiPalette.Hairline.WithAlphaFactor(alpha));
         if (bar.A > 0)
         {
             skin.DrawEdge(spriteBatch, in box, UiSide.Left, BarWidth, bar.WithAlphaFactor(alpha));

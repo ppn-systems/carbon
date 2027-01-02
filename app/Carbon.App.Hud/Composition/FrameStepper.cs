@@ -41,6 +41,7 @@ public sealed class FrameStepper
         HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, DeepClimb climb, HudReveal reveal,
         BagOpeningWatch openings)
     {
+        this.Underworld = elements.Underworld;
         _reveal = reveal;
         _openings = openings;
         _surface = surface;
@@ -49,6 +50,9 @@ public sealed class FrameStepper
         _flight = flight;
         _climb = climb;
     }
+
+    /// <summary>Gets what makes the underworld's mood of this frame.</summary>
+    internal UnderworldSense Underworld { get; }
 
     /// <summary>Gets the seconds the shown HUD has animated.</summary>
     internal float AnimTime { get; private set; }
@@ -94,6 +98,9 @@ public sealed class FrameStepper
         _flight.Watch(world, state.IsVisible);
         _climb.Watch(world, state.IsVisible);
         _elements.Toasts.Age(frameDt);
+        this.Underworld.Step(world, state.DreadPreview ?? state.Dread, frameDt, _surface.Settings.Display);
+        // Nothing of the underworld plays behind the film of a climb, where it would run out unseen.
+        this.Underworld.IsFilmed = _climb.IsRunning;
         this.StepReveal(world, frameDt);
         if (!state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
@@ -194,9 +201,20 @@ public sealed class FrameStepper
             WorldEvent: _elements.WorldEvent.CardOf(font, viewportWidth),
             Achievement: _elements.Achievement.CardOf(font, viewportWidth),
             Duel: _elements.DuelBanner.CardOf())
-        { Village = _elements.Village.CardOf(font) };
+        {
+            Village = _elements.Village.CardOf(font),
+            Deep = _elements.DeepArrival.CardOf(font),
+            DeepUnder = this.HeroPlateTop(),
+        };
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, _surface.Settings.Display.ShowMinimap);
         float taken = _elements.PingLine.ShowsNow ? PingLinePlace.Foot : 0f;
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _surface.Resources.UiScale.CanvasHeight, frameDt, taken);
+    }
+
+    // On the canvas; 0 without a plate.
+    private float HeroPlateTop()
+    {
+        RectangleF plate = _surface.State.HeroPlate;
+        return plate.Height > 0f ? _surface.Resources.UiScale.ToCanvas(new Vector2(plate.X, plate.Y)).Y : 0f;
     }
 }
