@@ -98,7 +98,8 @@ internal sealed class BountyBoardService(
                 return new WorldBountyOutcome(OpStatus.NotFound, dayNumber, []);
             }
 
-            (int shown, byte turnsUsed, BountyContractEntry[] entries) = book.Show(characterId, players, dayNumber, goldCap.Of(state.Power));
+            (int shown, byte turnsUsed, BountyContractEntry[] entries) = book.Show(
+                characterId, players, dayNumber, goldCap.Limits, goldCap.StageOf(state.Power));
             return new WorldBountyOutcome(status, shown, entries, turnsUsed, BountyDay.MaxTurns);
         }
     }

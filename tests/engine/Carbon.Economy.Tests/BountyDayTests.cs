@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Economy.Bounties;
+using Carbon.Economy.Config;
 using FluentAssertions;
 using Xunit;
 
@@ -152,11 +154,14 @@ public sealed class BountyDayTests
         BountyDay day = this.Loaded();
         day.Accept(s_hero, 0, _dealer).Should().BeTrue();
 
-        BountyContractEntry[] offers = day.Offers(s_hero, 1, goldCap: 3, _dealer);
+        // Stage 1 with a factor of each rank: 3 for the first, one more for each after it.
+        BountyConfig limits = new() { GoldPerStage = 1, GoldRankFactors = [3, 4, 5, 6, 7, 8, 9, 10] };
+        BountyContractEntry[] offers = day.Offers(s_hero, 1, limits, stage: 1, _dealer);
 
         offers[0].TargetId.Should().Be(Dealer.Target);
         (offers[1].TargetId, offers[1].RequiredCount, offers[1].CurrentCount).Should().Be((0, 0, 0));
-        offers.Should().OnlyContain(o => o.RewardGold == 3 && o.RewardItemId == 0);
+        offers.Select(o => o.RewardGold).Should().Equal(3, 4, 5, 6, 7, 8, 9, 10);
+        offers.Should().OnlyContain(o => o.RewardItemId == 0);
     }
 
     private sealed class Dealer : IBountyDealer

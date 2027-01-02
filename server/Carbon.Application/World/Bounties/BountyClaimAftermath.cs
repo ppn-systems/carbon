@@ -7,7 +7,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Application.World.Bounties;
 
@@ -16,16 +15,22 @@ namespace Carbon.Application.World.Bounties;
 /// </summary>
 internal sealed class BountyClaimAftermath(WorldChatService chat, AchievementRecorder achievements, ICharacterChanges changes)
 {
-    public void RecordLocked(PlayerState state, int gold, in BountyContractTemplate contract)
+    // The arguments of the line: gold, diamonds, tickets and the training, which is the minutes taken off it or "done".
+    public void RecordLocked(PlayerState state, in BountyPaid paid)
     {
-        (string paid, int amount) = contract.RewardItemId != 0 && contract.RewardItemCount > 0
-            ? ("ticket", contract.RewardItemCount)
-            : contract.RewardDiamonds > 0 ? ("diamond", contract.RewardDiamonds) : ("gold", gold);
-        chat.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BountyClaimed, [paid, amount.ToString(CultureInfo.InvariantCulture)]);
+        chat.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BountyClaimed,
+        [
+            Number(paid.Gold),
+            Number(paid.Diamonds),
+            Number(paid.Tickets),
+            paid.TrainingDone ? "done" : Number(paid.TrainingMinutes),
+        ]);
         achievements.OnAchievementDeedLocked(state, AchievementDeed.BountyClaimed);
         changes.MarkDirty(state, true);
 
         // ADR-175 D7: the wallet and the board are saved together, as a bag and the plot it was picked from are.
         changes.MarkExchanged(state);
     }
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 }
