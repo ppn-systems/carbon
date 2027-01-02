@@ -197,19 +197,19 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 
 ## The underworld: an hour below against an hour above at the same level (ADR-227)
 
-The run's hero of the level hunts monsters of that level, by day and night: the surface's habitats against the habitats of the underworld, which lie 10 levels above their tile. Gold is looted gold and the items at the best price a trader pays. Worth is the mean of the two shares, held to 1.2-1.4.
+The run's hero of the level hunts monsters of that level, by day and night: the surface's habitats against the habitats of the underworld, which lie 10 levels above their tile. Gold is looted gold and the items at the best price a trader pays. Worth is the mean of the two shares, held to 1.2-1.4. The lone worth is that of one who is alone, with the gloam stalker's visits in the hour (ADR-231), held to 1.1-1.5.
 
-| Level | Kills/h above | Kills/h below | SM/h above | SM/h below | Gold/h above | Gold/h below | SM share | Gold share | Worth |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 20 | 85 | 82 | 113,420 | 201,707 | 1,887 | 1,904 | 1.78 | 1.01 | 1.39 |
-| 30 | 76 | 77 | 158,260 | 275,861 | 2,171 | 2,194 | 1.74 | 1.01 | 1.38 |
-| 40 | 75 | 80 | 220,989 | 377,407 | 2,919 | 2,582 | 1.71 | 0.88 | 1.30 |
-| 50 | 70 | 79 | 279,135 | 468,514 | 3,389 | 2,875 | 1.68 | 0.85 | 1.26 |
-| 60 | 82 | 90 | 392,317 | 648,323 | 4,185 | 3,659 | 1.65 | 0.87 | 1.26 |
-| 70 | 83 | 91 | 466,912 | 768,857 | 4,503 | 3,974 | 1.65 | 0.88 | 1.26 |
-| 80 | 80 | 88 | 517,343 | 857,526 | 4,541 | 4,184 | 1.66 | 0.92 | 1.29 |
-| 90 | 83 | 92 | 613,387 | 1,016,272 | 4,978 | 4,703 | 1.66 | 0.94 | 1.30 |
-| 100 | 83 | 93 | 686,490 | 1,138,953 | 5,171 | 4,977 | 1.66 | 0.96 | 1.31 |
+| Level | Kills/h above | Kills/h below | SM/h above | SM/h below | Gold/h above | Gold/h below | SM share | Gold share | Worth | Lone worth, followed |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | 85 | 82 | 113,420 | 201,707 | 1,887 | 1,904 | 1.78 | 1.01 | 1.39 | 1.40 |
+| 30 | 76 | 77 | 158,260 | 275,861 | 2,171 | 2,194 | 1.74 | 1.01 | 1.38 | 1.38 |
+| 40 | 75 | 80 | 220,989 | 377,407 | 2,919 | 2,582 | 1.71 | 0.88 | 1.30 | 1.30 |
+| 50 | 70 | 79 | 279,135 | 468,514 | 3,389 | 2,875 | 1.68 | 0.85 | 1.26 | 1.27 |
+| 60 | 82 | 90 | 392,317 | 648,323 | 4,185 | 3,659 | 1.65 | 0.87 | 1.26 | 1.27 |
+| 70 | 83 | 91 | 466,912 | 768,857 | 4,503 | 3,974 | 1.65 | 0.88 | 1.26 | 1.27 |
+| 80 | 80 | 88 | 517,343 | 857,526 | 4,541 | 4,184 | 1.66 | 0.92 | 1.29 | 1.29 |
+| 90 | 83 | 92 | 613,387 | 1,016,272 | 4,978 | 4,703 | 1.66 | 0.94 | 1.30 | 1.30 |
+| 100 | 83 | 93 | 686,490 | 1,138,953 | 5,171 | 4,977 | 1.66 | 0.96 | 1.31 | 1.31 |
 
 ## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
 
@@ -255,8 +255,8 @@ Measured: the mix of veins the generator puts in each region, the yields of `pro
 | CrystalForest | 18 | 162 | 162 | 1.00 |
 | SeaOfFire | 18 | 174 | 162 | 1.07 |
 | GlowcapForest | 34 | 199 | 204 | 0.97 |
-| SunlessShore | 34 | 192 | 204 | 0.94 |
-| CrystalForest | 34 | 224 | 204 | 1.10 |
+| SunlessShore | 34 | 191 | 204 | 0.94 |
+| CrystalForest | 34 | 225 | 204 | 1.10 |
 | SeaOfFire | 34 | 198 | 204 | 0.97 |
 | GlowcapForest | 56 | 212 | 208 | 1.02 |
 | SunlessShore | 56 | 193 | 208 | 0.93 |
