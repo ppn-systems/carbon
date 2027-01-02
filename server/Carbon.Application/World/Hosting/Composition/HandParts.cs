@@ -48,15 +48,15 @@ internal sealed class HandParts
             ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
             : 1f;
         this.Motherlodes.Payout.UseBlessing(Blessing);
-        PropStrikeService strikes = new(
-            new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.DirtyChunks.Keys),
+        PropDamage damage = new(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.DirtyChunks.Keys);
+        this.PropBreaking = new PropBreaking(
+            damage,
             built.Ground.Tables,
-            this.Wear,
             reward,
             new PropYieldOnGround(
                 built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock, built.Creature.GroundLoot, built.Dependencies.TileSize,
-                Blessing),
-            this.Motherlodes.Strikes);
+                Blessing));
+        PropStrikeService strikes = new(damage, built.Ground.Tables, this.Wear, this.PropBreaking, this.Motherlodes.Strikes);
         this.PropBlow = new PropBlow(strikes, this.PropNotice, built.Ground.BagReplicator);
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, WorldLayers.Monster, built.Ground.Ids);
 
@@ -97,6 +97,8 @@ internal sealed class HandParts
     internal ProjectileService Projectiles { get; }
 
     internal PropBlow PropBlow { get; }
+
+    internal PropBreaking PropBreaking { get; }
 
     internal PropDebugScenes PropScenes { get; }
 

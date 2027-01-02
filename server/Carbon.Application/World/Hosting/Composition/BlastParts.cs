@@ -3,6 +3,7 @@
 using Carbon.Application.World.Blasts;
 using Carbon.Application.World.Combat.Damage;
 using Carbon.Application.World.Gear;
+using Carbon.Application.World.Props;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -24,6 +25,12 @@ internal sealed class BlastParts
             new BlastThrower(
                 built.Ground.Simulation, built.Defence.Duels, toll, built.Character.CombatAnnouncer, built.Conflict.Death,
                 built.Ground.Clock),
+            new BlastRocks(
+                built.Ground.ChunkWorld,
+                new PropDamage(
+                    built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate,
+                    built.Ground.DirtyChunks.Keys),
+                built.Hand.PropBreaking, built.Hand.PropNotice, built.Hand.Motherlodes.Strikes),
             built.Ground.ChunkWorld.TileSize);
         this.Step = new BlastStep(charges, blast, built.Ground.Clock);
     }

@@ -5,21 +5,21 @@ using Carbon.Application.World.Players;
 namespace Carbon.Application.World.Blasts;
 
 /// <summary>
-/// A charge going off, in order: monsters, the thrower, then rock and what comes out of it. A thrower who has left hurts
-/// and is credited with nothing (ADR-228 D9). Call under the world lock.
+/// A charge going off, in order: monsters, the thrower, then rock and what comes out of it. For a thrower who has left the rock
+/// breaks and nobody is hurt or credited (ADR-228 D9). Call under the world lock.
 /// </summary>
-internal sealed class ChargeBlast(PlayerRegistry players, BlastMonsters monsters, BlastThrower self, float tileSize)
+internal sealed class ChargeBlast(PlayerRegistry players, BlastMonsters monsters, BlastThrower self, BlastRocks rocks, float tileSize)
 {
     public void GoOffLocked(in LitCharge charge)
     {
         PlayerState? thrower = players.FindByCharacter(charge.Thrower);
-        if (thrower is null)
+        if (thrower is not null)
         {
-            return;
+            float radius = charge.Charge.ReachTiles * tileSize;
+            monsters.Strike(thrower, charge.At, radius, charge.Charge);
+            self.Harm(thrower, charge.At, radius, charge.Charge);
         }
 
-        float radius = charge.Charge.ReachTiles * tileSize;
-        monsters.Strike(thrower, charge.At, radius, charge.Charge);
-        self.Harm(thrower, charge.At, radius, charge.Charge);
+        rocks.BreakLocked(thrower, charge.At, charge.Charge);
     }
 }
