@@ -28,7 +28,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// The fullest contents a window has to tell (prompt 240): <c>codex_boss</c> is a boss with twelve drops,
 /// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_balloon</c>, <c>codex_mine</c>, <c>codex_outpost</c>,
-/// <c>codex_unseen</c>, <c>codex_longest</c>, <c>codex_underworld</c>, <c>codex_deep_shaft</c> and <c>codex_deep_ascent</c> pages of the places,
+/// <c>codex_unseen</c>, and <c>codex_longest</c> pages of the places,
 /// <c>codex_deep_atlas</c> the atlas on a land below, <c>codex_poisoned</c>, <c>codex_blessing</c> and <c>codex_hungry</c> of the effects, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
 /// cannot pay, and <c>sealed_chest</c> what a crypt chest says while its warden lives.
 /// </summary>
@@ -75,15 +75,6 @@ internal static class CaptureCompletenessSamples
                 return true;
             case "codex_outpost":
                 OpenPlace(hud, world, "gnoll_camp");
-                return true;
-            case "codex_underworld":
-                OpenPlace(hud, world, "underworld");
-                return true;
-            case "codex_deep_shaft":
-                OpenPlace(hud, world, "deep_shaft");
-                return true;
-            case "codex_deep_ascent":
-                OpenPlace(hud, world, "deep_ascent");
                 return true;
             case "codex_deep_atlas":
                 hud.Input.OpenCodexModal();

@@ -623,9 +623,6 @@ codex_balloon      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 codex_mine         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_mine
 codex_outpost      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_outpost
 codex_deep_atlas   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_deep_atlas
-codex_underworld   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_underworld
-codex_deep_shaft   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_deep_shaft
-codex_deep_ascent  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_deep_ascent
 codex_unseen       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_unseen
 codex_longest      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_longest
 codex_poisoned     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_poisoned

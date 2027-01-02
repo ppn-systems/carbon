@@ -70,6 +70,3 @@ Before, after and after with a torch, from one spot:
 Five frames of each region, one row each:
 
 ![Motion of the four lands](../screenshots/460-the-look-of-the-deep/motion.jpg)
-
-![The codex pages in English and Vietnamese](../screenshots/460-the-look-of-the-deep/codex.jpg)
-
