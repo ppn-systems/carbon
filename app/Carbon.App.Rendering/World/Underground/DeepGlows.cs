@@ -112,11 +112,11 @@ internal sealed class DeepGlows
 
         if (square.Region == BiomeKind.GlowcapForest)
         {
-            lights.Add(new PointLight(square.BankMiddle, 100f, s_capLight, 0.55f * breath, Coreless: true, Unnaming: true));
+            lights.Add(new PointLight(square.BankMiddle, 100f, s_capLight, 0.62f * breath, Unnaming: true));
         }
         else if (square.Region == BiomeKind.CrystalForest)
         {
-            lights.Add(new PointLight(square.BankMiddle, 92f, s_crystalLight, 0.34f * breath, Coreless: true, Unnaming: true));
+            lights.Add(new PointLight(square.BankMiddle, 92f, s_crystalLight, 0.5f * breath, Unnaming: true));
         }
     }
 

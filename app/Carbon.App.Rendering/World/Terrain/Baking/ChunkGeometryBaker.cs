@@ -317,7 +317,17 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int first = builder.VertexCount;
 
                 bool painted = this.IsCarved(in tile);
-                if (!painted && !tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
+                BiomeKind marked = tile.Biome;
+                if (_ground.Deep is { } lands && DeepGround.IsLand(marked))
+                {
+                    marked = lands.Mixed(wtx, wty);
+                    if (!tile.IsSolid)
+                    {
+                        DeepFloorPainter.Paint(new TileCanvas(builder, wtx, wty, tileSize), marked);
+                    }
+                }
+
+                if (!painted && !tile.IsSolid && art is not null && art.TryGetBiome((byte)marked, out CompiledBiomeArt? biomeArt))
                 {
                     bool nearWater = _finder.IsNearWater(lx, ly, in tile);
                     BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);

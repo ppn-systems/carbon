@@ -69,7 +69,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         {
             if (around.Rock(0, 0))
             {
-                WallStyle rock = DeepLooks.Of(spot.Region).Wall;
+                WallStyle rock = DeepLooks.Of(tiles.Deep?.Mixed(tileX, tileY) ?? spot.Region).Wall;
                 RockPainter.Paint(in canvas, in around, in rock);
             }
             else
