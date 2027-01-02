@@ -16,6 +16,7 @@ using Carbon.App.VectorArt;
 using Carbon.App.VectorArt.Characters;
 using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.App.VectorArt.Interface;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -51,6 +52,15 @@ internal sealed class PlayerFrameWidget
     private const byte HurtAlpha = 110;
     private const byte HurtAlphaReduced = 40;
 
+    /// <summary>The dread from which the portrait looks aside now and then.</summary>
+    public const float UneasyDread = 0.7f;
+
+    /// <summary>Seconds without a blow or a locked target after which there is no fight.</summary>
+    public const float QuietSeconds = 8f;
+
+    private const float GlanceEvery = 17f;
+    private const float GlanceSeconds = 1.3f;
+
     private static readonly ColorRgba s_gauge = new(198, 168, 104, 255);
     private static readonly ColorRgba s_notch = new(8, 11, 18, 190);
     private static readonly ColorRgba s_hurt = new(200, 24, 24, HurtAlpha);
@@ -63,6 +73,7 @@ internal sealed class PlayerFrameWidget
     private ulong _amount;
     private float _lastHealth = float.MaxValue;
     private float _hurtLeft;
+    private float _quiet;
 
     /// <summary>Gets the frame.</summary>
     public static RectangleF Rect => new(RightColumnLayout.EdgeMargin, Top, Width, Height);
@@ -82,9 +93,11 @@ internal sealed class PlayerFrameWidget
         ArgumentNullException.ThrowIfNull(combat);
         _hurtLeft = MathF.Max(0f, _hurtLeft - frameDt);
         float health = combat.LocalPlayerHealth;
+        _quiet = combat.LockedTargetNetworkId != 0UL ? 0f : _quiet + frameDt;
         if (health < _lastHealth - 0.5f && _lastHealth != float.MaxValue)
         {
             _hurtLeft = HurtSeconds;
+            _quiet = 0f;
         }
 
         _lastHealth = health;
@@ -95,6 +108,22 @@ internal sealed class PlayerFrameWidget
             _textKey = key;
             this.Refresh(combat.LocalPlayerPower, progression);
         }
+    }
+
+    /// <summary>
+    /// Gets where the portrait looks: at the player, but with high dread and no fight aside for a moment, now and then.
+    /// </summary>
+    internal Direction8 Facing(in UnderworldMood mood)
+    {
+        if (mood.Dread < UneasyDread || mood.StillMotion || _quiet < QuietSeconds)
+        {
+            return Direction8.South;
+        }
+
+        int glance = (int)(mood.Seconds / GlanceEvery);
+        return mood.Seconds - (glance * GlanceEvery) >= GlanceEvery - GlanceSeconds
+            ? (glance % 2 == 0 ? Direction8.East : Direction8.West)
+            : Direction8.South;
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
@@ -112,14 +141,14 @@ internal sealed class PlayerFrameWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, ICharacterProfile profile, IVectorArtLibrary? art, float animTime, bool reduceFlashes)
+    public void DrawGeometry(GeometryBatch batch, ICharacterProfile profile, IVectorArtLibrary? art, float animTime, bool reduceFlashes, UnderworldMood mood = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(profile);
         RectangleF well = Well();
         if (art is not null && CharacterLookResolver.TryResolve(art, profile.Races.Current, profile.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette) && rig is not null)
         {
-            InterfaceArt.Portrait(batch, _bust.Of(rig), well.Center + new Vector2(0f, 2f), PortraitSide, art, animTime, palette: palette);
+            InterfaceArt.Portrait(batch, _bust.Of(rig), well.Center + new Vector2(0f, 2f), PortraitSide, art, animTime, palette: palette, facing: this.Facing(in mood));
         }
 
         byte wash = this.WashAlpha(reduceFlashes);

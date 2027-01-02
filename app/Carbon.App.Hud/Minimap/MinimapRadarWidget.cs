@@ -39,6 +39,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private const int WashSegments = 48;
 
     private static readonly ColorRgba s_mapBackground = MapColors.Plate;
+    private static readonly ColorRgba s_sunless = new(176, 188, 214, 255);
 
     private readonly MinimapTerrainCache _cache = new();
     private readonly MinimapOverlayPainter _overlay = new();
@@ -107,7 +108,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int strips = MinimapDisc.StripCount(in map);
         for (int i = 0; i < strips; i++)
         {
-            skin.DrawFill(spriteBatch, MinimapDisc.Strip(in map, i), s_mapBackground);
+            skin.DrawFill(spriteBatch, MinimapDisc.Strip(in map, i), skin.Mood.Glass(s_mapBackground));
         }
 
         ChunkWorld2D chunkWorld = terrain.ChunkWorld;
@@ -132,7 +133,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float minTy = _view.MinTileY;
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
-        ColorRgba tint = MinimapDaylight.Tint(terrain.Sky.TimeHour);
+        // With no sun over it the land takes no daylight, which would tell the hour.
+        ColorRgba tint = skin.Mood.IsSunless ? s_sunless : MinimapDaylight.Tint(terrain.Sky.TimeHour);
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
             for (int cx = range.MinX; cx <= range.MaxX; cx++)
@@ -196,19 +198,22 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth,
         MapPins? pins = null,
         WayMarker? way = null,
-        MapLook look = default)
+        MapLook look = default,
+        UnderworldMood mood = default)
     {
         ArgumentNullException.ThrowIfNull(npcs);
         ArgumentNullException.ThrowIfNull(terrain);
         ArgumentNullException.ThrowIfNull(pose);
         ArgumentNullException.ThrowIfNull(quests);
         RectangleF map = RightColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        ColorRgba wash = MinimapDaylight.Wash(terrain.Sky.TimeHour);
+        ColorRgba wash = mood.IsSunless ? default : MinimapDaylight.Wash(terrain.Sky.TimeHour);
         if (wash.A > 0)
         {
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
+        // Under the marks, so that it hides none of them.
+        UnknownDark.DrawRim(batch, in map, in mood);
         _overlay.Seen = this.Explored?.Landmarks;
         _overlay.Draw(batch, in _view, npcs, terrain, pose, quests, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
         MinimapBezelPainter.DrawGeometry(batch, in map);

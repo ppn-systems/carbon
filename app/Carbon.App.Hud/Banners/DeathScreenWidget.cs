@@ -50,7 +50,7 @@ internal sealed class DeathScreenWidget
         float offsetY)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        DeathScreenText text = this.GetText(in death, pending, diamonds);
+        DeathScreenText text = this.GetText(in death, pending, diamonds, !skin.Mood.IsNeutral);
         RectangleF panel = Panel(viewportWidth, viewportHeight, in text);
         HudPlate.Draw(spriteBatch, skin, Below(panel, offsetY), edge: s_bar, opacity: opacity);
 
@@ -71,9 +71,10 @@ internal sealed class DeathScreenWidget
         int viewportWidth,
         int viewportHeight,
         float opacity,
-        float offsetY)
+        float offsetY,
+        bool below = false)
     {
-        DeathScreenText text = this.GetText(in death, pending, diamonds);
+        DeathScreenText text = this.GetText(in death, pending, diamonds, below);
         bool affordable = death.AffordsRevival(diamonds);
         RectangleF panel = Below(Panel(viewportWidth, viewportHeight, in text), offsetY);
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
@@ -119,8 +120,8 @@ internal sealed class DeathScreenWidget
     internal string DescribeWait(int seconds) => _wait.Format("rift.run.respawn", new TextArg("seconds", seconds));
 
     /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>
-    internal DeathScreenText GetText(in DeathView death, bool pending, long diamonds = 0L) => new(
-        this.DescribeCause(in death),
+    internal DeathScreenText GetText(in DeathView death, bool pending, long diamonds = 0L, bool below = false) => new(
+        this.DescribeCause(in death, below),
         this.DescribeLoot(in death),
         this.DescribeDiamonds(in death, diamonds),
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
@@ -128,13 +129,14 @@ internal sealed class DeathScreenWidget
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
         this.DescribePrice(death.ReviveDiamonds));
 
-    internal string DescribeCause(in DeathView death) => death.Cause switch
+    /// <summary>Gets the cause of the death; under the ground it has words of its own, which name the same cause.</summary>
+    internal string DescribeCause(in DeathView death, bool below = false) => death.Cause switch
     {
-        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key => _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
-        DeathCause.Starvation => GameText.Get("death.cause.starvation"),
-        DeathCause.Drowning => GameText.Get("death.cause.drowning"),
-        DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.cause.unknown"),
-        _ => GameText.Get("death.cause.unknown"),
+        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key =>
+            _killedBy.Format(below ? "underworld.death.killed_by" : "death.killed_by", new TextArg("name", GameText.Get(key))),
+        DeathCause.Starvation => GameText.Get(below ? "underworld.death.starvation" : "death.cause.starvation"),
+        DeathCause.Drowning => GameText.Get(below ? "underworld.death.drowning" : "death.cause.drowning"),
+        DeathCause.Unknown or DeathCause.Monster or _ => GameText.Get(below ? "underworld.death.unknown" : "death.cause.unknown"),
     };
 
     private static int Notes(in DeathScreenText text) => (text.LootLine.Length > 0 ? 1 : 0) + (text.DiamondsLine.Length > 0 ? 1 : 0);

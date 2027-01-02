@@ -61,6 +61,12 @@ public sealed class HudState : IInventoryHud
     /// </summary>
     public Carbon.Contracts.Common.Sidecar.GameMode? AskedGameMode { get; set; }
 
+    /// <summary>Gets or sets how afraid the place the hero stands in is, 0 to 1; only the underworld's look reads it.</summary>
+    public float Dread { get; set; }
+
+    /// <summary>Gets or sets a dread shown instead of <see cref="Dread"/> (screenshot tool only).</summary>
+    public float? DreadPreview { get; set; }
+
     /// <summary>Gets or sets whether slash command cheats are currently enabled on the local singleplayer world (ADR-065).</summary>
     public bool LocalCheatsEnabled { get; set; }
 

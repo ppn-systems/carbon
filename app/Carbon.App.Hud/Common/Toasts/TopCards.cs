@@ -17,4 +17,7 @@ internal readonly record struct TopCards(
 {
     /// <summary>Gets the card of the village just walked into.</summary>
     public TopCard Village { get; init; }
+
+    /// <summary>Gets the card of the land of the underworld just come into.</summary>
+    public TopCard Deep { get; init; }
 }

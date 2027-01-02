@@ -69,12 +69,13 @@ public sealed class HudOverlay : IDisposable
 
         ToastFeedWidget toasts = new();
         this.Map = new LandMap(_surface, stores.MapsDirectory, toasts, session);
-        this.Elements = new ElementCatalog(_surface, this.Map, toasts, session);
+        UnderworldSense underworld = new();
+        this.Elements = new ElementCatalog(_surface, this.Map, toasts, session, underworld);
         _windows = new WindowCatalog(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
         this.Input = new InputRouting(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
         this.Typing = new TypingRouting(_surface, this.State.Windows, this.Input);
         this.Flight = new TownFlight();
-        this.Stepper = new FrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight);
+        this.Stepper = new FrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight, underworld);
         this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper);
         this.Toasts = toasts;
     }

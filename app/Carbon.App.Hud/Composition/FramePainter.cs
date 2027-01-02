@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
@@ -18,12 +20,15 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Maps.Generators;
 
 namespace Carbon.App.Hud.Composition;
 
 /// <summary>Draws a frame of the HUD, layer over layer, in the one order they stand in.</summary>
 public sealed class FramePainter
 {
+    private const int MostActors = 96;
+
     private readonly HudSurface _surface;
     private readonly ElementCatalog _elements;
     private readonly InputRouting _input;
@@ -31,6 +36,9 @@ public sealed class FramePainter
     private readonly FrameStepper _stepper;
     private readonly ModalLayerRenderer _modalLayer;
     private readonly DamageVignetteWidget _vignette = new();
+
+    // Where actors stand on the canvas this frame, for the dark edge to keep off them.
+    private readonly RectangleF[] _actors = new RectangleF[MostActors];
 
     internal FramePainter(HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, FrameStepper stepper)
     {
@@ -84,7 +92,15 @@ public sealed class FramePainter
         Vector2? bgMouse = state.Windows.HasOpen ? null : mouseScreenPos;
 
         _surface.LowHealth.Step(world, _stepper.AnimTime, state.Windows.HasOpen, _surface.Settings.Display);
+        UnderworldMood mood = _stepper.Underworld.Mood;
+        resources.UiSkin.Mood = mood;
         resources.GeometryBatch.Begin(screenProj);
+        if (!mood.IsNeutral)
+        {
+            int actors = this.PlaceActors(world, viewportWidth, viewportHeight, playerCanvasPos, behind.CameraZoom);
+            DreadEdge.Draw(resources.GeometryBatch, in mood, viewportWidth, viewportHeight, _actors.AsSpan(0, actors), _surface.LowHealth.Alpha);
+        }
+
         _vignette.DrawGeometry(
             resources.GeometryBatch, world, viewportWidth, viewportHeight, _stepper.AnimTime, _surface.LowHealth.Alpha);
         resources.GeometryBatch.End();
@@ -166,6 +182,29 @@ public sealed class FramePainter
             _flight.Draw(in flight, frameDt);
         }
     }
+
+    // The hero and every actor in sight, each from its feet up, as the dark edge has to leave them.
+    private int PlaceActors(IWorldReadModel world, int viewportWidth, int viewportHeight, Vector2? playerCanvasPos, float cameraZoom)
+    {
+        Vector2 hero = playerCanvasPos ?? new Vector2(viewportWidth * 0.5f, viewportHeight * 0.5f);
+        float scale = cameraZoom / _surface.Resources.UiScale.Scale;
+        float tile = WorldGenerationConfig.DefaultTileSize * scale;
+        _actors[0] = ActorRect(hero, tile);
+        int count = 1;
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int i = 0; i < remotes.Count && count < _actors.Length; i++)
+        {
+            Vector2 at = hero + ((remotes[i].Position - world.LocalPlayerInterpolatedPosition) * scale);
+            if (at.X > -tile && at.X < viewportWidth + tile && at.Y > -tile && at.Y < viewportHeight + (3f * tile))
+            {
+                _actors[count++] = ActorRect(at, tile);
+            }
+        }
+
+        return count;
+    }
+
+    private static RectangleF ActorRect(Vector2 feet, float tile) => new(feet.X - tile, feet.Y - (2.5f * tile), 2f * tile, 3f * tile);
 
     // Keyboard focus is an ember ring just outside the control, over whichever window holds it.
     private void DrawFocusRing(in RectangleF rect, in Matrix4x4 screenProj)
