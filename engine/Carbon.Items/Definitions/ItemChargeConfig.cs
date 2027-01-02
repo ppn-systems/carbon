@@ -2,14 +2,14 @@
 
 namespace Carbon.Items.Definitions;
 
-/// <summary>What a charge does when it is thrown and goes off (ADR-228 D5 to D7), as <c>items.json</c> gives it.</summary>
+/// <summary>What a charge does when it is set down and goes off (ADR-228 D5 to D7, ADR-229), as <c>items.json</c> gives it.</summary>
 public sealed class ItemChargeConfig
 {
-    /// <summary>Gets or sets how long it burns, from the throw to the blast.</summary>
+    /// <summary>Gets or sets how long it burns, from being set down to the blast.</summary>
     public float BurnSeconds { get; set; }
 
-    /// <summary>Gets or sets how far from the caster it can be thrown, in tiles.</summary>
-    public float ThrowTiles { get; set; }
+    /// <summary>Gets or sets how far from the hero it can be set down, to the centre of the tile, in tiles.</summary>
+    public float SetDownTiles { get; set; }
 
     /// <summary>Gets or sets the radius of the blast in tiles.</summary>
     public float ReachTiles { get; set; }
@@ -23,6 +23,6 @@ public sealed class ItemChargeConfig
     /// <summary>Gets or sets the damage of its blow on a monster, before the monster's armor.</summary>
     public float MonsterDamage { get; set; }
 
-    /// <summary>Gets or sets the share of full health it takes from the one who threw it (<c>0..1</c>).</summary>
+    /// <summary>Gets or sets the share of full health it takes from the one who set it (<c>0..1</c>).</summary>
     public float SelfHarmShare { get; set; }
 }

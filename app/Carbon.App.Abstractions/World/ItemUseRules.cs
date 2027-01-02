@@ -96,7 +96,7 @@ public static class ItemUseRules
         return item.UnlocksSkillId > 0 ? Scroll(inventory, combat, item) : Potion(combat, item);
     }
 
-    // The server throws none from a saddle or a boat either; taking the charge in hand leaves them.
+    // The server sets none down from a saddle or a boat either; taking the charge in hand leaves them.
     private static HudNotice? Charge(IWorldTerrainView terrain, DuelView? duel)
     {
         if (ArenaWorlds.Contains(terrain.WorldId))

@@ -16,7 +16,7 @@ internal sealed class ChargeVoice(GameAudio audio)
     private const float LatestBlast = 0.4f;
     private const float LongFuseSeconds = 3.5f;
 
-    // Fuses differ in length, so blasts do not come in the order of the throws: each number has its own slot.
+    // Fuses differ in length, so blasts do not come in the order the charges were lit: each number has its own slot.
     private readonly uint[] _burst = new uint[96];
     private uint _lit;
 

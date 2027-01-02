@@ -7,6 +7,7 @@ using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Effects;
+using Carbon.App.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -14,7 +15,8 @@ namespace Carbon.App.Rendering.World;
 
 /// <summary>
 /// Paints a charge in the world, in whole art pixels and from its age alone: on the ground its warned circle and the
-/// scorch after; over the light its throw, fuse and sparks, then the flash, the ring, the flying stone and the smoke.
+/// scorch after; over the light its fuse and sparks, then the flash, the ring, the flying stone and the smoke. Before it
+/// is set down, its ghost on the aimed tile.
 /// Allocation-free.
 /// </summary>
 internal static class ChargePainter
@@ -37,6 +39,25 @@ internal static class ChargePainter
     private static readonly ColorRgba s_sparkDim = new(255, 140, 40, 255);
     private static readonly ColorRgba s_ink = new(18, 14, 16, 255);
 
+    /// <summary>Draws the charge not yet set down: its tile, the circle it will blast and itself, faintly.</summary>
+    public static void DrawAim(GeometryBatch batch, in ChargeAim aim, float tileSize, bool plain)
+    {
+        Vector2 at = new((aim.TileX + 0.5f) * tileSize, (aim.TileY + 0.5f) * tileSize);
+        ColorRgba fill = aim.IsRefused ? PlacementGhostRenderer.InvalidFill : PlacementGhostRenderer.ValidFill;
+        ColorRgba border = aim.IsRefused ? PlacementGhostRenderer.InvalidBorder : PlacementGhostRenderer.ValidBorder;
+        RectangleF tile = new(aim.TileX * tileSize, aim.TileY * tileSize, tileSize, tileSize);
+        AttackTelegraphRenderer.DrawReach(batch, at, aim.ReachTiles * tileSize, border, plain);
+        batch.FillRectangle(FootprintArt.Inset(tile, 2f), fill);
+        batch.DrawRectangle(tile, s_ink.WithAlpha(150), 1f); // parts the border from pale ground
+        batch.DrawRectangle(FootprintArt.Inset(tile, 1f), border, 1.6f);
+        ChargeArt.Draw(batch, ChargeArt.Kind(aim.ReachTiles), at, glow: 0f, alpha: 0.75f);
+        if (aim.IsRefused)
+        {
+            batch.DrawLine(new Vector2(tile.X + 5f, tile.Y + 5f), new Vector2(tile.X + tileSize - 5f, tile.Y + tileSize - 5f), border, 1.6f);
+            batch.DrawLine(new Vector2(tile.X + tileSize - 5f, tile.Y + 5f), new Vector2(tile.X + 5f, tile.Y + tileSize - 5f), border, 1.6f);
+        }
+    }
+
     /// <summary>Draws what lies on the ground, under the figures.</summary>
     public static void DrawGround(GeometryBatch batch, in ChargeView charge, float tileSize, float time, ChargeFeel feel)
     {
@@ -47,7 +68,7 @@ internal static class ChargePainter
             float fill = Math.Clamp(charge.Age / MathF.Max(0.1f, charge.FuseSeconds), 0f, 1f);
             Effects.AttackTelegraphRenderer.DrawDanger(
                 batch, charge.At, radius, fill, feel.ReduceMotion ? 0f : time * 12f, feel.Plain, left <= ChargeShape.LastSeconds);
-            DrawShadow(batch, ChargeShape.Ground(charge.From, charge.At, charge.Age), ChargeShape.Height(charge.From, charge.At, charge.Age));
+            DrawShadow(batch, charge.At);
             return;
         }
 
@@ -99,8 +120,7 @@ internal static class ChargePainter
         if (left > 0f)
         {
             float flicker = feel.ReduceFlashes || feel.ReduceMotion ? 1f : 0.8f + (0.35f * Flare(in charge));
-            Vector2 at = ChargeShape.Ground(charge.From, charge.At, charge.Age);
-            lights.Add(new PointLight(at, 52f * flicker, s_fuseLight, 0.5f, Coreless: true));
+            lights.Add(new PointLight(charge.At, 52f * flicker, s_fuseLight, 0.5f, Coreless: true));
             return;
         }
 
@@ -125,8 +145,7 @@ internal static class ChargePainter
     {
         float px = WildPixels.Of(batch);
         int kind = ChargeArt.Kind(charge.ReachTiles);
-        Vector2 foot = ChargeShape.Ground(charge.From, charge.At, charge.Age) -
-            new Vector2(0f, ChargeShape.Height(charge.From, charge.At, charge.Age));
+        Vector2 foot = charge.At;
         float flare = feel.ReduceFlashes ? 0f : Flare(in charge);
         float near = 1f - Math.Clamp(charge.SecondsToBlast / ChargeShape.LastSeconds, 0f, 1f);
 
@@ -168,12 +187,11 @@ internal static class ChargePainter
         }
     }
 
-    private static void DrawShadow(GeometryBatch batch, Vector2 ground, float height)
+    private static void DrawShadow(GeometryBatch batch, Vector2 ground)
     {
         float px = WildPixels.Of(batch);
-        float small = 1f - Math.Clamp(height / 70f, 0f, 0.6f);
-        WildPixels.Box(batch, ground, 11f * px * small, 3f * px * small, s_ink.WithAlpha(110), px);
-        WildPixels.Box(batch, ground, 7f * px * small, 5f * px * small, s_ink.WithAlpha(70), px);
+        WildPixels.Box(batch, ground, 11f * px, 3f * px, s_ink.WithAlpha(110), px);
+        WildPixels.Box(batch, ground, 7f * px, 5f * px, s_ink.WithAlpha(70), px);
     }
 
     // Burnt ground under the blast: a dark heart, ragged rays and crumbs, gone after a while.
@@ -289,7 +307,7 @@ internal static class ChargePainter
         }
     }
 
-    // Stone thrown out: each flies an arc, lands, hops once and lies until it is gone.
+    // Stone flung out: each flies an arc, lands, hops once and lies until it is gone.
     private static void DrawStones(GeometryBatch batch, in ChargeView charge, float radius, float age, ChargeFeel feel)
     {
         float px = WildPixels.Of(batch);

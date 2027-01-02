@@ -393,6 +393,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Hazards.Lightning, views.Season);
         _charges.DrawOver(in frame, _geometryBatch);
+        ChargeStage.DrawAim(in frame, _geometryBatch, aim.Charge); // over the light, as a mine is too dark to read it under
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);
     }
 
