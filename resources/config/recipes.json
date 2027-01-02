@@ -6536,6 +6536,240 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 294,
+      "code": "brew_cinder_salve",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "lumen_cap",
+          "qty": 2
+        },
+        {
+          "item": "black_pearl",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cinder_salve",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 295,
+      "code": "cook_hearthcap_stew",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "lumen_cap",
+          "qty": 2
+        },
+        {
+          "item": "wild_mushroom",
+          "qty": 2
+        },
+        {
+          "item": "blindfin",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hearthcap_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 296,
+      "code": "cook_pearl_broth",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "black_pearl",
+          "qty": 1
+        },
+        {
+          "item": "blindfin",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pearl_broth",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 297,
+      "code": "brew_deep_glow_tonic",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "lumen_cap",
+          "qty": 2
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "deep_glow_tonic",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 298,
+      "code": "brew_resonant_draught",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "resonant_shard",
+          "qty": 1
+        },
+        {
+          "item": "lumen_cap",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "resonant_draught",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 299,
+      "code": "sear_pale_eel",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "pale_eel",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 300,
+      "code": "craft_heartglow_lantern",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "soul_lantern",
+          "qty": 1
+        },
+        {
+          "item": "slagheart",
+          "qty": 4
+        },
+        {
+          "item": "resonant_shard",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "heartglow_lantern",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 301,
+      "code": "craft_tide_pearl_charm",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "black_pearl",
+          "qty": 8
+        },
+        {
+          "item": "resonant_shard",
+          "qty": 4
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "tide_pearl_charm",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 302,
+      "code": "craft_slagheart_brooch",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "slagheart",
+          "qty": 10
+        },
+        {
+          "item": "black_pearl",
+          "qty": 4
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "slagheart_brooch",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 303,
+      "code": "cook_deep_fish_pot",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "pale_eel",
+          "qty": 1
+        },
+        {
+          "item": "blindfin",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

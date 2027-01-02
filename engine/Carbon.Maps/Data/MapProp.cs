@@ -146,22 +146,22 @@ public readonly record struct MapProp(
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 48: MossyBoulder
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 49: SporePods
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 50: DripstoneCluster
-        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 51: GlowcapBed
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f), // 51: GlowcapBed
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 52: DrownedPillar
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 53: LightReeds
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 54: WaveWornRock
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 55: ShellHeap
-        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 56: PearlClam
+        new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 56: PearlClam
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 57: CrystalSpire
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 58: CrystalFan
-        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 59: GeodeBoulder
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 59: GeodeBoulder
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 60: SingingShards
-        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 61: ResonantVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(1800f, 3), FootprintAnchor.CollisionOrRadius, 0f), // 61: ResonantVein
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 62: CinderChimney
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 63: ObsidianBlades
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 64: CooledFlow
         new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 65: EmberGeode
-        new(PropCategory.Structure, false, PropDestructibility.Indestructible, FootprintAnchor.Radius, 0f),        // 66: SlagheartVein
+        new(PropCategory.Mineral, false, PropDestructibility.Create(2300f, 4), FootprintAnchor.CollisionOrRadius, 0f), // 66: SlagheartVein
     ];
 
     // Its durability and tier are those of the weakest mines; the generator sets those of the place (ADR-228 D4).

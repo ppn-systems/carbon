@@ -70,8 +70,31 @@ public sealed class MaterialSourceTests
         ];
 
         materials.Length.Should().BeGreaterThan(26);
-        materials.Where(static code => !ItemSources.All.TryGetValue(code, out ItemSource[]? sources) || sources.Length is 0 or > 3)
+        materials.Where(static code => !ItemSources.All.TryGetValue(code, out ItemSource[]? sources) || sources.Length == 0 ||
+                sources.Count(static source => source.Kind == ItemSourceKind.Monster) > 3)
             .Should().BeEmpty("a player must be able to learn what drops a material");
+    }
+
+    [Fact]
+    public void RoughGem_NamesThreeOfTheSpeciesThatDropIt()
+    {
+        using JsonDocument monsters = Config("monsters");
+        using JsonDocument loot = Config("loot");
+        HashSet<string> tables =
+        [
+            .. loot.RootElement.GetProperty("tables").EnumerateArray()
+                .Where(static table => Lists(table, "entries", "rough_gem") || Lists(table, "guaranteed", "rough_gem"))
+                .Select(static table => table.GetProperty("id").GetString()!),
+        ];
+        HashSet<string> droppers =
+        [
+            .. monsters.RootElement.GetProperty("monsters").EnumerateArray()
+                .Where(monster => tables.Contains(monster.GetProperty("lootTableId").GetString()!))
+                .Select(static monster => monster.GetProperty("id").GetString()!),
+        ];
+        string[] named = [.. ItemSources.All["rough_gem"].Where(static source => source.Kind == ItemSourceKind.Monster).Select(static source => source.Id)];
+
+        named.Should().HaveCount(3, "a rock that gives gems takes no monster off the list").And.OnlyContain(id => droppers.Contains(id));
     }
 
     [Fact]

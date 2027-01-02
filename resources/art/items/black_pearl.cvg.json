@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "itemId": 582,
+  "id": "black_pearl",
+  "displayName": "Black Pearl",
+  "tier": 3,
+  "categoryLabel": "Rare Material",
+  "accentColor": "#B9B2E0",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.3,
+          1.45
+        ],
+        [
+          0.0,
+          3.93
+        ],
+        [
+          0.0,
+          8.68
+        ],
+        [
+          -6.2,
+          6.61
+        ]
+      ],
+      "color": "#6F6488",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          3.93
+        ],
+        [
+          9.3,
+          1.45
+        ],
+        [
+          6.2,
+          6.61
+        ],
+        [
+          0.0,
+          8.68
+        ]
+      ],
+      "color": "#6F6488",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.23,
+          2.48
+        ],
+        [
+          0.0,
+          4.96
+        ],
+        [
+          0.0,
+          5.58
+        ],
+        [
+          -5.17,
+          5.58
+        ]
+      ],
+      "color": "#C98BA0"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          4.96
+        ],
+        [
+          7.23,
+          2.48
+        ],
+        [
+          5.17,
+          5.58
+        ],
+        [
+          0.0,
+          5.58
+        ]
+      ],
+      "color": "#C98BA0"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -2.27,
+      "rx": 6.41,
+      "ry": 6.41,
+      "color": "#241F3A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.83,
+      "y": -3.1,
+      "rx": 4.55,
+      "ry": 4.55,
+      "color": "#433A66"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.48,
+      "y": -4.96,
+      "rx": 1.65,
+      "ry": 1.65,
+      "color": "#B9B2E0"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.89,
+      "y": -5.37,
+      "rx": 0.72,
+      "ry": 0.72,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.48,
+      "y": 0.83,
+      "rx": 0.93,
+      "ry": 0.93,
+      "color": "#6C8BB8"
+    }
+  ]
+}
