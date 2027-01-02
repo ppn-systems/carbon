@@ -3,7 +3,7 @@
 - **Date**: 2027-01-02
 - **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-093](ADR-093-gem-sockets.md) (D2, D5), [ADR-099](ADR-099-gem-cutting-packet.md) (D1), [ADR-198](ADR-198-more-gems.md) (D1, D5, D6)
-- **Scope**: `engine/Carbon.Items`, `engine/Carbon.Economy`, `app/`, `resources/`
+- **Scope**: `contracts/Carbon.Contracts.Items`, `engine/Carbon.Items`, `engine/Carbon.Economy`, `server/`, `app/`, `resources/`
 
 ## Context
 
@@ -18,6 +18,7 @@ Three equal gems combine into one of the next level at a forge, up to level III.
 - **D4 — Where they come from.** IV and V come from combining alone, and from the chests high up in the tower (ADR-225).
 - **D5 — The things.** Items 554 to 577, in the order of `gems.json`, level IV before V.
 - **D6 — A tab of its own** (changed by the owner on 2027-01-02). The forge window has a fourth tab, `Ghép Ngọc` / `Combine Gems`, and combining and cutting rough gems are done there; the socket tab sets, removes and drills. The tab shows the kinds the bag holds with what one has of each, the held levels of the chosen one (the owner asked on 2027-01-02 that neither tab shows a gem one does not have; the socket tab follows the same rule, and the rough gems show only while one is carried), three gems of a level running into the next, what the gem gives now and after in a weapon and in armour, `Ghép` and `Ghép hết` with their fees, and `Cắt` for rough gems. It opens on what can be combined now and wears a small mark when something can be. The socket tab offers the way to it for the gem it shows. A gem's card says that three make the next and where.
+- **D7 — One packet more.** `Ghép hết` is `CombineAllGems` (`ItemOpCode.CombineAllGems`, `0x50B8`), a request that names the kind alone. The server answers it with the shared mutation result, as it does `CombineGems`.
 
 ## Alternatives considered
 
