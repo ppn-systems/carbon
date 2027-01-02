@@ -59,6 +59,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
         }
 
         (_shafts, _cells, _ground, _prewarmer) = Below(settings, _caves);
+        this.Lairs = new UnderworldLairs(settings.Seed, _caves, _shafts, _cells);
         _spawnTile = this.LazySpawnTile();
     }
 
@@ -74,6 +75,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
         _surface = surface;
         _caves = surface.Caves;
         (_shafts, _cells, _ground, _prewarmer) = Below(surface.Settings, _caves);
+        this.Lairs = new UnderworldLairs(this.Settings.Seed, _caves, _shafts, _cells);
         _spawnTile = this.LazySpawnTile();
     }
 
@@ -86,6 +88,9 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
         UnderworldCellResolver cells = new(seed, shafts);
         return (shafts, cells, new UnderworldGround(seed, cells), new UnderworldPrewarmer(cells));
     }
+
+    /// <summary>Gets where the keeper of the Root Fire lairs.</summary>
+    public UnderworldLairs Lairs { get; }
 
     /// <inheritdoc/>
     public ulong Seed => this.Settings.Seed;
