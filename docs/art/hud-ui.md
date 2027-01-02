@@ -219,16 +219,20 @@ In the underworld the same interface is uneasy. Nothing moves to another place a
 2. **Never lie.** Life, mana, food, cooldowns, items, targets, numbers and buttons are right, still and readable. Text
    keeps its colour, and the glass under it only gets darker and more closed. No false chat line, blow or moved button.
 3. **Plates.** The glass is colder and darker, the hairline breaks at `MoodLines.Breaks` places and the ember line burns
-   low and uneven like a coal (`MoodLines`).
-4. **Edge of the screen.** Dark cells that breathe (`UnderworldMood.BreathSeconds`) and reach further in with dread, under
-   every plate and never over an actor. The low-health edge takes its place (`DreadEdge`).
-5. **Arrival.** No banner: the name of the land comes up letter after letter out of order, stands and goes out like a
-   flame, with one short line under it (`DeepArrivalWidget`).
-6. **Map, compass, clock.** The unexplored stirs at its border and with high dread creeps in by a cell and back
-   (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The clock has no hour: a dark dial whose hand
-   trembles.
-7. **Portrait and death.** With high dread and no fight the portrait looks aside for a moment. The death veil closes from
-   the edges, the light on the body goes out last and the cause has words of its own.
+   low and uneven like a coal (`MoodLines`). With dread the plates lose their colour, and the line is nearly out but for
+   single cells.
+4. **Edge of the screen.** Dark cells that breathe (`UnderworldMood.BreathSeconds`), under every plate and never over an
+   actor. With high dread broken fingers reach in, at most `DreadEdge.FingerShare` of the screen. The low-health edge
+   takes its place (`DreadEdge`).
+5. **Arrival.** No banner: the name of the land comes up letter after letter out of order, stands in the upper third over
+   a smear of dark and goes out like a flame, with one short line under it. Its letters are bone, not brass, not quite
+   level and not equally bright (`DeepArrivalWidget`).
+6. **Map, compass, clock.** The unexplored gnaws at the explored with single cells and short roots, more with dread, and
+   stirs at its border (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The brass rim of the maps
+   is tarnished (`MapRim`). The clock has no hour: a dark dial whose hand trembles.
+7. **Portrait and death.** With high dread and no fight the portrait looks aside for a moment, a few times in an hour. At a
+   death the light closes in on the hero, stays a moment and goes out (`DeathVeil`). The window has a title of its own over
+   the same cause as above ground.
 8. **Settings.** Reduce Motion: nothing breathes, creeps or trembles. Reduce Flashes: the ember line burns evenly and the
    letters of an arrival fade together.
 
