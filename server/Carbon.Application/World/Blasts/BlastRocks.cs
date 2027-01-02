@@ -40,7 +40,8 @@ internal sealed class BlastRocks(
         MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.StalagmiteSpire or MapPropKind.CopperVein or
         MapPropKind.IronVein or MapPropKind.SilverVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or
         MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal or MapPropKind.EmberiteVein or MapPropKind.Motherlode or
-        MapPropKind.GreatRock or MapPropKind.CrackedWall;
+        MapPropKind.GreatRock or MapPropKind.CrackedWall or MapPropKind.PearlClam or MapPropKind.GeodeBoulder or
+        MapPropKind.ResonantVein or MapPropKind.SlagheartVein;
 
     // Keeps the nearest few in order; a motherlode covers the tiles round its own and is as near as the nearest of them.
     private int Find(PlayerState? owner, Vector2 at, ItemChargeConfig charge, Span<Rock> found)
