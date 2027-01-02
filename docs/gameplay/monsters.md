@@ -38,6 +38,9 @@ any shore, and no nearer another than `apartDistance`. It lies there with the tw
 then a bubble. A player who wades within its aggro range wakes it, or a blow; walking the shore does not. It follows out
 of the lava only as far as its leash, goes back, hides again and heals as any monster that goes home.
 
+Both beasts of the Sea of Fire swim in lava rather than walk on it: nothing under the surface is seen, by the shore they
+stand higher step by step, and the dead sink. What they drop there lies on the nearest ground.
+
 | Region | Species | Fight | Material |
 | :--- | :--- | :--- | :--- |
 | `GlowcapForest` | Glowcap Brute | slam that stuns | glowcap |
@@ -57,7 +60,7 @@ of the lava only as far as its leash, goes back, hides again and heals as any mo
 ![Prism Weaver: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_prism_weaver.png)
 ![Magma Tortoise: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_magma_tortoise.png)
 ![Kiln Hound: walk, blow and death beside the hero](../screenshots/461-what-lives-in-the-deep/underworld_kiln_hound.png)
-![Magma Tortoise in a lake of lava: lying hidden, coming up, striking one who wades](../screenshots/461-what-lives-in-the-deep/underworld_magma_tortoise_lake.png)
+![The Magma Tortoise and the Kiln Hound in lava, lit: hidden, coming up, slam, gliding, climbing out, death](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts.png)
 
 ### World, Abyss & Crypt Bosses
 

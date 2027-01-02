@@ -71,7 +71,9 @@ internal static class WadingRenderer
     /// <param name="InSpring">Stands in the warm water of a hot spring (ADR-213), which hides what is held.</param>
     /// <param name="InLava">Stands in lava (ADR-227 D8): sunk as in water, with fire where the water has foam.</param>
     /// <param name="RingArcs">In lava: which quarters of a ring lie over lava, one bit each (<see cref="BodyRings.Arc"/>).</param>
-    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false, bool InLava = false, int RingArcs = 0)
+    /// <param name="Swims">A beast of the lava: nothing under the surface is seen, and it glides with a wake.</param>
+    /// <param name="Splash">It has just fallen back into the lava with a blow.</param>
+    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false, bool InLava = false, int RingArcs = 0, bool Swims = false, bool Splash = false)
     {
         /// <summary>Gets a value indicating whether the actor is in the water at all.</summary>
         public bool IsWading => this.Depth > MinDepth;
@@ -85,6 +87,16 @@ internal static class WadingRenderer
     public static Wade Molten(float depth, float bodyHeight, float radius, int ringArcs) =>
         new(depth, depth * MaxSinkFraction * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.27f),
             depth > MinDepth ? SwimState.Wading : SwimState.Walking, bodyHeight, InLava: true, RingArcs: ringArcs);
+
+    /// <summary>
+    /// Gets the state of a beast that swims in lava, with <paramref name="draught"/> of its height under the surface. By
+    /// the shore it stands higher, in steps, as it climbs out or slides in.
+    /// </summary>
+    public static Wade SwimmingMelt(float depth, float draught, float bodyHeight, float radius)
+    {
+        float share = depth >= 0.6f ? 1f : depth >= 0.4f ? 0.75f : 0.5f;
+        return new Wade(depth, share * draught * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.4f), SwimState.Wading, bodyHeight, InLava: true, Swims: true);
+    }
 
     /// <summary>Resolves the wading state of an actor standing at <paramref name="position"/>.</summary>
     /// <param name="world">The streaming world.</param>
@@ -220,7 +232,13 @@ internal static class WadingRenderer
             _ = batch.TintBelow(mark, foot.Y - (wade.BodyHeight * GlowHeight * step / GlowSteps), s_glow, GlowMix);
         }
 
-        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, MoltenMix);
+        // A swimmer is cut off at the surface: the triangles are split there, and what lies under is folded onto the line.
+        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, wade.Swims ? 0f : MoltenMix);
+        if (wade.Swims)
+        {
+            batch.EndVeil(mark, float.NegativeInfinity, foot.Y, s_molten, 0f);
+        }
+
         if (left > right)
         {
             return;
@@ -228,6 +246,12 @@ internal static class WadingRenderer
 
         WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
         BodyLavaPainter.Line(batch, in line, foot.Y);
+        if (wade.Swims)
+        {
+            BodyLavaPainter.Swim(batch, in line, foot, velocity, time, feel.Still, wade.Splash);
+            return;
+        }
+
         if (!feel.Plain)
         {
             DrawRings(batch, foot, in wade, velocity, time, seed, feel, near: true);

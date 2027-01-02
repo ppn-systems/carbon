@@ -22,8 +22,7 @@ namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// One page for each species of the underworld (<c>underworld_&lt;name&gt;.bmp</c>): its walk, blow and death on the
-/// ground of its own region beside the hero, and for one that hides, how it lies and comes out. The tortoise has a page
-/// more, in a lake of lava. Before any light.
+/// ground of its own region beside the hero, and for one that hides, how it lies and comes out. Before any light.
 /// </summary>
 internal sealed class UnderworldBeastsSheet : IShowcaseSheet
 {
@@ -67,13 +66,6 @@ internal sealed class UnderworldBeastsSheet : IShowcaseSheet
             Vector2 corner = OpenGround(generator, below, region, size);
             UndergroundSheet.Render(terrain, below, new RectangleF(corner.X, corner.Y, size.X, size.Y));
             this.DrawBeast(surface, hero, rig, name);
-            if (name == "magma_tortoise")
-            {
-                surface.Clear(SheetColours.Page);
-                Vector2 lake = Lake(generator, below, size);
-                UndergroundSheet.Render(terrain, below, new RectangleF(lake.X, lake.Y, size.X, size.Y));
-                DrawLurker(surface, hero, rig);
-            }
         }
     }
 
@@ -115,68 +107,6 @@ internal sealed class UnderworldBeastsSheet : IShowcaseSheet
         }
 
         return open >= width * height * 0.8f;
-    }
-
-    // The first window of the Sea of Fire, going out from the origin, that is nearly all lava.
-    private static Vector2 Lake(UnderworldWorldGenerator generator, ChunkWorld2D world, Vector2 size)
-    {
-        int width = (int)(size.X / TileSize) + 1;
-        int height = (int)(size.Y / TileSize) + 1;
-        for (int y = -600; y < 600; y += 4)
-        {
-            for (int x = -600; x < 600; x += 4)
-            {
-                if (generator.RegionAt(x + (width / 2), y + (height / 2)) != BiomeKind.SeaOfFire)
-                {
-                    continue;
-                }
-
-                int lava = 0;
-                for (int dy = 0; dy < height; dy++)
-                {
-                    for (int dx = 0; dx < width; dx++)
-                    {
-                        MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                        lava += BiomeLand.IsLava(in tile) ? 1 : 0;
-                    }
-                }
-
-                if (lava >= width * height * 0.9f)
-                {
-                    return new Vector2(x, y) * TileSize;
-                }
-            }
-        }
-
-        throw new InvalidOperationException("No lake of lava near the origin.");
-    }
-
-    // As the client draws the three moments: lying, coming up, and its blow on one who wades.
-    private static void DrawLurker(SheetSurface surface, HeroFigures hero, CompiledVectorRig rig)
-    {
-        float middle = surface.Height * 0.62f / Zoom;
-        float third = surface.Width / (3f * Zoom);
-        surface.Geometry.MinLineThickness = HeroFigures.ArtPixel;
-        surface.Geometry.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
-        VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, new Vector2(third * 0.5f, middle), Direction8.West,
-            "hidden", 0.68f, isNormalized: true, overlays: RigOverlay.HostileEyes);
-        VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, new Vector2(third * 1.5f, middle), Direction8.West,
-            "emerge", 0.6f, isNormalized: true, overlays: RigOverlay.HostileEyes);
-        hero.Draw(hero.Look(0, 1, 1), new Vector2((third * 2.5f) - 34f, middle), Direction8.East, default);
-        VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, new Vector2((third * 2.5f) + 14f, middle), Direction8.West,
-            "attack_slam", 0.6f, isNormalized: true, overlays: RigOverlay.HostileEyes);
-        surface.Geometry.End();
-        surface.Geometry.MinLineThickness = 0f;
-        surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-        surface.Label("MAGMA TORTOISE IN A LAKE OF LAVA, BEFORE ANY LIGHT", new Vector2(16f, 12f), SheetColours.Gold, 1f);
-        string[] moments = ["lying hidden", "coming up", "striking one who wades"];
-        for (int i = 0; i < moments.Length; i++)
-        {
-            surface.Label(moments[i], new Vector2((i * surface.Width / 3f) + 16f, 40f), SheetColours.Cyan, 0.8f);
-        }
-
-        surface.Sprites.End();
-        surface.Save("underworld_magma_tortoise_lake.bmp");
     }
 
     private void DrawBeast(SheetSurface surface, HeroFigures hero, CompiledVectorRig rig, string name)

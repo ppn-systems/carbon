@@ -21,6 +21,9 @@ internal static class BodyLavaPainter
     private const int Flames = 3;
     private const int Sparks = 5;
     private const float SparkSeconds = 1.3f;
+    private const float SwimMoving = 6f;
+    private const int WakeCells = 8;
+    private const int SplashDrops = 12;
 
     private static readonly ColorRgba s_bright = new(0xFF, 0xE8, 0x7A, 255);
     private static readonly ColorRgba s_melt = new(0xFF, 0x96, 0x20, 255);
@@ -66,6 +69,53 @@ internal static class BodyLavaPainter
                 PixelGround.Arc(batch, foot, radii.X, radii.Y, from, sweep, s_melt with { A = alpha });
                 PixelGround.Arc(batch, foot + new Vector2(0f, px), radii.X, radii.Y, from, sweep, s_deep with { A = alpha });
             }
+        }
+    }
+
+    /// <summary>
+    /// Paints what a swimming beast makes of the lava: a bow wave before it and a short wake of broken bright cells behind
+    /// when it moves, and the splash of its fall when <paramref name="splash"/>.
+    /// </summary>
+    public static void Swim(GeometryBatch batch, in WaterLine line, Vector2 foot, Vector2 velocity, float time, bool still, bool splash)
+    {
+        float px = PixelGround.Pixel(batch);
+        int row = (int)MathF.Floor(foot.Y / px);
+        if (velocity.LengthSquared() > SwimMoving * SwimMoving)
+        {
+            Vector2 ahead = Vector2.Normalize(velocity);
+            Vector2 aside = new(-ahead.Y, ahead.X);
+            float half = (line.To - line.From) * px * 0.5f;
+            Vector2 middle = new((line.From + line.To) * px * 0.5f, foot.Y);
+            for (int i = -3; i <= 3; i++)
+            {
+                Vector2 bow = middle + (ahead * (half + (3f * px) - (MathF.Abs(i) * 2f * px))) + (aside * (i * 3f * px));
+                PixelGround.Block(batch, px, (int)MathF.Floor(bow.X / px), (int)MathF.Floor(bow.Y / px), 2, 1, s_bright);
+            }
+
+            float drift = still ? 0f : (time * 2f) - MathF.Floor(time * 2f);
+            for (int i = 0; i < WakeCells; i++)
+            {
+                float back = half + ((i + drift) * 4f * px);
+                float spread = ((i % 2 == 0) ? 1f : -1f) * (2f + (i * 0.9f)) * px;
+                Vector2 cell = middle - (ahead * back) + (aside * spread);
+                ColorRgba colour = i < WakeCells / 2 ? s_bright : s_melt;
+                PixelGround.Block(batch, px, (int)MathF.Floor(cell.X / px), (int)MathF.Floor(cell.Y / px), 3 - (i / 4), 1,
+                    colour with { A = (byte)(255 - (i * 22)) });
+            }
+        }
+
+        if (!splash)
+        {
+            return;
+        }
+
+        int span = Math.Max(1, line.To - line.From);
+        for (int i = 0; i < SplashDrops; i++)
+        {
+            int column = line.From - 4 + (i * (span + 8) / SplashDrops);
+            int up = 3 + (((i * 5) + 2) % 7);
+            PixelGround.Block(batch, px, column, row - up, 2, 2, s_melt);
+            PixelGround.Block(batch, px, column, row - up - 1, 1, 1, s_bright);
         }
     }
 

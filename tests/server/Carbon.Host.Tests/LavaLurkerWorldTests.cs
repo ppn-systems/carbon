@@ -17,7 +17,9 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
+using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -264,11 +266,37 @@ public sealed class LavaLurkerWorldTests(ITestOutputHelper output)
         Told().Should().BeFalse();
     }
 
+    [Fact]
+    public void KilledInTheLava_ItsLootLiesWhereItsKillerCanStand()
+    {
+        (AuthoritativeWorld world, PlayerState hero, Entity tortoise) = Lake(6, economy: GameEconomy.LoadFromDirectory(RepositoryPaths.ConfigDirectory));
+        Step(world, tortoise, 1);
+        ulong networkId = WorldProbe.Actors(world).Keys.Single(id => world.Simulation.TryGetEntityByNetworkId(id, out Entity entity) && entity == tortoise);
+
+        lock (WorldProbe.Gate(world))
+        {
+            WorldProbe.Deaths(world).OnHurt(hero, networkId, 1000f, isKilled: true);
+            WorldProbe.Deaths(world).Die(tortoise);
+        }
+
+        world.StepFixedTick();
+
+        ReadOnlySpan<int> slots = world.Simulation.Entities.GetPool<LootDropComponent>().EntitySlots;
+        slots.Length.Should().BeGreaterThan(0, "its gold at the least");
+        foreach (int slot in slots)
+        {
+            Vector2 lies = Position(world, world.Simulation.Entities.GetEntity(slot));
+            (int x, int y) = TileSpace.TileOf(lies, Tile);
+            LavaShore.IsInLava(s_ground, lies).Should().BeFalse();
+            s_ground.NavGrid.IsWalkable(x, y).Should().BeTrue();
+        }
+    }
+
     // A world whose only monster is a tortoise lying so many tiles into a lake, and on the shore a hero of its level in iron
     // (worn from level 8), with no attribute spent.
-    private static (AuthoritativeWorld World, PlayerState Hero, Entity Tortoise) Lake(int into, TestSinks? sink = null)
+    private static (AuthoritativeWorld World, PlayerState Hero, Entity Tortoise) Lake(int into, TestSinks? sink = null, GameEconomy? economy = null)
     {
-        AuthoritativeWorld world = CreateWorld(Seed, sink);
+        AuthoritativeWorld world = CreateWorld(Seed, sink, economy);
         MonsterCatalog catalog = WorldProbe.Creatures(world);
         SpawningConfig spawning = SpawningCompiler.LoadFromJson(
             File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "spawning.json"))).ForUnderworld();
@@ -344,8 +372,9 @@ public sealed class LavaLurkerWorldTests(ITestOutputHelper output)
         return hero;
     }
 
-    private static AuthoritativeWorld CreateWorld(ulong seed, TestSinks? sink = null) => TestWorld.Create(sink ?? new TestSinks(), d => d with
+    private static AuthoritativeWorld CreateWorld(ulong seed, TestSinks? sink = null, GameEconomy? economy = null) => TestWorld.Create(sink ?? new TestSinks(), d => d with
     {
+        Economy = economy,
         WorldId = "underworld",
         WorldKind = WorldKind.Dungeon,
         GeneratorKind = "underworld",
