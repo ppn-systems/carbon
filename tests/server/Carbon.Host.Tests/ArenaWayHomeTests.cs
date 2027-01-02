@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Application.World.Arenas;
+using Carbon.Contracts.Common;
 using FluentAssertions;
 using Xunit;
 
@@ -16,11 +17,14 @@ public sealed class ArenaWayHomeTests
     {
         List<ulong> moved = [];
         ArenaWayHome home = new();
-        home.SetReturnCallback(connection =>
-        {
-            moved.Add(connection);
-            return Task.CompletedTask;
-        });
+        home.SetReturnCallback(
+            connection =>
+            {
+                moved.Add(connection);
+                return Task.FromResult(OpStatus.Ok);
+            },
+            retryTicks: 30UL,
+            logger: null);
 
         home.SendOut(7UL).Should().BeTrue();
         home.SendOut(7UL).Should().BeFalse("the move is already queued");

@@ -127,7 +127,8 @@ internal sealed class WorldArenas : IStoredBests
     {
         ArenaReturn back = new(
             _transfers, arena.WorldId, _worlds.DefaultWorldId, _worlds.Default.DefaultSpawnWorldPosition, purpose, hasPlace);
-        arena.Features.WayHome.SetReturnCallback(back.ReturnAsync);
+        // A move home that failed is tried again a second later.
+        arena.Features.WayHome.SetReturnCallback(back.ReturnAsync, arena.Features.TickRate, _worlds.Logger);
         ways.Add(back);
     }
 }
