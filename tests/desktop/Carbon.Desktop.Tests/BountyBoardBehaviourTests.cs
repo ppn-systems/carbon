@@ -51,12 +51,12 @@ public sealed class BountyBoardBehaviourTests : IDisposable
     private BountyBoardWindow Window => _stage.Hud.BountyBoardWindow;
 
     [Fact]
-    public void ASealedContract_SaysTheRewardIsOneOfThree()
+    public void ASealedContract_SaysWhatIsSureAndWhatMayCome()
     {
         this.Hang(Offers());
         _stage.Draw(this.Window, Width, Height, at: 1f);
 
-        _asked.Keys.Should().Contain(["bounty.sealed_title", "bounty.sealed_line", "bounty.one_of_three", "bounty.or", "bounty.accept"]);
+        _asked.Keys.Should().Contain(["bounty.sealed_title", "bounty.sealed_line", "bounty.may_also_bring", "bounty.lesson_note", "bounty.accept"]);
     }
 
     [Theory]

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Economy.Config;
 
 namespace Carbon.Economy.Bounties;
 
@@ -169,10 +170,11 @@ public sealed class BountyDay
     public void KeepUnsaved() => this.HasChanges = true;
 
     /// <summary>
-    /// The board as a client sees it, paying at most <paramref name="goldCap"/> gold. An open slot shows the most it can pay
-    /// and hides its target: the roll stays hidden until the claim. A board that is not loaded shows <paramref name="today"/>.
+    /// The board as a client sees it: each slot pays at most the gold its rank pays a character of <paramref name="stage"/>
+    /// (<paramref name="limits"/>; without them, all of it). An open slot shows the most it can pay and hides its target: the
+    /// roll stays hidden until the claim. A board that is not loaded shows <paramref name="today"/>.
     /// </summary>
-    public BountyContractEntry[] Offers(Guid characterId, int today, long goldCap, IBountyDealer dealer)
+    public BountyContractEntry[] Offers(Guid characterId, int today, BountyConfig? limits, int stage, IBountyDealer dealer)
     {
         ArgumentNullException.ThrowIfNull(dealer);
         if (!this.IsLoaded)
@@ -195,7 +197,7 @@ public sealed class BountyDay
                 open ? (ushort)0 : contract.TargetId,
                 open ? (ushort)0 : contract.RequiredCount,
                 open ? (ushort)0 : _progress,
-                (int)Math.Min(spec.MaxGold, goldCap),
+                (int)Math.Min(spec.MaxGold, limits?.GetGoldCap(stage, i) ?? long.MaxValue),
                 RewardPotential: 0UL,
                 RewardItemId: 0,
                 RewardItemCount: 0,

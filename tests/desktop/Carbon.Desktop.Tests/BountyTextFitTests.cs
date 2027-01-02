@@ -56,20 +56,24 @@ public sealed class BountyTextFitTests
             Fits(words.Text(key), UiMetrics.BodyScale, button);
         }
 
-        // The widest reward line any rank writes: three icons and amounts with the word between them.
-        float or = Width(words.Text("bounty.or"), UiMetrics.BodyScale);
+        foreach (string key in new[] { "bounty.may_also_bring", "bounty.lesson_note" })
+        {
+            Fits(words.Text(key), UiMetrics.CaptionScale, pane);
+        }
+
+        // The widest line of what may come that any rank writes: three icons and amounts, and the room between them.
         float widest = Enumerable.Range(0, BountyTierCatalog.TierCount).Max(i =>
         {
             BountyTierSpec spec = BountyTierCatalog.ForSlot(i);
             string[] amounts =
             [
-                words.Format("bounty.reward_range", TextArg.Compact("min", (ulong)spec.MinGold), TextArg.Compact("max", (ulong)spec.MaxGold)),
                 words.Format("bounty.reward_range", new TextArg("min", spec.MinDiamonds), new TextArg("max", spec.MaxDiamonds)),
                 words.Format("bounty.reward_ticket", new TextArg("count", spec.MaxTickets)),
+                words.Format("bounty.reward_minutes", new TextArg("min", spec.MinTrainingMinutes), new TextArg("max", spec.MaxTrainingMinutes)),
             ];
-            return amounts.Sum(a => BountyRewardIcons.Side + 4f + Width(a, UiMetrics.BodyScale)) + ((or + 20f) * 2f);
+            return amounts.Sum(a => BountyRewardIcons.Side + 4f + Width(a, UiMetrics.BodyScale)) + (20f * 2f);
         });
-        widest.Should().BeLessThanOrEqualTo(pane, "the reward is one line");
+        widest.Should().BeLessThanOrEqualTo(pane, "what may come is one line");
     }
 
     private static float Width(string text, float scale) => text.Length * Letter * scale;

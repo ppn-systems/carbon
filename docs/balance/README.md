@@ -59,7 +59,6 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 | Rule | Severity | Check |
 | --- | --- | --- |
 | `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `IncomeSourceRow.Limit` times the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
-| `wheel-stake` | Critical from `LuckyWheelRewardModel.EnforcedStage`, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below that stage a rare spin is luck, not an income. |
 | `pacing` | Critical | A stage of an hour or more takes over `stageOverNeighbours` times the mean of its neighbours, or spends over `veinShare` of its time at veins (medians of the judged keys). |
 | `realm-hours` | Critical | A realm of `realmHours` is reached outside its hours by more than `realmHoursTolerance`. |
 | `kit-ore` | Critical | The ore of a tier's kit takes over `kitOreHours` at its ore veins. |
@@ -107,7 +106,6 @@ The reward models add rules of their own (rift, tower, world boss, season shop a
 ### Accepted warnings
 
 - `ttk-outlier` (`bloom_moth`, `skeleton_archer`): frail species with low base health keep appearing at the high stages, next to species made for them.
-- `wheel-stake` below `LuckyWheelRewardModel.EnforcedStage`: see the rule above.
 
 The loot tables of the species that go on keep their old `maxLevel`: the server does not read it when it rolls loot, but `HunterIncome.GoldPerHour` does, so the estimate of kill gold at high levels leaves these species out (issue #568).
 

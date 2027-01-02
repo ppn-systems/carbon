@@ -14,9 +14,9 @@ using Carbon.Progression.Characters;
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// Daily bounties (ADR-077): the gold of the tier that pays most an hour, from the run's hero of the stage, under the
-/// per-stage cap of <c>economy.json → bounty</c>. The kills
-/// are hunted where the species is weakest; loot of those kills is hunting and not counted. A contract waits for its
+/// Daily bounties (ADR-077, ADR-224): the income of the tier that pays most an hour, from the run's hero of the stage: its
+/// gold under the stage's cap of the rank (<c>economy.json → bounty</c>) and the worth of its tickets. The kills are
+/// hunted where the species is weakest; loot of those kills is hunting and not counted. A contract waits for its
 /// hunter however long it takes, and a world day lasts ten minutes, so the daily turn limit never binds.
 /// </summary>
 internal static class BountyRewardModel
@@ -68,12 +68,10 @@ internal static class BountyRewardModel
 
                 // Only the contracts the hero can finish pay; the others cost nothing but the turn.
                 double perContract = (count * seconds / beatable) + profile.BountyTripSeconds;
-                double cappedMeanGold = MeanCapped(spec.MinGold, spec.MaxGold, content.Economy.Config.Bounty.GetGoldCap(level));
-                double goldChance = (100 - spec.TicketChancePercent - spec.DiamondChancePercent) / 100d;
-                double ticketSlice = level < content.Economy.Config.Bounty.MinTicketStage
-                    ? spec.TicketChancePercent / 100d * cappedMeanGold
-                    : spec.TicketChancePercent / 100d * (spec.MinTickets + spec.MaxTickets) * 0.5d * ticketValue;
-                double value = (goldChance * cappedMeanGold) + ticketSlice;
+                // ADR-224: the gold is sure, and a ticket comes on top of it. Minutes of training have no gold price.
+                double gold = MeanCapped(spec.MinGold, spec.MaxGold, content.Economy.Config.Bounty.GetGoldCap(level, slot));
+                double tickets = spec.TicketChancePercent / 100d * (spec.MinTickets + spec.MaxTickets) * 0.5d;
+                double value = gold + (tickets * ticketValue);
                 double perHour = value * 3600d / perContract;
                 if (perHour > best)
                 {
