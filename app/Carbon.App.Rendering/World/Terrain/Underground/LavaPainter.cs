@@ -8,6 +8,7 @@ using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.World.Terrain.Shores.Edges;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 
 namespace Carbon.App.Rendering.World.Terrain.Underground;
 
@@ -35,6 +36,9 @@ internal static class LavaPainter
 
     // Art pixels from the shore past which the waves of the coast change nothing of what is painted.
     private const float Settled = 34f;
+
+    // Every tile about this one is lava.
+    private const uint OpenLake = (1u << (Span * Span)) - 1u;
 
     // Art pixels asked of the shore about one tile, each way, and how many of them lie above it.
     private const int FieldSide = 28;
@@ -64,67 +68,137 @@ internal static class LavaPainter
     private static readonly ColorRgba s_flake = new(0x34, 0x10, 0x0A, 255);
 
     /// <summary>Paints the lava tile of <paramref name="canvas"/> in <paramref name="land"/>.</summary>
-    public static void Paint(in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land) => Draw(in canvas, in around, land, molten: true);
+    public static void Paint(LavaTiles kept, in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land) =>
+        Lay(in canvas, Of(kept, canvas.TileX, canvas.TileY, in around, land, molten: true));
 
     /// <summary>Paints what of a lake's shore lies on the floor tile of <paramref name="canvas"/>, if a lake is near.</summary>
-    public static void PaintShore(in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land) => Draw(in canvas, in around, land, molten: false);
+    public static void PaintShore(LavaTiles kept, in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land) =>
+        Lay(in canvas, Of(kept, canvas.TileX, canvas.TileY, in around, land, molten: false));
 
-    // Row by row, each stretch of one colour as one rectangle; a pixel cut by the tile's edge is clipped by the canvas.
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void Draw(in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land, bool molten)
+    /// <summary>Paints a tile's pixels ahead of its bake; gives whether there was anything to paint.</summary>
+    public static bool Prepare(LavaTiles kept, int tileX, int tileY, in RockNeighbourhood around, BiomeKind land, bool molten)
     {
-        Span<bool> lava = stackalloc bool[Span * Span];
-        int count = 0;
+        uint signature = Signature(in around, land, molten);
+        if (signature == 0u || kept.TryGet(TileKey.Pack(tileX, tileY), signature, out _))
+        {
+            return false;
+        }
+
+        _ = Of(kept, tileX, tileY, in around, land, molten);
+        return true;
+    }
+
+    /// <summary>Gets whether lava lies on or beside a tile: only then does a floor tile show any of it.</summary>
+    public static bool Reaches(in RockNeighbourhood around) => LavaBeside(in around);
+
+    // What a tile's picture follows from, beside its place: the lava around it, the land and which side of the shore it
+    // is. Nought when the tile shows nothing of a lake.
+    private static uint Signature(in RockNeighbourhood around, BiomeKind land, bool molten)
+    {
+        // On the floor nothing of a lake reaches farther than one tile.
+        if (!molten && !LavaBeside(in around))
+        {
+            return 0u;
+        }
+
+        uint lava = 0u;
         for (int dy = -Around; dy <= Around; dy++)
         {
             for (int dx = -Around; dx <= Around; dx++)
             {
-                bool here = around.Lava(dx, dy);
-                lava[((dy + Around) * Span) + dx + Around] = here;
-                count += here ? 1 : 0;
+                lava |= around.Lava(dx, dy) ? 1u << (((dy + Around) * Span) + dx + Around) : 0u;
             }
         }
 
-        // On the floor nothing of a lake reaches farther than one tile.
-        if (count == 0 || (!molten && !LavaBeside(in around)))
+        return lava == 0u ? 0u : lava | ((molten ? 1u : 0u) << 25) | ((uint)land << 26);
+    }
+
+    private static ReadOnlySpan<ColorRgba> Of(
+        LavaTiles kept, int tileX, int tileY, in RockNeighbourhood around, BiomeKind land, bool molten)
+    {
+        uint signature = Signature(in around, land, molten);
+        if (signature == 0u)
+        {
+            return default;
+        }
+
+        long key = TileKey.Pack(tileX, tileY);
+        if (kept.TryGet(key, signature, out ReadOnlySpan<ColorRgba> pixels))
+        {
+            return pixels;
+        }
+
+        Span<ColorRgba> painted = kept.Keep(key, signature);
+        Draw(painted, tileX, tileY, signature, land, molten);
+        return painted;
+    }
+
+    // The art pixels a tile's side touches: the first of them and how many. The outer ones are clipped by the canvas.
+    private static (int First, int Count) PixelsOf(int tile)
+    {
+        int first = ArtPixels.At(tile * TileCanvas.Side);
+        return (first, ArtPixels.At((tile * TileCanvas.Side) + TileCanvas.Side - 0.01f) - first + 1);
+    }
+
+    // Row by row, each stretch of one colour as one rectangle; a pixel of no colour is left to what lies below.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Lay(in TileCanvas canvas, ReadOnlySpan<ColorRgba> pixels)
+    {
+        if (pixels.IsEmpty)
         {
             return;
         }
 
-        int left = ArtPixels.At(canvas.Left);
-        int right = ArtPixels.At(canvas.Left + TileCanvas.Side - 0.01f);
-        int top = ArtPixels.At(canvas.Top);
-        int bottom = ArtPixels.At(canvas.Top + TileCanvas.Side - 0.01f);
-
-        // The shore is asked of a pixel more than once, and of its neighbours: each is worked out once.
-        Span<float> field = stackalloc float[FieldSide * FieldSide];
-        field.Fill(float.NaN);
-        Shore shore = new(lava, field, canvas.TileX, canvas.TileY, left - 1, top - Above, open: count == lava.Length);
-
-        // The middles of the plates about the tile, of each of the three sizes.
-        Span<Vector2> sites = stackalloc Vector2[3 * Lattice * Lattice];
-        Span<int> places = stackalloc int[3 * Lattice * Lattice];
-        Plates plates = new(sites, places, canvas.Left, canvas.Top);
-        LavaShoreStyle style = LavaShoreStyle.Of(land);
-        for (int py = top; py <= bottom; py++)
+        (int left, int width) = PixelsOf(canvas.TileX);
+        (int top, int height) = PixelsOf(canvas.TileY);
+        for (int row = 0; row < height; row++)
         {
-            int from = left;
-            ColorRgba run = ColorAt(left, py, in shore, in plates, in style, molten);
-            for (int px = left + 1; px <= right + 1; px++)
+            ReadOnlySpan<ColorRgba> line = pixels.Slice(row * LavaTiles.Side, width);
+            int from = 0;
+            for (int column = 1; column <= line.Length; column++)
             {
-                ColorRgba next = px <= right ? ColorAt(px, py, in shore, in plates, in style, molten) : default;
-                if (px <= right && next.Equals(run))
+                if (column < line.Length && line[column].Equals(line[from]))
                 {
                     continue;
                 }
 
-                if (run.A > 0)
+                if (line[from].A > 0)
                 {
-                    canvas.Fill(from * Pixel, py * Pixel, px * Pixel, (py + 1) * Pixel, run);
+                    canvas.Fill((left + from) * Pixel, (top + row) * Pixel, (left + column) * Pixel, (top + row + 1) * Pixel, line[from]);
                 }
 
-                from = px;
-                run = next;
+                from = column;
+            }
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void Draw(Span<ColorRgba> pixels, int tileX, int tileY, uint signature, BiomeKind land, bool molten)
+    {
+        Span<bool> lava = stackalloc bool[Span * Span];
+        for (int i = 0; i < lava.Length; i++)
+        {
+            lava[i] = (signature & (1u << i)) != 0u;
+        }
+
+        (int left, int width) = PixelsOf(tileX);
+        (int top, int height) = PixelsOf(tileY);
+
+        // The shore is asked of a pixel more than once, and of its neighbours: each is worked out once.
+        Span<float> field = stackalloc float[FieldSide * FieldSide];
+        field.Fill(float.NaN);
+        Shore shore = new(lava, field, tileX, tileY, left - 1, top - Above, open: (signature & OpenLake) == OpenLake);
+
+        // The middles of the plates about the tile, of each of the three sizes.
+        Span<Vector2> sites = stackalloc Vector2[3 * Lattice * Lattice];
+        Span<int> places = stackalloc int[3 * Lattice * Lattice];
+        Plates plates = new(sites, places, tileX * TileCanvas.Side, tileY * TileCanvas.Side);
+        LavaShoreStyle style = LavaShoreStyle.Of(land);
+        for (int row = 0; row < height; row++)
+        {
+            for (int column = 0; column < width; column++)
+            {
+                pixels[(row * LavaTiles.Side) + column] = ColorAt(left + column, top + row, in shore, in plates, in style, molten);
             }
         }
     }
