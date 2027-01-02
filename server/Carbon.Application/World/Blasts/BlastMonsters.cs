@@ -12,7 +12,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Blasts;
 
 /// <summary>
-/// The monsters in reach of a blast, each struck as by a blow of the thrower from where it went off, so credit, loot and
+/// The monsters in reach of a blast, each struck as by a blow of its owner from where it went off, so credit, loot and
 /// quests follow (ADR-228 D7); a wall between shields, by the line of sight <see cref="MonsterDamage"/> asks of every blow.
 /// Call under the world lock.
 /// </summary>
@@ -23,7 +23,7 @@ internal sealed class BlastMonsters(WorldSimulation simulation, MonsterDamage da
 
     private readonly Entity[] _targets = new Entity[TargetCap];
 
-    public void Strike(PlayerState thrower, Vector2 at, float radius, ItemChargeConfig charge)
+    public void Strike(PlayerState owner, Vector2 at, float radius, ItemChargeConfig charge)
     {
         simulation.Overlaps.Circle(at, radius, _targets, out int count, WorldLayers.Monster);
         for (int i = 0; i < count; i++)
@@ -42,7 +42,7 @@ internal sealed class BlastMonsters(WorldSimulation simulation, MonsterDamage da
 
             Vector2 push = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.Zero;
             _ = damage.ApplyMonsterHits(
-                thrower,
+                owner,
                 new ReadOnlySpan<Entity>(in _targets[i]),
                 new PlayerBlow(From: at, Aim: push, Damage: charge.MonsterDamage, IsCritical: false, KnockbackSpeed: KnockbackSpeed));
         }

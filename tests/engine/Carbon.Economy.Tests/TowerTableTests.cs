@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

@@ -2,10 +2,8 @@
 
 using System;
 using System.Linq;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Players;

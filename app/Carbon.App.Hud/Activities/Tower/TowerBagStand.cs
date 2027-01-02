@@ -12,7 +12,7 @@ internal static class TowerBagStand
 {
     private const float PlinthH = 14f;
     private const float Breath = 0.035f;
-    private const float BreathSpeed = 1.8f;
+    private const float BreathPace = 1.8f;
 
     private static readonly ColorRgba s_stone = new(71, 85, 105);
     private static readonly ColorRgba s_top = new(148, 163, 184);
@@ -20,7 +20,7 @@ internal static class TowerBagStand
     /// <summary>Gets <paramref name="picture"/> as it stands at <paramref name="time"/>: still at time 0, so reduced motion holds it.</summary>
     public static RectangleF Breathing(in RectangleF picture, float time, int index)
     {
-        float grow = picture.Width * Breath * MathF.Sin((time * BreathSpeed) + (index * MathF.PI * 0.5f * MathF.Sign(time)));
+        float grow = picture.Width * Breath * MathF.Sin((time * BreathPace) + (index * MathF.PI * 0.5f * MathF.Sign(time)));
         return new RectangleF(picture.X - (grow * 0.5f), picture.Y - grow, picture.Width + grow, picture.Height + grow);
     }
 

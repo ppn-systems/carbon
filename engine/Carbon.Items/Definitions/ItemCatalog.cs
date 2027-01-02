@@ -186,7 +186,7 @@ public sealed class ItemCatalog : IStackSizeProvider
             if (item.Charge is { } charge && !IsValidCharge(charge))
             {
                 throw new InvalidDataException(
-                    $"Item '{item.Code}' has a charge out of range: burnSeconds (0..30], throwTiles (0..10], reachTiles (0..4], " +
+                    $"Item '{item.Code}' has a charge out of range: burnSeconds (0..30], setDownTiles (0..10], reachTiles (0..4], " +
                     "rockDamage and monsterDamage above 0, rockTier 1..5 and selfHarmShare 0..1.");
             }
         }
@@ -307,7 +307,7 @@ public sealed class ItemCatalog : IStackSizeProvider
     // Written so that NaN fails every test.
     private static bool IsValidCharge(ItemChargeConfig charge) =>
         charge.BurnSeconds is > 0f and <= 30f &&
-        charge.ThrowTiles is > 0f and <= 10f &&
+        charge.SetDownTiles is > 0f and <= 10f &&
         charge.ReachTiles is > 0f and <= 4f &&
         charge.RockDamage is > 0f and <= 100_000f &&
         charge.RockTier is >= 1 and <= 5 &&

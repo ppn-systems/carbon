@@ -14,7 +14,7 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// Mining with charges (ADR-228): the one kind of vein and the one charge that pay best. A charge brings no vein into the
 /// world, it only spares the swinging, so a miner finishes <see cref="Gain"/> times the veins of the profile's rate, as
-/// many to a throw as twice its reach in tiles. The ore is sold raw and the charges are paid for at list price.
+/// many to a charge as twice its reach in tiles. The ore is sold raw and the charges are paid for at list price.
 /// </summary>
 internal static class ChargeMiningModel
 {

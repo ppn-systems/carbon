@@ -7,7 +7,6 @@ using System.Linq;
 using Carbon.Economy.Bags;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
