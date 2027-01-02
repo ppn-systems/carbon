@@ -305,6 +305,19 @@ public sealed class TreasureWorldTests
         (await achievements.CountAsync(f.CharacterId, AchievementCounter.Treasures).ConfigureAwait(true)).Should().Be(1U);
     }
 
+    [Fact]
+    public async Task Quest_OfATreasure_CountsWhenTheHuntIsWon_AndNotWhileItsGuardsStand()
+    {
+        Fixture f = new();
+        f.Hero.Quest = QuestWorldFixture.QuestAt("buried_night");
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        f.Hero.Quest.Progress.Should().Be(0L, "digging wins nothing yet");
+
+        await f.WinAsync().ConfigureAwait(true);
+
+        f.Hero.Quest.Progress.Should().Be(1L);
+    }
+
     [Theory]
     [InlineData("sign out")]
     [InlineData("journey")]

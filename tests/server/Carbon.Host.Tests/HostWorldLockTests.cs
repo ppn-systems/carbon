@@ -159,6 +159,12 @@ public sealed class HostWorldLockTests : IDisposable
             return "absent";
         }
 
+        // The database's own lock: the first host holds it, so nobody else reads it.
+        if (Path.GetFileName(path) == "db.lock")
+        {
+            return $"db.lock:{new FileInfo(path).Length}";
+        }
+
         using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         return Convert.ToHexString(SHA256.HashData(stream));
     }

@@ -20,7 +20,7 @@ public enum QuestGoalKind : byte
     /// <summary>Own a structure; the target is a structure kind name.</summary>
     Build = 4,
 
-    /// <summary>Sleep in a bed; no target.</summary>
+    /// <summary>Sleep in a bed; the target is empty for any bed or <c>inn</c> for a bed of a wayfarer inn (ADR-212).</summary>
     Sleep = 5,
 
     /// <summary>Visit a biome; the target is a biome name.</summary>
@@ -34,9 +34,6 @@ public enum QuestGoalKind : byte
 
     /// <summary>Succeed at enhancing gear; no target.</summary>
     Enhance = 9,
-
-    /// <summary>Reach a character level; the count is the level, no target.</summary>
-    Realm = 10,
 
     /// <summary>Kill a boss; the target is a boss's monster id, or empty for any boss.</summary>
     Boss = 11,
@@ -58,4 +55,16 @@ public enum QuestGoalKind : byte
 
     /// <summary>Tame a pet; no target.</summary>
     Tame = 17,
+
+    /// <summary>Help to free an outpost; no target.</summary>
+    Outpost = 18,
+
+    /// <summary>Dig up a buried treasure; no target.</summary>
+    Treasure = 19,
+
+    /// <summary>Claim a bounty contract; no target.</summary>
+    Bounty = 20,
+
+    /// <summary>Open the chest of a wreck or a sunken temple that the fall of its guards filled; no target.</summary>
+    SeaChest = 21,
 }

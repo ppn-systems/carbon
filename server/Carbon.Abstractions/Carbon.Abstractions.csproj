@@ -12,6 +12,14 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Come with Nalix.Rbac, which asks for an older core: named here so that every project gets the one version. -->
+        <PackageReference Include="Nalix.Framework" />
+        <PackageReference Include="Nalix.Hosting" />
+        <PackageReference Include="Nalix.Network" />
+        <PackageReference Include="Nalix.Runtime" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Adventures\Carbon.Contracts.Adventures.csproj" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Common\Carbon.Contracts.Common.csproj" />
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Config\Carbon.Contracts.Config.csproj" />
