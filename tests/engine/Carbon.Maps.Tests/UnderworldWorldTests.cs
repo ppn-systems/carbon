@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -126,6 +127,41 @@ public sealed class UnderworldWorldTests
         }
 
         solid.Should().BeGreaterThan(500);
+    }
+
+    [Fact]
+    public void Props_OfTheShore_GrowBesideItsWater()
+    {
+        UnderworldRig rig = new(Seed);
+        UnderworldWorldGenerator world = new(Seed);
+        int reeds = 0;
+        int beside = 0;
+        for (int chunkY = -12; chunkY < 12; chunkY++)
+        {
+            for (int chunkX = -12; chunkX < 12; chunkX++)
+            {
+                foreach (MapProp prop in world.GenerateChunk(chunkX, chunkY).Props)
+                {
+                    if (prop.Type != MapPropKind.LightReeds)
+                    {
+                        continue;
+                    }
+
+                    int x = (chunkX * Chunk2D.Size) + prop.LocalTileX;
+                    int y = (chunkY * Chunk2D.Size) + prop.LocalTileY;
+                    reeds++;
+                    (int X, int Y)[] sides = [(2, 0), (-2, 0), (0, 2), (0, -2)];
+                    if (sides.Any(side => rig.Ground.SampleTile(x + side.X, y + side.Y).Soil
+                            is UnderworldSoil.ShallowWater or UnderworldSoil.DeepWater))
+                    {
+                        beside++;
+                    }
+                }
+            }
+        }
+
+        reeds.Should().BeGreaterThan(20);
+        beside.Should().BeGreaterThan(reeds / 2, "reeds of light grow at the water");
     }
 
     [Fact]

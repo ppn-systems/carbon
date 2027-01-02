@@ -57,7 +57,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private bool _disposed;
 
     // The most lights the ground and the props of the underworld give at once, and over how far the last ones fade.
-    private const int DeepLightsKept = 28;
+    private const int DeepLightsKept = 24;
     private const float DeepLightFade = 96f;
 
     private readonly WorldPreset _preset;
