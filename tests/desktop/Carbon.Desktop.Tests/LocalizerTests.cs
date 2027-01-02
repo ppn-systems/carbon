@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.Maps.Biomes;
@@ -267,6 +270,82 @@ public sealed class LocalizerTests
         {
             GameText.Current = previous;
         }
+    }
+
+    [Fact]
+    public void Text_ManyMissingKeysFromManyThreadsAtOnce_ReportsEachOnceAndAlwaysGivesTheSameText()
+    {
+        const int Threads = 8;
+        const int Keys = 2_000;
+
+        // Half of the keys are in no language, half only in English: both ways of missing write.
+        Dictionary<string, string> english = new(StringComparer.Ordinal);
+        for (int k = 1; k < Keys; k += 2)
+        {
+            english[$"hud.key_{k}"] = $"English {k}";
+        }
+
+        LocaleManifest manifest = new()
+        {
+            Locales = [new LocaleInfo { Code = "en", NativeName = "English" }, new LocaleInfo { Code = "vi", NativeName = "Tiếng Việt" }],
+        };
+        ConcurrentQueue<string> reports = new();
+        Localizer localizer = new(
+            LocaleCatalog.FromTables(manifest, new Dictionary<string, IReadOnlyDictionary<string, string>> { ["en"] = english }),
+            reports.Enqueue);
+        localizer.SetLanguage("vi").Should().BeTrue();
+
+        string[][] texts = new string[Threads][];
+        ConcurrentQueue<Exception> faults = new();
+        using Barrier start = new(Threads);
+        Thread[] askers = new Thread[Threads];
+        for (int t = 0; t < Threads; t++)
+        {
+            int asker = t;
+            string[] keys = [.. Enumerable.Range(0, Keys).Select(k => $"hud.key_{k}")]; // its own strings, as a caller would have
+            askers[t] = new Thread(() =>
+            {
+                try
+                {
+                    string[] got = new string[Keys];
+                    start.SignalAndWait();
+                    for (int k = 0; k < Keys; k++)
+                    {
+                        got[k] = localizer.Text(keys[k]);
+                    }
+
+                    texts[asker] = got;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    faults.Enqueue(ex);
+                }
+            });
+            askers[t].Start();
+        }
+
+        foreach (Thread asker in askers)
+        {
+            asker.Join(TimeSpan.FromSeconds(30)).Should().BeTrue("a lookup never waits for long");
+        }
+
+        faults.Should().BeEmpty();
+        reports.Should().HaveCount(Keys).And.OnlyHaveUniqueItems("each key is reported once");
+        for (int k = 0; k < Keys; k++)
+        {
+            string expected = k % 2 == 0 ? $"hud.key_{k}" : $"English {k}";
+            for (int t = 0; t < Threads; t++)
+            {
+                texts[t][k].Should().Be(expected).And.BeSameAs(texts[0][k]);
+            }
+        }
+
+        AllocationResult known = AllocationProbe.Measure(100, warmupIterations: 100, call =>
+        {
+            _ = localizer.Text("hud.key_0");
+            _ = localizer.Text("hud.key_1");
+        });
+        known.Bytes.Should().Be(0, "a key asked for before is only read ({0})", known);
     }
 
     private sealed class StubLocalizer : ILocalizer
