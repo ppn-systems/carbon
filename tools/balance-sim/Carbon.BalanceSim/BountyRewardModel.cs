@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Bounties;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Maps.Biomes;
 using Carbon.Progression.Characters;
 
 namespace Carbon.BalanceSim;
@@ -24,6 +25,10 @@ internal static class BountyRewardModel
     public static IReadOnlyList<IncomeSourceRow> Measure(BalanceContent content, BalanceProfile profile, CombatModel combat, SimulationResult run, double ticketValue)
     {
         List<IncomeSourceRow> rows = [];
+        HashSet<string> underworld =
+        [
+            .. content.Creatures.Spawning.SpawnTables.Where(t => BiomeLand.IsDeep(t.Biome)).SelectMany(t => t.Entries).Select(e => e.Monster),
+        ];
         foreach ((int min, int max, int level, double hunting) in IncomeSourceRow.Bands(run))
         {
             if (level >= run.Snapshots.Count || run.Snapshots[level] is not { } hero)
@@ -42,6 +47,7 @@ internal static class BountyRewardModel
                 // The target is drawn from the pool, so the mean time over the species the hero can beat stands for it.
                 double seconds = 0d;
                 int beatable = 0;
+                int below = 0;
                 IReadOnlyList<MonsterDefinition> pool = Pool(content, spec.Tier);
                 foreach (MonsterDefinition def in pool)
                 {
@@ -59,6 +65,7 @@ internal static class BountyRewardModel
                         ? fight + profile.BossSearchSeconds
                         : (fight + profile.SecondsBetweenKills) / profile.CombatShare;
                     beatable++;
+                    below += underworld.Contains(def.Id) ? 1 : 0;
                 }
 
                 if (beatable == 0)
@@ -67,7 +74,8 @@ internal static class BountyRewardModel
                 }
 
                 // Only the contracts the hero can finish pay; the others cost nothing but the turn.
-                double perContract = (count * seconds / beatable) + profile.BountyTripSeconds;
+                double perContract = (count * seconds / beatable) + profile.BountyTripSeconds +
+                    (profile.UnderworldTripSeconds * below / beatable);
                 // ADR-224: the gold is sure, and a ticket comes on top of it. Minutes of training have no gold price.
                 double gold = MeanCapped(spec.MinGold, spec.MaxGold, content.Economy.Config.Bounty.GetGoldCap(level, slot));
                 double tickets = spec.TicketChancePercent / 100d * (spec.MinTickets + spec.MaxTickets) * 0.5d;

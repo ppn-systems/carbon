@@ -26,6 +26,12 @@ internal sealed record BalanceProfile
     /// <summary>Gets the seconds to reach a boss or elite a bounty names.</summary>
     public double BossSearchSeconds { get; init; } = 600d;
 
+    /// <summary>
+    /// Gets the seconds a contract on a species of the underworld costs beside its kills: the way down through a mine to
+    /// its region and back.
+    /// </summary>
+    public double UnderworldTripSeconds { get; init; } = 600d;
+
     /// <summary>Gets the run key label: the same label always rolls the same game (the simulator's seed).</summary>
     public ulong RunKey { get; init; } = 22UL;
 

@@ -10,13 +10,14 @@ internal static class CreatureFamilies
     {
         // wild_slime, slime_king, piranha_slime, drift_jelly
         101 or 109 or 111 or 112 => CreatureFamily.Slime,
-        // rock_golem, glacial_titan, moss_warden, elder_rootwarden
-        102 or 116 or 119 or 126 => CreatureFamily.Stone,
+        // rock_golem, glacial_titan, moss_warden, elder_rootwarden, glowcap_brute, magma_tortoise
+        102 or 116 or 119 or 126 or 146 or 152 => CreatureFamily.Stone,
         // frost_wolf, abyss_eel, abyss_leviathan, thornback_boar, bog_lurker, shade_panther,
-        // cinder_salamander, plains_stalker_hound, sand_wyrm, tundra_yeti, tidecaller_hydra
-        103 or 113 or 114 or 118 or 120 or 122 or 124 or 131 or 135 or 136 or 139 => CreatureFamily.Beast,
-        // shore_crab, dune_scorpion, sand_crawler_hatchling, sun_scarab_pharaoh, crypt_spider
-        110 or 121 or 130 or 138 or 142 => CreatureFamily.Insect,
+        // cinder_salamander, plains_stalker_hound, sand_wyrm, tundra_yeti, tidecaller_hydra, pale_wader,
+        // shard_stag, kiln_hound
+        103 or 113 or 114 or 118 or 120 or 122 or 124 or 131 or 135 or 136 or 139 or 149 or 150 or 153 => CreatureFamily.Beast,
+        // shore_crab, dune_scorpion, sand_crawler_hatchling, sun_scarab_pharaoh, crypt_spider, gloom_snapper, prism_weaver
+        110 or 121 or 130 or 138 or 142 or 148 or 151 => CreatureFamily.Insect,
         // skeleton_archer, death_knight, bone_stalker, crypt_warden
         105 or 117 or 143 or 145 => CreatureFamily.Undead,
         // ash_wraith, orc_shaman, mire_matriarch, dust_djinn, reef_siren, abyss_gazer
@@ -24,8 +25,8 @@ internal static class CreatureFamilies
         // crimson_demon, orc_warlord, crimson_overlord, tide_reaver, gnoll_raider, gnoll_trapper,
         // gnoll_warchief
         107 or 108 or 115 or 129 or 132 or 133 or 140 => CreatureFamily.Humanoid,
-        // bloom_moth, storm_harpy, tempest_roc, blood_bat
-        123 or 125 or 128 or 141 => CreatureFamily.Flying,
+        // bloom_moth, storm_harpy, tempest_roc, blood_bat, spore_drifter
+        123 or 125 or 128 or 141 or 147 => CreatureFamily.Flying,
         _ => null,
     };
 

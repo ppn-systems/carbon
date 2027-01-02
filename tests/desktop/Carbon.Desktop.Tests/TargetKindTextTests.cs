@@ -31,7 +31,7 @@ public sealed class TargetKindTextTests
         string[] keys = [.. Targets().Select(static t => t.Key).Distinct(StringComparer.Ordinal)];
         Span<char> scratch = stackalloc char[128];
 
-        keys.Should().HaveCount(62, "45 monsters and 17 villagers of the art catalog");
+        keys.Should().HaveCount(70, "53 monsters and 17 villagers of the art catalog");
         List<string> wrong = [];
         foreach (string key in keys)
         {
@@ -77,7 +77,8 @@ public sealed class TargetKindTextTests
         string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory(TestMachine.Resources)!)!;
         using JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "art", "catalog.cvg.json")));
         List<(EntityKind, ushort, string, string)> targets = [];
-        // A rig may be drawn before its monster ships (prompt #463): nothing can be targeted, and it has no texts yet.
+        // The keeper of the Root Fire is drawn but not in the game until its lair is (ADR-227 D10): it has no texts yet.
+        const ushort NotInTheGame = 154;
         using JsonDocument config = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "config", "monsters.json")));
         HashSet<ushort> shipped = [.. config.RootElement.GetProperty("monsters").EnumerateArray()
             .Select(static m => m.GetProperty("archetypeId").GetUInt16())];
@@ -85,7 +86,7 @@ public sealed class TargetKindTextTests
         {
             string id = entry.GetProperty("id").GetString()!;
             ushort archetypeId = entry.GetProperty("archetypeId").GetUInt16();
-            if (shipped.Contains(archetypeId))
+            if (archetypeId != NotInTheGame || shipped.Contains(archetypeId))
             {
                 targets.Add((EntityKind.Monster, archetypeId, id, $"monster.{id}.kind"));
             }

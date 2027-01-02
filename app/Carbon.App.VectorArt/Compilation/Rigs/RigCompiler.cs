@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
@@ -65,6 +66,7 @@ internal static class RigCompiler
             DrawnTop = RigProportions.DrawnTop(dto),
             SecondPhaseArt = phases.Phase(RigPhase.Second, markers.EyeGlow),
             RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
+            FallenArt = phases.Phase(RigPhase.Fallen, markers.EyeGlow),
             CapeSpring = RigSpringCompiler.Compile(dto.Secondary?.Cape),
             TailSpring = RigSpringCompiler.Compile(dto.Secondary?.Tail),
             Lights = RigLightCompiler.Compile(dto, dto.Lights, filePath),
@@ -79,6 +81,7 @@ internal static class RigCompiler
             TorsoWidthScale = RigProportions.TorsoWidthScale(dto, filePath),
             Arrival = dto.Arrival is null ? null : ArtWord<ArrivalKind>.Read(dto.Arrival, ArtKind.Rig, dto.Id, "arrival", filePath),
             Flies = dto.Flies,
+            LavaDraught = Math.Clamp(dto.LavaDraught, 0f, 0.8f),
         };
     }
 }

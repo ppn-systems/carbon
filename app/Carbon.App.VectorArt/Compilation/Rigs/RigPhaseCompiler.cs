@@ -11,11 +11,12 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.App.VectorArt.Compilation.Rigs;
 
-/// <summary>Compiles the shape list of each boss phase from a rig's <c>phasePalettes</c> and shape tags.</summary>
+/// <summary>Compiles the shape list of each boss phase and of the dead look from a rig's <c>phasePalettes</c> and shape tags.</summary>
 internal sealed class RigPhaseCompiler
 {
     private const string SecondKey = "phase2";
     private const string RageKey = "rage";
+    private const string FallenKey = "fallen";
     private const string IntactTag = "intact";
     private const string EyeKey = "eye";
 
@@ -36,9 +37,9 @@ internal sealed class RigPhaseCompiler
 
         foreach (string key in (IEnumerable<string>?)rig.PhasePalettes?.Keys ?? [])
         {
-            if (key is not (SecondKey or RageKey))
+            if (key is not (SecondKey or RageKey or FallenKey))
             {
-                throw new InvalidDataException($"Rig '{rig.Id}' phasePalettes key '{key}' must be {SecondKey} or {RageKey} in {filePath}");
+                throw new InvalidDataException($"Rig '{rig.Id}' phasePalettes key '{key}' must be {SecondKey}, {RageKey} or {FallenKey} in {filePath}");
             }
         }
     }
@@ -50,8 +51,16 @@ internal sealed class RigPhaseCompiler
     public RigPhaseArt? Phase(RigPhase phase, ColorRgba calmEyeGlow)
     {
         Dictionary<string, string>? swaps = null;
-        _ = _rig.PhasePalettes?.TryGetValue(phase == RigPhase.Rage ? RageKey : SecondKey, out swaps);
-        if (swaps is null && !_rig.Shapes.Exists(static s => s.Tag is SecondKey or RageKey or IntactTag))
+        string key = phase switch
+        {
+            RigPhase.Rage => RageKey,
+            RigPhase.Fallen => FallenKey,
+            RigPhase.Calm or RigPhase.Second or _ => SecondKey,
+        };
+        _ = _rig.PhasePalettes?.TryGetValue(key, out swaps);
+
+        // Tagged shapes alone make a boss phase; the dead look is only ever a palette.
+        if (swaps is null && (phase == RigPhase.Fallen || !_rig.Shapes.Exists(static s => s.Tag is SecondKey or RageKey or IntactTag)))
         {
             return null;
         }

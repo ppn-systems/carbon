@@ -58,4 +58,7 @@ public enum ActorVisualEffectMask : ushort
 
     /// <summary>Preparing a journey by waystone, recall scroll or balloon (ADR-187 D5): clients draw the runes.</summary>
     Preparing = 1 << 14,
+
+    /// <summary>Lies hidden (ADR-227 D10): clients draw nearly nothing of it, and it emerging once the bit is gone.</summary>
+    Hidden = 1 << 15,
 }

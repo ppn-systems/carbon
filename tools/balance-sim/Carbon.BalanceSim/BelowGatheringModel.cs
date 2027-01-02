@@ -14,7 +14,7 @@ namespace Carbon.BalanceSim;
 
 /// <summary>
 /// Gathering below against gathering above (ADR-227 D11). Below, a hero stands where the monsters fit them, which is where
-/// the surface is <see cref="LevelOffset"/> levels weaker, and works whatever vein the generator put there that sells for
+/// the surface is weaker by the level offset of <c>spawning.json</c>, and works whatever vein the generator put there that sells for
 /// something. Above, the hero splits the hour between the two best ores of their level. Both are counted at the sale value
 /// of what is gathered. Measured: the mix of veins the generator puts there, and the yields and prices of the config.
 /// Assumed: the veins of each kind a hero finishes an hour, the same below as above; walking between them is not measured.
@@ -29,9 +29,6 @@ internal static class BelowGatheringModel
 
     /// <summary>Highest acceptable ratio of one region at one level.</summary>
     public const double MaxRatio = 1.4d;
-
-    /// <summary>How many levels above the surface of the same tile a monster below is (ADR-227 D9).</summary>
-    public const int LevelOffset = 10;
 
     private const ulong Seed = 1337UL;
 
@@ -52,10 +49,11 @@ internal static class BelowGatheringModel
         Dictionary<MapPropKind, (double Seconds, double Value)> worth = Worth(content, profile);
         UnderworldWorldGenerator generator = new(new ProceduralWorldGenerator(Seed));
         List<BelowRow> rows = [];
+        int offset = content.Creatures.Spawning.ForUnderworld().LevelOffset;
         foreach (int level in s_levels)
         {
             double above = SurfaceValue(content, surface, level);
-            Dictionary<BiomeKind, (double Seconds, double Value)> found = Survey(content, generator, worth, level - LevelOffset);
+            Dictionary<BiomeKind, (double Seconds, double Value)> found = Survey(content, generator, worth, level - offset);
             foreach (BiomeKind region in s_regions)
             {
                 (double seconds, double value) = found.GetValueOrDefault(region);
