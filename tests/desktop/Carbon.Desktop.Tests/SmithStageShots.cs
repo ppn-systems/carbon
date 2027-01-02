@@ -47,16 +47,19 @@ internal static class SmithStageShots
     public static SmithStageFrame Of(CompiledItemVectorArt? item, StageStyle style, byte level = Level) =>
         new(Stage, item, level, default, 0f, style);
 
-    public static void Forge(HeadlessGeometry geometry, CompiledItemVectorArt item, EnhancementOutcome outcome, float time, StageStyle style)
+    public static void Forge(HeadlessGeometry geometry, CompiledItemVectorArt item, EnhancementOutcome outcome, float time, StageStyle style) =>
+        Forge(geometry, new ForgeEnhancementVfx(), item, outcome, time, style);
+
+    /// <summary>Draws with an effect the caller keeps, which reads an item it already holds no second time.</summary>
+    public static void Forge(HeadlessGeometry geometry, ForgeEnhancementVfx vfx, CompiledItemVectorArt item, EnhancementOutcome outcome, float time, StageStyle style)
     {
-        ForgeEnhancementVfx vfx = new();
         vfx.Preview(outcome, time, freeze: true);
         vfx.Draw(geometry.Batch, Of(item, style));
     }
 
-    public static void Repair(HeadlessGeometry geometry, CompiledItemVectorArt item, bool done, float time, StageStyle style)
+    /// <summary>Draws with an effect the caller keeps, which reads an item it already holds no second time.</summary>
+    public static void Repair(HeadlessGeometry geometry, RepairVfx vfx, CompiledItemVectorArt item, bool done, float time, StageStyle style)
     {
-        RepairVfx vfx = new();
         vfx.Preview(done, 0.3f, 1f, time, freeze: true);
         vfx.Draw(geometry.Batch, Of(item, style, level: 0));
     }
