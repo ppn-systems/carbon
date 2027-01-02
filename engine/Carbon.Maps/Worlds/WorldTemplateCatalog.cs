@@ -40,7 +40,8 @@ public sealed class WorldTemplateCatalog
 
             if (!WorldGeneratorKinds.IsKnown(template.GeneratorKind))
             {
-                throw new InvalidDataException($"World '{template.WorldId}' names the unknown generator '{template.GeneratorKind}'.");
+                throw new InvalidDataException($"World '{template.WorldId}' names the unknown generator '{template.GeneratorKind}'; the known ones are " +
+                    $"{string.Join(", ", WorldGeneratorKinds.All)}.");
             }
 
             if (!_byId.TryAdd(template.WorldId, template))
@@ -88,7 +89,8 @@ public sealed class WorldTemplateCatalog
             if (all[i].IsUnderground && all[i].OwnSeed != surface.OwnSeed)
             {
                 throw new InvalidDataException(
-                    $"World '{all[i].WorldId}' must have the worldSeed of '{surface.WorldId}', or neither has one: its entrances lie above.");
+                    $"World '{all[i].WorldId}' must have the worldSeed of '{surface.WorldId}', or neither has one, and its frequency and tileSize: " +
+                    "its entrances lie above.");
             }
         }
     }

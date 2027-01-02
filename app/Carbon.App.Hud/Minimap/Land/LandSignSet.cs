@@ -26,14 +26,14 @@ internal static class LandSignSet
     /// <summary>Gets the sign of <paramref name="biome"/>; <see langword="null"/> for land that shows bare.</summary>
     public static LandSign? Of(BiomeKind biome) => biome switch
     {
-        BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.BlossomWoods => Crown,
+        BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest => Crown,
         BiomeKind.FrozenTundra => Pine,
-        BiomeKind.AlpinePeaks => Peak,
+        BiomeKind.AlpinePeaks or BiomeKind.CrystalForest => Peak,
         BiomeKind.DuneDesert => Dune,
         BiomeKind.LushPlains or BiomeKind.Savanna => Tuft,
         BiomeKind.MistySwamp => Reed,
-        BiomeKind.RedMesa or BiomeKind.VolcanicAshland => Crag,
+        BiomeKind.RedMesa or BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => Crag,
         BiomeKind.DeepOcean or BiomeKind.ShallowWater => Wave,
-        BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => null,
+        BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or _ => null,
     };
 }

@@ -82,25 +82,34 @@ internal static class BiomeParticles
 
         return biome switch
         {
-            BiomeKind.VolcanicAshland => s_ash,
-            BiomeKind.MistySwamp or BiomeKind.TropicalJungle => s_spores,
+            BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => s_ash,
+            BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.GlowcapForest => s_spores,
             BiomeKind.BlossomWoods => s_petals,
             BiomeKind.DuneDesert => s_sand,
             BiomeKind.AncientForest => s_leaves,
             BiomeKind.LushPlains => s_pollen,
             BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.RedMesa or BiomeKind.Savanna
-                or BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => s_none,
+                or BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or _ => s_none,
         };
     }
 
     /// <summary>Gets what hangs and falls in a place under the ground; a rift room's sparks rise from its crack instead.</summary>
-    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine) => place switch
+    public static ReadOnlySpan<ParticleShed> ShedUnder(UndergroundPlace place, MineKind mine, BiomeKind region = BiomeKind.Cavern) => place switch
     {
         UndergroundPlace.Cave => MineLooks.Of(mine).Sheds,
+        UndergroundPlace.Deep => ShedDeep(region),
         UndergroundPlace.Crypt => s_crypt,
         UndergroundPlace.TowerArena => s_tower,
         UndergroundPlace.None or UndergroundPlace.RiftRoom or _ => s_none,
     };
+
+    // Ash over the fire, spores under the caps, glints of dust among the crystals.
+    private static ParticleShed[] ShedDeep(BiomeKind region) =>
+        region == BiomeKind.SeaOfFire ? s_ash
+        : region == BiomeKind.GlowcapForest ? s_spores
+        : region == BiomeKind.CrystalForest ? s_tower
+        : s_none;
 
     /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>
     public static float CountFor(int perScreen, GraphicsQuality quality, bool reduceMotion)

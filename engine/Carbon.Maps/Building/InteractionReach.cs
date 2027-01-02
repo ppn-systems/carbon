@@ -35,7 +35,7 @@ public static class InteractionReach
     public static ThingReach Of(StructureKind structure)
     {
         if (structure is StructureKind.BountyBoard or StructureKind.InnBoard or StructureKind.Waystone or StructureKind.AirshipBalloon or
-            StructureKind.CaveEntrance or StructureKind.CaveExit)
+            StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.DeepShaft or StructureKind.DeepAscent)
         {
             return s_stone;
         }

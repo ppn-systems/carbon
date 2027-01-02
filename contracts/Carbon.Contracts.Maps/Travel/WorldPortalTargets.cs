@@ -17,6 +17,9 @@ public static class WorldPortalTargets
     /// <summary>Target identifier for the subterranean Cavern dungeon world.</summary>
     public const string Caverns = "caverns";
 
+    /// <summary>Target identifier for the underworld below the mines (ADR-227).</summary>
+    public const string Underworld = "underworld";
+
     /// <summary>Prefix of the target that travels to one listed waystone destination; the id follows (ADR-126 D7).</summary>
     public const string WaystoneTravelPrefix = "waystone:to:";
 
