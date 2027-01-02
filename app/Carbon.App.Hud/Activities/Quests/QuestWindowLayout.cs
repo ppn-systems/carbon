@@ -14,7 +14,7 @@ namespace Carbon.App.Hud.Activities.Quests;
 internal static class QuestWindowLayout
 {
     public const float PanelW = 720f;
-    public const float PanelH = 480f;
+    public const float PanelH = 560f;
     public const float ListW = 240f;
     public const float CaptionH = 20f;
     public const float RowH = 24f;
@@ -23,6 +23,11 @@ internal static class QuestWindowLayout
     public const float ButtonH = 32f;
 
     public const float StageH = 156f;
+    public const float TitleH = 24f;
+    public const float BylineH = 18f;
+    public const float OptionH = 128f;
+
+    private const float ReplayW = 168f;
 
     private const float PrimaryW = 150f;
     private const float SkipW = 112f;
@@ -83,6 +88,45 @@ internal static class QuestWindowLayout
         float left = stage.X + (speaker ? PortraitSide + UiMetrics.Space3 : 0f);
         float top = stage.Bottom + UiMetrics.Space2;
         return new RectangleF(left, top, stage.Right - left, Goal(in panel).Y - UiMetrics.Space1 - top);
+    }
+
+    /// <summary>The words that scroll, under the title and, where there is one, the byline.</summary>
+    public static RectangleF Body(in RectangleF panel, bool speaker, bool byline = true)
+    {
+        RectangleF words = Words(in panel, speaker);
+        float top = words.Y + TitleH + (byline ? BylineH : 0f);
+        return new RectangleF(words.X, top, words.Width, words.Bottom - top);
+    }
+
+    /// <summary>The button that reads a finished quest's scene again.</summary>
+    public static RectangleF Replay(in RectangleF panel)
+    {
+        RectangleF quiet = Quiet(in panel);
+        return new RectangleF(quiet.X, quiet.Y, ReplayW, quiet.Height);
+    }
+
+    /// <summary>The portrait beside a question, at the head of the card.</summary>
+    public static RectangleF AskPortrait(in RectangleF panel)
+    {
+        RectangleF card = Card(in panel);
+        return new RectangleF(card.X + UiMetrics.CardInset, card.Y + UiMetrics.Space3, PortraitSide, PortraitSide);
+    }
+
+    /// <summary>The question: who asks and what.</summary>
+    public static RectangleF Ask(in RectangleF panel)
+    {
+        RectangleF portrait = AskPortrait(in panel);
+        float left = portrait.Right + UiMetrics.Space3;
+        float right = Card(in panel).Right - UiMetrics.CardInset;
+        return new RectangleF(left, portrait.Y, right - left, Option(in panel, 0).Y - UiMetrics.Space2 - portrait.Y);
+    }
+
+    /// <summary>One of the two options of a question, 0 or 1.</summary>
+    public static RectangleF Option(in RectangleF panel, int option)
+    {
+        RectangleF card = Card(in panel);
+        float top = card.Y + 124f + (option * (OptionH + UiMetrics.Space2));
+        return new RectangleF(card.X + UiMetrics.CardInset, top, card.Width - (UiMetrics.CardInset * 2f), OptionH);
     }
 
     /// <summary>The goal line; its gauge lies under it.</summary>
