@@ -25,4 +25,6 @@ internal sealed class HiddenChamberSpawnSurface(ChunkWorld2D world, ISpawnSurfac
     public MineKind MineAt(Vector2 worldPosition) => ground.MineAt(worldPosition);
 
     public bool TrySampleSpawnWater(Vector2 worldPosition, out WaterDepthTier tier) => ground.TrySampleSpawnWater(worldPosition, out tier);
+
+    public bool TrySampleSpawnLava(Vector2 worldPosition, int shoreTiles) => ground.TrySampleSpawnLava(worldPosition, shoreTiles);
 }

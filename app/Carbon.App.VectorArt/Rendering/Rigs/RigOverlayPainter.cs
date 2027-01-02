@@ -22,10 +22,15 @@ internal static class RigOverlayPainter
     private static readonly ColorRgba s_flameEdge = new(179, 38, 30, 255);
     private static readonly ColorRgba s_flameCore = new(255, 213, 160, 255);
 
-    /// <summary>Gets the phase the overlays ask for.</summary>
-    internal static RigPhase PhaseOf(RigOverlay overlays) =>
-        (overlays & RigOverlay.Rage) != 0 ? RigPhase.Rage
+    /// <summary>
+    /// Gets the phase the overlays ask for. The dead wear the <c>fallen</c> art where <paramref name="rig"/> has one, even
+    /// one that died enraged; a rig without it dies as it fought.
+    /// </summary>
+    internal static RigPhase PhaseOf(RigOverlay overlays, CompiledVectorRig? rig = null) =>
+        (overlays & RigOverlay.Fallen) != 0 && rig?.FallenArt is not null ? RigPhase.Fallen
+        : (overlays & RigOverlay.Rage) != 0 ? RigPhase.Rage
         : (overlays & RigOverlay.BossPhaseTwo) != 0 ? RigPhase.Second
+        : (overlays & RigOverlay.Fallen) != 0 ? RigPhase.Fallen
         : RigPhase.Calm;
 
     /// <summary>Paints what lies behind the whole figure: the night aura.</summary>
@@ -41,7 +46,7 @@ internal static class RigOverlayPainter
         byte alpha,
         RigOverlay overlays)
     {
-        if ((overlays & RigOverlay.NightGlow) != 0)
+        if ((overlays & RigOverlay.NightGlow) != 0 && !(PhaseOf(overlays, rig) == RigPhase.Fallen && rig.FallenArt is not null))
         {
             DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
         }
@@ -61,7 +66,9 @@ internal static class RigOverlayPainter
         RigOverlay overlays)
     {
         ref readonly BonePose head = ref bones[(int)VectorBoneId.Head];
-        if ((overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
+        // A dead look has put its eyes out.
+        bool eyesOut = PhaseOf(overlays, rig) == RigPhase.Fallen && rig.FallenArt is not null;
+        if (!eyesOut && (overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
         {
             DrawNightEyes(batch, rig, in head, origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
         }
@@ -128,7 +135,7 @@ internal static class RigOverlayPainter
     }
 
     private static ColorRgba GlowOf(CompiledVectorRig rig, RigOverlay overlays) =>
-        rig.ArtFor(PhaseOf(overlays))?.EyeGlow ?? rig.Markers.EyeGlow;
+        rig.ArtFor(PhaseOf(overlays, rig))?.EyeGlow ?? rig.Markers.EyeGlow;
 
     // Night overlays are painted geometry on the rig only: they never register scene lights.
     private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, RigView view, float time, byte alpha, ColorRgba glow)

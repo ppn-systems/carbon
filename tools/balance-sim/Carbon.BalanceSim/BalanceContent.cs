@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
@@ -11,6 +12,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Data.Registry;
@@ -67,6 +69,9 @@ internal sealed class BalanceContent
 
     /// <summary>Gets the monster level and stat scaling.</summary>
     public MonsterScaling Scaling { get; }
+
+    /// <summary>Gets the habitats of the world above. The underworld is measured by a pass of its own.</summary>
+    public IEnumerable<SpawnTable> SurfaceTables => this.Creatures.Spawning.SpawnTables.Where(t => !BiomeLand.IsDeep(t.Biome));
 
     /// <summary>Gets the text of a config document by its base name.</summary>
     public string Text(string name) => Encoding.UTF8.GetString(this.Catalog.GetUtf8(name));

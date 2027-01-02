@@ -12,7 +12,8 @@ namespace Carbon.Creatures.Bounties;
 
 /// <summary>
 /// Which monsters a bounty of a rank may name, and which of them live in caverns (ADR-077 D4). A rank means a strength:
-/// up to Platinum the level a common species starts at, above it the bosses.
+/// up to Platinum the level a common species starts at, above it the bosses. A species of the underworld is asked for at
+/// Platinum only, as it stands far above the surface whatever level it starts at (ADR-227).
 /// </summary>
 public sealed class BountyPools
 {
@@ -84,6 +85,12 @@ public sealed class BountyPools
             }
 
             _ = (LivesUnderground(def.PreferredBiomes) ? cavern : overworld).Add(def.ArchetypeId);
+            if (LivesDeep(def.PreferredBiomes))
+            {
+                _ = ranks[(int)BountyTier.Platinum].Add(def.ArchetypeId);
+                continue;
+            }
+
             for (int tier = 0; tier < ranks.Length; tier++)
             {
                 if (Admits((BountyTier)tier, def.MinLevel))
@@ -154,6 +161,19 @@ public sealed class BountyPools
         {
             BossLairConfig lair = spawning!.LandBossLairs[i];
             if (lair.LairChance > 0f && string.Equals(lair.Monster, monsterId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool LivesDeep(IReadOnlyList<BiomeKind> biomes)
+    {
+        for (int i = 0; i < biomes.Count; i++)
+        {
+            if (BiomeLand.IsDeep(biomes[i]))
             {
                 return true;
             }

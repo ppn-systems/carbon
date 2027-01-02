@@ -123,7 +123,7 @@ public sealed class CodexCompletenessTests : IDisposable
 
         listed.Remove(0);
         listed.Should().BeEquivalentTo(_world.Monsters.Current.Definitions.ToArray()
-            .Where(m => m.PreferredBiomes.Any(b => b == BiomeKind.Cavern == cavern))
+            .Where(m => m.PreferredBiomes.Any(b => BiomeLand.IsUnderground(b) == cavern))
             .Select(static m => m.ArchetypeId));
     }
 

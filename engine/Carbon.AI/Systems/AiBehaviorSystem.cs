@@ -61,13 +61,16 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         Lookout lookout = new(targets, locomotion);
         FleeOnset flee = new(body);
         return new AiStateMachine(
-            new IdleState(lookout),
-            new PatrolState(lookout, locomotion, new PatrolSteering(tileSize)),
-            new ChaseState(targets, new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion, flee),
-            new AttackState(targets, flee),
-            new FleeState(locomotion),
-            new ReturnHomeState(paths, locomotion),
-            new ArrivingState());
+        [
+            (AiState.Idle, new IdleState(lookout)),
+            (AiState.Patrol, new PatrolState(lookout, locomotion, new PatrolSteering(tileSize))),
+            (AiState.Chase, new ChaseState(targets, new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion, flee)),
+            (AiState.Attack, new AttackState(targets, flee)),
+            (AiState.Flee, new FleeState(locomotion)),
+            (AiState.ReturnHome, new ReturnHomeState(paths, locomotion)),
+            (AiState.Arriving, new ArrivingState()),
+            (AiState.Hidden, new HiddenState(targets)),
+        ]);
     }
 
     /// <inheritdoc/>
