@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Views;
@@ -136,6 +137,66 @@ public sealed class DreadDrawingTests
         DreadView onDryGround = Running(SignKind.Ripple, 1f);
 
         capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in onDryGround)).Count.Should().Be(floor);
+    }
+
+    [Fact]
+    public void No_cell_of_a_ring_at_the_shore_lies_on_land()
+    {
+        using GeometryCapture capture = new();
+        ChunkWorld2D world = Underworld();
+        Vector2 lake = new(-70f * Tile, 34f * Tile);
+        world.UpdateAroundPosition(lake, chunkRadius: 3, evictionRadius: 5);
+        WorldFrame frame = Frame(world, ImpactFeelOptions.Default) with
+        {
+            View = new ViewBounds(lake.X - 320f, lake.Y - 180f, lake.X + 320f, lake.Y + 180f),
+        };
+        Vector2 shore = Shore(world, -70, 34);
+        DreadView ring = new(true, 1f, new Sign(SignKind.Ripple, shore, Vector2.UnitX, 1.5f, 8f, 2u), false);
+        int floor = capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, default)).Count;
+
+        VertexColor[] cells = [.. capture.Draw(batch => DreadPainter.DrawGround(in frame, batch, in ring)).Skip(floor)];
+
+        cells.Should().NotBeEmpty("part of the ring is on the water");
+        cells.Should().OnlyContain(vertex => WetAt(world, vertex.Position));
+    }
+
+    // The middle of the water tile nearest to the given one that has land beside it.
+    private static Vector2 Shore(ChunkWorld2D world, int fromX, int fromY)
+    {
+        for (int reach = 0; reach < 20; reach++)
+        {
+            for (int x = fromX - reach; x <= fromX + reach; x++)
+            {
+                for (int y = fromY - reach; y <= fromY + reach; y++)
+                {
+                    if (OpenFloor.IsWater(world, x, y) && !OpenFloor.IsWater(world, x + 1, y))
+                    {
+                        return new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No shore near the lake.");
+    }
+
+    // A corner on the far edge of a cell belongs to the tile it closes.
+    private static bool WetAt(ChunkWorld2D world, Vector2 point)
+    {
+        for (int dx = 0; dx <= 1; dx++)
+        {
+            for (int dy = 0; dy <= 1; dy++)
+            {
+                int x = (int)MathF.Floor((point.X - (dx * 0.02f)) / Tile);
+                int y = (int)MathF.Floor((point.Y - (dy * 0.02f)) / Tile);
+                if (OpenFloor.IsWater(world, x, y))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     [Fact]

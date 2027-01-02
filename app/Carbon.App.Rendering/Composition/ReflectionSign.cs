@@ -30,7 +30,7 @@ internal static class ReflectionSign
     // How strong it shows, how far its colours go to the crystal's, how tall it stands in the crystal.
     private const float Strength = 0.3f;
     private const float Tint = 0.75f;
-    private const float Tall = 30f;
+    private const float Tall = 22f;
 
     // One in so many turns to the hero at its end, for this long.
     private const uint Turns = 3;
