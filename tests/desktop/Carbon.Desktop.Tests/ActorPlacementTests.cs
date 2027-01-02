@@ -26,6 +26,7 @@ using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.App.Rendering.World.Loot;
 using Carbon.App.Rendering.World.Props;
+using Carbon.App.Rendering.World.Ruins;
 using Carbon.App.Rendering.World.Sky.Motes;
 using Carbon.App.Rendering.World.Structures.Lighting;
 using Carbon.App.Rendering.World.Weathering;
@@ -415,7 +416,8 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             HeroSight sight = new();
             PropImpactPresenter impacts = new(new CombatFeedbackTracker(), _impact, _art.Library, _loot);
             PropsPainter props = new(_art, new PropsInView(_art, impacts), impacts, _grass, sight, new WeatherMarks());
-            StandingPass standing = new(props, this.Painter(), new HousesPass(new BoundWorld(), _art), new LighthouseRenderer(sight), sight, _grass);
+            StandingPass standing = new(
+                props, this.Painter(), new HousesPass(new BoundWorld(), _art), new LighthouseRenderer(sight), new RuinRenderer(sight), sight, _grass);
             standing.Draw(
                 in _frame, batch, [], _order, HeroOutline.LocalBox(_world!.Figures(), _world!.Own(), _art.Library),
                 _world!.Figures(), _world!.Own(), _world!.Travel);

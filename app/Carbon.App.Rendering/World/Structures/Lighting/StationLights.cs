@@ -11,7 +11,8 @@ namespace Carbon.App.Rendering.World.Structures.Lighting;
 
 /// <summary>
 /// The one table of which structure gives which light, and how a light flickers and enters the frame's list. Every kind
-/// that has a <c>lightRadius</c> in structures.json has a row here, and so has the chest of a crypt, which glows by itself.
+/// that has a <c>lightRadius</c> in structures.json has a row here, and so have the chest of a crypt, which glows by itself, and the embers of a ruin,
+/// which have no radius there because a radius keeps monsters away.
 /// </summary>
 internal static class StationLights
 {
@@ -25,6 +26,7 @@ internal static class StationLights
     private static readonly ColorRgba s_pumpkin = new(0xFF, 0x9A, 0x3C);
     private static readonly ColorRgba s_hoard = new(0x2D, 0xD4, 0xBF);
     private static readonly ColorRgba s_spring = new(0xFF, 0xA8, 0x58);
+    private static readonly ColorRgba s_ember = new(0xC8, 0x30, 0x20);
 
     // Where each light sits on its tile, its radius and brightness, its colour and how far it flickers.
     private static readonly (StructureKind Kind, StationLight Light)[] s_table =
@@ -45,6 +47,8 @@ internal static class StationLights
         (StructureKind.Lighthouse, new(new Vector2(48f, 74f), 48f, 0.16f, s_lantern, LampFlicker)),
         (StructureKind.SpringLantern, new(new Vector2(16f, 2f), 150f, 0.82f, s_lantern, LampFlicker)),
         (StructureKind.HotSpring, new(new Vector2(112f, 80f), 80f, 0.30f, s_spring, 0f)),
+        (StructureKind.EmberBowl, new(new Vector2(48f, 18f), 80f, 0.50f, s_ember, 0f)),
+        (StructureKind.GatePillar, new(new Vector2(16f, -8f), 45f, 0.35f, s_ember, 0f)),
     ];
 
     private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);

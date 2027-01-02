@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace Carbon.App.Rendering.World.Ruins;
 
-/// <summary>A finished picture as rows of runs, from the top down. Made once and drawn without allocation.</summary>
+/// <summary>A finished picture as rectangles of one ink each. Made once and drawn without allocation.</summary>
 internal sealed class RuinPicture
 {
     private readonly RuinRun[] _runs;
@@ -34,6 +34,9 @@ internal sealed class RuinPicture
     public static RuinPicture Of(ReadOnlySpan<RuinInk> inks, int width, int anchorX, int foot)
     {
         List<RuinRun> runs = [];
+        // The rectangles the row above ended in, by their first column and width: a row that repeats one makes it taller.
+        Dictionary<(int X, int Width), int> above = [];
+        Dictionary<(int X, int Width), int> here = [];
         int height = inks.Length / width;
         for (int y = 0; y < height; y++)
         {
@@ -49,11 +52,24 @@ internal sealed class RuinPicture
 
                 if (ink != RuinInk.None)
                 {
-                    runs.Add(new RuinRun((short)x, (short)y, (short)(end - x), ink));
+                    if (above.TryGetValue((x, end - x), out int at) && runs[at].Ink == ink)
+                    {
+                        runs[at] = runs[at] with { Height = (short)(runs[at].Height + 1) };
+                    }
+                    else
+                    {
+                        at = runs.Count;
+                        runs.Add(new RuinRun((short)x, (short)y, (short)(end - x), 1, ink));
+                    }
+
+                    here[(x, end - x)] = at;
                 }
 
                 x = end;
             }
+
+            (above, here) = (here, above);
+            here.Clear();
         }
 
         return new RuinPicture([.. runs], width, height, anchorX, foot);

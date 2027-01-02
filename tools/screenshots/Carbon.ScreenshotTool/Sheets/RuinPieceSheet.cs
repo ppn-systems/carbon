@@ -210,7 +210,7 @@ internal sealed class RuinPieceSheet : IShowcaseSheet
         };
         foreach (ref readonly RuinRun run in picture.Runs)
         {
-            canvas.Fill(run.X, run.Y, run.Width, 1, palette[run.Ink]);
+            canvas.Fill(run.X, run.Y, run.Width, run.Height, palette[run.Ink]);
         }
 
         if (kind == RuinPieceKind.EmberBowl)

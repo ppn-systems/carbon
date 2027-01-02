@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Ruins;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -61,7 +62,7 @@ internal sealed class StationFires
                 }
 
                 // A piece of many tiles shines and moves once, from its anchor.
-                if (kind == StructureKind.HotSpring && !IsAnchor(chunkWorld, tx, ty))
+                if (kind is StructureKind.HotSpring or StructureKind.EmberBowl && !IsAnchor(chunkWorld, tx, ty))
                 {
                     continue;
                 }
@@ -71,6 +72,11 @@ internal sealed class StationFires
                 if (scene.CollectLights)
                 {
                     float open = roofs is null ? 1f : 1f - roofs.OfTile(tx, ty);
+                    if (kind is StructureKind.EmberBowl or StructureKind.GatePillar)
+                    {
+                        open *= RuinBreath.Of(scene.Time, seed, scene.Still || scene.SteadyLight);
+                    }
+
                     StationLights.Shine(lights, in light, corner + (light.Offset * scale), scene.Time, seed, scene.SteadyLight, in view, open);
                 }
 

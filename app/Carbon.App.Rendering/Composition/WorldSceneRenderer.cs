@@ -25,6 +25,7 @@ using Carbon.App.Rendering.World.Festivals;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.App.Rendering.World.Loot;
 using Carbon.App.Rendering.World.Props;
+using Carbon.App.Rendering.World.Ruins;
 using Carbon.App.Rendering.World.SeaPlaces;
 using Carbon.App.Rendering.World.Sky;
 using Carbon.App.Rendering.World.Structures;
@@ -86,6 +87,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly HousesPass _houses;
     private readonly FestivalDecorationPainter _decorations;
     private readonly LighthouseRenderer _lighthouses;
+    private readonly RuinRenderer _ruins;
     private readonly StandingPass _standing;
     private readonly CanopyPass _canopies;
     private readonly WeatherPass _weather;
@@ -135,8 +137,10 @@ public sealed class WorldSceneRenderer : IDisposable
         _houses = new HousesPass(_bound, _art);
         _decorations = new FestivalDecorationPainter(_art);
         _lighthouses = new LighthouseRenderer(sight);
+        _ruins = new RuinRenderer(sight);
         _standing = new StandingPass(
-            new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, _lighthouses, sight, _grass);
+            new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, _lighthouses, _ruins,
+            sight, _grass);
         _canopies = new CanopyPass(_props, _art, sight, _marks);
         _weather = new WeatherPass(_art, _sky);
         _overlays = new WorldEntityOverlayRenderer(_loot, _art, _feedback);
@@ -384,6 +388,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _decorations.Draw(in frame, _geometryBatch, views.Season, world);
         _omen.Draw(_geometryBatch, world, _art.Library, _impact, frame.Feel, _lights, frame.Plain, DateTimeOffset.UtcNow);
         _lighthouses.Collect(in frame, _lights, _order);
+        _ruins.Collect(in frame, _order);
         _ground.DrawActors(in frame, _geometryBatch, _figures, in views, in own, travel);
         _standing.Draw(in frame, _geometryBatch, _lights, _order, hero, in views, in own, travel);
         _art.Actors.DrawActCells(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it

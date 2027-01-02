@@ -2,5 +2,5 @@
 
 namespace Carbon.App.Rendering.World.Ruins;
 
-/// <summary>Cells of one ink side by side in a row of a picture.</summary>
-internal readonly record struct RuinRun(short X, short Y, short Width, RuinInk Ink);
+/// <summary>A rectangle of cells of one ink: the same cells side by side in rows one under another.</summary>
+internal readonly record struct RuinRun(short X, short Y, short Width, short Height, RuinInk Ink);

@@ -8,6 +8,7 @@ using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.World.Actors;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.App.Rendering.World.Props;
+using Carbon.App.Rendering.World.Ruins;
 using Carbon.App.Rendering.World.Structures.Lighting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -16,8 +17,8 @@ namespace Carbon.App.Rendering.Composition.Passes;
 
 /// <summary>Draws everything that stands, north to south.</summary>
 internal sealed class StandingPass(
-    PropsPainter props, FiguresPainter figures, HousesPass houses, LighthouseRenderer lighthouses, HeroSight sight,
-    GrassBend grass)
+    PropsPainter props, FiguresPainter figures, HousesPass houses, LighthouseRenderer lighthouses, RuinRenderer ruins,
+    HeroSight sight, GrassBend grass)
 {
     public void Draw(
         in WorldFrame frame,
@@ -57,6 +58,9 @@ internal sealed class StandingPass(
                     break;
                 case DepthKind.Lighthouse:
                     lighthouses.DrawTower(in frame, batch, key.Index);
+                    break;
+                case DepthKind.RuinPiece:
+                    ruins.Draw(in frame, batch, key.Index);
                     break;
                 default:
                     break;
