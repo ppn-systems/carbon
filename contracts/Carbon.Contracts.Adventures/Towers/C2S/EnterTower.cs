@@ -24,5 +24,5 @@ public sealed partial class EnterTower : PacketBase<EnterTower>, IPacketStaticOp
 
     /// <summary>Floor to start on.</summary>
     [SerializeOrder(1)]
-    public byte Floor { get; set; }
+    public ushort Floor { get; set; }
 }

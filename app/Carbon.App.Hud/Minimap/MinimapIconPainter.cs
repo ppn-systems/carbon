@@ -52,7 +52,7 @@ internal sealed class MinimapIconPainter
         {
             DrawArtOrDot(batch, art, "minimap_smith", icon.Position, 10f);
         }
-        else if (icon.Kind == MinimapIconKind.CaveExit && icon.IsRimHint)
+        else if (icon.Kind is MinimapIconKind.CaveExit or MinimapIconKind.DeepAscent && icon.IsRimHint)
         {
             Vector2 offset = icon.Position - map.Center;
             Vector2 dir = offset.LengthSquared() > 1e-4f ? Vector2.Normalize(offset) : new Vector2(0f, -1f);

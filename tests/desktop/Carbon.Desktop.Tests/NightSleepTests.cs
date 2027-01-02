@@ -49,7 +49,7 @@ public sealed class NightSleepTests : IDisposable
     public void InteractKey_AsksToSleep_OnlyWhenTheNightIsOffered(NightSleepState state, int asks)
     {
         _session.Night = new NightSleepView(1U, state);
-        InteractionKeys keys = new(_session, _session, Interactions.Controller(_session), new RecordingWindows());
+        InteractionKeys keys = new(_session, _session, Interactions.Controller(_session), new RecordingWindows(), _session.Tower);
 
         keys.Handle(default(DesktopInputFrame) with { InteractOrPickupPressed = true }, default);
 

@@ -238,7 +238,7 @@ internal sealed class DeepGlows
             int x = left + (at % Square);
             int y = top + (at / Square);
             MapTile tile = world.Ground.PeekTile(x, y);
-            bool molten = BiomeLand.IsLava(in tile);
+            bool molten = tile.IsLava;
             if (!molten && !WaterWading.IsWater(tile.Biome))
             {
                 continue;

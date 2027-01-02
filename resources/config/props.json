@@ -22,6 +22,8 @@
     "cherryBlossomTree": { "item": "wood_log", "xp": 15 },
     "deadTree": { "item": "wood_log", "quantity": 2, "xp": 10, "bonus": { "item": "charcoal", "chance": 0.2, "quantity": 1 } },
     "boulder": { "item": "stone_chunk", "quantity": 3, "xp": 15 },
+    "crackedWall": { "item": "stone_chunk", "quantity": 2, "xp": 10 },
+    "greatRock": { "item": "stone_chunk", "quantity": 5, "xp": 30 },
     "basaltPillar": { "item": "stone_chunk", "quantity": 5, "xp": 30, "bonus": { "item": "rough_gem", "chance": 0.1, "quantity": 1 } },
     "coalDeposit": { "item": "coal", "quantity": 3, "xp": 15 },
     "copperVein": { "item": "copper_ore", "quantity": 2, "xp": 20 },

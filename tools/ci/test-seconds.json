@@ -1132,7 +1132,6 @@
  "Carbon.Host.Tests.TickAllocationHarnessClockTests": 0.8,
  "Carbon.Host.Tests.TickQueuedWorldCommandTests": 20.6,
  "Carbon.Host.Tests.TickTimingReport": 0.0,
- "Carbon.Host.Tests.TowerFarewellTests": 12.1,
  "Carbon.Host.Tests.TowerStoreTests": 0.1,
  "Carbon.Host.Tests.TowerWorldTests": 30.2,
  "Carbon.Host.Tests.TownHubSafeZoneTests": 1.7,

@@ -33,6 +33,7 @@ using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Death.S2C;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.S2C;
@@ -87,6 +88,13 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using BountyBoardReply status = new() { DayNumber = 3, Contracts = [default] };
                 Feed(c, "Parts.Services.Bounties", "OnStatus", status);
+            }),
+        ["ChargeSession"] = new(
+            static c => ((Array)Get(c, "Parts.Services.Charges._charges")!).GetValue(0),
+            static c =>
+            {
+                using ChargeLitEvent lit = new() { X = 3f, Y = 4f, ReachTiles = 2f };
+                Invoke(Get(c, "Parts.Services.Charges")!, "OnLit", lit, 0.0, 30);
             }),
         ["ChatSession"] = new(static c => c.Chat.WorldFeeDiamonds, static c => Set(c, "Parts.Services.Chat._worldFee", 5)),
         ["ChestSession"] = new(static c => Get(c, "Parts.Services.Chest._active"), static c => Fill(c, "Parts.Services.Chest._active")),
@@ -337,6 +345,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ("NightSleepSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("DefenceSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("LightningSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("ChargeSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
         ("queuedEvents", Partings.SignOut),
         ("generation", Partings.SignOut),
         ("figures", Partings.LinkLost | Partings.SignOut | Partings.Entry | Partings.Return | Partings.Journey),

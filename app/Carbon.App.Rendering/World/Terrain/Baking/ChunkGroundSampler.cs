@@ -9,6 +9,8 @@ using Carbon.App.VectorArt;
 using Carbon.App.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
@@ -80,6 +82,12 @@ internal sealed class ChunkGroundSampler
             }
         }
 
+        // What lies behind a cracked wall that stands is drawn as the rock around it (ADR-228 D11).
+        if (world.Generator is ICavernPocketSites)
+        {
+            this.Close(world, x0, y0);
+        }
+
         for (int cy = -CornerBorder; cy < CornerStride - CornerBorder; cy++)
         {
             for (int cx = -CornerBorder; cx < CornerStride - CornerBorder; cx++)
@@ -90,6 +98,21 @@ internal sealed class ChunkGroundSampler
 
         Array.Clear(_cornerSlotsA);
         Array.Clear(_cornerSlotsB);
+    }
+
+    private void Close(ChunkWorld2D world, int x0, int y0)
+    {
+        for (int ly = -BakeBorder; ly < Chunk2D.Size + BakeBorder; ly++)
+        {
+            for (int lx = -BakeBorder; lx < Chunk2D.Size + BakeBorder; lx++)
+            {
+                if (HiddenChambers.Hides(world, x0 + lx, y0 + ly))
+                {
+                    ref MapTile tile = ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];
+                    tile = tile with { IsSolid = true, Elevation = 0.85f, HeightLevel = 2 };
+                }
+            }
+        }
     }
 
     private static int CornerIndex(int cx, int cy) => ((cy + CornerBorder) * CornerStride) + cx + CornerBorder;

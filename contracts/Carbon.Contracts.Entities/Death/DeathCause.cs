@@ -19,4 +19,7 @@ public enum DeathCause : byte
 
     /// <summary>Drowning: out of oxygen under water (ADR-032).</summary>
     Drowning = 3,
+
+    /// <summary>The blast of a charge they threw themself (ADR-228 D7).</summary>
+    Explosion = 4,
 }

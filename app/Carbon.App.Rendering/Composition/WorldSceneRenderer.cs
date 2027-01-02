@@ -94,6 +94,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly CanopyPass _canopies;
     private readonly WeatherPass _weather;
     private readonly SpriteVfxPass _vfx;
+    private readonly ChargeStage _charges;
     private readonly GrassBend _grass = new();
     private readonly WorldLightingPass _lighting;
     private readonly ScreenPass _screen;
@@ -121,6 +122,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art.Library, _loot);
         _vfx = new SpriteVfxPass(device, resources);
         _vfx.UseDirectories([.. modAssets.Vfx]);
+        _charges = new ChargeStage(_vfx, _impact);
         HeroSight sight = new();
         _clocks = new FrameClocks(_sky, _feedback, _impact, _propImpacts, _art, _preset);
         _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
@@ -349,6 +351,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _lights.Clear();
         _clocks.Advance(world, chunks, cameraRig, in step, aim.Position, _feel);
         _vfx.Update(world, world, world.Events, step.Dt);
+        _charges.Advance(world.Hazards.Charges, world.LocalPlayerInterpolatedPosition, chunks.TileSize, _feel);
         FrameSettings settings = new(_feel, _preset, this.PixelArtMode, this.PixelScaleChoice, this.PreviewDowned, this.ShowDebugOverlay);
         WorldFrame frame = _composer.Compose(_geometryBatch, world, chunks, cameraRig, in step, in settings);
         _vfx.Present(frame.Feel.ReduceFlashes, frame.ArtPixel);
@@ -375,6 +378,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _shadows.Draw(in frame, _geometryBatch);
         _aim.Draw(in frame, _geometryBatch, in preview, aim.Palette, world, world);
         _groundEffects.Draw(in frame, _geometryBatch, _lights, in views, in own);
+        _charges.DrawGround(in frame, _geometryBatch, _lights);
         _figures.HandLightsTo(_lights);
         _ground.DrawWakes(in frame, _geometryBatch);
         RectangleF hero = HeroOutline.LocalBox(views, own, _art.Library);
@@ -397,7 +401,9 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawOver(sprites, in frame);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
-        StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);
+        StrikePass.Draw(in frame, _geometryBatch, world.Hazards.Lightning, views.Season);
+        _charges.DrawOver(in frame, _geometryBatch);
+        ChargeStage.DrawAim(in frame, _geometryBatch, aim.Charge); // over the light, as a mine is too dark to read it under
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);
     }
 

@@ -16,4 +16,7 @@ internal enum PropFallKind : byte
 
     /// <summary>A rock or ore stands for a moment and breaks.</summary>
     Rock = 3,
+
+    /// <summary>A great rock stands for a moment and comes apart in slabs (<see cref="GreatRockShatter"/>).</summary>
+    Shatter = 4,
 }
