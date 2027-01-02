@@ -6,6 +6,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Landmarks;
 
@@ -37,7 +38,7 @@ public sealed class CavePortalStreamer
         ISet<long>? touchedChunks = null)
     {
         if (_world.Generator.Caves is not { } caves ||
-            _world.Generator.CavePortalKind is not (StructureKind.CaveEntrance or StructureKind.CaveExit))
+            _world.Generator.CavePortalKind is not (StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.DeepAscent))
         {
             return 0;
         }
@@ -54,7 +55,7 @@ public sealed class CavePortalStreamer
         ISet<long>? touchedChunks = null)
     {
         if (_world.Generator.Caves is not { } caves ||
-            _world.Generator.CavePortalKind is not (StructureKind.CaveEntrance or StructureKind.CaveExit))
+            _world.Generator.CavePortalKind is not (StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.DeepAscent))
         {
             return 0;
         }
@@ -93,6 +94,12 @@ public sealed class CavePortalStreamer
             return 0;
         }
 
+        // The ascent stands over the shaft of the mine above, not under its entrance.
+        if (portalKind == StructureKind.DeepAscent)
+        {
+            return this.MaterializeDeepWay(StructureKind.DeepAscent, cellX, cellY, touchedChunks);
+        }
+
         int placed = CavePortalMaterializer.MaterializeSite(
             _world,
             _world.Generator.Structures,
@@ -114,6 +121,11 @@ public sealed class CavePortalStreamer
             placed++;
         }
 
+        if (portalKind == StructureKind.CaveExit)
+        {
+            placed += this.MaterializeDeepWay(StructureKind.DeepShaft, cellX, cellY, touchedChunks);
+        }
+
         if (_world.Generator is ICavernPocketSites mine && portalKind == StructureKind.CaveExit)
         {
             placed += CavernMinerCacheMaterializer.Materialize(
@@ -121,5 +133,18 @@ public sealed class CavePortalStreamer
         }
 
         return placed;
+    }
+
+    private int MaterializeDeepWay(StructureKind kind, int cellX, int cellY, ISet<long>? touchedChunks)
+    {
+        if (_world.Generator is not IDeepShaftSites sites ||
+            !sites.TryGetDeepShaft(cellX, cellY, out (int TileX, int TileY) tile) ||
+            !CavePortalMaterializer.TryPlaceWorldStructure(_world, _world.Generator.Structures, tile.TileX, tile.TileY, kind))
+        {
+            return 0;
+        }
+
+        _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tile.TileX), Chunk2D.ToChunkCoord(tile.TileY)));
+        return 1;
     }
 }

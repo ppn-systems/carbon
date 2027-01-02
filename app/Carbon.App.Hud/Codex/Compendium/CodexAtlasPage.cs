@@ -22,7 +22,7 @@ using Carbon.Maps.Biomes;
 
 namespace Carbon.App.Hud.Codex.Compendium;
 
-/// <summary>The world atlas (ADR-079): the sixteen biomes, and of the chosen one who lives there.</summary>
+/// <summary>The world atlas (ADR-079): the biomes, and of the chosen one who lives there.</summary>
 internal sealed class CodexAtlasPage : ICodexPage
 {
     private readonly List<MonsterDefinition> _natives = new(16);

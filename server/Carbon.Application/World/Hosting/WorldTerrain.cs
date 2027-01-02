@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Hosting;
 /// <summary>Makes the terrain of a world and what stands on it before anybody builds.</summary>
 internal static class WorldTerrain
 {
-    /// <summary>The generator of the world; a cavern takes the entrances of the ground above it.</summary>
+    /// <summary>The generator of the world; a world under the ground takes the entrances of the ground above it.</summary>
     public static IWorldGenerator Generator(AuthoritativeWorldDependencies world, CaveEntranceResolver? sharedCaves) =>
         WorldGeneratorFactory.Create(world.GeneratorKind, world.WorldSeed, world.Frequency, world.TileSize, world.StructureCatalog, sharedCaves);
 

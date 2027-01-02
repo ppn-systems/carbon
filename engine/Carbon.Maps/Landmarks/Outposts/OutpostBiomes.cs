@@ -18,7 +18,8 @@ public static class OutpostBiomes
                 (true, OutpostKind.BrokenWatchtower),
             BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.VolcanicAshland =>
                 (true, OutpostKind.AshenAltar),
-            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ =>
+            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern or
+                BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire or _ =>
                 (false, default),
         };
         return stands;

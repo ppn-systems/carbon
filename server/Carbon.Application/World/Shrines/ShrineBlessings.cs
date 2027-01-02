@@ -19,7 +19,8 @@ internal static class ShrineBlessings
     {
         BiomeKind.AncientForest or BiomeKind.BlossomWoods or BiomeKind.TropicalJungle => Bounty,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => Vigor,
-        BiomeKind.MistySwamp or BiomeKind.Cavern or BiomeKind.VolcanicAshland => Sight,
+        BiomeKind.MistySwamp or BiomeKind.Cavern or BiomeKind.VolcanicAshland or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or
+            BiomeKind.CrystalForest or BiomeKind.SeaOfFire => Sight,
         BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.LushPlains or
             BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.Savanna or BiomeKind.SkyAbyss => Stride,
         _ => Stride,
