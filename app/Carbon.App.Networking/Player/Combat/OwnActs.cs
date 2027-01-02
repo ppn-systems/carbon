@@ -75,7 +75,7 @@ internal sealed class OwnActs
             return;
         }
 
-        this.BeginAimed(act, _action.AimDirection, onTile: held?.Category == ItemCategory.Placeable);
+        this.BeginAimed(act, _action.AimDirection, onTile: held?.Category == ItemCategory.Placeable || held?.Charge is not null);
     }
 
     /// <summary>Gets the act of the primary action with <paramref name="held"/> in the hand (<see cref="ItemActRules"/>).</summary>

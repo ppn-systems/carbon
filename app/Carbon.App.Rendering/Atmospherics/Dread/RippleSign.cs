@@ -39,11 +39,23 @@ internal static class RippleSign
             {
                 (float sin, float cos) = MathF.SinCos(i * MathF.Tau / Dots);
                 Vector2 at = WildPixels.Snap(sign.Place + new Vector2(cos * radius, sin * radius * 0.55f), pixel);
-                if (OpenFloor.IsWater(world, (int)MathF.Floor(at.X / tileSize), (int)MathF.Floor(at.Y / tileSize)))
+                RectangleF cell = new(at.X, at.Y, pixel * 3f, pixel * 1.5f);
+                if (LiesOnWater(world, in cell, tileSize))
                 {
-                    batch.FillRectangle(new RectangleF(at.X, at.Y, pixel * 3f, pixel * 1.5f), color);
+                    batch.FillRectangle(cell, color);
                 }
             }
         }
+    }
+
+    // All four corners: a cell that only begins in the water would lie over the shore.
+    private static bool LiesOnWater(ChunkWorld2D world, in RectangleF cell, float tileSize)
+    {
+        int left = (int)MathF.Floor(cell.X / tileSize);
+        int right = (int)MathF.Floor((cell.X + cell.Width - 0.01f) / tileSize);
+        int top = (int)MathF.Floor(cell.Y / tileSize);
+        int bottom = (int)MathF.Floor((cell.Y + cell.Height - 0.01f) / tileSize);
+        return OpenFloor.IsWater(world, left, top) && OpenFloor.IsWater(world, right, top) &&
+            OpenFloor.IsWater(world, left, bottom) && OpenFloor.IsWater(world, right, bottom);
     }
 }

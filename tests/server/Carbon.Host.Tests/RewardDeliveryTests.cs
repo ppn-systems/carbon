@@ -49,6 +49,31 @@ public sealed class RewardDeliveryTests
     }
 
     [Fact]
+    public void TryExchange_WhenTheContentsDoNotFit_KeepsWhatWasToBeTaken()
+    {
+        Harness h = new(free: 1);
+        h.Player.Inventory.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 2));
+        ItemSlot[] before = h.Player.Inventory.Slots.ToArray();
+
+        h.Delivery.TryExchange(h.Player, 0, [s_wood, s_axe]).Should().BeFalse();
+
+        h.Player.Inventory.Slots.ToArray().Should().Equal(before);
+        h.Outbound.Pending.SlotChanges.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TryExchange_TheLastOneTaken_LeavesItsSlotForTheContents()
+    {
+        Harness h = new(free: 0);
+        h.Player.Inventory.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodAxe, 1));
+
+        h.Delivery.TryExchange(h.Player, 0, [s_wood]).Should().BeTrue();
+
+        h.Player.Inventory.Slots[0].Should().Be(s_wood);
+        h.Outbound.Pending.SlotChanges.Should().ContainSingle();
+    }
+
+    [Fact]
     public void GiveWhatFits_LeavesTheRestOfEachStack_InTheirOrder()
     {
         Harness h = new(free: 1);

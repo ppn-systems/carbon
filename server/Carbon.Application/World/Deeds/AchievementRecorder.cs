@@ -5,12 +5,13 @@ using Carbon.Application.Achievements;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.World.Deeds;
 
 /// <summary>Turns what players do into achievement progress (ADR-108 D2). Nothing done in a rift or in creative mode counts.</summary>
-internal sealed class AchievementRecorder
+internal sealed class AchievementRecorder : IStoryEnd
 {
     private readonly bool _isRiftWorld;
     private readonly Late<AchievementLedger> _ledger;
@@ -27,9 +28,12 @@ internal sealed class AchievementRecorder
     /// <summary>Remembers who plays in Creative Mode, so their deeds do not count. Call under the world lock.</summary>
     public void SetCreative(Guid characterId, bool creative) => this.Ledger?.SetCreative(characterId, creative);
 
+    /// <inheritdoc/>
+    public void OnStoryEndedLocked(PlayerState state, byte answer) =>
+        this.OnAchievementDeedLocked(state, AchievementDeed.StoryEnded, answer);
+
     public void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U)
     {
-        _ = subject; // Named for the next listener (quests); achievements only count.
         if (state.IsCreative || _isRiftWorld || this.Ledger is not { } achievements)
         {
             return;
@@ -55,6 +59,7 @@ internal sealed class AchievementRecorder
             AchievementDeed.GuildWarWon => AchievementCounter.WarWins,
             AchievementDeed.DefenceWon => AchievementCounter.DefencesWon,
             AchievementDeed.WorldBossWon => AchievementCounter.WorldBossWins,
+            AchievementDeed.StoryEnded => subject == 1U ? AchievementCounter.FireKept : AchievementCounter.FireReturned,
             // Recorded for a quest or an achievement to come (ADR-205 D6); nothing counts it yet.
             AchievementDeed.OutpostFreed => null,
             _ => throw new ArgumentOutOfRangeException(nameof(deed), deed, null),

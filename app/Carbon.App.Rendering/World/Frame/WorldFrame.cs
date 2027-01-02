@@ -69,6 +69,9 @@ internal readonly struct WorldFrame
 
     public PlayerLightProfile HeroLight { get; init; }
 
+    /// <summary>Gets the hour of the world's day.</summary>
+    public float Hour { get; init; }
+
     public bool IsNight { get; init; }
 
     /// <summary>Gets whether the hero is drawn downed for a preview.</summary>

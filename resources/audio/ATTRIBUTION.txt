@@ -170,6 +170,10 @@ sfx/world/build_break.ogg | Juhani Junkala | https://opengameart.org/content/512
 sfx/world/build_place_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/build_place_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/campfire_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+sfx/world/charge_blast_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/charge_blast_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/charge_fuse.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/charge_fuse_long.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/door_close.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_dooropen3.wav
 sfx/world/door_close_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_dooropen3.wav (pitch-shifted, low-passed variant by Carbon, tools/audio/master_audio.py)
 sfx/world/door_open.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_dooropen1.wav
@@ -249,6 +253,7 @@ sfx/world/loot_item_3.ogg | Juhani Junkala | https://opengameart.org/content/512
 sfx/world/mount_call_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/mount_call_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/rain_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+sfx/world/rock_split.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/shaft_wind_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 sfx/world/splash_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/splash_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized

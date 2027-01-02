@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
@@ -31,11 +33,11 @@ internal sealed class CavernPocketPlan
         CavernPocketProps props,
         GrandHallSites? hall,
         (int TileX, int TileY)[] caches,
-        MotherlodeSite? motherlode,
-        (int TileX, int TileY)? deepShaft)
+        in CavernPocketFinds finds)
     {
-        this.DeepShaft = deepShaft;
-        this.Motherlode = motherlode;
+        this.DeepShaft = finds.DeepShaft;
+        this.HiddenChamber = finds.Chamber;
+        this.Motherlode = finds.Motherlode;
         _site = site;
         _tiles = tiles;
         _props = props;
@@ -59,6 +61,9 @@ internal sealed class CavernPocketPlan
 
     /// <summary>Gets the world tile of the shaft that leads further down (ADR-227 D1).</summary>
     public (int TileX, int TileY)? DeepShaft { get; }
+
+    /// <summary>Gets the side chamber behind a cracked wall, when the mine has one (ADR-228 D11).</summary>
+    public HiddenChamberSite? HiddenChamber { get; }
 
     public bool OverlapsChunk(int baseTileX, int baseTileY) =>
         baseTileX + Chunk2D.Size > _site.TileX - HalfExtent &&
@@ -103,7 +108,6 @@ internal sealed class CavernPocketPlan
         CavernWalls.Finish(floor);
         CavernHeights.Set(floor, floorNoise);
         GrandHallSites? hall = GrandHallSites.TrySelect(layout, floor, in site, out GrandHallSites found) ? found : null;
-        CavernPocketTiles tiles = CavernPocketTiles.From(seed, in site, floor, floorNoise);
 
         CavernWays ways = CavernWays.From(floor, (HalfExtent, HalfExtent + 1));
         (int X, int Y)? lode = null;
@@ -130,7 +134,8 @@ internal sealed class CavernPocketPlan
                 ToWorld(in site, MotherlodeSurroundings.MouthsOf(floor, mass)));
         }
 
-        // Last, and from a stream of its own, so that nothing else of the mine moves.
+        // From a stream of its own, so that nothing else of the mine moves.
+        List<(int X, int Y)> places = PlacesOf(in site, hall, caches, lode);
         (int TileX, int TileY)? deepShaft = null;
         if (DeepShaftPlace.TryChoose(seed, in site, floor, in reserved, out (int X, int Y) shaft))
         {
@@ -140,8 +145,15 @@ internal sealed class CavernPocketPlan
             }
 
             deepShaft = (site.TileX + shaft.X - HalfExtent, site.TileY + shaft.Y - HalfExtent);
+
+            // No chamber is hidden where the shaft is.
+            places.Add(shaft);
         }
 
+        HiddenChamberSite? chamber = Hide(pocketSeed, floor, in site, mines, places, tileSize, rawProps);
+
+        // The tiles are taken last: the chamber is the last thing carved.
+        CavernPocketTiles tiles = CavernPocketTiles.From(seed, in site, floor, floorNoise);
         CavernPocketProps props = CavernPocketProps.Bucket(in site, rawProps);
 
         return new CavernPocketPlan(
@@ -150,8 +162,54 @@ internal sealed class CavernPocketPlan
             props,
             hall,
             ToWorld(in site, caches),
-            motherlode,
-            deepShaft);
+            new CavernPocketFinds(motherlode, deepShaft, chamber));
+    }
+
+    // What a hidden chamber keeps away from: the caches, the motherlode, the warden and his chest.
+    private static List<(int X, int Y)> PlacesOf(
+        in CaveEntranceSite site, GrandHallSites? hall, (int X, int Y)[] caches, (int X, int Y)? lode)
+    {
+        List<(int X, int Y)> places = [.. caches];
+        if (lode is { } mass)
+        {
+            places.Add(mass);
+        }
+
+        if (hall is GrandHallSites sites)
+        {
+            places.Add((sites.BossTile.TileX - site.TileX + HalfExtent, sites.BossTile.TileY - site.TileY + HalfExtent));
+            places.Add((sites.ChestTile.TileX - site.TileX + HalfExtent, sites.ChestTile.TileY - site.TileY + HalfExtent));
+        }
+
+        return places;
+    }
+
+    // Carves and fills the side chamber of a mine that has one, after every other place is set.
+    private static HiddenChamberSite? Hide(
+        ulong pocketSeed,
+        CavernFloor floor,
+        in CaveEntranceSite site,
+        MineCatalog mines,
+        List<(int X, int Y)> places,
+        float tileSize,
+        List<CavernPropEntry> props)
+    {
+        MineOreTable ores = mines[mines.KindOf(site.SurfaceBiome)].OresAt(site.ZoneTier);
+        HashSet<(int X, int Y)> solid = [];
+        foreach (CavernPropEntry entry in props)
+        {
+            if (entry.Prop.IsSolid)
+            {
+                _ = solid.Add((
+                    TileSpace.TileOf(entry.Prop.WorldPositionX, tileSize) - site.TileX + HalfExtent,
+                    TileSpace.TileOf(entry.Prop.WorldPositionY, tileSize) - site.TileY + HalfExtent));
+            }
+        }
+
+        return HiddenChamberCarver.TryCarve(
+            pocketSeed, floor, ores.ChamberChancePercent, CollectionsMarshal.AsSpan(places), solid, out CarvedHiddenChamber carved)
+            ? HiddenChamberFilling.Fill(pocketSeed, in carved, in site, ores, mines.ChamberCacheChancePercent, tileSize, props)
+            : null;
     }
 
     private static (int TileX, int TileY)[] ToWorld(in CaveEntranceSite site, (int X, int Y)[] caches)

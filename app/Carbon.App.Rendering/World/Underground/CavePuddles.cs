@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.App.Rendering.Cells;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Common.Mines;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -52,6 +53,7 @@ internal static class CavePuddles
     {
         MapTile tile = world.Ground.PeekTile(tileX, tileY);
         return !tile.IsSolid && tile.HeightLevel == 0 && HoldsWater(UndergroundPlaces.At(world.Generator, tileX, tileY)) &&
+            !HiddenChambers.Hides(world, tileX, tileY) &&
             !world.Buildings.TryGetStructure(tileX, tileY, out _) && !world.Props.TryPeekPropAt(tileX, tileY, out _);
     }
 

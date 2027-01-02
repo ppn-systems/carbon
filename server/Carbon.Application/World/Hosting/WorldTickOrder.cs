@@ -84,6 +84,7 @@ internal sealed class WorldTickOrder
             new("world-boss-status", () => { if (IsNewSecond()) { world.WorldBossStatus.SendLocked(); } }),
             // Before the births are bound, so that a pack is told the tick it comes out.
             new("motherlode-packs", world.MotherlodePacks.StepLocked),
+            new("great-rocks", world.GreatRocks.StepLocked),
             // After the deaths of the tick are known to it, before the births are bound.
             new("outposts", () => world.Outposts?.StepLocked()),
             new("sea-places", () => world.SeaWatches?.StepLocked()),
@@ -100,6 +101,8 @@ internal sealed class WorldTickOrder
             new("auto-doors", world.DoorRound.Step),
             new("siege", world.Siege.Step),
             new("lightning", world.Lightning.StepLocked),
+            // Before the despawns, so that a monster a blast kills leaves in the tick it went off.
+            new("blasts", world.Blasts.StepLocked),
             new("despawns", world.Despawns.StepLocked),
             new("fishing", world.Fishing.StepLocked),
             new("harvest-saves", () => world.HarvestSaves?.Step()),

@@ -104,6 +104,25 @@ public sealed class AchievementClientTests
         state.SelectedAchievementGroup.Should().Be(AchievementGroup.Challenge);
     }
 
+    // ADR-223 D6: neither end of the story shows before it is earned, and the other one never does.
+    [Theory]
+    [InlineData(null, 6)]
+    [InlineData("story_keeper", 7)]
+    [InlineData("story_returner", 7)]
+    public void CodexTab_LeavesOutAStoryAchievementThatWasNotEarned(string? earned, int rows)
+    {
+        IWorldSession world = QuietWorld.For<IWorldSession>();
+        world.Achievements.View.Returns(new AchievementView(
+            new uint[AchievementCatalog.CounterCount], FrozenSet.ToFrozenSet(earned is null ? [] : new[] { earned }), string.Empty));
+        world.Achievements.Catalog.Returns(AchievementCatalog.Embedded);
+        CodexAchievementsPage page = new(world.Achievements);
+        CodexModalState state = new() { ActiveTab = CodexModalTab.Achievements, SelectedAchievementGroup = AchievementGroup.Life };
+
+        page.Prepare(Frame(state, CodexModalLayout.Compute(1280, 720), 1f));
+
+        state.AchievementScroll.Total.Should().Be(rows);
+    }
+
     [Theory]
     [InlineData("vi")]
     [InlineData("en")]

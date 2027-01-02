@@ -114,16 +114,16 @@ public sealed class ArenaBossTests
     {
         using TowerWorldFixture f = new();
         Climber climber = f.Join();
-        await f.Store.SaveHighestFloorAsync(climber.Record.Id, floor - TowerRules.MilestoneFloors);
-        await f.EnterAsync(climber, floor - TowerRules.MilestoneFloors + 1);
-        for (int i = 1; i < TowerRules.MilestoneFloors; i++)
+        await f.PassedAsync(climber, floor - TowerRules.ChestFloors);
+        await f.EnterAsync(climber, floor - TowerRules.ChestFloors + 1);
+        for (int i = 1; i < TowerRules.ChestFloors; i++)
         {
             f.ClimbOneFloor();
         }
 
         WorldSimulation simulation = Simulation(f.Tower);
         (Entity Entity, ulong NetworkId, NpcActorProfile Profile, Vector2 Position) boss = f.Monsters().Single(m => Catalog(f.Tower).GetDefinition(simulation.Entities.GetComponent<MonsterComponent>(m.Entity).MonsterIndex).Id == bossId);
-        int level = TowerWorldFixture.Economy.Tower!.GetLevel(floor);
+        int level = TowerRules.LevelOf(floor);
         boss.Profile.Level.Should().Be((ushort)level);
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
 

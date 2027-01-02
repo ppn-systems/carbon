@@ -8,6 +8,7 @@ using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.App.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 
 namespace Carbon.App.Rendering.Composition;
@@ -60,27 +61,29 @@ internal static class DreadPainter
         return sign.Kind == SignKind.LanternSinks && !feel.ReduceFlashes ? LanternSign.Of(in light, in sign) : light;
     }
 
-    /// <summary>What shines in the dark, over the light map. The batch is begun and ended here, and only for such a sign.</summary>
-    public static void DrawGlints(
+    /// <summary>Draws what shows in a crystal, over the crystal and before the light falls on both.</summary>
+    public static void DrawInCrystals(
         in WorldFrame frame, GeometryBatch batch, in DreadView dread, HeroEcho echo, in FigureViews views, IVectorArtLibrary? art)
     {
         Sign sign = dread.Sign;
-        bool eyes = sign.Kind == SignKind.Eyes;
-        if (!eyes && (sign.Kind != SignKind.LateReflection || frame.Feel.ReduceMotion))
+        if (sign.Kind == SignKind.LateReflection && !frame.Feel.ReduceMotion &&
+            OpenFloor.TryFindCrystal(frame.Chunks, sign.Place, out MapProp crystal))
+        {
+            ReflectionSign.Draw(batch, in sign, in crystal, echo, in views, art);
+        }
+    }
+
+    /// <summary>Draws the eyes, which shine over the light map.</summary>
+    public static void DrawGlints(in WorldFrame frame, GeometryBatch batch, in DreadView dread)
+    {
+        Sign sign = dread.Sign;
+        if (sign.Kind != SignKind.Eyes)
         {
             return;
         }
 
         batch.Begin(frame.ViewProj);
-        if (eyes)
-        {
-            EyesSign.Draw(batch, in sign, WildPixels.Of(batch), frame.Feel.ReduceMotion || frame.Feel.ReduceFlashes);
-        }
-        else
-        {
-            ReflectionSign.Draw(batch, in sign, echo, in views, art);
-        }
-
+        EyesSign.Draw(batch, in sign, WildPixels.Of(batch), frame.Feel.ReduceMotion || frame.Feel.ReduceFlashes, 1f);
         batch.End();
     }
 }

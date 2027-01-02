@@ -3,6 +3,7 @@
 using System;
 using Carbon.App.Abstractions.Events;
 using Carbon.App.Networking.Core;
+using Carbon.App.Networking.World.Chunks;
 using Carbon.Maps.Data;
 
 namespace Carbon.App.Networking.World.Building;
@@ -32,6 +33,12 @@ internal sealed class PropNews(ReplicatedWorld world, SessionFeedback feedback)
         if (ShowsCanopy(in previous) != ShowsCanopy(in updated))
         {
             _world.Changed.AddMap(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
+        }
+
+        if (previous.Type == MapPropKind.CrackedWall && updated.Destructibility.IsDestroyed && !previous.Destructibility.IsDestroyed &&
+            ChamberReveal.Near(_world.ChunkWorld, tileX, tileY) is { } chamber)
+        {
+            ChamberReveal.Queue(_world.Changed, chamber);
         }
 
         // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); planting or growth skips hit VFX.

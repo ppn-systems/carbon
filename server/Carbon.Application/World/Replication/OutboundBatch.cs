@@ -48,6 +48,8 @@ internal sealed class OutboundBatch
         // Casts go before the hits they caused, so a client knows the swing was seen before its hit arrives.
         this.SkillCasts = this.Kind<OutboundSkillCast>(16, BodySends.SkillCast);
         this.PlayerActs = this.Kind<OutboundPlayerAct>(16, BodySends.PlayerAct);
+        // A lit charge is told before the hits and the broken rock of its blast can be.
+        this.ChargesLit = this.Kind<OutboundChargeLit>(8, BodySends.ChargeLit);
         // Combat hits go before despawns and deltas, so a killing blow updates or removes the defender on clients before
         // the TCP EntityLeftViewEvent arrives, preserving moving monster death animations and hit coordinates.
         this.CombatHits = this.Kind<OutboundCombatHit>(32, BodySends.CombatHit);
@@ -124,6 +126,9 @@ internal sealed class OutboundBatch
 
     /// <summary>Gets what players were seen to do this tick (ADR-135).</summary>
     public OutboundKind<OutboundPlayerAct> PlayerActs { get; }
+    /// <summary>Gets the charges lit this tick (ADR-228 D10).</summary>
+    public OutboundKind<OutboundChargeLit> ChargesLit { get; }
+
     public OutboundKind<OutboundCombatHit> CombatHits { get; }
     public OutboundKind<OutboundDespawn> Despawns { get; }
     public OutboundKind<OutboundDelta> Deltas { get; }

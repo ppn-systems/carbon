@@ -25,6 +25,9 @@ public sealed class DreadSigns
     /// <summary>The seconds of held breath after a sign.</summary>
     public const float SilenceSeconds = 3.5f;
 
+    /// <summary>The seconds the shape is there.</summary>
+    public const float ShapeSeconds = 4.2f;
+
     /// <summary>The share of signs that something answers.</summary>
     public const float AnswerChance = 0.18f;
 
@@ -278,6 +281,16 @@ public sealed class DreadSigns
                 seconds = 6f + (4f * this.Next());
                 break;
             case SignKind.Shape:
+                if (!this.TryRing(in around, ground, edge, Floor.Beside, out place))
+                {
+                    return false;
+                }
+
+                // It comes out of the rock beside it and goes back there: it stands in the middle of its tile.
+                place = new Vector2((MathF.Floor(place.X / tile) + 0.5f) * tile, (MathF.Floor(place.Y / tile) + 0.5f) * tile);
+                toward = ground.IsRock((int)MathF.Floor(place.X / tile) + 1, (int)MathF.Floor(place.Y / tile)) ? Vector2.UnitX : -Vector2.UnitX;
+                seconds = ShapeSeconds;
+                break;
             case SignKind.GlowcapsDark:
                 if (!this.TryRing(in around, ground, edge, Floor.Open, out Vector2 middle))
                 {
@@ -286,9 +299,8 @@ public sealed class DreadSigns
 
                 Vector2 outward = Vector2.Normalize(middle - around.Hero);
                 toward = new Vector2(-outward.Y, outward.X) * (this.Next() < 0.5f ? 1f : -1f);
-                float half = tile * (kind == SignKind.Shape ? 2.5f : 5f);
-                place = middle - (toward * half);
-                seconds = kind == SignKind.Shape ? 2.2f : 4.5f;
+                place = middle - (toward * tile * 5f);
+                seconds = 4.5f;
                 break;
             case SignKind.Ripple:
                 if (!this.TryRing(in around, ground, tile * (5f + (4f * this.Next())), Floor.Water, out place))
@@ -323,6 +335,7 @@ public sealed class DreadSigns
         Open,
         Water,
         Crystal,
+        Beside,
     }
 
     // A tile of the wanted kind at about this distance, looked for all the way round.
@@ -340,6 +353,7 @@ public sealed class DreadSigns
             {
                 Floor.Water => ground.IsStillWater(tileX, tileY),
                 Floor.Crystal => ground.IsCrystal(tileX, tileY),
+                Floor.Beside => ground.IsClear(tileX, tileY) && (ground.IsRock(tileX + 1, tileY) || ground.IsRock(tileX - 1, tileY)),
                 Floor.Open or _ => ground.IsClear(tileX, tileY),
             };
             place = new Vector2((tileX + 0.5f) * around.TileSize, (tileY + 0.5f) * around.TileSize);
@@ -347,7 +361,7 @@ public sealed class DreadSigns
             // The ring is flattened as the screen is; what must stay dark is still outside the light, and all of it on screen.
             Vector2 off = (place - around.Hero) / around.TileSize;
             bool seen = MathF.Abs(off.X) <= SeenAcross && MathF.Abs(off.Y) <= SeenUp;
-            if (fits && seen && (floor != Floor.Open || Vector2.Distance(around.Hero, place) > around.LightRadius + around.TileSize))
+            if (fits && seen && (floor is Floor.Water or Floor.Crystal || Vector2.Distance(around.Hero, place) > around.LightRadius + around.TileSize))
             {
                 return true;
             }

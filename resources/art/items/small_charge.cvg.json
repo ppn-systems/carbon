@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "itemId": 578,
+  "id": "small_charge",
+  "displayName": "Small Charge",
+  "tier": 1,
+  "categoryLabel": "Consumable",
+  "accentColor": "#C0392B",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.8,
+          -6.6
+        ],
+        [
+          -1.4,
+          -3.4
+        ],
+        [
+          -3.8,
+          -2.6
+        ]
+      ],
+      "color": "#B08958",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.8,
+          -8.2
+        ],
+        [
+          1.2,
+          -3.4
+        ],
+        [
+          -2.2,
+          -3.4
+        ]
+      ],
+      "color": "#C49A63",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.6,
+          -3.4
+        ],
+        [
+          1.4,
+          -3.4
+        ],
+        [
+          6.4,
+          1.6
+        ],
+        [
+          7.0,
+          6.4
+        ],
+        [
+          4.0,
+          9.4
+        ],
+        [
+          -6.2,
+          9.4
+        ],
+        [
+          -9.2,
+          6.4
+        ],
+        [
+          -8.6,
+          1.6
+        ]
+      ],
+      "color": "#A9804F",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.4,
+          -3.4
+        ],
+        [
+          6.4,
+          1.6
+        ],
+        [
+          3.2,
+          1.2
+        ]
+      ],
+      "color": "#7C5A37"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.2,
+          1.2
+        ],
+        [
+          6.4,
+          1.6
+        ],
+        [
+          7.0,
+          6.4
+        ],
+        [
+          3.4,
+          5.6
+        ]
+      ],
+      "color": "#7C5A37"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.4,
+          5.6
+        ],
+        [
+          7.0,
+          6.4
+        ],
+        [
+          4.0,
+          9.4
+        ],
+        [
+          0.4,
+          9.4
+        ]
+      ],
+      "color": "#7C5A37"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.0,
+          1.8
+        ],
+        [
+          -3.6,
+          -1.6
+        ],
+        [
+          -2.2,
+          0.2
+        ],
+        [
+          -5.8,
+          3.6
+        ]
+      ],
+      "color": "#D5B27A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.8,
+          -4.2
+        ],
+        [
+          2.6,
+          -4.2
+        ],
+        [
+          3.0,
+          -1.8
+        ],
+        [
+          -5.2,
+          -1.8
+        ]
+      ],
+      "color": "#C0392B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.8,
+      "y": 3.6,
+      "x2": -1.4,
+      "y2": 6.0,
+      "thickness": 1.0,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.4,
+      "y": 3.6,
+      "x2": -3.8,
+      "y2": 6.0,
+      "thickness": 1.0,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.2,
+      "y": -4.2,
+      "x2": 2.8,
+      "y2": -6.6,
+      "thickness": 2.0,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.8,
+      "y": -6.6,
+      "x2": 5.8,
+      "y2": -6.4,
+      "thickness": 2.0,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.2,
+      "y": -4.2,
+      "x2": 2.8,
+      "y2": -6.6,
+      "thickness": 0.9,
+      "color": "#E8D3A2"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.8,
+      "y": -6.6,
+      "x2": 5.8,
+      "y2": -6.4,
+      "thickness": 0.9,
+      "color": "#E8D3A2"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.2,
+      "y": -6.4,
+      "rx": 1.35,
+      "ry": 1.35,
+      "color": "#FB923C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 0.8
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          6.2,
+          -9.4
+        ],
+        [
+          6.92,
+          -6.4
+        ],
+        [
+          6.2,
+          -3.4
+        ],
+        [
+          5.48,
+          -6.4
+        ]
+      ],
+      "color": "#FDE047"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.2,
+          -6.4
+        ],
+        [
+          6.2,
+          -7.12
+        ],
+        [
+          9.2,
+          -6.4
+        ],
+        [
+          6.2,
+          -5.68
+        ]
+      ],
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.2,
+      "y": -6.4,
+      "rx": 0.66,
+      "ry": 0.66,
+      "color": "#FFFFFF"
+    }
+  ]
+}

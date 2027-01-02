@@ -23,7 +23,7 @@ public static class ConsumableRules
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(entry);
-        if (item.Category != ItemCategory.Consumable || item.Firework > 0)
+        if (item.Category != ItemCategory.Consumable || item.Firework > 0 || item.Charge is not null)
         {
             return ConsumableUseKind.None;
         }
@@ -56,7 +56,7 @@ public static class ConsumableRules
     public static bool IsUsableInTown(ItemArchetype item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.Category == ItemCategory.Consumable && (item.Firework > 0 || item.UnlocksSkillId > 0);
+        return item.Category == ItemCategory.Consumable && (item.Firework > 0 || item.UnlocksSkillId > 0 || item.BagPlaces > 0);
     }
 
     /// <summary>Gets whether the item is drunk: a consumable tagged <see cref="DrinkTag"/>.</summary>

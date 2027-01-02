@@ -145,7 +145,9 @@ internal sealed class DeathScreenWidget
             _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
         DeathCause.Starvation => GameText.Get("death.cause.starvation"),
         DeathCause.Drowning => GameText.Get("death.cause.drowning"),
-        DeathCause.Unknown or DeathCause.Monster or _ => GameText.Get("death.cause.unknown"),
+        DeathCause.Explosion => GameText.Get("death.cause.explosion"),
+        DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.cause.unknown"),
+        _ => GameText.Get("death.cause.unknown"),
     };
 
     private static int Notes(in DeathScreenText text) => (text.Title.Length > 0 ? 1 : 0) + (text.LootLine.Length > 0 ? 1 : 0) + (text.DiamondsLine.Length > 0 ? 1 : 0);

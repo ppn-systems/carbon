@@ -23,9 +23,6 @@ public sealed partial class QuestStoryWordingTests
     // The scene no quest names: it opens the story.
     private const string Opening = "awakening";
 
-    // Later chapters have the words of a finished goal once their part of the story is written.
-    private const int ChaptersWithEveryPart = 5;
-
     private static readonly QuestCatalog s_chain = QuestCatalog.Embedded;
     private static readonly string[] s_choiceParts = ["ask", "1", "1.leads", "2", "2.leads"];
 
@@ -36,9 +33,7 @@ public sealed partial class QuestStoryWordingTests
     {
         IReadOnlyDictionary<string, string> lines = WordingLines.Written(language);
 
-        IEnumerable<string> keys = Quests().SelectMany(static q => q.Chapter <= ChaptersWithEveryPart
-            ? [$"quest.{q.Id}.text", $"quest.{q.Id}.done"]
-            : new[] { $"quest.{q.Id}.text" });
+        IEnumerable<string> keys = Quests().SelectMany(static q => new[] { $"quest.{q.Id}.text", $"quest.{q.Id}.done" });
 
         keys.Where(key => !lines.ContainsKey(key)).Should().BeEmpty();
     }
@@ -144,7 +139,7 @@ public sealed partial class QuestStoryWordingTests
     [GeneratedRegex(@"^scene\.(?<scene>[a-z0-9_]+)\.(?<page>\d+)\.(text|speaker)(\.[a-z_]+_[12])?$")]
     private static partial Regex PageKey();
 
-    [GeneratedRegex(@"^quest\.(choice\.[a-z_]+\.(ask|[12](\.leads)?)|[a-z0-9_]+\.(text|text_horn|waiting|done|hint)(\.[a-z_]+_[12])?)$")]
+    [GeneratedRegex(@"^quest\.(choice\.[a-z_]+\.(ask|[12](\.leads)?)|[a-z0-9_]+\.(text|waiting|done|hint|hint_horn)(\.[a-z_]+_[12])?)$")]
     private static partial Regex LetterKey();
 
     [GeneratedRegex(@"\.(first_ember|confession|embers|root_fire)_[12]$")]

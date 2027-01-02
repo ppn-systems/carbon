@@ -90,7 +90,7 @@ internal sealed record ServerGameConfig(
     /// them is rejected, so clients never get data the server is not running. Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "outposts", "pets", "quests", "worlds", "achievements", "chat"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "outposts", "pets", "quests", "worlds", "achievements", "chat", "item_bags"], StringComparer.Ordinal);
 
     /// <summary>
     /// Documents the server and the client read from the copy built into them, so a restart does not apply an edit: it

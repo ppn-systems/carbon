@@ -72,7 +72,7 @@ internal sealed class WorldSoundProbe
         ReadOnlySpan<ItemSlot> bag = _goods.Look(dt);
         InGameWindow? window = hud.Windows.Current;
         FishingView line = _terrain.Fishing.View;
-        (uint Count, Vector2 Where) lightning = _terrain.Lightning.Landed();
+        (uint Count, Vector2 Where) lightning = _terrain.Hazards.Lightning.Landed();
         int shots = _surroundings.CopySky();
         BiomeKind ground = world.Ground.PeekTile(ptx, pty).Biome;
         return new WorldSoundFrame
@@ -85,6 +85,7 @@ internal sealed class WorldSoundProbe
             Around = _surroundings.Around(buildings, (ptx, pty), night, rain, ground, lightning),
             Line = _surroundings.Line(line, tileSize, still),
             Fireworks = _surroundings.Sky(shots),
+            Charges = _surroundings.Charges(),
             Passers = _passers.Look(listener),
             Made = _goods.Made(),
             Shaft = ShaftOf(world, ptx, pty),

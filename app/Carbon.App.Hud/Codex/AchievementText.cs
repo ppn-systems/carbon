@@ -44,6 +44,8 @@ internal static class AchievementText
         AchievementCounter.DefencesWon => "defences_won",
         AchievementCounter.RiftTier => "rift_tier",
         AchievementCounter.WorldBossWins => "world_boss_wins",
+        AchievementCounter.FireKept => "fire_kept",
+        AchievementCounter.FireReturned => "fire_returned",
         _ => "monster_kills",
     };
 

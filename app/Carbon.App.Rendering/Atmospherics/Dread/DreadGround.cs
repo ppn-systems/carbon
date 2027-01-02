@@ -41,6 +41,9 @@ internal sealed class DreadGround : IDreadGround
     public bool IsCrystal(int tileX, int tileY) =>
         _world is { } world && this.IsUnattended(world, tileX, tileY) && OpenFloor.HoldsCrystal(world, tileX, tileY);
 
+    /// <inheritdoc/>
+    public bool IsRock(int tileX, int tileY) => _world is { } world && OpenFloor.IsRock(world, tileX, tileY);
+
     private bool IsUnattended(ChunkWorld2D world, int tileX, int tileY)
     {
         float tileSize = world.TileSize;

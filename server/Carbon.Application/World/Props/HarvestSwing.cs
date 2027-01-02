@@ -5,6 +5,7 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -36,7 +37,9 @@ internal sealed class HarvestSwing(TileReach reach, HarvestHand hand, ChunkWorld
             return new WorldMutationOutcome(free, 0);
         }
 
-        if (!chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp existing) ||
+        // What is behind a standing cracked wall answers as an empty tile does, whoever asks (ADR-228 D11).
+        if (HiddenChambers.Hides(chunkWorld, tileX, tileY) ||
+            !chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp existing) ||
             existing.Type == MapPropKind.None ||
             existing.Destructibility.IsDestroyed)
         {

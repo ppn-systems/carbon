@@ -35,8 +35,10 @@ public sealed class MineCatalog
         ImmutableArray<MineTrap> traps,
         (float First, float Last) damage,
         float densityLast,
-        int motherlodeChancePercent)
+        int motherlodeChancePercent,
+        int chamberCacheChancePercent)
     {
+        this.ChamberCacheChancePercent = chamberCacheChancePercent;
         this.MotherlodeChancePercent = motherlodeChancePercent;
         _rows = rows;
         _kindOfBiome = kindOfBiome;
@@ -47,6 +49,9 @@ public sealed class MineCatalog
 
     /// <summary>Gets how many of a hundred mines of a band with motherlodes have one (ADR-194 D7).</summary>
     public int MotherlodeChancePercent { get; }
+
+    /// <summary>Gets how many of a hundred hidden chambers hold a miner's cache (ADR-228 D11).</summary>
+    public int ChamberCacheChancePercent { get; }
 
     /// <summary>Gets the shipped table.</summary>
     public static MineCatalog Shipped => s_shipped.Value;

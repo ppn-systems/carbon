@@ -96,10 +96,33 @@ internal sealed class TowerAdmission(
 
             if (run.PendingEnd == TowerEndReason.None)
             {
-                run.PendingEnd = run.LeaveReason;
+                run.PendingEnd = TowerEndReason.Left;
             }
 
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Ends the rest of the player's run, so the next tick starts the floor (ADR-225 D6). Only for a climber who is there,
+    /// and only between two floors: a second request finds the floor already begun, or the same rest already over.
+    /// </summary>
+    public TowerError TryStartNextFloor(ulong connectionId)
+    {
+        lock (gate)
+        {
+            if (!players.TryGetByConnection(connectionId, out PlayerState? state) || runs.Find(state.SourceCharacter.Id) is not { } run)
+            {
+                return TowerError.InvalidRequest;
+            }
+
+            if (run.Phase != TowerPhase.Break || run.PendingEnd != TowerEndReason.None || run.ConnectionId != connectionId)
+            {
+                return TowerError.NotResting;
+            }
+
+            run.DeadlineTick = ticks.Now;
+            return TowerError.None;
         }
     }
 }

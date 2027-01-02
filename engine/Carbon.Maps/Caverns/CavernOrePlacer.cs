@@ -51,7 +51,13 @@ internal sealed class CavernOrePlacer(ulong seed, MineOreTable ores)
         float pick = alongWall ? (mineral - SpireShare) / (1f - SpireShare) : mineral;
         bool starfall = BiomePropResolver.IsStarfallBand(spot.WorldX, spot.WorldY) &&
             SpatialHash.Hash32(seed, spot.WorldX, spot.WorldY, 0x57A2UL) % 10 == 0;
-        props.Add(stance.Put(in spot, starfall ? MapPropKind.StarfallVein : ores.Pick(pick), isSolid: true));
+        CavernPropEntry vein = stance.Put(in spot, starfall ? MapPropKind.StarfallVein : ores.Pick(pick), isSolid: true);
+        if (vein.Prop.Type == MapPropKind.GreatRock)
+        {
+            vein = vein with { Prop = vein.Prop with { Destructibility = GreatRockHardness.Of(ores.MinTier) } };
+        }
+
+        props.Add(vein);
         return true;
     }
 }

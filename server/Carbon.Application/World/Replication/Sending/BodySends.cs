@@ -32,6 +32,12 @@ internal static class BodySends
         sinks.Combat.SendPlayerActedEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Act, m.ItemId, m.AimX, m.AimY);
 
+    public static void ChargeLit(in OutboundChargeLit m, OutboundBatch batch, WorldSinks sinks)
+    {
+        ChargeLitSnapshot charge = m.Charge;
+        sinks.Combat.SendChargeLitEvent(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in charge);
+    }
+
     public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks)
     {
         CombatHitSnapshot hit = m.Hit;

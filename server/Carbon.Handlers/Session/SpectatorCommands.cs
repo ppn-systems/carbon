@@ -180,6 +180,7 @@ internal static class SpectatorCommands
         EntityOpCode.RespawnCharacter,
         AdventureOpCode.EnterTower,
         AdventureOpCode.LeaveTower,
+        AdventureOpCode.StartNextTowerFloor,
         AdventureOpCode.ClaimTowerReward,
         ItemOpCode.OpenTrader,
         ItemOpCode.SellItemsToTrader,

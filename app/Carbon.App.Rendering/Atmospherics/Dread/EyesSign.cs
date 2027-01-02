@@ -18,10 +18,15 @@ internal static class EyesSign
     private static readonly ColorRgba s_eye = new(0xD6, 0xE2, 0x9A, 0xFF);
     private static readonly ColorRgba s_halo = new(0x9C, 0xB0, 0x60, 0x18);
 
-    /// <summary>Draws the eyes. With <paramref name="still"/> they are there or gone, with no lids between.</summary>
-    public static void Draw(GeometryBatch batch, in Sign sign, float pixel, bool still)
+    /// <summary>
+    /// Draws the eyes at the sign's place, for a sign or for a creature that is really there. With
+    /// <paramref name="still"/> they are there or gone, with no lids between; a <paramref name="strength"/> below 1 is
+    /// fainter.
+    /// </summary>
+    public static void Draw(GeometryBatch batch, in Sign sign, float pixel, bool still, float strength)
     {
         float open = still ? 1f : Math.Clamp(MathF.Min(sign.Age / Opening, (sign.Seconds - sign.Age) / Closing), 0f, 1f);
+        open *= Math.Clamp(strength, 0f, 1f);
         if (open <= 0f)
         {
             return;

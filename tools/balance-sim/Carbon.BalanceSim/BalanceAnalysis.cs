@@ -52,14 +52,14 @@ internal static class BalanceAnalysis
         IReadOnlyList<OutlierRow> outliers = OutlierModel.Measure(content, simulator.Combat, run, ladder);
         IReadOnlyList<MaterialRow> materials = MaterialUseModel.Measure(content, run);
         List<Violation> violations = [];
-        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, new TowerFloorClock(content, simulator.Combat), search, ladder, run);
-        TowerRewardModel.Check(tower, violations);
         IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
         WorldBossRewardModel.Check(worldBoss, violations);
         IReadOnlyList<RiftRow> rifts = RiftRewardModel.Measure(content, simulator.Combat, search, ladder, run);
         RiftRewardModel.Check(rifts, violations);
         IReadOnlyList<SignatureRow> signatures = SignatureItemModel.Measure(content, simulator.Combat, search, ladder);
         SignatureItemModel.Check(signatures, violations);
+        IReadOnlyList<GreatRockRow> greatRocks = GreatRockRewardModel.Measure(content, profile);
+        GreatRockRewardModel.Check(greatRocks, violations);
         GearTimingModel.Check(run, violations);
         PowerRealmModel.Check(realms, violations);
         GoldInflationModel.Check(content.Economy.Config, run, violations);
@@ -83,11 +83,15 @@ internal static class BalanceAnalysis
         IReadOnlyList<SeasonShopRow> seasons = SeasonShopModel.Measure(content.Economy, run);
         SeasonShopModel.Check(seasons, violations);
         double ticketValue = LuckyWheelRewardModel.SpinValue(content.Economy);
+        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(
+            content, new TowerFloorClock(content, simulator.Combat), search, ladder, run, ticketValue);
+        TowerRewardModel.Check(tower, violations);
         IReadOnlyList<IncomeSourceRow> income =
         [
             .. QuestRewardModel.Measure(content.Economy, content.Quests, run),
             .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
             .. FishingRewardModel.Measure(content.Economy, run),
+            .. ChargeMiningModel.Measure(content, profile, run),
             .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, ticketValue),
         ];
         IncomeSourceRow.Check(income, violations);
@@ -105,6 +109,7 @@ internal static class BalanceAnalysis
             Income = income,
             Rifts = rifts,
             Signatures = signatures,
+            GreatRocks = greatRocks,
         };
     }
 }

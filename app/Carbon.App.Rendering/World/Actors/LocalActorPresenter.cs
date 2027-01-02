@@ -11,6 +11,7 @@ using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Effects;
 using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Motion;
 using Carbon.App.Rendering.World.Actors.Mounts;
 using Carbon.App.Rendering.World.Actors.Poses;
@@ -38,7 +39,7 @@ using Carbon.Simulation.World;
 namespace Carbon.App.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpTrack jumps, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, BodySigns signs)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, AirTrack air, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, BodySigns signs)
 {
     private const string DownedClip = "downed";
     internal const ulong LocalActorTrackKey = ulong.MaxValue;
@@ -65,6 +66,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         // ADR-202 D11: who looks on has no body to show.
         if (own.Combat.Death.IsLookingOn)
         {
+            air.Riders.Forget(LocalActorTrackKey);
             SpectatorWisp.Draw(batch, views.Terrain.LocalPlayerInterpolatedPosition, animTime, feel.ReduceMotion);
             return;
         }
@@ -76,9 +78,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
 
         WorldSimulation sim = views.Terrain.Simulation;
         Vector2 entityPos = views.Terrain.LocalPlayerInterpolatedPosition;
-        bool isFlying = own.Combat.IsLocalPlayerFlying;
+        bool isFlying = own.Combat.IsLocalPlayerFlying && !previewDowned && !WorldActorRenderer.IsLocalFallen(own);
+        if (isFlying)
+        {
+            footing = FlightClouds.Aloft(in footing);
+        }
+
         float jumpHeight = MathF.Max(0f, views.Terrain.LocalPlayerJumpHeight);
-        float effectiveJumpHeight = footing.Jump;
+        // With motion reduced a flyer hangs still; its footing bobs all the same, for the shadow.
+        float effectiveJumpHeight = isFlying && feel.ReduceMotion ? jumpHeight : footing.Jump;
         ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;
         float tileSize = views.Terrain.ChunkWorld.TileSize;
@@ -91,6 +99,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         // ADR-206 D2: in a bed the figure is all there is to draw.
         if (footing.InBed && art is not null && hasRig && rig is not null)
         {
+            air.Riders.Forget(LocalActorTrackKey);
             RestPicture rest = own.Combat.Needs.RestPicture;
             SleeperPainter.Draw(batch, art, rig, palette, in rest, rest.Body + new Vector2(0f, col.Radius), tileSize, feel.ReduceMotion ? 0f : animTime);
             SleeperPainter.DrawSigns(batch, in rest, tileSize, animTime);
@@ -109,7 +118,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         bool atOnce = action.IsActive || own.Combat.Pose.SwingTimer > 0f || own.Combat.Pose.HitFlashTimer > 0f;
         Direction8 dir8 = travel.Journey.Preparing ? Direction8.South : motion.Face(LocalActorTrackKey, facing, atOnce, feel.ReduceMotion, animTime);
         bool downed = previewDowned || fallen;
-        bool moving = ActorGait.IsDrawnWalking(velocity);
+        bool moving = !isFlying && ActorGait.IsDrawnWalking(velocity); // a flyer stands on the cloud
         bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
         if (!ActPicture.IsShown(action.Kind, moving, carried))
         {
@@ -219,12 +228,12 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         JumpVisualState jumpPose;
         if (isFlying)
         {
-            jumps.Motion.ClearTrack(LocalActorTrackKey);
+            air.Motion.ClearTrack(LocalActorTrackKey);
             jumpPose = default;
         }
         else
         {
-            jumpPose = jumps.Motion.Sample(
+            jumpPose = air.Motion.Sample(
                 LocalActorTrackKey,
                 jumpHeight,
                 animTime,
@@ -232,7 +241,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 col.Radius,
                 wade.IsWading,
                 suppressArmJump,
-                jumps.Dust);
+                air.Dust);
             if (riding)
             {
                 jumpPose = default; // the saddle holds a rider still
@@ -288,6 +297,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 Hero = true,
                 Breathes = true,
                 Flying = isFlying,
+                KneeSink = air.Riders.Knees(LocalActorTrackKey, animTime, feel.ReduceMotion),
                 Down = downed,
                 Held = body.Pose.Clip,
                 Blow = CapeBlow.Radians(views.Terrain.ChunkWorld, footPos, motion.Wind, wade.IsWading),
@@ -306,7 +316,21 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, in levels, glyphTime, 1UL);
             }
 
+            bool carriedOff = downed || riding || footing.Aboard;
+            Vector2 soles = stand + jumpOffset + lean;
+            CloudScene cloud = default;
+            if (carriedOff)
+            {
+                air.Riders.Forget(LocalActorTrackKey);
+            }
+            else
+            {
+                cloud = air.Riders.Step(LocalActorTrackKey, isFlying, soles, velocity, animTime, feel, plain, moment.Light);
+                lean.Y += cloud.Dip;
+            }
+
             bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull;
+            air.Clouds.DrawBehind(batch, in cloud);
             int bodyMark = WadingRenderer.BeginBody(batch, tinted);
             VectorRigRenderer.DrawEntityRig(
                 batch,
@@ -335,6 +359,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 heldTipAngle: body.TipAngle,
                 heldTip: _rodTip,
                 heldBend: body.Pose.Bend);
+            air.Clouds.DrawFront(batch, in cloud);
             if (tinted)
             {
                 WadingRenderer.DrawFront(batch, bodyMark, art, tileSize, footPos, in wade, velocity, dir8, animTime, 1u, water);

@@ -46,7 +46,7 @@ public sealed class WorldCollisionRecordedRunTests
     [Theory]
     [InlineData("open-12345", "walks=1b36379f00b80dc4", "pushes=501c18bfce940b30", "rays=42f795fd20fc5387", "surface=e45a7d48c78c1a85")]
     [InlineData("open-777", "walks=00e757f46028c45c", "pushes=27e119d5b9610f03", "rays=f621a170c6e29606", "surface=87c4edf1f59ac135")]
-    [InlineData("cavern", "walks=1a1212e45f2d3253", "pushes=a5b1d6ee6dca8e0a", "rays=a0ad5728f3a0f9eb", "surface=c038b9ee9b4b0fc6")]
+    [InlineData("cavern", "walks=e20117eb002b31ca", "pushes=ed59d0c74cdd1ce5", "rays=41b91b84837a7f68", "surface=c038b9ee9b4b0fc6")]
     [InlineData("skyhaven", "walks=f0607e794954eb8e", "pushes=59b161feeb1bdbbd", "rays=0a31f8db7e6864f7", "surface=a0f2815562286ff6")]
     [InlineData("village", "walks=7b9c7e9ddd47909d", "pushes=3ca216f6a1110a56", "rays=5311c158bf87b673", "surface=bd23921f44adad25")]
     public void Collision_OverARecordedRun_KeepsEveryBit(string name, string walks, string pushes, string rays, string surface)

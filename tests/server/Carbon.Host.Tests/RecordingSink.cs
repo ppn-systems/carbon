@@ -355,6 +355,12 @@ internal sealed class RecordingSink : TestSinks
         this.DispatchOrder.Add($"cast:{casterNetworkId}");
     }
 
+    /// <summary>Gets the charges told, with who was told of each.</summary>
+    public List<(ulong[] Recipients, Carbon.Abstractions.World.Snapshots.Combat.ChargeLitSnapshot Charge)> ChargesLit { get; } = [];
+
+    public override void SendChargeLitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in Carbon.Abstractions.World.Snapshots.Combat.ChargeLitSnapshot charge) =>
+        this.ChargesLit.Add((recipientConnectionIds.ToArray(), charge));
+
     public override void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)

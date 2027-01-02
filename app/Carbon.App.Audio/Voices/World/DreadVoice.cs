@@ -33,10 +33,7 @@ internal sealed class DreadVoice(GameAudio audio)
         if (sign.Kind != SignKind.None && sign.Number != _heard)
         {
             _heard = sign.Number;
-            if (WorldSoundCues.SignCue(sign.Kind) is { } cue)
-            {
-                audio.PlayAt(cue, sign.Place);
-            }
+            this.Sound(sign.Kind, sign.Place, listener, 1f);
         }
 
         bool hush = sign.Kind == SignKind.Hush;
@@ -53,6 +50,23 @@ internal sealed class DreadVoice(GameAudio audio)
         audio.Keep(_layer, layered, listener + new Vector2(0f, away));
 
         this.Tick(dread.Creature, dt);
+    }
+
+    /// <summary>
+    /// Sounds what a sign is heard as, from a place, for a sign or for a creature that is really there.
+    /// </summary>
+    /// <param name="kind">Whose sound it is.</param>
+    /// <param name="place">Where it comes from.</param>
+    /// <param name="listener">Where the hero hears it.</param>
+    /// <param name="strength">
+    /// 1 as it is at that place; less is fainter: heard as from so much farther off, the same way.
+    /// </param>
+    public void Sound(SignKind kind, Vector2 place, Vector2 listener, float strength)
+    {
+        if (strength > 0f && WorldSoundCues.SignCue(kind) is { } cue)
+        {
+            audio.PlayAt(cue, listener + ((place - listener) / MathF.Min(1f, strength)));
+        }
     }
 
     // A creature that lies hidden ticks again and again from where it is: what is not there is heard once.
