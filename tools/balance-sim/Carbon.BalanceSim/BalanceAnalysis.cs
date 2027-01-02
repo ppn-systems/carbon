@@ -60,6 +60,8 @@ internal static class BalanceAnalysis
         RiftRewardModel.Check(rifts, violations);
         IReadOnlyList<SignatureRow> signatures = SignatureItemModel.Measure(content, simulator.Combat, search, ladder);
         SignatureItemModel.Check(signatures, violations);
+        IReadOnlyList<GreatRockRow> greatRocks = GreatRockRewardModel.Measure(content, profile);
+        GreatRockRewardModel.Check(greatRocks, violations);
         GearTimingModel.Check(run, violations);
         PowerRealmModel.Check(realms, violations);
         GoldInflationModel.Check(content.Economy.Config, run, violations);
@@ -106,6 +108,7 @@ internal static class BalanceAnalysis
             Income = income,
             Rifts = rifts,
             Signatures = signatures,
+            GreatRocks = greatRocks,
         };
     }
 }

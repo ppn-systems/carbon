@@ -57,6 +57,9 @@ internal sealed record BalanceReportData(
     /// <summary>Gets one spin of the lucky wheel against its stake.</summary>
     public IReadOnlyList<LuckyWheelRow> Wheel { get; init; } = [];
 
+    /// <summary>Gets what the great rocks of each band are worth (ADR-228 D3).</summary>
+    public IReadOnlyList<GreatRockRow> GreatRocks { get; init; } = [];
+
     /// <summary>Gets the boss signature items.</summary>
     public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];
 
