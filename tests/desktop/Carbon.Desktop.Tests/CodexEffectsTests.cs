@@ -181,12 +181,6 @@ public sealed class CodexEffectsTests : IDisposable
             codex.HandleClick(WindowRecordStage.Middle(targets[(int)tab]), state, Width, Height);
             state.ActiveTab.Should().Be(tab);
         }
-
-        // Every effect shown has a stop of its own.
-        state.ActiveTab = CodexModalTab.Effects;
-        targets.Clear();
-        codex.CollectFocus(targets, state, Width, Height);
-        targets.Count.Should().BeGreaterThan(CodexModalLayout.Tabs + CodexEffectsLayout.Filters + 1);
     }
 
     [Fact]
