@@ -2,7 +2,6 @@
 
 using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Abstractions.Localization;
-using Carbon.App.Hud.Activities.Quests;
 using FluentAssertions;
 using Xunit;
 
@@ -24,7 +23,7 @@ public sealed class QuestKeyHintTests
             _ = localizer.SetLanguage(language);
             GameText.Current = localizer;
 
-            QuestLetter.BodyText("first_night").Should()
+            GameText.Format("quest.first_night.hint", new TextArg("rest", GameText.KeyName(GameAction.Rest))).Should()
                 .Contain($" {GameText.KeyName(GameAction.Rest)} ").And.NotContain("{");
         }
         finally

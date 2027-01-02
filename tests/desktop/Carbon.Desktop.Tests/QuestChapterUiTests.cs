@@ -127,7 +127,8 @@ public sealed class QuestChapterUiTests
         GameText.Current = localizer;
     }
 
-    private static string Body(string quest) => QuestLetter.BodyText(quest);
+    // What a letter tells about making a thing: its words and the hint set apart from them.
+    private static string Body(string quest) => GameText.Get("quest." + quest + ".text") + " " + GameText.Get("quest." + quest + ".hint");
 
     private static string Name(string item) => GameText.Get("item." + item + ".name");
 

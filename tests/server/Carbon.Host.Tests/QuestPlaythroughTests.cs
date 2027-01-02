@@ -24,8 +24,10 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
 {
     private const ulong Conn = QuestWorldFixture.Conn;
 
-    [Fact]
-    public void WholeChain_PlayedInOrder_IsOver()
+    [Theory]
+    [InlineData((byte)1)]
+    [InlineData((byte)2)]
+    public void WholeChain_PlayedInOrder_IsOverAndKeepsTheAnswer(byte answer)
     {
         QuestWorldFixture f = new();
         QuestCatalog chain = QuestCatalog.Embedded;
@@ -60,11 +62,13 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
             }
 
             f.ClearBag();
-            f.World.TryTurnInQuest(Conn, npc).Should().Be(OpStatus.Ok, quest.Id);
+            byte given = quest.Choice == QuestChoice.None ? QuestAnswers.NotAnswered : answer;
+            f.World.TryTurnInQuest(Conn, npc, given).Should().Be(OpStatus.Ok, quest.Id);
             f.Step(1);
         }
 
         f.Quest.Completed.Should().Be(chain.Count);
+        f.Quest.Answers.FirstEmber.Should().Be(answer, "the letters after the first Ember are picked by it");
         f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.NotFound, "the story is told");
     }
 
