@@ -6,6 +6,7 @@
   "roughGem": "rough_gem",
   "cutCount": 2,
   "combineCount": 3,
+  "combineGold": [20, 60, 200, 600],
   "drill": { "bit": "socket_drill", "chances": [0.5, 0.2], "goldByTier": [0, 0, 250, 1100, 3700, 7500] },
   "gems": [
     { "kind": "ruby", "items": ["ruby_1", "ruby_2", "ruby_3", "ruby_4", "ruby_5"], "weapon": { "stat": "damagePercent", "values": [1, 1.75, 2.5, 3.5, 4.5] }, "armor": { "stat": "maxHealthPercent", "values": [0.3, 0.6, 0.9, 1.3, 1.6] } },

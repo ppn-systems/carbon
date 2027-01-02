@@ -1,17 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Economy.Gems;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.App.Hud.Crafting.Gems;
 
-/// <summary>What the bag holds for the combine page (ADR-226): what can be combined and from which slot.</summary>
+/// <summary>What the bag holds for the combine tab (ADR-226): what can be combined, what it costs and from which slot.</summary>
 internal static class CombineBag
 {
     /// <summary>
-    /// Gets the level a row shows before the player picks one: the lowest that can be combined, else the lowest held,
-    /// else level I.
+    /// Gets the level a kind shows when the player picks it: the lowest that can be combined, else the lowest held, else
+    /// level I.
     /// </summary>
     public static int DefaultLevel(ItemRules rules, ReadOnlySpan<ItemSlot> slots, GemKind kind)
     {
@@ -30,33 +31,76 @@ internal static class CombineBag
         return held > 0 ? held : Count(rules, slots, Gem.Of(kind, Gem.Levels)) > 0 ? Gem.Levels : 1;
     }
 
-    public static int Count(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem gem) => GemPlanner.Carried(slots, rules.Gems.ItemOf(gem));
-
-    /// <summary>Gets whether one combination of <paramref name="gem"/> can be made.</summary>
-    public static bool CanCombine(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem gem) =>
-        gem.Level < Gem.Levels && Count(rules, slots, gem) >= rules.Gems.CombineCount;
-
-    /// <summary>Gets whether combining all of <paramref name="kind"/> would make anything.</summary>
-    public static bool CanCombineAny(ItemRules rules, ReadOnlySpan<ItemSlot> slots, GemKind kind)
+    /// <summary>
+    /// Gets the gem the tab opens on: the lowest that can be combined and paid for, else the lowest there are gems enough
+    /// of, else the first held.
+    /// </summary>
+    public static Gem Opening(ItemRules rules, ReadOnlySpan<ItemSlot> slots, long gold)
     {
+        Gem enough = default;
         for (int level = 1; level < Gem.Levels; level++)
         {
-            if (CanCombine(rules, slots, Gem.Of(kind, level)))
+            for (int kind = 0; kind < Gem.Kinds; kind++)
             {
-                return true;
+                Gem gem = Gem.Of((GemKind)kind, level);
+                if (Count(rules, slots, gem) < rules.Gems.CombineCount)
+                {
+                    continue;
+                }
+
+                if (gold >= rules.Gems.GetCombineGold(level + 1))
+                {
+                    return gem;
+                }
+
+                enough = enough.IsValid ? enough : gem;
             }
         }
 
-        return false;
+        if (enough.IsValid)
+        {
+            return enough;
+        }
+
+        for (int kind = 0; kind < Gem.Kinds; kind++)
+        {
+            if (GemPlanner.CarriedOfKind(rules, slots, (GemKind)kind) > 0)
+            {
+                return Gem.Of((GemKind)kind, DefaultLevel(rules, slots, (GemKind)kind));
+            }
+        }
+
+        return Gem.Of(GemKind.Ruby, 1);
     }
 
-    /// <summary>Gets the first bag slot of <paramref name="gem"/>, or -1.</summary>
-    public static int SlotOf(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem gem)
+    public static int Count(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem gem) => GemPlanner.Carried(slots, rules.Gems.ItemOf(gem));
+
+    /// <summary>Gets whether some gem of the bag can be combined with the gold there is.</summary>
+    public static bool CanCombineSomething(ItemRules rules, ReadOnlySpan<ItemSlot> slots, long gold)
     {
-        uint item = rules.Gems.ItemOf(gem);
+        Gem gem = Opening(rules, slots, gold);
+        return gem.Level < Gem.Levels && Count(rules, slots, gem) >= rules.Gems.CombineCount && gold >= rules.Gems.GetCombineGold(gem.Level + 1);
+    }
+
+    /// <summary>Gets what combining all of <paramref name="kind"/> would make and cost.</summary>
+    public static CombineQuote QuoteAll(ItemRules rules, ReadOnlySpan<ItemSlot> slots, GemKind kind, long gold)
+    {
+        Span<int> held = stackalloc int[Gem.Levels];
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            held[level - 1] = Count(rules, slots, Gem.Of(kind, level));
+        }
+
+        Span<int> change = stackalloc int[Gem.Levels];
+        return GemCombining.Quote(rules.Gems, held, gold, change);
+    }
+
+    /// <summary>Gets the first bag slot of <paramref name="itemId"/>, or -1.</summary>
+    public static int SlotOf(ReadOnlySpan<ItemSlot> slots, uint itemId)
+    {
         for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < slots.Length; i++)
         {
-            if (!slots[i].IsEmpty && slots[i].ItemId == item)
+            if (!slots[i].IsEmpty && slots[i].ItemId == itemId)
             {
                 return i;
             }

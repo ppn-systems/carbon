@@ -11,7 +11,7 @@ using Carbon.Items.Containers;
 namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
-/// The combine page (<c>CARBON_CAPTURE_COMBINE=&lt;kind&gt;[:all]</c>, ADR-226): opens it and presses that kind's button, a real
+/// The combine tab (<c>CARBON_CAPTURE_COMBINE=&lt;kind&gt;[:all]</c>, ADR-226): picks the kind and presses the button, a real
 /// request the server checks. The capture waits for the gems to arrive, so that <c>CARBON_CAPTURE_FRAMES</c> films them.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
@@ -32,7 +32,7 @@ internal sealed class CombineCaptureDriver(CaptureSetup setup) : CaptureDriver
 
     public override string? Failure => _spec is not null && !this.Played ? "the combined gem" : null;
 
-    private bool Played => _hud.ForgeWindow.Widget.Sockets.Combine.Moment.Made.IsValid;
+    private bool Played => _hud.ForgeWindow.Widget.Combining.Moment.Made.IsValid;
 
     public override void Update(int frame)
     {
@@ -45,8 +45,7 @@ internal sealed class CombineCaptureDriver(CaptureSetup setup) : CaptureDriver
         {
             _hud.State.Windows.CloseAll();
             _hud.State.Windows.Open(_hud.ForgeWindow);
-            _hud.ForgeWindow.SocketMode = true;
-            _hud.ForgeWindow.Widget.Sockets.Combining = true;
+            _hud.ForgeWindow.Widget.Tab = ForgeTab.Combine;
         }
 
         if (frame >= PressFrame && !_pressed && _width > 0)
@@ -67,7 +66,8 @@ internal sealed class CombineCaptureDriver(CaptureSetup setup) : CaptureDriver
         string[] words = _spec!.Split(':');
         GemKind kind = Enum.Parse<GemKind>(words[0], ignoreCase: true);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(_width, _height);
-        Vector2 at = ForgeAnvilLayout.Center(words.Length > 1 ? CombineLayout.AllRect(ox, oy, kind) : CombineLayout.OneRect(ox, oy, kind));
+        _ = _hud.ForgeWindow.Widget.Click(ForgeAnvilLayout.Center(CombineLayout.KindRect(ox, oy, kind)), _width, _height);
+        Vector2 at = ForgeAnvilLayout.Center(words.Length > 1 ? CombineLayout.AllRect(ox, oy) : CombineLayout.OneRect(ox, oy));
         if (_hud.ForgeWindow.Widget.Click(at, _width, _height) is { } request && request.TrySend(_session.Forge))
         {
             _hud.ForgeWindow.Widget.Sent();

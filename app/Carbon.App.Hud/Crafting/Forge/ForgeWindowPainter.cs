@@ -20,13 +20,15 @@ internal sealed class ForgeWindowPainter
 {
     internal ForgeWindowPainter(ItemCardFactory cards) => _card = cards.Card();
 
-    private static readonly string[] s_tabKeys = ["enchanting.tab.enhance", "enchanting.tab.enchant", "forge.socket.tab"];
+    private static readonly string[] s_tabKeys = ["enchanting.tab.enhance", "enchanting.tab.enchant", "forge.socket.tab", "forge.combine.tab"];
+
+    private const float MarkSize = 6f;
 
     private readonly UiTabStrip _strip = new();
     private readonly ItemCardPopup _card;
     private readonly UiGlyphQueue _signs = new();
 
-    public void DrawSkin(in ForgeFrame frame, ForgeTab shownTab, ForgeGearList gear, IForgeTab shown)
+    public void DrawSkin(in ForgeFrame frame, ForgeTab shownTab, ForgeGearList gear, IForgeTab shown, bool combineReady)
     {
         ForgeContext forge = frame.Forge;
         RectangleF window = GetWindowRect(forge.Ox, forge.Oy);
@@ -34,6 +36,14 @@ internal sealed class ForgeWindowPainter
         UiWindowFrame.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in window, UiButton.Resolve(in close, frame.Window.Mouse, frame.PointerDown));
         _strip.Draw(
             frame.Window.SpriteBatch, frame.Window.Skin, GetTabsRect(forge.Ox, forge.Oy), TabCount, (int)shownTab, frame.Window.AnimTime, frame.Window.ReduceMotion);
+        // A small mark on the combine tab while the bag holds something to combine (ADR-226).
+        if (combineReady)
+        {
+            RectangleF tab = GetTabRect(forge.Ox, forge.Oy, (int)ForgeTab.Combine);
+            frame.Window.Skin.DrawFill(
+                frame.Window.SpriteBatch, new RectangleF(tab.Right - (MarkSize * 2f), tab.Y + MarkSize, MarkSize, MarkSize), UiPalette.Ember);
+        }
+
         if (!shown.WholeWidth)
         {
             gear.DrawSkin(in frame);

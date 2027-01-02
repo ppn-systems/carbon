@@ -22,9 +22,6 @@ internal sealed class GemWords
     /// <summary>Gets what each socket holds.</summary>
     public string[] Sockets { get; } = [string.Empty, string.Empty];
 
-    /// <summary>Gets how many of a loose gem are carried.</summary>
-    public string Held { get; private set; } = string.Empty;
-
     /// <summary>Gets what the action will do.</summary>
     public string Effect { get; private set; } = string.Empty;
 
@@ -50,14 +47,11 @@ internal sealed class GemWords
         this.Kind = shown.IsValid ? GameText.Get(KindKey(shown.Kind)) : string.Empty;
         this.Carried = GameText.Format("forge.socket.carried", new TextArg("count", held));
         this.Name = plan.Target.IsEmpty ? string.Empty : inventory.Items.GetDisplayName(plan.Target.ItemId);
-        this.Held = string.Empty;
         this.Effect = string.Empty;
         this.Button = plan.Target.IsEmpty ? string.Empty : GameText.Get(plan.Action switch
         {
             SocketAction.Remove => "forge.socket.remove",
-            SocketAction.Combine or SocketAction.CombineAll => "forge.socket.combine",
-            SocketAction.Cut => "forge.socket.cut",
-            SocketAction.Insert or _ => "forge.socket.insert",
+            SocketAction.Insert or SocketAction.Cut or SocketAction.Combine or SocketAction.CombineAll or _ => "forge.socket.insert",
         });
         if (plan.Target.IsEmpty)
         {
@@ -67,16 +61,6 @@ internal sealed class GemWords
         if (plan.Sockets > 0)
         {
             this.ReadSockets(rules, in plan, shown);
-        }
-        else if (plan.Action == SocketAction.Combine && plan.Need > 0)
-        {
-            this.Held = GameText.Format("forge.socket.have", new TextArg("have", plan.Held), new TextArg("need", plan.Need));
-            this.Effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(rules, plan.Result)));
-        }
-        else if (plan.Action == SocketAction.Cut)
-        {
-            this.Held = GameText.Format("forge.socket.rough", new TextArg("count", plan.Held));
-            this.Effect = GameText.Get("forge.socket.cut_hint");
         }
     }
 

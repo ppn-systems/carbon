@@ -11,7 +11,7 @@ namespace Carbon.App.Hud.Crafting.Gems;
 
 /// <summary>
 /// The rectangles of the gem tab: the sockets on the stage's foot and their words beside it; under the stage the kinds of
-/// gem, the levels of the chosen one and what it will do, or the gems a combine takes and the one that comes out.
+/// gem, the levels of the chosen one and what it will do.
 /// </summary>
 internal static class SocketLayout
 {
@@ -29,8 +29,6 @@ internal static class SocketLayout
     private const float KindsWidth = (KindColumns * GemPitch) - ItemCell.Gap;
     private const float LevelTop = GemTop + (KindRows * GemPitch) + UiMetrics.Space1;
     private const float LevelsWidth = (Gem.Levels * GemPitch) - ItemCell.Gap;
-    private const float CombineTop = UiMetrics.Space4;
-    private const float CombineArrow = 32f;
 
     /// <summary>Socket <paramref name="index"/> of <paramref name="count"/>, centred on the stage's foot.</summary>
     internal static RectangleF SocketRect(float ox, float oy, int index, int count)
@@ -41,7 +39,7 @@ internal static class SocketLayout
             MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)) + (index * SocketPitch), stage.Bottom - SocketFoot, ItemCell.Medium, ItemCell.Medium);
     }
 
-    /// <summary>The way to the combine page, at the foot of the notes beside the stage.</summary>
+    /// <summary>The way to the combine tab, at the foot of the notes beside the stage.</summary>
     internal static RectangleF CombineOpenRect(float ox, float oy) => GetNoteRect(ox, oy, CombineOpenTop, CombineOpenHeight);
 
     /// <summary>The word of socket <paramref name="index"/>, beside the stage.</summary>
@@ -71,16 +69,4 @@ internal static class SocketLayout
         float left = LevelsWidth + UiMetrics.Space3;
         return new RectangleF(ox + ColumnX + left, oy + UnderStageY + LevelTop + 4f, ColumnW - left, ItemCell.Medium - 4f);
     }
-
-    /// <summary>Cell <paramref name="index"/> of the <paramref name="count"/> gems a combine takes; index <paramref name="count"/> is the gem that comes out.</summary>
-    internal static RectangleF CombineRect(float ox, float oy, int index, int count)
-    {
-        float width = ((count + 1) * GemPitch) - ItemCell.Gap + CombineArrow;
-        float left = MathF.Floor(ox + ColumnX + ((ColumnW - width) * 0.5f)) + (index * GemPitch) + (index == count ? CombineArrow : 0f);
-        return new RectangleF(left, oy + UnderStageY + CombineTop, ItemCell.Medium, ItemCell.Medium);
-    }
-
-    /// <summary>The line under the combine row, or where a cut is explained.</summary>
-    internal static RectangleF CombineWordRect(float ox, float oy) =>
-        new(ox + ColumnX, oy + UnderStageY + CombineTop + ItemCell.Medium + UiMetrics.Space3, ColumnW, 40f);
 }

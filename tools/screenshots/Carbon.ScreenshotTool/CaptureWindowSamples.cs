@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.App.Hud.Crafting.Forge;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.Social;
 using Carbon.App.Abstractions.World.Ports;
@@ -108,8 +109,7 @@ internal static class CaptureWindowSamples
             case "combine":
                 hud.State.Windows.CloseAll();
                 hud.State.Windows.Open(hud.ForgeWindow);
-                hud.ForgeWindow.SocketMode = true;
-                hud.ForgeWindow.Widget.Sockets.Combining = true;
+                hud.ForgeWindow.Widget.Tab = ForgeTab.Combine;
                 return true;
             case "skill_master":
                 hud.State.Windows.CloseAll();

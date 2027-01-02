@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -9,81 +10,91 @@ using static Carbon.App.Hud.Crafting.Forge.ForgeAnvilLayout;
 namespace Carbon.App.Hud.Crafting.Gems;
 
 /// <summary>
-/// The rectangles of the combine page (ADR-226): it takes both cards of the forge window, with its title and the way back
-/// on top and under them the kinds in two columns, each a row of its levels with its two buttons.
+/// The rectangles of the combine tab (ADR-226): the kinds and the rough gems on the left; on the right the levels of the
+/// chosen kind, three gems running into the next, what the gem gives now and after, and the two buttons.
 /// </summary>
 internal static class CombineLayout
 {
-    internal const int RowsPerColumn = (Gem.Kinds + 1) / 2;
+    private const float Inset = UiMetrics.CardInset;
+    private const float KindPitch = ItemCell.Medium + ItemCell.Gap;
+    private const int KindColumns = 3;
+    private const float KindsWidth = (KindColumns * KindPitch) - ItemCell.Gap;
+    private const float RoughTop = 212f;
+    private const float RightLeft = Inset + KindsWidth + 20f;
+    private const float LevelPitch = ItemCell.Medium + UiMetrics.Space3;
+    private const float LevelTop = 36f;
+    private const float StageTop = 88f;
+    private const float StageHeight = 164f;
+    private const float TakenSize = ItemCell.Large;
+    private const float MadeSize = 92f;
+    private const float EffectTop = 260f;
+    private const float ButtonTop = 350f;
+    private const float ButtonWidth = 232f;
+    private const float ButtonHeight = 32f;
 
-    private const float HeaderHeight = 32f;
-    private const float RowPitch = 64f;
-    private const float NameHeight = 16f;
-    private const float CellTop = NameHeight + 2f;
-    private const float CellPitch = ItemCell.Medium + ItemCell.Gap;
-    private const float CellsWidth = (Gem.Levels * CellPitch) - ItemCell.Gap;
-    private const float ButtonGap = 2f;
-    private const float ButtonHeight = (ItemCell.Medium - ButtonGap) * 0.5f;
-    private const float BackWidth = 160f;
-    private const float BackHeight = 26f;
+    internal static RectangleF KindRect(float ox, float oy, GemKind kind) =>
+        At(ox, oy, Inset + ((int)kind % KindColumns * KindPitch), Inset + ((int)kind / KindColumns * KindPitch), ItemCell.Medium, ItemCell.Medium);
 
-    /// <summary>The card of the page: where the gear list and the work card stand.</summary>
-    internal static RectangleF PageRect(float ox, float oy)
+    internal static RectangleF RoughWordRect(float ox, float oy) => At(ox, oy, Inset, RoughTop, KindsWidth, 20f);
+
+    internal static RectangleF RoughRect(float ox, float oy) => At(ox, oy, Inset, RoughTop + 24f, ItemCell.Medium, ItemCell.Medium);
+
+    internal static RectangleF CutRect(float ox, float oy) =>
+        At(ox, oy, Inset + ItemCell.Medium + UiMetrics.Space2, RoughTop + 30f, KindsWidth - ItemCell.Medium - UiMetrics.Space2, ButtonHeight);
+
+    internal static RectangleF CutHintRect(float ox, float oy) => At(ox, oy, Inset, RoughTop + 76f, KindsWidth, 34f);
+
+    internal static RectangleF TitleRect(float ox, float oy) => At(ox, oy, RightLeft, Inset, RightWidth(ox, oy), 22f);
+
+    internal static RectangleF LevelRect(float ox, float oy, int level)
     {
-        RectangleF list = GetListCardRect(ox, oy);
-        RectangleF detail = GetDetailCardRect(ox, oy);
-        return new RectangleF(list.X, list.Y, detail.Right - list.X, detail.Height);
+        float width = (Gem.Levels * LevelPitch) - UiMetrics.Space3;
+        float left = MathF.Floor(RightLeft + ((RightWidth(ox, oy) - width) * 0.5f));
+        return At(ox, oy, left + ((level - 1) * LevelPitch), LevelTop, ItemCell.Medium, ItemCell.Medium);
     }
 
-    internal static RectangleF TitleRect(float ox, float oy)
+    internal static RectangleF StageRect(float ox, float oy) => At(ox, oy, RightLeft, StageTop, RightWidth(ox, oy), StageHeight);
+
+    /// <summary>Where one of the three gems a combination takes stands: two above one another and one nearer the result.</summary>
+    internal static RectangleF TakenRect(float ox, float oy, int index)
     {
-        RectangleF page = PageRect(ox, oy);
-        float left = page.X + UiMetrics.CardInset;
-        return new RectangleF(left, page.Y + UiMetrics.Space1, BackRect(ox, oy).X - UiMetrics.Space3 - left, HeaderHeight);
+        RectangleF stage = StageRect(ox, oy);
+        float left = stage.X + (index == 2 ? 132f : 52f);
+        float top = stage.Y + (index == 0 ? 14f : index == 1 ? stage.Height - TakenSize - 14f : (stage.Height - TakenSize) * 0.5f);
+        return new RectangleF(MathF.Floor(left), MathF.Floor(top), TakenSize, TakenSize);
     }
 
-    internal static RectangleF BackRect(float ox, float oy)
+    internal static RectangleF MadeRect(float ox, float oy)
     {
-        RectangleF page = PageRect(ox, oy);
-        return new RectangleF(page.Right - UiMetrics.CardInset - BackWidth, page.Y + UiMetrics.Space2, BackWidth, BackHeight);
+        RectangleF stage = StageRect(ox, oy);
+        return new RectangleF(MathF.Floor(stage.Right - MadeSize - 60f), MathF.Floor(stage.Y + ((stage.Height - MadeSize) * 0.5f)), MadeSize, MadeSize);
     }
 
-    /// <summary>The name of the picked gem of <paramref name="kind"/> and how many of it are held and needed.</summary>
-    internal static RectangleF NameRect(float ox, float oy, GemKind kind)
+    /// <summary>What the chosen gem gives now (column 0) and what the next gives (column 1).</summary>
+    internal static RectangleF EffectRect(float ox, float oy, int column, int line)
     {
-        RectangleF row = RowRect(ox, oy, kind);
-        return new RectangleF(row.X, row.Y, row.Width, NameHeight);
+        float width = MathF.Floor((RightWidth(ox, oy) - UiMetrics.Space3) * 0.5f);
+        float top = EffectTop + (line == 0 ? 0f : 18f + ((line - 1) * 34f));
+        return At(ox, oy, RightLeft + (column * (width + UiMetrics.Space3)), top, width, line == 0 ? 18f : 34f);
     }
 
-    internal static RectangleF CellRect(float ox, float oy, GemKind kind, int level)
+    internal static RectangleF OneRect(float ox, float oy) => Button(ox, oy, 0);
+
+    internal static RectangleF AllRect(float ox, float oy) => Button(ox, oy, 1);
+
+    internal static RectangleF ReasonRect(float ox, float oy) => At(ox, oy, RightLeft, ButtonTop + ButtonHeight + 4f, RightWidth(ox, oy), 20f);
+
+    private static RectangleF Button(float ox, float oy, int index)
     {
-        RectangleF row = RowRect(ox, oy, kind);
-        return new RectangleF(row.X + ((level - 1) * CellPitch), row.Y + CellTop, ItemCell.Medium, ItemCell.Medium);
+        float gap = RightWidth(ox, oy) - (ButtonWidth * 2f);
+        return At(ox, oy, RightLeft + (index * (ButtonWidth + gap)), ButtonTop, ButtonWidth, ButtonHeight);
     }
 
-    internal static RectangleF OneRect(float ox, float oy, GemKind kind)
-    {
-        RectangleF row = RowRect(ox, oy, kind);
-        float left = row.X + CellsWidth + UiMetrics.Space2;
-        return new RectangleF(left, row.Y + CellTop, row.Right - left, ButtonHeight);
-    }
+    private static float RightWidth(float ox, float oy) => GetWideCardRect(ox, oy).Width - RightLeft - Inset;
 
-    internal static RectangleF AllRect(float ox, float oy, GemKind kind)
+    private static RectangleF At(float ox, float oy, float left, float top, float width, float height)
     {
-        RectangleF one = OneRect(ox, oy, kind);
-        return new RectangleF(one.X, one.Bottom + ButtonGap, one.Width, one.Height);
-    }
-
-    private static RectangleF RowRect(float ox, float oy, GemKind kind)
-    {
-        RectangleF page = PageRect(ox, oy);
-        float width = (page.Width - (UiMetrics.CardInset * 2f) - UiMetrics.Space3) * 0.5f;
-        int column = (int)kind / RowsPerColumn;
-        int row = (int)kind % RowsPerColumn;
-        return new RectangleF(
-            page.X + UiMetrics.CardInset + (column * (width + UiMetrics.Space3)),
-            page.Y + UiMetrics.Space1 + HeaderHeight + (row * RowPitch),
-            width,
-            RowPitch);
+        RectangleF card = GetWideCardRect(ox, oy);
+        return new RectangleF(card.X + left, card.Y + top, width, height);
     }
 }
