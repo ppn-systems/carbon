@@ -87,6 +87,19 @@ public sealed class WindowFocusControlsTests : IDisposable
     }
 
     [Fact]
+    public void CombineTab_OffersNoCombinationForAGemOfTheTopLevel()
+    {
+        _world.Inventory[0] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, Gem.Levels)), 50);
+        this.OpenForge(tab: 3);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+
+        List<RectangleF> controls = [.. this.ForgeControls()];
+
+        controls.Should().Contain(CombineLayout.LevelRect(ox, oy, 0, 1));
+        controls.Should().NotContain(CombineLayout.OneRect(ox, oy)).And.NotContain(CombineLayout.AllRect(ox, oy));
+    }
+
+    [Fact]
     public void SocketTab_LeadsToTheCombineTabWithTheGemItShows()
     {
         uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) == 1);
