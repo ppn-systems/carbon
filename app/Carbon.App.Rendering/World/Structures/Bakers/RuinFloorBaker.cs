@@ -26,8 +26,8 @@ internal static class RuinFloorBaker
     private const uint FallSalt = 409u;
     private const uint EdgeSalt = 419u;
 
-    private static readonly ColorRgba s_earth = new(0x42, 0x36, 0x30, 255);
-    private static readonly ColorRgba s_earthOther = new(0x4A, 0x3D, 0x35, 255);
+    private static readonly ColorRgba s_earth = new(0x52, 0x42, 0x38, 255);
+    private static readonly ColorRgba s_earthOther = new(0x6A, 0x58, 0x4A, 255);
     private static readonly ColorRgba s_ash = new(0x5E, 0x58, 0x5C, 255);
     private static readonly ColorRgba s_char = new(0x1C, 0x17, 0x1B, 255);
 
@@ -105,9 +105,7 @@ internal static class RuinFloorBaker
         float y = cy * Cell;
         if (!path && hash % 13u == 0u)
         {
-            // A missing slab: the earth under it and a chip of the stone.
-            canvas.Fill(x, y, x + Cell, y + Cell, s_earth);
-            canvas.Fill(x + 4.5f, y + 7.5f, x + 9f, y + 10.5f, stones.Shade);
+            Hole(in canvas, stones, x, y, hash);
             return;
         }
 
@@ -130,6 +128,45 @@ internal static class RuinFloorBaker
         {
             canvas.Fill(x + 4.5f, y + 4.5f, x + 7.5f, y + 9f, stones.Seam);
             canvas.Fill(x + 7.5f, y + 9f, x + 12f, y + 10.5f, stones.Seam);
+        }
+    }
+
+    // A slab is gone: earth in a hole whose edge is broken, and in one of three of them what is left of it, tilted.
+    private static void Hole(in RuinCanvas canvas, RuinStones stones, float x, float y, uint hash)
+    {
+        const int Rows = 4;
+        const float Row = (Cell - (2f * Joint)) / Rows;
+        for (int row = 0; row < Rows; row++)
+        {
+            // Every row of the break starts and ends at its own place, so no side of the hole is straight.
+            float left = x + Joint + ((hash >> (row * 2)) % 3u * Joint);
+            float right = x + Cell - Joint - ((hash >> ((row * 2) + 8)) % 3u * Joint);
+            float top = y + Joint + (row * Row);
+            canvas.Fill(left, top, right, top + Row, row == 0 ? s_char : s_earth);
+            canvas.Fill(left, top, left + Joint, top + Row, s_char);
+            if (row == Rows - 1)
+            {
+                // The far lip catches the light.
+                canvas.Fill(left, top + Row, right, top + Row + Joint, Mix(stones.Shade, stones.Lit, 0.5f));
+            }
+        }
+
+        if ((hash >> 16) % 3u != 0u)
+        {
+            canvas.Fill(x + 4.5f, y + 9f, x + 7.5f, y + 10.5f, s_earthOther);
+            canvas.Fill(x + 9f, y + 6f, x + 10.5f, y + 7.5f, s_earthOther);
+            canvas.Fill(x + 9f, y + 10.5f, x + 10.5f, y + 12f, stones.Shade);
+            return;
+        }
+
+        // The slab left in it leans: it steps down to one side, its raised edge lit.
+        for (int step = 0; step < 3; step++)
+        {
+            float left = x + 4.5f + (step * 3f);
+            float top = y + 3f + (step * Joint);
+            canvas.Fill(left, top, left + 3f, top + 7.5f, stones.Shade);
+            canvas.Fill(left, top, left + 3f, top + Joint, stones.Face);
+            canvas.Fill(left, top + 7.5f, left + 3f, top + 9f, s_char);
         }
     }
 
