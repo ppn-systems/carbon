@@ -12,13 +12,13 @@ namespace Carbon.App.Rendering.Atmospherics.Dread;
 internal static class OpenFloor
 {
     // A prop this many tiles from the middle of a tile still stands on or beside it.
-    private const float PropReach = 1.2f;
+    private const float PropSpan = 1.2f;
 
     /// <summary>Gets whether a tile is dry floor with no prop on or beside it and no structure on it.</summary>
     public static bool Is(ChunkWorld2D world, int tileX, int tileY) =>
         world.Ground.PeekTile(tileX, tileY).IsDryGround &&
         !world.Buildings.TryGetStructure(tileX, tileY, out _) &&
-        !HoldsProp(world, tileX, tileY, PropReach, crystalsOnly: false);
+        !HoldsProp(world, tileX, tileY, PropSpan, crystalsOnly: false);
 
     /// <summary>Gets whether a tile is water.</summary>
     public static bool IsWater(ChunkWorld2D world, int tileX, int tileY)

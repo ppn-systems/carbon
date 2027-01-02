@@ -9,7 +9,6 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
-using Carbon.App.Rendering.Atmospherics.Dread;
 using Carbon.App.Rendering.Camera;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;

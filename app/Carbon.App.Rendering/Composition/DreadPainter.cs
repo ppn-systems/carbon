@@ -2,13 +2,14 @@
 
 using System.Collections.Generic;
 using Carbon.App.Abstractions.World.Exploration;
+using Carbon.App.Rendering.Atmospherics.Dread;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Generators;
 
-namespace Carbon.App.Rendering.Atmospherics.Dread;
+namespace Carbon.App.Rendering.Composition;
 
 /// <summary>
 /// Hands each seen sign to its painter at its place in the frame (prompt 477). With motion reduced nothing passes or

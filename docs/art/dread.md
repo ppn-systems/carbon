@@ -25,3 +25,46 @@ The client does not yet know that a creature lies hidden (`DreadView.Creature` s
 | Sunless Shore | A ring spreads on still water. |
 | Crystal Forest | A figure in a crystal turns a moment late. |
 | Sea of Fire | A groan under the crust. |
+
+## Pictures
+
+Eyes open at the edge of the light:
+
+![Eyes open at the edge of the light](../screenshots/477-the-dark-that-listens/sign-eyes.png)
+
+A shape passes behind the edge of the light:
+
+![A shape passes behind the edge of the light](../screenshots/477-the-dark-that-listens/sign-shape.png)
+
+The carried light sinks and comes back:
+
+![The carried light sinks and comes back](../screenshots/477-the-dark-that-listens/sign-lantern-sinks.png)
+
+A glowcap goes dark and comes back:
+
+![A glowcap goes dark and comes back](../screenshots/477-the-dark-that-listens/sign-glowcaps-dark.png)
+
+A ring spreads on still water:
+
+![A ring spreads on still water](../screenshots/477-the-dark-that-listens/sign-ripple.png)
+
+The figure in a crystal turns late:
+
+![The figure in a crystal turns late](../screenshots/477-the-dark-that-listens/sign-late-reflection.png)
+
+Marks and bones in the Crystal Forest:
+
+![Marks and bones in the Crystal Forest](../screenshots/477-the-dark-that-listens/floor-marks-crystal-forest.png)
+
+Marks in the Sea of Fire:
+
+![Marks in the Sea of Fire](../screenshots/477-the-dark-that-listens/floor-marks-sea-of-fire.png)
+
+Each region with a sign running, without a torch and with one:
+
+| Without | With a torch |
+| :--- | :--- |
+| ![Glowcap Forest](../screenshots/477-the-dark-that-listens/still-glowcap-forest.png) | ![Glowcap Forest with a torch](../screenshots/477-the-dark-that-listens/still-glowcap-forest-torch.png) |
+| ![Sunless Shore](../screenshots/477-the-dark-that-listens/still-sunless-shore.png) | ![Sunless Shore with a torch](../screenshots/477-the-dark-that-listens/still-sunless-shore-torch.png) |
+| ![Crystal Forest](../screenshots/477-the-dark-that-listens/still-crystal-forest.png) | ![Crystal Forest with a torch](../screenshots/477-the-dark-that-listens/still-crystal-forest-torch.png) |
+| ![Sea of Fire](../screenshots/477-the-dark-that-listens/still-sea-of-fire.png) | ![Sea of Fire with a torch](../screenshots/477-the-dark-that-listens/still-sea-of-fire-torch.png) |

@@ -16,7 +16,7 @@ namespace Carbon.App.Rendering.Atmospherics.Dread;
 internal static class GlowcapsSign
 {
     private const float WalkSeconds = 3f;
-    private const float Reach = 3f;
+    private const float HalfWidth = 3f;
     private const float Left = 0.08f;
 
     /// <summary>Dims the lights near the way walked so far.</summary>
@@ -24,7 +24,7 @@ internal static class GlowcapsSign
     {
         float walked = Math.Clamp(sign.Age / WalkSeconds, 0f, 1f) * 10f * tileSize;
         float back = Math.Clamp((sign.Seconds - sign.Age) / (sign.Seconds - WalkSeconds), 0f, 1f);
-        float reach = Reach * tileSize;
+        float reach = HalfWidth * tileSize;
         Span<PointLight> all = CollectionsMarshal.AsSpan(lights);
         for (int i = 0; i < all.Length; i++)
         {
