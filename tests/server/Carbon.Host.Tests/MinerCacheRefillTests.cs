@@ -23,7 +23,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>A miner's cache holds one to three stacks and fills again once nobody is by (ADR-194 D5).</summary>
+/// <summary>A miner's cache holds one to three stacks and fills again once nobody is by (ADR-194 D5), as the chests of the ruins do (ADR-227 D12).</summary>
 public sealed class MinerCacheRefillTests
 {
     private const ulong Conn = 194UL;
@@ -41,11 +41,13 @@ public sealed class MinerCacheRefillTests
         Enumerable.Range(0, ChestState.SlotCount).Count(i => f.Chest.GetSlot(i).Quantity > 0).Should().BeInRange(1, 3);
     }
 
-    [Fact]
-    public void AnEmptiedCache_WaitsForTheRefillTime()
+    [Theory]
+    [InlineData(StructureKind.MinerCache)]
+    [InlineData(StructureKind.OldChest)]
+    public void AnEmptiedCache_WaitsForTheRefillTime(StructureKind kind)
     {
         Fixture f = new();
-        f.Lay(tilesAway: 40);
+        f.Lay(tilesAway: 40, kind);
         f.Empty();
         f.Time.Advance(TimeSpan.FromHours(2) - TimeSpan.FromSeconds(1));
 
@@ -155,12 +157,12 @@ public sealed class MinerCacheRefillTests
                 ? chest
                 : null;
 
-        public void Lay(int tilesAway)
+        public void Lay(int tilesAway, StructureKind kind = StructureKind.MinerCache)
         {
             Vector2 spawn = this.World.DefaultSpawnWorldPosition;
             this.CacheX = (int)MathF.Floor(spawn.X / 32f) + tilesAway;
             this.CacheY = (int)MathF.Floor(spawn.Y / 32f);
-            this.World.Chunks.Buildings.ForcePlaceStructure(this.CacheX, this.CacheY, StructureKind.MinerCache);
+            this.World.Chunks.Buildings.ForcePlaceStructure(this.CacheX, this.CacheY, kind);
             this.World.MinerCaches.OnCacheLocked(this.CacheX, this.CacheY, isNew: true);
             this.Chest.Should().NotBeNull();
         }
