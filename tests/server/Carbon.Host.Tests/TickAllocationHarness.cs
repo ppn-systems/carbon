@@ -9,6 +9,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Maps.Weather;
@@ -75,7 +76,8 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="time">World clock; a <see cref="TickClock"/> from <see cref="DefaultClockStart"/> for <see cref="DefaultClockTicks"/> ticks when <see langword="null"/>.</param>
     /// <param name="offset">World offset from spawn for player <c>i</c>; the tight grid when <see langword="null"/>.</param>
     /// <param name="creatures">Creature content; the shipped content when <see langword="null"/>.</param>
-    public static TickAllocationHarness Create(int players, WorldSinks? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null)
+    /// <param name="underworld">Whether the world is the underworld rather than the surface.</param>
+    public static TickAllocationHarness Create(int players, WorldSinks? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null, bool underworld = false)
     {
         CarbonDatabase db = CarbonDatabase.CreateInMemory();
         CharacterStore characters = db.Characters;
@@ -93,6 +95,8 @@ internal sealed class TickAllocationHarness : IDisposable
             Weather = weather,
             Time = clock,
             Creatures = creatures ?? d.Creatures,
+            GeneratorKind = underworld ? "underworld" : d.GeneratorKind,
+            WorldKind = underworld ? WorldKind.Dungeon : d.WorldKind,
         }).WithBounties(db.Bounties));
         AuthoritativeWorld world = directory.DefaultWorld;
         built = world;
@@ -140,6 +144,18 @@ internal sealed class TickAllocationHarness : IDisposable
         {
             Vector2 direction = new Vector2(MathF.Cos(angle + i), MathF.Sin(angle + i)) * sign;
             this.World.EnqueueMoveInput(_connections[i], _clientTick, direction, sprint: false);
+        }
+
+        this.World.StepFixedTick();
+    }
+
+    /// <summary>Feeds every player a move input that walks them on in a heading of their own, into new ground, then ticks.</summary>
+    public void StepOnward()
+    {
+        _clientTick++;
+        for (int i = 0; i < _connections.Length; i++)
+        {
+            this.World.EnqueueMoveInput(_connections[i], _clientTick, new Vector2(MathF.Cos(i), MathF.Sin(i)), sprint: false);
         }
 
         this.World.StepFixedTick();
