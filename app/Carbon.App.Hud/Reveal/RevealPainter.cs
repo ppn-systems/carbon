@@ -42,7 +42,8 @@ internal sealed class RevealPainter(ItemCardPopup card)
     /// <param name="f">The frame.</param>
     /// <param name="show">The open show.</param>
     /// <param name="nameOf">An item's name in the player's language.</param>
-    public void Draw(in WindowFrame f, RevealShow show, Func<ushort, string> nameOf)
+    /// <param name="focus">The button the keyboard is on, or -1.</param>
+    public void Draw(in WindowFrame f, RevealShow show, Func<ushort, string> nameOf, int focus)
     {
         ArgumentNullException.ThrowIfNull(show);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -79,6 +80,10 @@ internal sealed class RevealPainter(ItemCardPopup card)
 
         this.DrawSkin(in panel, in layout, show, content, again, hovered);
         this.DrawGeometry(in panel, in layout, show, content, standing);
+        if (focus >= 0 && !show.IsLeaving)
+        {
+            DrawFocusRing(in panel, focus == 1 ? layout.Again : layout.Main(again));
+        }
         this.DrawText(in panel, in layout, show, content, again, standing);
 
         if (veil > 0f)
@@ -98,6 +103,17 @@ internal sealed class RevealPainter(ItemCardPopup card)
         {
             card.Hide();
         }
+    }
+
+    // The ember ring just outside the button the keyboard is on, as around any control.
+    private static void DrawFocusRing(in WindowFrame f, RectangleF button)
+    {
+        const float Thickness = 2f;
+        f.Geometry.Begin(f.ScreenProj);
+        f.Geometry.DrawRectangle(
+            new RectangleF(button.X - Thickness, button.Y - Thickness, button.Width + (Thickness * 2f), button.Height + (Thickness * 2f)),
+            UiPalette.Ember, Thickness);
+        f.Geometry.End();
     }
 
     // The thing whose reel stopped last, or -1.

@@ -298,6 +298,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
+        input = RevealPresses.ApplyKeys(in input, _hudOverlay, _hudState);
         input = _windowKeyboard.Apply(in input, _session.Death, _hudOverlay, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.

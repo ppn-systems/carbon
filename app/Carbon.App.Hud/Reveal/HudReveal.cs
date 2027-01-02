@@ -31,7 +31,17 @@ public sealed class HudReveal
         _reducesMotion = reducesMotion;
     }
 
+    // The keyboard's place among the buttons, and the set of buttons it was taken in.
+    private int _focus = -1;
+    private (uint Shown, bool Rolling) _focusedIn;
+
     internal RevealShow Show { get; } = new();
+
+    /// <summary>Gets the button the keyboard is on: 0 shows all or closes, 1 asks for the next draw, -1 none.</summary>
+    internal int Focus => _focusedIn == (this.Show.Shown, this.Show.IsRolling) && _focus < this.Buttons ? _focus : -1;
+
+    // The button of the next draw is there only once everything is shown and the feature says there is one.
+    private int Buttons => !this.Show.IsRolling && this.Show.Content?.Repeat is { CanRepeat: true } ? 2 : 1;
 
     /// <summary>Gets whether a reveal is on screen, which then takes the mouse buttons and the close key.</summary>
     public bool IsOpen => this.Show.IsOpen;
@@ -52,12 +62,25 @@ public sealed class HudReveal
     /// <summary>A mouse press while it is open; <paramref name="point"/> is in canvas units.</summary>
     internal void Press(Vector2 point, int viewportWidth, int viewportHeight)
     {
+        _focus = -1;
         if (this.Show.Content is not null)
         {
             RevealLayout layout = new(viewportWidth, viewportHeight, this.Show.Timeline.Count);
             this.Show.Press(layout.Again.Contains(in point));
         }
     }
+
+    /// <summary>Tab walks the buttons, backwards with Shift.</summary>
+    internal void MoveFocus(bool backwards)
+    {
+        int count = this.Buttons;
+        int at = this.Focus;
+        _focus = at < 0 ? (backwards ? count - 1 : 0) : (at + (backwards ? count - 1 : 1)) % count;
+        _focusedIn = (this.Show.Shown, this.Show.IsRolling);
+    }
+
+    /// <summary>Enter presses the focused button; with none it shows all or closes, and asks for nothing.</summary>
+    public void Confirm() => this.Show.Press(onRepeat: this.Focus == 1);
 
     /// <summary>The close key.</summary>
     public void Escape() => this.Show.Escape();
@@ -66,5 +89,5 @@ public sealed class HudReveal
     public void Clear() => this.Show.Clear();
 
     /// <summary>Draws it, over every window.</summary>
-    internal void Draw(in WindowFrame frame) => _painter.Draw(in frame, this.Show, _nameOf);
+    internal void Draw(in WindowFrame frame) => _painter.Draw(in frame, this.Show, _nameOf, this.Focus);
 }
