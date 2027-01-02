@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -9,6 +10,7 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Generators;
@@ -18,7 +20,7 @@ namespace Carbon.Maps.Generators;
 /// size and frequency of the surface, so that a tile of it lies under the same tile. Its ground is a function of seed, tile
 /// and the small record of the tile's cell, which its workers make ahead of the walkers.
 /// </summary>
-public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
+public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites, IPlaceWorld
 {
     private const float ShallowDepth = 0.03f;
     private const float DeepDepth = 0.12f;
@@ -98,6 +100,9 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
     public PointOfInterestResolver? Landmarks => null;
 
     /// <inheritdoc/>
+    public IReadOnlyList<PlaceSites> Places => _ground.Ruins;
+
+    /// <inheritdoc/>
     CaveEntranceResolver? IWorldGenerator.Caves => _caves;
 
     /// <inheritdoc/>
@@ -155,7 +160,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
                 int x = baseX + lx;
                 UnderworldTile ground = _ground.SampleTile(x, y);
                 chunk.SetTile(lx, ly, this.TileOf(x, y, ground));
-                if (!_ground.IsLanding(x, y) && UnderworldScatter.TryPlace(this.Seed, x, y, in ground, size, out MapProp prop))
+                if (!_ground.IsKeptBare(x, y) && UnderworldScatter.TryPlace(this.Seed, x, y, in ground, size, out MapProp prop))
                 {
                     chunk.Props.Add(prop);
                 }

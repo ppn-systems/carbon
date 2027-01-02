@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Noise;
 
 namespace Carbon.Maps.Underworld;
@@ -41,7 +42,12 @@ internal sealed class UnderworldGround
         _rock = new FractalNoise2D(seed ^ Salt);
         _terrace = new FractalNoise2D(seed ^ Salt ^ 0x9E3779B97F4A7C15UL);
         _ragged = new FractalNoise2D(seed ^ Salt ^ 0x94D049BB133111EBUL);
+        UnderworldRuinSites homes = new(seed, PlaceKind.LeftHome, cells, _lakes, this.Regions, others: null);
+        this.Ruins = [homes, new UnderworldRuinSites(seed, PlaceKind.MinersCamp, cells, _lakes, this.Regions, homes)];
     }
+
+    /// <summary>Gets the ruins, whose yards are level bare floor.</summary>
+    public UnderworldRuinSites[] Ruins { get; }
 
     public UnderworldRegions Regions { get; }
 
@@ -50,7 +56,7 @@ internal sealed class UnderworldGround
         (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
         UnderworldCell cell = _cells.GetCell(cellX, cellY);
         UnderworldRegion region = this.Regions.RegionAt(tileX, tileY, out float seaBorder);
-        if (this.IsOnWay(in cell, tileX, tileY))
+        if (this.IsOnWay(in cell, tileX, tileY) || this.IsYard(tileX, tileY))
         {
             return new UnderworldTile(region, UnderworldSoil.Way, 0);
         }
@@ -69,12 +75,28 @@ internal sealed class UnderworldGround
         return new UnderworldTile(region, UnderworldSoil.Floor, raised ? (byte)1 : (byte)0);
     }
 
-    /// <summary>Whether a tile lies on the floor round a hub, which nothing stands on.</summary>
+    /// <summary>Whether a tile lies on the floor round a hub or in a ruin's yard, which nothing grows on.</summary>
+    public bool IsKeptBare(int tileX, int tileY) => this.IsYard(tileX, tileY) || this.IsLanding(tileX, tileY);
+
+    /// <summary>Whether a tile lies on the floor round a hub.</summary>
     public bool IsLanding(int tileX, int tileY)
     {
         (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
         UnderworldCell cell = _cells.GetCell(cellX, cellY);
         return IsLanding(in cell, tileX, tileY);
+    }
+
+    private bool IsYard(int tileX, int tileY)
+    {
+        foreach (UnderworldRuinSites ruins in this.Ruins)
+        {
+            if (ruins.IsYard(tileX, tileY))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsLanding(in UnderworldCell cell, int tileX, int tileY) =>
@@ -108,7 +130,8 @@ internal sealed class UnderworldGround
         return PassesAny(in cell, place, WayHalfWidth + (WayRagged * widening));
     }
 
-    private static bool PassesAny(in UnderworldCell cell, Vector2 place, float reach)
+    /// <summary>Gets whether a place lies within <paramref name="reach"/> tiles of a way of the cell.</summary>
+    internal static bool PassesAny(in UnderworldCell cell, Vector2 place, float reach)
     {
         foreach (UnderworldWay way in cell.Ways)
         {

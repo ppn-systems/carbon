@@ -22,4 +22,10 @@ public enum PlaceKind : byte
 
     /// <summary>A stone temple that went under the deep sea (ADR-211).</summary>
     SunkenTemple = 4,
+
+    /// <summary>A home of those left under the ground on the Night of the Cut Ropes (ADR-227 D12).</summary>
+    LeftHome = 5,
+
+    /// <summary>A camp of miners in the underworld, with a fire and a cache (ADR-227 D12).</summary>
+    MinersCamp = 6,
 }
