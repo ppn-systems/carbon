@@ -119,7 +119,7 @@ internal sealed class MonsterTargetWidget
         RectangleF card = new(x, y, CardW, CardH);
         ColorRgba edge = _activeTarget.AttackAnimRemaining > 0f ? UiPalette.HpFill : this.RankColor();
         HudPlate.Draw(spriteBatch, skin, in card, edge: edge, opacity: opacity);
-        skin.DrawFill(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), HudCardColors.Well.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), CardColors.Well.WithAlphaFactor(opacity));
     }
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)
@@ -247,7 +247,7 @@ internal sealed class MonsterTargetWidget
 
     private ColorRgba RankColor() => _activeTarget.Kind == EntityKind.Monster
         ? UiPalette.ResolveMonsterRankAppearance(_activeTarget.Rank).Accent
-        : (_activeTarget.Kind == EntityKind.Npc ? HudCardColors.Brass : UiPalette.TextMuted);
+        : (_activeTarget.Kind == EntityKind.Npc ? CardColors.Brass : UiPalette.TextMuted);
 
     private static CompiledVectorRig? ResolveRig(IVectorArtLibrary? art, RaceCatalog? races, in RemoteEntityView target, out CharacterPalette palette)
     {

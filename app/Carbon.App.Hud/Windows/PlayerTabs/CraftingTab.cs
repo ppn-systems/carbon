@@ -19,7 +19,7 @@ using Carbon.Items.Crafting;
 namespace Carbon.App.Hud.Windows.PlayerTabs;
 
 /// <summary>The player window's Crafting tab.</summary>
-public sealed class CraftingTab : HudPlayerTab
+public sealed class CraftingTab : PlayerTab
 {
     // A frame further from the last one than this is the window opening again.
     private const float ReopenedAfter = 0.25f;
@@ -72,7 +72,7 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override bool IsCapturingText => this.IsShowing && this.Search.IsFocused;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         if (f.AnimTime - _lastDrawn > ReopenedAfter)
         {
@@ -111,19 +111,19 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override TextFieldBuffer? TextField => this.Search;
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         _widget.Scroll(notches);
         return true;
     }
 
-    internal override void HandleDrag(in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+    internal override void HandleDrag(in WindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void HandleConfirm(in HudWindowInput p) => this.Search.IsFocused = false;
+    internal override void HandleConfirm(in WindowInput p) => this.Search.IsFocused = false;
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
-        if (p.Button != HudMouseButton.Left)
+        if (p.Button != ClickButton.Left)
         {
             return false;
         }
@@ -147,7 +147,7 @@ public sealed class CraftingTab : HudPlayerTab
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         _widget.CollectFocus(targets, width, height);
         RectangleF window = Frame(width, height);

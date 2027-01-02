@@ -34,7 +34,7 @@ internal sealed class InnBoardWidget(KnownVillages? villages)
     private readonly string[] _ways = new string[InnBoardLayout.Cards];
     private readonly int[] _points = new int[InnBoardLayout.Cards];
 
-    public void Render(in HudWindowFrame f, BoardReading? reading, (int X, int Y) tile, bool pointerDown)
+    public void Render(in WindowFrame f, BoardReading? reading, (int X, int Y) tile, bool pointerDown)
     {
         this.Word(reading, tile);
         RectangleF panel = InnBoardLayout.Panel(f.ViewportWidth, f.ViewportHeight);

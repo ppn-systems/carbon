@@ -54,7 +54,7 @@ internal sealed class SpendDialog(bool hasStepper = false)
         return part == UiDialogPart.Confirm && _asked.IsDoubleClick(now) ? UiDialogPart.Body : part;
     }
 
-    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
+    public void CollectFocus(FocusTargets targets, int viewportWidth, int viewportHeight)
     {
         UiDialogLayout layout = this.Layout(viewportWidth, viewportHeight);
         targets.Add(layout.Cancel);
@@ -69,7 +69,7 @@ internal sealed class SpendDialog(bool hasStepper = false)
     }
 
     /// <summary>Draws the dialog over its window; <paramref name="content"/> is read only while it is open.</summary>
-    public void Draw(in HudWindowFrame f, in UiDialogContent content, in SpendAmount amount, bool pointerDown)
+    public void Draw(in WindowFrame f, in UiDialogContent content, in SpendAmount amount, bool pointerDown)
     {
         _panel.Update(this.IsOpen, in content, f.AnimTime, f.ReduceMotion);
         if (!_panel.IsVisible)

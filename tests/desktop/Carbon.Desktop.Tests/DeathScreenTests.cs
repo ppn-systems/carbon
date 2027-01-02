@@ -36,10 +36,10 @@ public sealed class DeathScreenTests : IDisposable
 
     // The screen reads the death from the port it was built with, so the HUD stands on the session the test sends through.
     private readonly RecordingWorldSession _session = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public DeathScreenTests() =>
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>());
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>());
 
     public void Dispose()
     {
@@ -290,7 +290,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         _session.LocalDeath = new DeathView(DeathCause.Monster, 40);
         RecordingWorldSession session = _session;
-        _hud.Elements.DeathScreen.Step(new HudStep(1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+        _hud.Elements.DeathScreen.Step(new ElementStep(1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
 
         _hud.Input.MoveFocus(session.Death, backwards: false, Width, Height);
         _hud.Input.TryGetFocusPoint(session.Death, Width, Height, out _).Should().BeFalse("no button is shown yet");
@@ -305,7 +305,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         foreach (float frameDt in (float[])[1f / 60f, DeathMotion.FallSeconds + DeathMotion.RiseSeconds])
         {
-            _hud.Elements.DeathScreen.Step(new HudStep(frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+            _hud.Elements.DeathScreen.Step(new ElementStep(frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
         }
 
         _hud.Elements.DeathScreen.TakesConfirm.Should().BeTrue();

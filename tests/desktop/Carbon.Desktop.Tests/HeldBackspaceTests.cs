@@ -24,14 +24,14 @@ namespace Carbon.Desktop.Tests;
 public sealed class HeldBackspaceTests : IDisposable
 {
     private readonly SubstituteWorldSession _world = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public HeldBackspaceTests()
     {
         _world.Inner.Items.Returns(new SyncedItemCatalog());
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
     }
 
     public void Dispose()
@@ -57,7 +57,7 @@ public sealed class HeldBackspaceTests : IDisposable
             buffer.AppendChar('1').Should().BeTrue();
         }
 
-        HudTyping entry = _hud.Typing;
+        TypingRouting entry = _hud.Typing;
 
         entry.Press(new EditingKeyPress(EditingKey.Backspace));
         bool[] down = new bool[512];
@@ -74,7 +74,7 @@ public sealed class HeldBackspaceTests : IDisposable
     [Fact]
     public void KeyHeldFromBeforeTheChatLineOpened_DoesNotRepeatIntoIt()
     {
-        HudTyping entry = _hud.Typing;
+        TypingRouting entry = _hud.Typing;
         bool[] down = new bool[512];
         down[(int)Key.Left] = true;
         entry.Step(new KeyboardSnapshot(down, new bool[512]), 0.016f);

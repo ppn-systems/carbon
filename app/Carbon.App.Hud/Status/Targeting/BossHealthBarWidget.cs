@@ -61,7 +61,7 @@ internal sealed class BossHealthBarWidget
     private CompiledVectorRig? _rig;
 
     /// <summary>Gets or sets where the bar starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.TopMargin;
+    public float Top { get; set; } = TopCardStack.TopMargin;
 
     /// <summary>Gets the bar's place in the top stack.</summary>
     public TopCard Card => _motion.IsVisible ? new TopCard(BarW, PanelH) : default;
@@ -140,7 +140,7 @@ internal sealed class BossHealthBarWidget
         RectangleF panel = this.Panel(viewportWidth);
         float opacity = _motion.Opacity;
         HudPlate.Draw(spriteBatch, skin, in panel, opacity: opacity);
-        skin.DrawFill(spriteBatch, Well(in panel), HudCardColors.Well.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, Well(in panel), CardColors.Well.WithAlphaFactor(opacity));
     }
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)

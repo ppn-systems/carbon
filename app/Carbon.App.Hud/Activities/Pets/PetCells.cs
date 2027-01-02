@@ -25,7 +25,7 @@ internal static class PetCells
     private static readonly ColorRgba s_filled = new(255, 255, 255, 14);
     private static readonly ColorRgba s_chip = new(6, 8, 13, 220);
 
-    public static void DrawSkin(in HudWindowFrame f, in PetWindowLayout layout, PetView pets, int selected)
+    public static void DrawSkin(in WindowFrame f, in PetWindowLayout layout, PetView pets, int selected)
     {
         for (int i = 0; i < PetWindowLayout.Cells; i++)
         {
@@ -51,7 +51,7 @@ internal static class PetCells
         }
     }
 
-    public static void DrawFigures(in HudWindowFrame f, in PetWindowLayout layout, PetView pets)
+    public static void DrawFigures(in WindowFrame f, in PetWindowLayout layout, PetView pets)
     {
         if (f.Art is null)
         {
@@ -65,7 +65,7 @@ internal static class PetCells
         }
     }
 
-    public static void DrawText(in HudWindowFrame f, in PetWindowLayout layout, PetView pets, PetWords words)
+    public static void DrawText(in WindowFrame f, in PetWindowLayout layout, PetView pets, PetWords words)
     {
         for (int i = 0; i < pets.Slots.Count && i < PetWindowLayout.Cells; i++)
         {
@@ -86,7 +86,7 @@ internal static class PetCells
     }
 
     // Each sign has its own shape and place on a dark chip, so none is told by colour alone.
-    private static void Signs(in HudWindowFrame f, in RectangleF cell, in PetSlotView pet, bool isOut)
+    private static void Signs(in WindowFrame f, in RectangleF cell, in PetSlotView pet, bool isOut)
     {
         if (isOut)
         {
@@ -106,12 +106,12 @@ internal static class PetCells
 
     private static RectangleF Trouble(in RectangleF cell) => new(cell.Right - Chip - 4f, cell.Y + 4f, Chip, Chip);
 
-    private static void Sign(in HudWindowFrame f, in RectangleF chip, UiPixelGlyph glyph, ColorRgba color)
+    private static void Sign(in WindowFrame f, in RectangleF chip, UiPixelGlyph glyph, ColorRgba color)
     {
         f.Skin.DrawFill(f.SpriteBatch, in chip, s_chip);
         UiPixelGlyphs.DrawIn(f.SpriteBatch, f.Skin, glyph, in chip, color);
     }
 
-    private static void Text(in HudWindowFrame f, string text, Vector2 at, float width, ColorRgba color) =>
+    private static void Text(in WindowFrame f, string text, Vector2 at, float width, ColorRgba color) =>
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, f.Font, text, at, width, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
 }

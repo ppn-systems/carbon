@@ -11,7 +11,7 @@ using Carbon.App.Input;
 namespace Carbon.App.Gameplay.Input;
 
 /// <summary>The jump key, whose double press toggles flight in creative mode.</summary>
-internal sealed class CreativeFlight(IWorldCombatView view, IHeroRequests hero, Action<string, NoticeTone> notify, HudUiState hudState, AutomationOptions options)
+internal sealed class CreativeFlight(IWorldCombatView view, IHeroRequests hero, Action<string, NoticeTone> notify, HudState hudState, AutomationOptions options)
 {
     private float _sinceLastPress = 999f;
 

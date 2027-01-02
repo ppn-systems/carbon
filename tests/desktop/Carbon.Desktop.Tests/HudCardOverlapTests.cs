@@ -48,10 +48,10 @@ public sealed class HudCardOverlapTests
     [InlineData(1920, 1080, false)]
     public void TopCards_RouteBannerAndEnvelope_NeverOverlap(int width, int height, bool minimap)
     {
-        RectangleF anchor = minimap ? HudColumnLayout.GetMinimapFrameRect(width) : HudColumnLayout.GetClockRect(width, showMinimap: false);
+        RectangleF anchor = minimap ? RightColumnLayout.GetMinimapFrameRect(width) : RightColumnLayout.GetClockRect(width, showMinimap: false);
         RectangleF bannerOwn = MinimapNavigationBanner.GetRect(width, minimap);
-        RectangleF clock = HudColumnLayout.GetClockRect(width, minimap);
-        HudTopStack stack = new();
+        RectangleF clock = RightColumnLayout.GetClockRect(width, minimap);
+        TopCardStack stack = new();
         List<string> overlaps = [];
 
         for (int boss = 0; boss <= 1; boss++)
@@ -83,7 +83,7 @@ public sealed class HudCardOverlapTests
                     }
                 }
 
-                float[] tops = [HudColumnLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
+                float[] tops = [RightColumnLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
                 List<RectangleF> rects =
                 [
                     MinimapNavigationBanner.GetRect(width, minimap, stack.SideTop),
@@ -98,7 +98,7 @@ public sealed class HudCardOverlapTests
                     // A rift with both the dropped-link banner and the download pill stacks past a 720 canvas; they must still not overlap.
                     if (cards[1].Height <= 0f || cards[2].Height <= 0f || cards[4].Height <= 0f)
                     {
-                        rects[i].Bottom.Should().BeLessThan(HudBarLayout.GetVitalsTop(height));
+                        rects[i].Bottom.Should().BeLessThan(BottomBarLayout.GetVitalsTop(height));
                     }
 
                     for (int j = i + 1; j < rects.Count; j++)
@@ -118,39 +118,39 @@ public sealed class HudCardOverlapTests
     [Fact]
     public void TopCards_KeepTheirOwnPlace_WhenNothingIsAboveThem()
     {
-        HudTopStack stack = new();
+        TopCardStack stack = new();
         stack.Arrange(new TopCards(default, default, default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
-        stack.Target.Should().Be(HudTopStack.TopMargin);
+        stack.Target.Should().Be(TopCardStack.TopMargin);
         stack.SideTop.Should().Be(0f, "the target card does not reach the route banner");
     }
 
     [Fact]
     public void Toasts_StartUnderTheFootOfTheTopStack()
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
         hud.Surface.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
         float top = hud.Elements.Toasts.Anchor(1280, 720).Top;
 
-        top.Should().Be(hud.Surface.TopStack.Target + s_targetCard.Height + HudColumnLayout.Gap);
+        top.Should().Be(hud.Surface.TopStack.Target + s_targetCard.Height + RightColumnLayout.Gap);
     }
 
     [Fact]
     public void WarCard_BehindAWindow_HoldsNoPlaceAtTheTop()
     {
-        HudUiState state = new() { GuildWar = War() };
-        HudFrameStepper.WarCardOf(state).Height.Should().BeGreaterThan(0f);
+        HudState state = new() { GuildWar = War() };
+        FrameStepper.WarCardOf(state).Height.Should().BeGreaterThan(0f);
 
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.State.Windows.Open(hud.ForgeWindow);
-        HudFrameStepper.WarCardOf(state).Height.Should().Be(0f);
+        FrameStepper.WarCardOf(state).Height.Should().Be(0f);
 
         // The window is closed but still animating out.
         hud.State.Windows.Close(hud.ForgeWindow);
         hud.State.Windows.Transition.Step(true, 1f);
         hud.State.Windows.Transition.Step(false, 0.001f);
-        HudFrameStepper.WarCardOf(state).Height.Should().Be(0f);
+        FrameStepper.WarCardOf(state).Height.Should().Be(0f);
     }
 
     private static GuildWarView War() => new(
@@ -168,10 +168,10 @@ public sealed class HudCardOverlapTests
         RectangleF chat = ChatPanelLayout.GetPanelRect(1280, 720);
         for (int members = 0; members <= SocialLimits.MaxPartyMembers; members++)
         {
-            HudLeftColumn column = new();
+            LeftColumn column = new();
             column.Arrange(chat.Y, targets, members, pet: true);
 
-            column.Bottom.Should().BeLessThanOrEqualTo(chat.Y - HudLeftColumn.ChatClearance, "{0} targets, {1} members", targets, members);
+            column.Bottom.Should().BeLessThanOrEqualTo(chat.Y - LeftColumn.ChatClearance, "{0} targets, {1} members", targets, members);
             List<RectangleF> frames = [PlayerFrameWidget.Rect];
             if (targets > 0)
             {
@@ -191,7 +191,7 @@ public sealed class HudCardOverlapTests
             frames.Add(PetFrameWidget.Rect(column.PetTop));
             for (int i = 0; i < frames.Count; i++)
             {
-                frames[i].X.Should().Be(HudLeftColumn.X);
+                frames[i].X.Should().Be(LeftColumn.X);
                 for (int j = 0; j < i; j++)
                 {
                     Overlap(frames[i], frames[j]).Should().BeFalse("{0} targets, {1} members: frames {2} and {3}", targets, members, j, i);
@@ -204,7 +204,7 @@ public sealed class HudCardOverlapTests
     public void LeftColumn_ShrinksThePartyRows_OnlyWhenTheChatBoxIsNear()
     {
         float chatTop = ChatPanelLayout.GetPanelRect(1280, 720).Y;
-        HudLeftColumn column = new();
+        LeftColumn column = new();
 
         column.Arrange(chatTop, targets: 0, members: 2, pet: false);
         column.Party.RowHeight.Should().Be(PartyLayout.FullRow);

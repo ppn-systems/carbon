@@ -124,7 +124,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         PinnedTrackerWidget tracker = new(cards);
         cards.Step(_world, _world, null);
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
-        HudColumnFit fit = new();
+        RightColumnFit fit = new();
         fit.SetPins([tracker.FullHeight(0)]);
         fit.Arrange(100f, 600f, cardAboveTop: 40f);
         using GeometryBatch geometry = new(_device);
@@ -179,7 +179,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
 
                 string title = GameText.Get("quest." + quest.Id + ".title");
                 string word = quest.Kind == QuestGoalKind.Talk ? string.Empty : GameText.Get("quest.turn_in");
-                drawn.Count(static q => q.Color == HudCardColors.Brass.PackedValue)
+                drawn.Count(static q => q.Color == CardColors.Brass.PackedValue)
                     .Should().Be((title + word).Count(static c => c != ' '), "every letter of \"{0}\" is drawn and none is replaced by dots", title);
             }
         }
@@ -366,7 +366,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         PinnedTrackerWidget pinned = new(cards);
         WorldBossWidget boss = new();
         WorldBossView view = new(WorldBossPhase.Active, "monster.slime", default, s_now.AddSeconds(90), 500, 200, 3, 12, true, 40L, 2, 4);
-        HudColumnFit fit = new();
+        RightColumnFit fit = new();
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         using NineSliceUiSkin skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         using GeometryBatch geometry = new(_device);

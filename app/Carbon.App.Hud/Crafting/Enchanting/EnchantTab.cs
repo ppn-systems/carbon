@@ -142,7 +142,7 @@ internal sealed class EnchantTab : IForgeTab
     // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
     public void Sent() => this.Effects.BeginPending();
 
-    public void CollectFocus(HudFocusTargets targets, in ForgeContext context)
+    public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
         for (int i = 0; i < ChoiceCount; i++)

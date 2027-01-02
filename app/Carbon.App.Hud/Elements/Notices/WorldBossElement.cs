@@ -8,11 +8,11 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>The scheduled world boss card in the right-hand column (ADR-102).</summary>
-internal sealed class WorldBossElement(HudColumn column, IWorldTerrainView terrain) : HudElementView
+internal sealed class WorldBossElement(RightColumn column, IWorldTerrainView terrain) : ElementView
 {
     private readonly WorldBossWidget _widget = new();
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (terrain.WorldBoss.View.IsShown)
         {
@@ -21,7 +21,7 @@ internal sealed class WorldBossElement(HudColumn column, IWorldTerrainView terra
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (terrain.WorldBoss.View is { IsShown: true } boss)
         {

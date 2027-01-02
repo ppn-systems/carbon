@@ -32,7 +32,7 @@ internal static class SceneCheck
     /// <param name="session">The session.</param>
     /// <param name="chatOffer">Whether chat holds an open invitation.</param>
     /// <param name="windowReported">Whether a driver answers for the asked window.</param>
-    public static string? Missing(ToolWords words, AutomationOptions options, HudUiState state, IWorldSession session, bool chatOffer, bool windowReported)
+    public static string? Missing(ToolWords words, AutomationOptions options, HudState state, IWorldSession session, bool chatOffer, bool windowReported)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(state);
@@ -61,7 +61,7 @@ internal static class SceneCheck
     }
 
     // The scenes that need the server or another player to answer.
-    private static string? MissingFromOthers(AutomationOptions options, HudUiState state, IWorldSession session, bool chatOffer)
+    private static string? MissingFromOthers(AutomationOptions options, HudState state, IWorldSession session, bool chatOffer)
     {
         if (options.OpenRepair != RepairVenue.None && state.Windows.Current is not RepairWindow)
         {
@@ -96,10 +96,10 @@ internal static class SceneCheck
     }
 
     /// <summary>Gets whether <paramref name="modal"/> is a window this check can tell is open.</summary>
-    public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudUiState()) is not null;
+    public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudState()) is not null;
 
     // sealed_chest is a notice over the world. A window a driver stages is not listed: the driver answers for it.
-    private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
+    private static bool? IsModalOpen(string modal, HudState state) => modal switch
     {
         "settings" or "options" or "controls" or "audio" or "mods" => state.Windows.Current is SettingsWindow,
         "map" => state.Windows.Current is WorldMapWindow,

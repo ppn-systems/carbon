@@ -160,8 +160,8 @@ public sealed class UnderwaterViewTests
         using GeometryCapture capture = new();
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.12f));
-        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), SettingsFiles.With(files => files.Settings.Settings.Display.ReduceMotion = reduce), null!), world);
-        HudFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+        UnderwaterVeilElement veil = new(new HudSurface(new HudState(), SettingsFiles.With(files => files.Settings.Settings.Display.ReduceMotion = reduce), null!), world);
+        ElementFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 
         // The shafts start on the top edge, where no bubble reaches.
         System.Numerics.Vector2[] Shafts(float time) =>
@@ -183,8 +183,8 @@ public sealed class UnderwaterViewTests
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.15f));
         world.Sky.TimeHour.Returns(12f);
-        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), world);
-        HudFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+        UnderwaterVeilElement veil = new(new HudSurface(new HudState(), PlayerFiles.InMemory(), null!), world);
+        ElementFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 
         uint[] day = [.. capture.Draw(_ => veil.DrawGeometry(frame)).Select(v => v.Color)];
         uint[] night = [.. capture.Draw(_ => veil.DrawGeometry(frame with { NightDepth = 1f })).Select(v => v.Color)];
@@ -252,21 +252,21 @@ public sealed class UnderwaterViewTests
     [InlineData(2560, 1440)]
     public void GetOxygenBarRect_SitsAboveTheVitalsClearOfTheHotbarStatusStripAndColumn(int width, int height)
     {
-        RectangleF bar = HudBarLayout.GetOxygenBarRect(width, height);
-        RectangleF emptySkillBar = HudBarLayout.GetSkillBarFrameRect(width, height, visibleSlotCount: 0);
-        RectangleF fullSkillBar = HudBarLayout.GetSkillBarFrameRect(width, height, HudBarLayout.SkillBarSlotCount);
-        float vitalsTop = HudBarLayout.GetVitalsTop(height);
+        RectangleF bar = BottomBarLayout.GetOxygenBarRect(width, height);
+        RectangleF emptySkillBar = BottomBarLayout.GetSkillBarFrameRect(width, height, visibleSlotCount: 0);
+        RectangleF fullSkillBar = BottomBarLayout.GetSkillBarFrameRect(width, height, BottomBarLayout.SkillBarSlotCount);
+        float vitalsTop = BottomBarLayout.GetVitalsTop(height);
         RectangleF hotbarCard = new(((width - 526f) * 0.5f) - 7f, height - 54f - 16f - 7f, 526f + 14f, 54f + 14f);
 
         emptySkillBar.Width.Should().Be(0f, "no bar renders when no skills are assigned");
         bar.Bottom.Should().BeLessThan(fullSkillBar.Y, "the oxygen bar sits above the skill bar and vitals cluster");
-        fullSkillBar.X.Should().Be(HudBarLayout.GetVitalsStartX(width), "the 9-slot skill bar aligns left with the Level / HP / MP vitals row");
-        fullSkillBar.Bottom.Should().BeApproximately(vitalsTop - HudColumnLayout.Gap, 0.5f, "sits right above the Level / HP / MP vitals row");
+        fullSkillBar.X.Should().Be(BottomBarLayout.GetVitalsStartX(width), "the 9-slot skill bar aligns left with the Level / HP / MP vitals row");
+        fullSkillBar.Bottom.Should().BeApproximately(vitalsTop - RightColumnLayout.Gap, 0.5f, "sits right above the Level / HP / MP vitals row");
         Overlaps(fullSkillBar, hotbarCard).Should().BeFalse("skill bar above vitals never overlaps the centered hotbar");
         Overlaps(bar, fullSkillBar).Should().BeFalse();
         Overlaps(bar, hotbarCard).Should().BeFalse();
-        Overlaps(bar, HudColumnLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows)).Should().BeFalse();
-        Overlaps(bar, HudColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse();
+        Overlaps(bar, RightColumnLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows)).Should().BeFalse();
+        Overlaps(bar, RightColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse();
         (bar.X + (bar.Width * 0.5f)).Should().BeApproximately(width * 0.5f, 1f, "the bar is centred like the vitals");
     }
 
@@ -338,9 +338,9 @@ public sealed class UnderwaterViewTests
             SkillBarWidget widget = new();
 
             // 0 equipped skills -> zero-width frame and no hit-testable slot above Level/HP/MP.
-            HudBarLayout.GetSkillBarFrameRect(1920, 1080, 0).Width.Should().Be(0f);
-            float expectedX = HudBarLayout.GetVitalsStartX(1920);
-            float expectedBottom = HudBarLayout.GetVitalsTop(1080) - HudColumnLayout.Gap;
+            BottomBarLayout.GetSkillBarFrameRect(1920, 1080, 0).Width.Should().Be(0f);
+            float expectedX = BottomBarLayout.GetVitalsStartX(1920);
+            float expectedBottom = BottomBarLayout.GetVitalsTop(1080) - RightColumnLayout.Gap;
             widget.TryHitTestSkill(fake, new Vector2(expectedX + 12f, expectedBottom - 12f), 1920, 1080, out _).Should().BeFalse();
 
             // Assign skills to sparse high indices (slot 2 and slot 7) -> compacts to 2 visible slots above Level/HP/MP.
@@ -349,14 +349,14 @@ public sealed class UnderwaterViewTests
             fake.EquippedSkills[2] = SkillCatalog.WhirlwindId;
             fake.EquippedSkills[7] = TestSkillIds.IronAegisId;
 
-            RectangleF frame2 = HudBarLayout.GetSkillBarFrameRect(1920, 1080, 2);
+            RectangleF frame2 = BottomBarLayout.GetSkillBarFrameRect(1920, 1080, 2);
             frame2.X.Should().BeApproximately(expectedX, 0.01f);
             frame2.Bottom.Should().BeApproximately(expectedBottom, 0.01f);
 
-            RectangleF vis0 = HudBarLayout.GetSkillBarSlotRect(in frame2, 0, 1920);
-            RectangleF vis1 = HudBarLayout.GetSkillBarSlotRect(in frame2, 1, 1920);
-            RectangleF frame9 = HudBarLayout.GetSkillBarFrameRect(1920, 1080, 9);
-            RectangleF vis2 = HudBarLayout.GetSkillBarSlotRect(in frame9, 2, 1920);
+            RectangleF vis0 = BottomBarLayout.GetSkillBarSlotRect(in frame2, 0, 1920);
+            RectangleF vis1 = BottomBarLayout.GetSkillBarSlotRect(in frame2, 1, 1920);
+            RectangleF frame9 = BottomBarLayout.GetSkillBarFrameRect(1920, 1080, 9);
+            RectangleF vis2 = BottomBarLayout.GetSkillBarSlotRect(in frame9, 2, 1920);
 
             widget.TryHitTestSkill(fake, new Vector2(vis0.X + (vis0.Width * 0.5f), vis0.Y + (vis0.Height * 0.5f)), 1920, 1080, out ushort id0).Should().BeTrue();
             id0.Should().Be(SkillCatalog.WhirlwindId);

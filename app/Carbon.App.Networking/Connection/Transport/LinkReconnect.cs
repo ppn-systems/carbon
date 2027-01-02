@@ -9,6 +9,7 @@ using Carbon.App.Networking.Connection.Auth;
 using Carbon.App.Networking.Core.Transport;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.S2C;
+using Nalix.Abstractions.Exceptions;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 
@@ -115,6 +116,14 @@ internal sealed class LinkReconnect(
 
             _links.Tcp.HeroInWorld(true);
             return tcp;
+        }
+        catch (ServerIdentityException ex)
+        {
+            // Not a lost line, so no further try: someone answers in the server's place, or its key was replaced.
+            await Console.Error.WriteLineAsync($"[Auth] Reconnect stopped: {ex.Message}").ConfigureAwait(false);
+            _ = _state.GiveUp();
+            _notify(HudNotice.Error(GameText.Get("auth.server_unreachable")));
+            return null;
         }
         finally
         {

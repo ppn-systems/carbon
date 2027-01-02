@@ -59,7 +59,7 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
 
     public override void Leave() => _openLan.Dismiss();
 
-    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public override void CollectStops(FocusTargets targets, float ox, float oy)
     {
         for (int i = 0; i < EntryCount; i++)
         {

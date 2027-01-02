@@ -9,7 +9,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>
-public sealed class BuildPaletteElement : HudElementView
+public sealed class BuildPaletteElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldInventoryView _inventory;
@@ -26,7 +26,7 @@ public sealed class BuildPaletteElement : HudElementView
         _palette = palette;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (_surface.State.IsBuildPaletteShown)
         {
@@ -34,7 +34,7 @@ public sealed class BuildPaletteElement : HudElementView
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (_surface.State.IsBuildPaletteShown)
         {
@@ -42,7 +42,7 @@ public sealed class BuildPaletteElement : HudElementView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (_surface.State.IsBuildPaletteShown)
         {

@@ -36,7 +36,7 @@ internal sealed class SkillPageView
     private readonly CachedText _rank = new();
     private readonly UiGlyphQueue _signs = new();
 
-    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill)
+    public void DrawSkin(in WindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill)
     {
         RectangleF page = layout.Page;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in page);
@@ -49,7 +49,7 @@ internal sealed class SkillPageView
     }
 
     public void DrawGeometry(
-        in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, RankMoments moments, in SkillMomentStyle style)
+        in WindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, RankMoments moments, in SkillMomentStyle style)
     {
         byte rank = _combat.Growth.GetSkillRank(skill.Id);
         ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
@@ -67,7 +67,7 @@ internal sealed class SkillPageView
             moments.PipSwell(skill.Id, f.AnimTime, style.ReduceMotion));
     }
 
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill, bool isOwnWorld = false)
+    public void DrawText(in WindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill, bool isOwnWorld = false)
     {
         byte rank = _combat.Growth.GetSkillRank(skill.Id);
         RectangleF name = layout.Name;
@@ -98,7 +98,7 @@ internal sealed class SkillPageView
         _signs.Draw(f.SpriteBatch, f.Skin);
     }
 
-    private void DrawFacts(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank)
+    private void DrawFacts(in WindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank)
     {
         _ = _facts.Update(skill, rank, _combat.LocalPlayerMaxMana, _combat.LocalPlayerMaxStamina);
         for (int i = 0; i < _facts.Lines.Count; i++)
@@ -107,7 +107,7 @@ internal sealed class SkillPageView
         }
     }
 
-    private void Line(in HudWindowFrame f, string text, in RectangleF box, ColorRgba color) =>
+    private void Line(in WindowFrame f, string text, in RectangleF box, ColorRgba color) =>
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, text, new Vector2(box.X, box.Y), box.Width, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
 }

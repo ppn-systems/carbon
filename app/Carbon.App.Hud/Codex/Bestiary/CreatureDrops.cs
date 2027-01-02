@@ -130,7 +130,7 @@ internal sealed class CreatureDrops
         return true;
     }
 
-    public void CollectFocus(HudFocusTargets targets, CodexCellGrid grid, in CreatureStudy study)
+    public void CollectFocus(FocusTargets targets, CodexCellGrid grid, in CreatureStudy study)
     {
         int drops = study.Drops(_codex).Length;
         for (int d = 0; grid.TryGet(d, drops, out _, out RectangleF cell); d++)

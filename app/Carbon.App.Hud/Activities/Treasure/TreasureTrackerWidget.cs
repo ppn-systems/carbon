@@ -23,7 +23,7 @@ public sealed class TreasureTrackerWidget
     /// <summary>Card height.</summary>
     public const float Height = 78f;
 
-    private const float Width = HudColumnLayout.ColumnWidth;
+    private const float Width = RightColumnLayout.ColumnWidth;
     private const float ButtonHeight = 24f;
 
     private readonly CachedText _title = new();
@@ -32,7 +32,7 @@ public sealed class TreasureTrackerWidget
     private readonly CachedText _giveUp = new();
 
     /// <summary>Gets the card.</summary>
-    public static RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, Height);
+    public static RectangleF Rect(int viewportWidth, float top) => RightColumnLayout.GetCardRect(viewportWidth, top, Height);
 
     /// <summary>Whether <paramref name="point"/> is on the card, which is drawn while a hunt is shown.</summary>
     internal static bool Covers(in TreasureView hunt, int viewportWidth, float top, Vector2 point) =>
@@ -58,7 +58,7 @@ public sealed class TreasureTrackerWidget
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
         RectangleF card = Rect(viewportWidth, top);
-        HudPlate.Draw(spriteBatch, skin, in card, edge: HudCardColors.Brass);
+        HudPlate.Draw(spriteBatch, skin, in card, edge: CardColors.Brass);
         if (!hunt.IsHunting)
         {
             return;

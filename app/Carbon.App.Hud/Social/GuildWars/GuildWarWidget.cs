@@ -52,7 +52,7 @@ internal sealed class GuildWarWidget
     {
         ArgumentNullException.ThrowIfNull(war);
         float height = war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended ? FieldHeight : ShortHeight;
-        return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), HudColumnLayout.TopMargin, Width, height);
+        return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), RightColumnLayout.TopMargin, Width, height);
     }
 
     /// <summary>Whether <paramref name="point"/> is on the panel, which is drawn while there is a war.</summary>

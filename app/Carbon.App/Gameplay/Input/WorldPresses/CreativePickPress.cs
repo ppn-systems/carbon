@@ -21,7 +21,7 @@ internal sealed class CreativePickPress(
     IWorldTerrainView terrain,
     IWorldCombatView combat,
     IWorldInventoryView inventory,
-    HudOverlayRenderer hud, PointerOverHud pointer) : IPressHandler
+    HudOverlay hud, PointerOverHud pointer) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {

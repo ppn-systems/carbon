@@ -24,7 +24,7 @@ namespace Carbon.App.Hud.Activities.Bounties;
 /// </summary>
 internal sealed class BountyTrackerWidget
 {
-    private const float Width = HudColumnLayout.ColumnWidth;
+    private const float Width = RightColumnLayout.ColumnWidth;
     private const float Padding = 10f;
 
     /// <summary>Height of one contract's card with its target on one line.</summary>
@@ -34,15 +34,15 @@ internal sealed class BountyTrackerWidget
     private const float NameLineHeight = 17f;
 
     /// <summary>Height of the plate that says the contract waits.</summary>
-    internal const float WaitsHeight = HudColumnLayout.BountyWaitsHeight;
+    internal const float WaitsHeight = RightColumnLayout.BountyWaitsHeight;
 
     private const float NoteLineHeight = 15f;
     private const float NameGap = 8f;
 
     private readonly CachedText _header = new();
     private readonly CachedText _readyLabel = new();
-    private readonly HudTwoLineText _waitsLines = new();
-    private readonly HudTwoLineText[] _rowNameLines = CreateLines();
+    private readonly CachedTwoLineText _waitsLines = new();
+    private readonly CachedTwoLineText[] _rowNameLines = CreateLines();
     private readonly float[] _rowHeights = new float[BountyBoardLayout.MaxSlots];
     private readonly BountyObjectiveKind[] _rowKinds = new BountyObjectiveKind[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowTargets = new ushort[BountyBoardLayout.MaxSlots];
@@ -57,7 +57,7 @@ internal sealed class BountyTrackerWidget
 
     /// <summary>Gets the card of an accepted contract that starts at <paramref name="top"/>.</summary>
     public static RectangleF Rect(int viewportWidth, float top, float height = CardHeight) =>
-        HudColumnLayout.GetCardRect(viewportWidth, top, height);
+        RightColumnLayout.GetCardRect(viewportWidth, top, height);
 
     /// <summary>Gets the room the target's name has beside a count or a word for "ready" of <paramref name="countWidth"/>.</summary>
     internal static float NameWidth(float countWidth) => Width - (Padding * 2f) - MathF.Ceiling(countWidth) - NameGap;
@@ -98,7 +98,7 @@ internal sealed class BountyTrackerWidget
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         IBountySession bounties,
-        HudColumnFit fit,
+        RightColumnFit fit,
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -116,11 +116,11 @@ internal sealed class BountyTrackerWidget
             }
 
             RectangleF card = Rect(viewportWidth, fit.BountyRowTop(row), fit.BountyRowHeight(row));
-            ColorRgba accent = c.IsReadyToClaim ? HudCardColors.Good : BountyTierPalette.For(c.Tier).Accent;
+            ColorRgba accent = c.IsReadyToClaim ? CardColors.Good : BountyTierPalette.For(c.Tier).Accent;
             HudPlate.Draw(spriteBatch, skin, in card, edge: accent);
             RectangleF track = new(card.X + Padding, card.Bottom - 10f, card.Width - (Padding * 2f), 4f);
             float ratio = c.RequiredCount > 0 ? Math.Clamp((float)c.CurrentCount / c.RequiredCount, 0f, 1f) : 0f;
-            skin.DrawFill(spriteBatch, in track, HudCardColors.Track);
+            skin.DrawFill(spriteBatch, in track, CardColors.Track);
             skin.DrawFill(spriteBatch, track with { Width = MathF.Round(track.Width * ratio) }, accent);
             row++;
         }
@@ -128,7 +128,7 @@ internal sealed class BountyTrackerWidget
         // The word that the contract waits sits on its own plate under the last card.
         if (fit.WaitsShown)
         {
-            RectangleF waits = HudColumnLayout.GetCardRect(viewportWidth, fit.WaitsTop, WaitsHeight);
+            RectangleF waits = RightColumnLayout.GetCardRect(viewportWidth, fit.WaitsTop, WaitsHeight);
             HudPlate.Draw(spriteBatch, skin, in waits);
         }
     }
@@ -138,7 +138,7 @@ internal sealed class BountyTrackerWidget
         SpriteBatch spriteBatch,
         BitmapFont font,
         IBountySession bounties,
-        HudColumnFit fit,
+        RightColumnFit fit,
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -163,7 +163,7 @@ internal sealed class BountyTrackerWidget
             spriteBatch.DrawOutlinedString(font, header, new Vector2(x + Padding, ry + 6f), style.Accent, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
             string countText = _rowCountsText[row];
-            HudTwoLineText name = _rowNameLines[row];
+            CachedTwoLineText name = _rowNameLines[row];
             float countWidth = font.MeasureString(countText, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
             UiText.DrawTruncatedOutlinedString(spriteBatch, font, name.First, new Vector2(x + Padding, ry + NameTop), NameWidth(countWidth), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             if (name.Lines > 1)
@@ -171,7 +171,7 @@ internal sealed class BountyTrackerWidget
                 UiText.DrawTruncatedOutlinedString(spriteBatch, font, name.Second, new Vector2(x + Padding, ry + NameTop + NameLineHeight), Width - (Padding * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             }
 
-            ColorRgba countCol = c.IsReadyToClaim ? HudCardColors.Good : HudCardColors.Brass;
+            ColorRgba countCol = c.IsReadyToClaim ? CardColors.Good : CardColors.Brass;
             spriteBatch.DrawOutlinedString(font, countText, new Vector2(MathF.Floor(x + Width - Padding - countWidth), ry + NameTop), countCol, UiPalette.TextOutline, UiMetrics.BodyScale);
             row++;
         }
@@ -185,12 +185,12 @@ internal sealed class BountyTrackerWidget
         }
     }
 
-    private static HudTwoLineText[] CreateLines()
+    private static CachedTwoLineText[] CreateLines()
     {
-        HudTwoLineText[] lines = new HudTwoLineText[BountyBoardLayout.MaxSlots];
+        CachedTwoLineText[] lines = new CachedTwoLineText[BountyBoardLayout.MaxSlots];
         for (int i = 0; i < lines.Length; i++)
         {
-            lines[i] = new HudTwoLineText();
+            lines[i] = new CachedTwoLineText();
         }
 
         return lines;

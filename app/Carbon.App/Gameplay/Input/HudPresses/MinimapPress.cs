@@ -6,7 +6,7 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 namespace Carbon.App.Gameplay.Input.HudPresses;
 
 /// <summary>A click on the radar opens the world map.</summary>
-internal sealed class MinimapPress(HudOverlayRenderer hud) : IPressHandler
+internal sealed class MinimapPress(HudOverlay hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {

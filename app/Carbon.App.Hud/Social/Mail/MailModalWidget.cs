@@ -34,7 +34,7 @@ internal sealed class MailModalWidget
     private readonly MailWritePage _write;
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
-    public void Render(in HudWindowFrame f, MailContents contents, MailViewState view, bool pointerDown)
+    public void Render(in WindowFrame f, MailContents contents, MailViewState view, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);

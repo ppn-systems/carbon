@@ -21,7 +21,7 @@ using Carbon.Progression.Quests;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The quest book (ADR-107): pointer, wheel and focus of the list and the letter.</summary>
-public sealed class QuestWindow : HudWindow
+public sealed class QuestWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly QuestModalWidget _widget;
@@ -72,7 +72,7 @@ public sealed class QuestWindow : HudWindow
         this.HandIn.Reset();
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         QuestView view = _quests.View;
         this.HandIn.Follow(view.Received ? view.Completed : 0, f.AnimTime);
@@ -92,7 +92,7 @@ public sealed class QuestWindow : HudWindow
     }
 
     // What the page is about: the quest that is read, with its buttons when it is the one the player is on.
-    private QuestPage? PageOf(in HudWindowFrame f)
+    private QuestPage? PageOf(in WindowFrame f)
     {
         QuestView view = _quests.View;
         QuestCatalog quests = _quests.Catalog;
@@ -135,7 +135,7 @@ public sealed class QuestWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => QuestWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || QuestWindowLayout.Close(in panel).Contains(p.Mouse))
@@ -201,7 +201,7 @@ public sealed class QuestWindow : HudWindow
         return true;
     }
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         this.Sync(_quests, in panel);
@@ -209,7 +209,7 @@ public sealed class QuestWindow : HudWindow
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         RectangleF panel = QuestWindowLayout.Panel(width, height);
         this.Sync(_quests, in panel);

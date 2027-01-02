@@ -28,12 +28,12 @@ internal sealed class MinimapNavigationBanner
     internal static RectangleF GetRect(int viewportWidth, bool showMinimap = true, float minTop = 0f)
     {
         RectangleF anchor = showMinimap
-            ? HudColumnLayout.GetMinimapFrameRect(viewportWidth)
-            : HudColumnLayout.GetClockRect(viewportWidth, showMinimap: false);
+            ? RightColumnLayout.GetMinimapFrameRect(viewportWidth)
+            : RightColumnLayout.GetClockRect(viewportWidth, showMinimap: false);
         const float bannerW = 174f;
         const float bannerH = 34f;
         // The mail envelope has the place beside the clock, so the banner stays left of its column.
-        RectangleF clock = HudColumnLayout.GetClockRect(viewportWidth, showMinimap);
+        RectangleF clock = RightColumnLayout.GetClockRect(viewportWidth, showMinimap);
         float right = Social.Mail.MailIconWidget.Rect(in clock).X - 6f;
         return new RectangleF(MathF.Max(8f, right - bannerW), MathF.Max(anchor.Y, minTop), bannerW, bannerH);
     }

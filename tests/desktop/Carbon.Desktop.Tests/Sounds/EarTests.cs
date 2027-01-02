@@ -58,7 +58,7 @@ public sealed class EarTests
         WorldSoundDirector director = new(audio);
         WorldSoundProbe probe = new(crowd.Session);
 #pragma warning disable CA2000 // It holds no unmanaged state in a test.
-        HudUiState hud = new();
+        HudState hud = new();
 #pragma warning restore CA2000
         Passer[] walking = new Passer[NearestPassers.Capacity];
         FireworkView[] sky = new FireworkView[24];
@@ -103,7 +103,7 @@ public sealed class EarTests
         session.Inner.RemoteEntities.Returns(remotes);
         WorldSoundDirector director = new(sound.Audio);
         WorldSoundProbe probe = new(session);
-        HudUiState hud = new();
+        HudState hud = new();
 #pragma warning restore CA2000
         for (int i = 0; i < 40; i++)
         {

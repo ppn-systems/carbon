@@ -37,8 +37,8 @@ internal sealed class QuestTrackerWidget
     private readonly CachedLabel<(string Id, int Version)> _title = new();
     private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, bool Horn, int Version)> _goal = new();
     private readonly CachedLabel<(int Key, int Version)> _turnIn = new();
-    private readonly HudTwoLineText _titleLines = new();
-    private readonly HudTwoLineText _goalLines = new();
+    private readonly CachedTwoLineText _titleLines = new();
+    private readonly CachedTwoLineText _goalLines = new();
     private string _key = string.Empty;
     private string _turnInText = string.Empty;
     private float _capWidth;
@@ -52,7 +52,7 @@ internal sealed class QuestTrackerWidget
     public float Height { get; private set; }
 
     /// <summary>Gets the card.</summary>
-    public static RectangleF Rect(int viewportWidth, float top, float height = MaxHeight) => HudColumnLayout.GetCardRect(viewportWidth, top, height);
+    public static RectangleF Rect(int viewportWidth, float top, float height = MaxHeight) => RightColumnLayout.GetCardRect(viewportWidth, top, height);
 
     /// <summary>Gets whether the tracker takes its place in the right-hand column.</summary>
     public static bool IsShown(IQuestSession quests)
@@ -101,7 +101,7 @@ internal sealed class QuestTrackerWidget
         }
 
         RectangleF card = Rect(viewportWidth, top, this.Height);
-        ColorRgba accent = _ready ? HudCardColors.Good : HudCardColors.Brass;
+        ColorRgba accent = _ready ? CardColors.Good : CardColors.Brass;
         HudPlate.Draw(spriteBatch, skin, in card, edge: accent);
         RectangleF cap = this.CapRect(in card);
         skin.DrawFill(spriteBatch, in cap, UiPalette.SlotFill);
@@ -109,7 +109,7 @@ internal sealed class QuestTrackerWidget
         if (_progress >= 0f)
         {
             RectangleF track = new(card.X + Padding, card.Bottom - BarHeight - 6f, card.Width - (Padding * 2f), BarHeight);
-            skin.DrawFill(spriteBatch, in track, HudCardColors.Track);
+            skin.DrawFill(spriteBatch, in track, CardColors.Track);
             skin.DrawFill(spriteBatch, track with { Width = MathF.Round(track.Width * _progress) }, accent);
         }
     }
@@ -128,15 +128,15 @@ internal sealed class QuestTrackerWidget
         float width = TextWidth;
         ColorRgba outline = UiPalette.TextOutline;
         float titleWidth = TitleWidth(_capWidth);
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleLines.First, new Vector2(x, card.Y + TitleTop), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleLines.First, new Vector2(x, card.Y + TitleTop), titleWidth, CardColors.Brass, outline, UiMetrics.BodyScale);
         if (_titleLines.Lines > 1)
         {
-            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleLines.Second, new Vector2(x, card.Y + TitleTop + LineHeight), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleLines.Second, new Vector2(x, card.Y + TitleTop + LineHeight), titleWidth, CardColors.Brass, outline, UiMetrics.BodyScale);
         }
 
         RectangleF cap = this.CapRect(in card);
         UiText.DrawCenteredText(spriteBatch, font, _key, in cap, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
-        ColorRgba goalColor = _ready ? HudCardColors.Good : UiPalette.TextPrimary;
+        ColorRgba goalColor = _ready ? CardColors.Good : UiPalette.TextPrimary;
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.First, new Vector2(x, card.Y + _goalTop), width, goalColor, outline, UiMetrics.BodyScale);
         if (_goalLines.Lines > 1)
         {
@@ -146,12 +146,13 @@ internal sealed class QuestTrackerWidget
         if (_ready)
         {
             int line = _goalLines.Lines - (_wordOnItsOwnLine ? 0 : 1);
-            spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(x + width - _turnInWidth, card.Y + _goalTop + (line * LineHeight) + 1f), HudCardColors.Brass, outline, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(x + width - _turnInWidth, card.Y + _goalTop + (line * LineHeight) + 1f), CardColors.Brass,
+                outline, UiMetrics.CaptionScale);
         }
     }
 
     /// <summary>Gets the room of the card's goal lines.</summary>
-    internal static float TextWidth => HudColumnLayout.ColumnWidth - (Padding * 2f);
+    internal static float TextWidth => RightColumnLayout.ColumnWidth - (Padding * 2f);
 
     /// <summary>Gets the room of the title's lines, beside the key cap of <paramref name="capWidth"/>.</summary>
     internal static float TitleWidth(float capWidth) => TextWidth - capWidth - 6f;

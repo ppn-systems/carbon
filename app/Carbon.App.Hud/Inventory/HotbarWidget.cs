@@ -266,7 +266,7 @@ internal sealed class HotbarWidget
     }
 
     /// <summary>Draws the card of the hovered slot's item, clear of the hotbar and the skill bar.</summary>
-    internal void DrawCard(in HudWindowFrame frame, IWorldInventoryView inventory, int hoveredSlot)
+    internal void DrawCard(in WindowFrame frame, IWorldInventoryView inventory, int hoveredSlot)
     {
         ItemSlot item = hoveredSlot >= 0 ? inventory.GetInventorySlot(hoveredSlot) : ItemSlot.Empty;
         if (item.IsEmpty)
@@ -278,7 +278,7 @@ internal sealed class HotbarWidget
         RectangleF anchor = SlotRect(hoveredSlot, inventory.SelectedHotbarSlot, frame.ViewportWidth, frame.ViewportHeight);
         // The card stands clear of the plate and of the skill bar above it.
         RectangleF plate = PlateRect(frame.ViewportWidth, frame.ViewportHeight);
-        RectangleF skills = HudBarLayout.GetSkillBarFrameRect(frame.ViewportWidth, frame.ViewportHeight);
+        RectangleF skills = BottomBarLayout.GetSkillBarFrameRect(frame.ViewportWidth, frame.ViewportHeight);
         float left = MathF.Min(plate.Left, skills.Left);
         float top = MathF.Min(plate.Top, skills.Top);
         RectangleF keepClear = new(left, top, MathF.Max(plate.Right, skills.Right) - left, plate.Bottom - top);

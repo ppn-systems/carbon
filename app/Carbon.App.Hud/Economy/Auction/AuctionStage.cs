@@ -28,7 +28,7 @@ internal sealed class AuctionStage(IHudDisplay surface, IWorldInventoryView inve
     private string _name = string.Empty;
 
     /// <summary>Takes what stands on the stage this frame.</summary>
-    public void Read(in HudWindowFrame f, in ItemSlot item, string name, AuctionDone done)
+    public void Read(in WindowFrame f, in ItemSlot item, string name, AuctionDone done)
     {
         ArgumentNullException.ThrowIfNull(done);
         _thing = ItemCellState.Of(inventory.Items.Rules, in item);
@@ -40,10 +40,10 @@ internal sealed class AuctionStage(IHudDisplay surface, IWorldInventoryView inve
         }
     }
 
-    public static void DrawSkin(in HudWindowFrame f, in AuctionLayout layout) =>
+    public static void DrawSkin(in WindowFrame f, in AuctionLayout layout) =>
         ThingStage.DrawWell(f.SpriteBatch, f.Skin, layout.Stage);
 
-    public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout)
+    public void DrawIcons(in WindowFrame f, in AuctionLayout layout)
     {
         if (_thing.Empty)
         {
@@ -57,7 +57,7 @@ internal sealed class AuctionStage(IHudDisplay surface, IWorldInventoryView inve
             f.AnimTime, in style);
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout)
     {
         if (_thing.Empty)
         {

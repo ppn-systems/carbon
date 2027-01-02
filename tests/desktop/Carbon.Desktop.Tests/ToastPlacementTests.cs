@@ -45,29 +45,29 @@ public sealed class ToastPlacementTests
     [InlineData(1920, 1080, false)]
     public void FiveToasts_WithEveryCardShown_CoverNoCardAndNoColumnPanel(int width, int height, bool showMinimap)
     {
-        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
+        using HudOverlay hud = Hud(new HudState(), showMinimap);
 
         (float right, float top) = hud.Elements.Toasts.Anchor(width, height);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
 
-        List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap), MailIconWidget.Rect(HudColumnLayout.GetClockRect(width, showMinimap))];
+        List<RectangleF> column = [RightColumnLayout.GetClockRect(width, showMinimap), MailIconWidget.Rect(RightColumnLayout.GetClockRect(width, showMinimap))];
         if (showMinimap)
         {
-            column.Add(HudColumnLayout.GetMinimapFrameRect(width));
+            column.Add(RightColumnLayout.GetMinimapFrameRect(width));
         }
 
-        column.Add(HudColumnLayout.GetStatusStripRect(width, showMinimap, rows: 2));
-        float cardTop = HudColumnLayout.GetStackBottom(width, showMinimap, statusRows: 2) + HudColumnLayout.Gap;
+        column.Add(RightColumnLayout.GetStatusStripRect(width, showMinimap, rows: 2));
+        float cardTop = RightColumnLayout.GetStackBottom(width, showMinimap, statusRows: 2) + RightColumnLayout.Gap;
         column.Add(TreasureTrackerWidget.Rect(width, cardTop));
-        cardTop += TreasureTrackerWidget.Height + HudColumnLayout.Gap;
+        cardTop += TreasureTrackerWidget.Height + RightColumnLayout.Gap;
         column.Add(WorldBossWidget.Rect(width, cardTop, WorldBossPhase.Active));
-        cardTop += WorldBossWidget.HeightOf(WorldBossPhase.Active) + HudColumnLayout.Gap;
+        cardTop += WorldBossWidget.HeightOf(WorldBossPhase.Active) + RightColumnLayout.Gap;
         column.Add(QuestTrackerWidget.Rect(width, cardTop));
-        cardTop += QuestTrackerWidget.MaxHeight + HudColumnLayout.Gap;
+        cardTop += QuestTrackerWidget.MaxHeight + RightColumnLayout.Gap;
         for (int row = 0; row < 3; row++)
         {
-            column.Add(BountyTrackerWidget.Rect(width, cardTop + (row * (BountyTrackerWidget.CardHeight + HudColumnLayout.Gap))));
+            column.Add(BountyTrackerWidget.Rect(width, cardTop + (row * (BountyTrackerWidget.CardHeight + RightColumnLayout.Gap))));
         }
 
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
@@ -93,7 +93,7 @@ public sealed class ToastPlacementTests
         try
         {
             using BitmapFont font = Bake();
-            using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
+            using HudOverlay hud = Hud(new HudState(), showMinimap: true);
 
             RectangleF eventBox = LongestWorldEventBox(font, width);
             hud.Elements.WorldEvent.Show(NightEventKind.BloodMoon, NightEventPhase.Active);
@@ -112,21 +112,21 @@ public sealed class ToastPlacementTests
     [Fact]
     public void FiveToasts_WithNoBanner_KeepTheirPlace()
     {
-        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
+        using HudOverlay hud = Hud(new HudState(), showMinimap: true);
 
-        hud.Elements.Toasts.Anchor(1280, 720).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
+        hud.Elements.Toasts.Anchor(1280, 720).Top.Should().Be(RightColumnLayout.ToastBesideCardsTop);
     }
 
     [Fact]
     public void OverAWindow_TheColumnIsHiddenAndTheToastsKeepTheCorner()
     {
-        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
+        using HudOverlay hud = Hud(new HudState(), showMinimap: true);
         hud.State.Windows.Open(hud.SkillMasterWindow);
 
         (float right, float top) = hud.Elements.Toasts.Anchor(1280, 720);
 
-        right.Should().Be(1280f - HudColumnLayout.EdgeMargin);
-        top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
+        right.Should().Be(1280f - RightColumnLayout.EdgeMargin);
+        top.Should().Be(RightColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
     }
 
     // The plate over a catch hangs over the hero, who stands in the middle of the screen, and the longest one the game can
@@ -140,7 +140,7 @@ public sealed class ToastPlacementTests
     public void WhileACatchIsHeldUp_TheToastsStartInTheLowerHalf_AndGoBackAfter(int width, int height, bool showMinimap)
     {
         IWorldSession world = QuietWorld.Session();
-        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap, world);
+        using HudOverlay hud = Hud(new HudState(), showMinimap, world);
         world.IsReady.Returns(true);
         world.Fishing.View.Returns(new FishingView(FishingPhase.Caught, 0, 0, 534));
         (float Right, float Top) resting = hud.Elements.Toasts.Anchor(width, height);
@@ -150,11 +150,11 @@ public sealed class ToastPlacementTests
         hud.Elements.Toasts.Age(5f);
 
         top.Should().BeGreaterThanOrEqualTo(height * 0.5f);
-        right.Should().Be(width - HudColumnLayout.EdgeMargin);
+        right.Should().Be(width - RightColumnLayout.EdgeMargin);
         hud.Elements.Toasts.Anchor(width, height).Should().Be(resting, "the plate is gone");
     }
 
-    private static void AssertToastsClear(HudOverlayRenderer hud, int width, int height, params RectangleF[] banners)
+    private static void AssertToastsClear(HudOverlay hud, int width, int height, params RectangleF[] banners)
     {
         (float right, float top) = hud.Elements.Toasts.Anchor(width, height);
         using BitmapFont font = Bake();
@@ -212,7 +212,7 @@ public sealed class ToastPlacementTests
         return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(vi));
     }
 
-    private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap, IWorldSession? world = null) =>
+    private static HudOverlay Hud(HudState state, bool showMinimap, IWorldSession? world = null) =>
         new(world ?? QuietWorld.Session(), Substitute.For<IGraphicsDevice>(),
             new HudStores(string.Empty, TestMachine.Resources, SettingsFiles.With(files => files.Settings.Settings.Display.ShowMinimap = showMinimap)),
             Substitute.For<IVectorArtLibrary>(), state);

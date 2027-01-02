@@ -75,7 +75,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private void Backspace() => _input.EditingKeyTyped += Raise.Event<Action<EditingKeyPress>>(new EditingKeyPress(EditingKey.Backspace));
 
-    private int Carried => _scene.HudRenderer!.InventoryTab.CarriedSlot;
+    private int Carried => _scene.HudOverlay!.InventoryTab.CarriedSlot;
 
     [Fact]
     public void Bag_DraggedFromASlotToAnother_AsksForOneMove()
@@ -184,7 +184,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Death.View.Returns((DeathView?)null);
         this.Frame();
 
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
         this.Press(Key.E);
         this.Carried.Should().Be(-1);
     }
@@ -194,12 +194,12 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.OpenBagWith(ConsumableId(), 5);
         this.ClickWith(Key.ControlLeft, SlotAt(FirstSlot));
-        _scene.HudRenderer!.InventoryTab.Question.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.InventoryTab.Question.IsOpen.Should().BeTrue();
 
         this.Press(Key.Escape);
 
-        _scene.HudRenderer!.InventoryTab.Question.IsOpen.Should().BeFalse();
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.InventoryTab.Question.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
     }
 
     [Fact]
@@ -207,10 +207,10 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.OpenBagWith(ConsumableId(), 9);
         this.ClickWith(Key.ControlLeft, SlotAt(FirstSlot));
-        int asked = _scene.HudRenderer!.InventoryTab.Question.Quantity;
+        int asked = _scene.HudOverlay!.InventoryTab.Question.Quantity;
 
         this.Scroll(-1f);
-        int turned = _scene.HudRenderer!.InventoryTab.Question.Quantity;
+        int turned = _scene.HudOverlay!.InventoryTab.Question.Quantity;
         this.Press(Key.Enter);
 
         turned.Should().NotBe(asked);
@@ -247,17 +247,17 @@ public sealed partial class WorldGameplaySceneInputTests
     public void Crafting_TypedLettersGoToTheFocusedSearch_AndEscapeLeavesItFirst()
     {
         this.Press(Key.C);
-        _scene.HudRenderer!.CraftingTab.Search.IsFocused = true;
+        _scene.HudOverlay!.CraftingTab.Search.IsFocused = true;
 
         this.Type("ab/");
         this.Backspace();
 
-        _scene.HudRenderer!.CraftingTab.Search.Text.Should().Be("ab");
+        _scene.HudOverlay!.CraftingTab.Search.Text.Should().Be("ab");
         this.Hud.Chat.InputLine.IsTyping.Should().BeFalse();
 
         this.Press(Key.Escape);
-        _scene.HudRenderer!.CraftingTab.Search.IsFocused.Should().BeFalse();
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.CraftingTab.Search.IsFocused.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
     }
 
     [Fact]

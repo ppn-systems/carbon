@@ -40,11 +40,11 @@ public sealed class WindowFrameTests : IAsyncDisposable
     private static readonly RectangleF s_button = new(10f, 10f, 100f, 30f);
     private static readonly Vector2 s_inside = new(20f, 20f);
 
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
 
     public WindowFrameTests() =>
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
 
     private readonly RecordingWorldSession _session = new();
 
@@ -108,7 +108,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
 
         _hud.State.Windows.Current!.HitCloseButton(close, Width, Height).Should().BeTrue();
-        HudWindowInput click = new(close, Width, Height, LeftPressed: true, LeftHeld: true);
+        WindowInput click = new(close, Width, Height, LeftPressed: true, LeftHeld: true);
         _hud.Input.DeliverInput(in click);
 
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
@@ -167,13 +167,13 @@ public sealed class WindowFrameTests : IAsyncDisposable
                 return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
             case "forge":
                 ForgeAnvilModalWidget forge = new(world, world, new ItemCardFactory(world, world));
-                HudWindowFrame window0 = new(null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+                WindowFrame window0 = new(null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
                 ForgeFrame drawn = forge.Frame(in window0, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium);
                 forge.DrawGeometry(in drawn);
                 (float fx, float fy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
                 return ForgeAnvilLayout.GetCloseButtonRect(fx, fy);
             default:
-                HudWindowFrame frame = new(null, null!, batch, null!, null!, default, default, Width, Height, null, 0f, 1f);
+                WindowFrame frame = new(null, null!, batch, null!, null!, default, default, Width, Height, null, 0f, 1f);
                 new RepairModalWidget(world, new ItemCardFactory(world, world)).DrawGeometry(in frame, new RepairWindowState(), default, []);
                 (float rx, float ry) = RepairLayout.Origin(Width, Height);
                 return RepairLayout.CloseRect(rx, ry);

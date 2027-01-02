@@ -20,7 +20,7 @@ internal sealed class SessionFeeds(
     MenuNotice fileNotices,
     ScreenshotKeeper screenshots,
     WorldSceneRenderer world,
-    HudMap map,
+    LandMap map,
     ToastFeedWidget toasts,
     WorldSoundDirector? sound)
 {

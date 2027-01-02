@@ -17,7 +17,7 @@ internal static class LoadingMessage
     public const float LineHeight = 22f;
 
     /// <summary>Draws <paramref name="message"/> as an error, centred on <paramref name="line"/> and the line under it.</summary>
-    public static void Draw(SpriteBatch spriteBatch, BitmapFont font, HudTwoLineText lines, string message, RectangleF line, ColorRgba outline)
+    public static void Draw(SpriteBatch spriteBatch, BitmapFont font, CachedTwoLineText lines, string message, RectangleF line, ColorRgba outline)
     {
         ArgumentNullException.ThrowIfNull(lines);
         lines.Fit(font, message, Width, 1f);

@@ -48,8 +48,8 @@ public sealed class QuestBookScrollBarTests : IDisposable
     private readonly BitmapFont _font;
     private readonly GameFontSet _fonts;
     private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
 
     public QuestBookScrollBarTests()
     {
@@ -66,7 +66,7 @@ public sealed class QuestBookScrollBarTests : IDisposable
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
         _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
     }
 
     public void Dispose()
@@ -110,8 +110,8 @@ public sealed class QuestBookScrollBarTests : IDisposable
         window.Log.Range.First.Should().Be(0, "a pointer that is let go moves nothing");
     }
 
-    private static HudWindowInput Pointer(Vector2 mouse) => new(mouse, Width, Height);
+    private static WindowInput Pointer(Vector2 mouse) => new(mouse, Width, Height);
 
     private void Render(QuestWindow window, Vector2 mouse) =>
-        window.Render(new HudWindowFrame(null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f));
+        window.Render(new WindowFrame(null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f));
 }

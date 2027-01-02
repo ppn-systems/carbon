@@ -11,7 +11,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.App.Hud.Codex;
 
 /// <summary>What a codex page draws one frame from.</summary>
-internal readonly record struct CodexFrame(HudWindowFrame Window, CodexModalState State, CodexModalLayout Layout, bool PointerDown)
+internal readonly record struct CodexFrame(WindowFrame Window, CodexModalState State, CodexModalLayout Layout, bool PointerDown)
 {
     public IVectorArtLibrary? Art => this.Window.Art;
 

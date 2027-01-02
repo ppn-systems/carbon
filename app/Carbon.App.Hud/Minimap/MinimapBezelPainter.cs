@@ -21,7 +21,7 @@ internal static class MinimapBezelPainter
     private const float TickWidth = 2f;
     private const float TickLength = 6f;
 
-    private static readonly ColorRgba s_tick = HudCardColors.Brass;
+    private static readonly ColorRgba s_tick = CardColors.Brass;
     private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
     private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);
 
@@ -38,7 +38,7 @@ internal static class MinimapBezelPainter
         }
 
         MapRim.Ring(batch, centre, radius - 1f);
-        float outer = radius + HudColumnLayout.MapBezel;
+        float outer = radius + RightColumnLayout.MapBezel;
         batch.FillRectangle(new RectangleF(centre.X + outer - TickLength, centre.Y - (TickWidth * 0.5f), TickLength, TickWidth), s_tick);
         batch.FillRectangle(new RectangleF(centre.X - outer, centre.Y - (TickWidth * 0.5f), TickLength, TickWidth), s_tick);
         batch.FillRectangle(new RectangleF(centre.X - (TickWidth * 0.5f), centre.Y + outer - TickLength, TickWidth, TickLength), s_tick);

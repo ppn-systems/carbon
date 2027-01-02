@@ -79,12 +79,12 @@ public sealed class DeathMomentTests
     {
         using GeometryCapture capture = new();
         using UiScaleState scale = new(() => null);
-        using HudResourceSet resources = new(Substitute.For<IGraphicsDevice>(), scale, ownsUi: false, TestMachine.Resources);
-        HudSurface surface = new(new HudUiState(), PlayerFiles.InMemory(), resources);
+        using HudResources resources = new(Substitute.For<IGraphicsDevice>(), scale, ownsUi: false, TestMachine.Resources);
+        HudSurface surface = new(new HudState(), PlayerFiles.InMemory(), resources);
         surface.Death.Step(0f, down: true);
         surface.Death.Step(DeathMotion.FallSeconds, down: true);
         DeathVeilElement veil = new(surface);
-        HudFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null, CameraZoom: zoom);
+        ElementFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null, CameraZoom: zoom);
 
         float clear = capture.Draw(_ => veil.DrawGeometry(frame))
             .Where(v => (v.Color >> 24) == 0)
@@ -100,7 +100,7 @@ public sealed class DeathMomentTests
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
         StillWorld world = new() { RiftState = new RiftView { Phase = RiftPhase.Run } };
-        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        using HudOverlay hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         hud.State.Windows.Open(hud.PlayerWindow);
 
         long Draws()

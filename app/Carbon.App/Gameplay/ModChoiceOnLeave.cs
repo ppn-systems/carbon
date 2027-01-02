@@ -10,7 +10,7 @@ using Carbon.App.Menu.ModPacks;
 namespace Carbon.App.Gameplay;
 
 /// <summary>The pack choice of the pause menu's Mods page: read as the window opens, saved as the page is left.</summary>
-internal sealed class ModChoiceOnLeave(HudOverlayRenderer hud, ModChoiceStore store)
+internal sealed class ModChoiceOnLeave(HudOverlay hud, ModChoiceStore store)
 {
     private ModChoice Choice => hud.SettingsWindow.Widget.Mods.Choice;
 

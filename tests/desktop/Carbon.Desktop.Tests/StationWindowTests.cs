@@ -45,8 +45,8 @@ public sealed class StationWindowTests : IDisposable
     private static readonly Vector2 s_far = new(100_000f, 100_000f);
 
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
     private readonly ushort _ore;
     private readonly int _tileX;
     private readonly int _tileY;
@@ -62,7 +62,7 @@ public sealed class StationWindowTests : IDisposable
         _tileY = 10;
         this.StandAt(new Vector2((_tileX + 0.5f) * world.TileSize, (_tileY + 0.5f) * world.TileSize));
         _session.Social = Substitute.For<ISocialSession>();
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.UiScale.Resize(Width, Height);
     }
 
@@ -170,7 +170,7 @@ public sealed class StationWindowTests : IDisposable
         foreach (Action show in open)
         {
             show();
-            HudWindow window = _hud.State.Windows.Current!;
+            InGameWindow window = _hud.State.Windows.Current!;
 
             _hud.State.Windows.CloseOutOfReach();
 
@@ -325,7 +325,7 @@ public sealed class StationWindowTests : IDisposable
         _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerWindow);
     }
 
-    private void Sync(HudWindow window) => window.Sync(0.1f);
+    private void Sync(InGameWindow window) => window.Sync(0.1f);
 
     private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(WindowFrames.Of(in input, width, height));
 

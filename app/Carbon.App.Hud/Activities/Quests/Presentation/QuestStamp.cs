@@ -25,7 +25,7 @@ internal static class QuestStamp
 
     private static readonly ColorRgba s_ground = new(8, 20, 16, 235);
 
-    public static void DrawGeometry(in HudWindowFrame f, in RectangleF stage, float since, in ThingStageStyle style)
+    public static void DrawGeometry(in WindowFrame f, in RectangleF stage, float since, in ThingStageStyle style)
     {
         StageMoment moment = HandInMoment.Look(since, f.AnimTime, in style);
         if (!moment.Running)
@@ -49,7 +49,7 @@ internal static class QuestStamp
         Frame(batch, inner, ink.WithAlpha((byte)(alpha * 0.45f)), Cell, Cell);
     }
 
-    public static void DrawText(in HudWindowFrame f, in RectangleF stage, float since, in ThingStageStyle style)
+    public static void DrawText(in WindowFrame f, in RectangleF stage, float since, in ThingStageStyle style)
     {
         StageMoment moment = HandInMoment.Look(since, f.AnimTime, in style);
         if (!moment.Running)
@@ -66,7 +66,7 @@ internal static class QuestStamp
         f.SpriteBatch.DrawOutlinedString(f.Font, word, at, UiPalette.SuccessText.WithAlpha(alpha), UiPalette.TextOutline.WithAlpha(alpha), scale);
     }
 
-    private static RectangleF Plate(in HudWindowFrame f, in RectangleF stage, float scale)
+    private static RectangleF Plate(in WindowFrame f, in RectangleF stage, float scale)
     {
         float wide = f.Font.MeasureString(GameText.Get("quest.done"), TextLayoutOptions.Default, UiMetrics.TitleScale).Width + (PadX * 2f);
         float width = MathF.Round(wide * scale / Cell) * Cell;

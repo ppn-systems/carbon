@@ -221,7 +221,7 @@ internal sealed class ForgeAnvilModalWidget
     /// <summary>Takes that the request <see cref="Click"/> gave went out.</summary>
     public void Sent() => this.Shown.Sent();
 
-    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
+    public void CollectFocus(FocusTargets targets, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(targets);
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
@@ -237,7 +237,7 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     /// <summary>Builds what one drawn frame of the window works from.</summary>
-    internal ForgeFrame Frame(in HudWindowFrame window, bool pointerDown, bool reduceFlashes, GraphicsQuality sheen)
+    internal ForgeFrame Frame(in WindowFrame window, bool pointerDown, bool reduceFlashes, GraphicsQuality sheen)
     {
         (float ox, float oy) = ComputeOrigin(window.ViewportWidth, window.ViewportHeight);
         return new ForgeFrame(window, this.Context(ox, oy), pointerDown, reduceFlashes, sheen);

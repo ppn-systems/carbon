@@ -116,7 +116,7 @@ internal sealed class SkillMasterModalWidget
     }
 
     /// <summary>Lists everything of the window that the keyboard reaches and can press, in reading order.</summary>
-    public void CollectFocus(HudFocusTargets targets, IWorldCombatView combat, IWorldEconomyView economy, int viewportWidth, int viewportHeight)
+    public void CollectFocus(FocusTargets targets, IWorldCombatView combat, IWorldEconomyView economy, int viewportWidth, int viewportHeight)
     {
         _book.Populate(combat);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: false);
@@ -144,7 +144,7 @@ internal sealed class SkillMasterModalWidget
         targets.AddFixed(GetCloseRect(in window));
     }
 
-    public void Render(in HudWindowFrame f, bool pointerDown, in SkillMomentStyle style)
+    public void Render(in WindowFrame f, bool pointerDown, in SkillMomentStyle style)
     {
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: false);
         PlayerModalLayout window = layout.Window;
@@ -202,7 +202,7 @@ internal sealed class SkillMasterModalWidget
         return new RectangleF(close.X - width - MathF.Round(8f * s), layout.Oy + MathF.Round(7f * s), width, MathF.Round(24f * s));
     }
 
-    private void DrawTitleBar(in HudWindowFrame f, in PlayerModalLayout window, RectangleF shop)
+    private void DrawTitleBar(in WindowFrame f, in PlayerModalLayout window, RectangleF shop)
     {
         float s = window.Scale;
         UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, GameText.Get("skill_master.title"), window.ContentX, window.Oy, MathF.Round(200f * s), s);

@@ -13,9 +13,9 @@ namespace Carbon.Desktop.Tests;
 /// <summary>One player trade as the scene runs it each frame: the window follows the server, then the requests do.</summary>
 internal sealed class PlayerTradeDriver
 {
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
-    public PlayerTradeDriver(IWorldSession session, HudOverlayRenderer hud, TimeProvider clock)
+    public PlayerTradeDriver(IWorldSession session, HudOverlay hud, TimeProvider clock)
     {
         _hud = hud;
         this.Requests = new TradeRequests(session.PlayerTrade, hud, clock, cue => this.SfxCue?.Invoke(cue));

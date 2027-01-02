@@ -32,7 +32,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
 {
     private const uint Wood = 4U;
     private readonly RecordingWorldSession _world = new() { World = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)) };
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
 
     public FavoriteWiringTests()
     {
@@ -52,7 +52,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
 
         new TradeBasket().Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(1, "wood is a raw material");
 
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        using HudOverlay hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         hud.TradeWindow.Basket.Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(0);
     }
 
@@ -62,11 +62,11 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         _world[PlayerInventoryLayout.HotbarCount + 1] = new ItemSlot(5, 3);
         IChestSession storage = Substitute.For<IChestSession>();
         _world.Chests = storage;
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        using HudOverlay hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _ = hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
         RectangleF stack = InventoryModalLayout.GetQuickStackButtonRect(in layout);
-        HudWindowInput click = new(new Vector2(stack.X + (stack.Width * 0.5f), stack.Y + (stack.Height * 0.5f)), 1280, 720, LeftPressed: true);
+        WindowInput click = new(new Vector2(stack.X + (stack.Width * 0.5f), stack.Y + (stack.Height * 0.5f)), 1280, 720, LeftPressed: true);
 
         hud.Input.DeliverInput(in click);
 
@@ -86,7 +86,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         float tile = _world.ChunkWorld.TileSize;
         storage.Active.Returns(new ChestView((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, held));
         _world.Chests = storage;
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        using HudOverlay hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         hud.ChestWindow.Sync(0.1f);
         RectangleF button = ChestLayout.For(1280, 720).StoreMatching;
 

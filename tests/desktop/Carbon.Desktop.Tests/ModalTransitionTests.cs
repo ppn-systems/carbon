@@ -96,8 +96,8 @@ public sealed class ModalTransitionTests
     [Fact]
     public void DisplayedRepair_AfterCloseWhileAnimating_KeepsSnapshotOpen()
     {
-        HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
+        HudState state = new();
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.RepairWindow.Open(RepairVenue.Station);
         state.Windows.Step(0.05f);
 

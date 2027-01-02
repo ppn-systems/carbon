@@ -28,6 +28,6 @@ internal interface ICaptureSession
     /// <summary>Creates a menu-scene capture driver for <paramref name="sceneName"/> if active.</summary>
     IMenuSceneCapture? CreateMenuCapture(string sceneName);
 
-    /// <summary>Creates a world-scene capture driver once the HUD renderer has initialized.</summary>
-    IWorldSceneCapture? CreateWorldCapture(HudOverlayRenderer hud);
+    /// <summary>Creates a world-scene capture driver once the HUD has initialized.</summary>
+    IWorldSceneCapture? CreateWorldCapture(HudOverlay hud);
 }

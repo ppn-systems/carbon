@@ -76,7 +76,7 @@ internal abstract class SettingsPageView : IFocusSlider
     public virtual bool TakeKey(int index, EditingKey key) => false;
 
     /// <summary>Adds the stops of the page's rows for a window that walks them over a world.</summary>
-    public virtual void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public virtual void CollectStops(FocusTargets targets, float ox, float oy)
     {
     }
 
