@@ -57,8 +57,7 @@ internal static class MineCompiler
     }
 
     /// <summary>Whether an entrance may stand on a land.</summary>
-    internal static bool HoldsEntrance(BiomeKind biome) =>
-        biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern);
+    internal static bool HoldsEntrance(BiomeKind biome) => BiomeLand.IsOpenSurface(biome);
 
     private static List<MineBand> Bands(MineDocument document)
     {

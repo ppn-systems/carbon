@@ -624,7 +624,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 WorldSeed = 0UL,
                 WorldId = "duel",
                 WorldKind = kind,
-                GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
+                GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "procedural",
                 TickRate = TickRate,
                 ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,

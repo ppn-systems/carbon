@@ -19,7 +19,7 @@ public sealed class CellsAhead<TValue>(ChunkWorld2D world, int capacity, Func<in
     where TValue : struct
 {
     private readonly SiteCache<TValue> _cells = new(capacity);
-    private readonly ProceduralWorldGenerator? _workers = world.Generator as ProceduralWorldGenerator;
+    private readonly IAheadGenerator? _workers = world.Generator as IAheadGenerator;
 
     /// <summary>Gets what is known of a cell, working it out here when nobody has.</summary>
     /// <param name="cellX">Cell X.</param>
@@ -42,7 +42,7 @@ public sealed class CellsAhead<TValue>(ChunkWorld2D world, int capacity, Func<in
     }
 
     // Apart from Prepare so that its closures are allocated only for a new cell.
-    private void Start(ProceduralWorldGenerator workers, int cellX, int cellY)
+    private void Start(IAheadGenerator workers, int cellX, int cellY)
     {
         _ = _cells.Register(cellX, cellY, () => find(cellX, cellY));
         workers.RunAhead(() => _ = this.Get(cellX, cellY));

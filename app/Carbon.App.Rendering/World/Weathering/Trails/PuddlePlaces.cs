@@ -76,7 +76,8 @@ internal static class PuddlePlaces
     {
         MapTile tile = world.Ground.PeekTile(tx, ty);
         if (!tile.IsDryGround || tile.HeightLevel != level || SnowLand.Is(tile.Biome)
-            || tile.Biome is BiomeKind.DuneDesert or BiomeKind.BeachSand or BiomeKind.VolcanicAshland or BiomeKind.Cavern)
+            || tile.Biome is BiomeKind.DuneDesert or BiomeKind.BeachSand or BiomeKind.VolcanicAshland
+            || BiomeLand.IsUnderground(tile.Biome))
         {
             return false;
         }

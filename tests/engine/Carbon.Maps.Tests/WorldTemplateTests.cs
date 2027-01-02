@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Carbon.Maps.Worlds;
@@ -52,6 +53,34 @@ public sealed class WorldTemplateTests
         }
     }
 
+    [Fact]
+    public void Load_AWorldOfAnUnknownGenerator_IsRefused()
+    {
+        Action load = () => Load(World("up", "Overworld", "proceduall"));
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*'up'*'proceduall'*");
+    }
+
+    [Theory]
+    [InlineData(0.0008, 32, true)]
+    [InlineData(0.002, 32, false)]
+    [InlineData(0.0008, 16, false)]
+    public void Load_WorldsOfOneSeed_ShareFrequencyAndTileSize(double frequency, int tileSize, bool loads)
+    {
+        Action load = () => Load(
+            World("up", "Overworld", "procedural"),
+            World("arena", "Dungeon", "tower", frequency, tileSize));
+
+        if (loads)
+        {
+            load.Should().NotThrow();
+        }
+        else
+        {
+            load.Should().Throw<InvalidDataException>().WithMessage("*'arena'*'up'*");
+        }
+    }
+
     [Theory]
     [InlineData("skyhaven", true, 50501UL)]
     [InlineData("overworld", true, null)]
@@ -66,4 +95,12 @@ public sealed class WorldTemplateTests
         template.KeepsChanges.Should().Be(keeps);
         template.OwnSeed.Should().Be(own);
     }
+
+    private static string World(string id, string kind, string generator, double frequency = 0.0008, int tileSize = 32) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $$"""{ "worldId": "{{id}}", "worldKind": "{{kind}}", "generatorKind": "{{generator}}", "tileSize": {{tileSize}}, "frequency": {{frequency}} }""");
+
+    private static WorldTemplateCatalog Load(params string[] worlds) => WorldTemplateCatalog.LoadFromJson(
+        $$"""{ "journeys": { "waystoneSeconds": 5, "recallSeconds": 5, "balloonSeconds": 2, "breakDistance": 4 }, "worlds": [ {{string.Join(',', worlds)}} ] }""");
 }

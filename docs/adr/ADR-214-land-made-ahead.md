@@ -4,6 +4,7 @@
 - **Status**: Accepted (the owner accepted it on 2026-12-30)
 - **Builds on**: [ADR-114](ADR-114-landmark-sites-ahead-of-the-player.md), [ADR-045](ADR-045-prewarm-road-sites-off-the-tick.md)
 - **Scope**: `engine/Carbon.Maps`, `server/Carbon.Application/World`, `desktop/Carbon.Desktop.Networking/World`
+- **Amended by**: [ADR-227](ADR-227-a-world-under-the-mines.md) (2027-01-02: the underworld has background workers as well)
 
 ## Context
 
