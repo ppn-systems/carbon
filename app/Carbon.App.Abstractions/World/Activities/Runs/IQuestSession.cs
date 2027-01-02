@@ -26,7 +26,9 @@ public interface IQuestSession
     bool TryAccept();
 
     /// <summary>Turns the finished quest in at the giver.</summary>
-    bool TryTurnIn(ulong npcNetworkId);
+    /// <param name="npcNetworkId">The NPC the book was opened at, else 0.</param>
+    /// <param name="answer">The option picked where the hand-in asks a choice, else 0.</param>
+    bool TryTurnIn(ulong npcNetworkId, byte answer);
 
     /// <summary>Shows or hides the quest on the tracker.</summary>
     bool TryTrack(bool tracked);

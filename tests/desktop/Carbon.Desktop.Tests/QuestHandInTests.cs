@@ -35,7 +35,7 @@ public sealed class QuestHandInTests : IDisposable
         _ = _stage.World.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32f));
         _ = _stage.World.Inner.Monsters.Returns(new SyncedMonsterCatalog());
         _ = _stage.World.Inner.Quests.TryAccept().Returns(true);
-        _ = _stage.World.Inner.Quests.TryTurnIn(default).ReturnsForAnyArgs(true);
+        _ = _stage.World.Inner.Quests.TryTurnIn(default, default).ReturnsForAnyArgs(true);
         this.Stand(s_gather, progress: s_quests[s_gather].Count);
         this.Window.Open(0UL);
     }
@@ -72,7 +72,7 @@ public sealed class QuestHandInTests : IDisposable
 
         this.Window.Log.Chosen.Should().Be(s_gather + 1);
         _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryAccept();
-        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default, default);
         _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
         _ = _stage.World.Inner.Quests.DidNotReceiveWithAnyArgs().TrySkip();
     }
@@ -90,7 +90,7 @@ public sealed class QuestHandInTests : IDisposable
     {
         _stage.Draw(this.Window, Width, Height, at: 1f);
         this.Press(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)));
-        _ = _stage.World.Inner.Quests.Received(1).TryTurnIn(0UL);
+        _ = _stage.World.Inner.Quests.Received(1).TryTurnIn(0UL, 0);
     }
 
     private void Press(RectangleF rect)

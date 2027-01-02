@@ -48,15 +48,15 @@ internal sealed class QuestStage
 
     public static void DrawSkin(in WindowFrame f, in RectangleF stage) => ThingStage.DrawWell(f.SpriteBatch, f.Skin, in stage);
 
-    public void DrawGeometry(in WindowFrame f, in QuestPage page, in RectangleF stage, in ThingStageStyle style)
+    /// <summary>Draws <paramref name="subject"/>; it swells in again when <paramref name="of"/> is another than last time.</summary>
+    public void DrawGeometry(in WindowFrame f, string of, QuestSubject subject, in RectangleF stage, in ThingStageStyle style)
     {
-        if (!ReferenceEquals(_shown, page.Quest.Id))
+        if (!ReferenceEquals(_shown, of))
         {
-            _shown = page.Quest.Id;
+            _shown = of;
             _came = f.AnimTime;
         }
 
-        QuestSubject subject = page.Subject;
         Vector2 center = new(stage.Center.X, stage.Y + MathF.Round(stage.Height * Middle));
         float age = f.AnimTime - _came;
         float scale = ThingStageMotion.Scale(age, style.ReduceMotion);
