@@ -133,8 +133,10 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float minTy = _view.MinTileY;
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
-        // With no sun over it the land takes no daylight, which would tell the hour.
-        ColorRgba tint = skin.Mood.IsSunless ? s_sunless : MinimapDaylight.Tint(terrain.Sky.TimeHour);
+        // The cold of the underworld's mood stays its own; every other place without daylight shows the map as it is.
+        ColorRgba tint = skin.Mood.IsSunless
+            ? s_sunless
+            : MinimapDaylight.Tint(MinimapDaylight.Hour(terrain.Sky.TimeHour, terrain.WorldKind, skin.Mood));
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
             for (int cx = range.MinX; cx <= range.MaxX; cx++)
@@ -206,7 +208,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ArgumentNullException.ThrowIfNull(pose);
         ArgumentNullException.ThrowIfNull(quests);
         RectangleF map = RightColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        ColorRgba wash = mood.IsSunless ? default : MinimapDaylight.Wash(terrain.Sky.TimeHour);
+        ColorRgba wash = MinimapDaylight.Wash(MinimapDaylight.Hour(terrain.Sky.TimeHour, terrain.WorldKind, in mood));
         if (wash.A > 0)
         {
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
