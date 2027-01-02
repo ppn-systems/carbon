@@ -87,6 +87,33 @@ public sealed class LavaLurkerWorldTests(ITestOutputHelper output)
         total.Should().BeGreaterThanOrEqualTo(3, "the lakes around a walker hold some");
     }
 
+    [Fact]
+    public void Surface_OfAPoolInAnotherLand_HoldsNoLurker()
+    {
+        ChunkWorld2D ground = new(new UnderworldWorldGenerator(Seed), tileSize: Tile);
+        ChunkWorldSpawnSurface surface = new(ground, 0, 0);
+
+        surface.TrySampleSpawnLava(LavaTile(ground, fire: true), 0).Should().BeTrue();
+        surface.TrySampleSpawnLava(LavaTile(ground, fire: false), 0).Should().BeFalse("the lakes of the monsters are the Sea of Fire's");
+    }
+
+    private static Vector2 LavaTile(ChunkWorld2D world, bool fire)
+    {
+        for (int y = -600; y < 600; y++)
+        {
+            for (int x = -600; x < 600; x++)
+            {
+                MapTile tile = world.Ground.PeekTile(x, y);
+                if (tile.IsLava && tile.Biome == BiomeKind.SeaOfFire == fire && !world.Props.HasSolidPropAt(x, y))
+                {
+                    return TileSpace.Middle(x, y, Tile);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No such lava near the origin.");
+    }
+
     private static void OnlyDeepInLava(ChunkWorld2D ground, List<Vector2> born, ulong seed)
     {
         foreach (Vector2 at in born)
@@ -97,7 +124,7 @@ public sealed class LavaLurkerWorldTests(ITestOutputHelper output)
                 for (int dx = -3; dx <= 3; dx++)
                 {
                     MapTile tile = ground.Ground.PeekTile(tx + dx, ty + dy);
-                    BiomeLand.IsLava(in tile).Should().BeTrue("seed {0}: born at {1}", seed, at);
+                    tile.IsLava.Should().BeTrue("seed {0}: born at {1}", seed, at);
                 }
             }
         }
@@ -403,7 +430,7 @@ public sealed class LavaLurkerWorldTests(ITestOutputHelper output)
                     for (int dy = dx < 3 ? 0 : -3; dy <= (dx < 3 ? 0 : 3) && fits; dy++)
                     {
                         MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                        fits = BiomeLand.IsLava(in tile);
+                        fits = tile.IsLava && tile.Biome == BiomeKind.SeaOfFire;
                     }
                 }
 

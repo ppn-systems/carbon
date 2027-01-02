@@ -7,7 +7,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Generators;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -40,12 +39,12 @@ public sealed class UnderworldSoundTests
     [Fact]
     public void Lava_is_heard_from_the_nearest_tile_of_it_and_not_from_far_off()
     {
-        var world = new ChunkWorld2D(new UnderworldWorldGenerator(Seed));
-        (int X, int Y) lava = FindLava(world);
+        ChunkWorld2D world = new(new UnderworldWorldGenerator(Seed));
+        (int x, int y) = FindLava(world);
 
-        Vector2? beside = LavaSearch.Nearest(world, lava.X, lava.Y);
+        Vector2? beside = LavaSearch.Nearest(world, x, y);
 
-        beside.Should().Be(new Vector2((lava.X + 0.5f) * world.TileSize, (lava.Y + 0.5f) * world.TileSize));
+        beside.Should().Be(new Vector2((x + 0.5f) * world.TileSize, (y + 0.5f) * world.TileSize));
         LavaSearch.Nearest(new ChunkWorld2D(new ProceduralWorldGenerator(Seed)), 0, 0).Should().BeNull("the land above has no lava");
     }
 
@@ -57,7 +56,7 @@ public sealed class UnderworldSoundTests
             {
                 for (int dx = -r; dx <= r; dx += 4)
                 {
-                    if (BiomeLand.IsLava(world.Ground.PeekTile(dx, dy)))
+                    if (world.Ground.PeekTile(dx, dy).IsLava)
                     {
                         return (dx, dy);
                     }

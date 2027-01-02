@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.World.Activities;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Audio.Environment;
 using Carbon.App.Audio.Tracking;
 
@@ -37,6 +38,9 @@ public record struct WorldSoundFrame
 
     /// <summary>Gets or sets the fireworks in the sky, valid until the probe reads again.</summary>
     public ReadOnlyMemory<FireworkView> Fireworks { get; set; }
+
+    /// <summary>Gets or sets the charges burning and going off, valid until the probe reads again.</summary>
+    public ReadOnlyMemory<ChargeView> Charges { get; set; }
 
     /// <summary>Gets or sets what the hero has had made.</summary>
     public MadeGoods Made { get; set; }

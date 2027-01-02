@@ -64,6 +64,6 @@ public static class LavaWading
     private static bool IsLava(TileGround ground, int tileX, int tileY)
     {
         MapTile tile = ground.PeekTile(tileX, tileY);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 }

@@ -94,6 +94,9 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendWalletChangedEvent(ulong connectionId, long gold, long diamonds, ulong sequence) =>
         this.Record(nameof(SendWalletChangedEvent), connectionId, gold, diamonds, sequence);
 
+    public override void SendChargeLitEvent(ReadOnlySpan<ulong> recipientConnectionIds, in ChargeLitSnapshot charge) =>
+        this.Record(nameof(SendChargeLitEvent), recipientConnectionIds.ToArray(), charge);
+
     public override void SendEntityAttackPhaseEvent(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot) =>
         this.Record(nameof(SendEntityAttackPhaseEvent), recipientConnectionIds.ToArray(), snapshot);
 

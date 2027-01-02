@@ -103,6 +103,12 @@ internal sealed record BalanceProfile
     ];
 
     /// <summary>
+    /// Gets the great rocks a player breaks in an hour of mining (ADR-228): one who walks from rock to rock, well above
+    /// what the few rocks among the ore of one mine give.
+    /// </summary>
+    public double GreatRocksPerHour { get; init; } = 8d;
+
+    /// <summary>
     /// Gets the share of kills spent on the monster that drops a missing gear material (at the best level up to the
     /// character's own), instead of same-level monsters, while such a material is missing.
     /// </summary>

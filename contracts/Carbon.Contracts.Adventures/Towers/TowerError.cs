@@ -21,11 +21,11 @@ public enum TowerError : byte
     /// <summary>The floor is not an unlocked checkpoint.</summary>
     FloorLocked = 4,
 
-    /// <summary>The milestone floor was never cleared.</summary>
-    NotReached = 5,
+    /// <summary>Nothing waits at the keeper.</summary>
+    NothingWaiting = 5,
 
-    /// <summary>The milestone was already paid this week.</summary>
-    AlreadyClaimed = 6,
+    /// <summary>The next floor was asked for outside the rest between two floors.</summary>
+    NotResting = 6,
 
     /// <summary>The backpack has no room for the reward.</summary>
     InventoryFull = 7,

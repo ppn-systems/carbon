@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -21,7 +20,7 @@ public static class LavaShore
         System.ArgumentNullException.ThrowIfNull(world);
         (int x, int y) = TileSpace.TileOf(position, world.TileSize);
         MapTile tile = world.Ground.PeekTile(x, y);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 
     /// <summary>

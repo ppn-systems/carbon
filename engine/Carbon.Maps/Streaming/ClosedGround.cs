@@ -26,7 +26,7 @@ internal static class ClosedGround
             return false;
         }
 
-        if (TerrainMask.EntersLava(terrainMask) && BiomeLand.IsLava(in tile))
+        if (TerrainMask.EntersLava(terrainMask) && tile.IsLava)
         {
             return false;
         }

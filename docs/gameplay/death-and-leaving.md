@@ -10,6 +10,8 @@ One is in it as in water (`LavaWading`): a figure sinks a little at the shore an
 
 The shore of a lake is drawn as a water shore is (`docs/art/look.md`, shores): a flowing line with rounded corners (`ShoreLine`), singed ground, a bank of the land's own things (`LavaShoreStyle`), a broken hot line and darker melt. Walking and the harm follow the tiles, so the picture differs from them by a few art pixels.
 
+The lakes of the underworld, of lava and of water, are uneven: each has one or two lobes, some have an island, and neighbours may grow into one (`UnderworldLakes`).
+
 ![The four shores before (left) and after](../screenshots/471-lava-that-burns/shore_before_after.jpg)
 ![A lake of each land from far off](../screenshots/471-lava-that-burns/lakes.jpg)
 ![A small pool](../screenshots/471-lava-that-burns/pool.jpg)

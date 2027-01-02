@@ -6,6 +6,7 @@ using Carbon.App.Abstractions.World.Construction;
 using Carbon.App.Networking.Core;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -28,9 +29,18 @@ internal sealed class ChunkRefresh(ReplicatedWorld world)
     {
         ChunkWorld2D world = _world.ChunkWorld!;
         this.FindChanges(world, delta);
+
+        // A wall brought down while the client was not looking comes with the chunk, not with a blow.
+        HiddenChamberSite? chamber = ChamberReveal.Near(world, delta.ChunkX * Chunk2D.Size, delta.ChunkY * Chunk2D.Size);
+        bool closed = chamber is not null && HiddenChambers.IsClosed(world, chamber);
         if (!world.ImportDelta(delta))
         {
             return;
+        }
+
+        if (closed && !HiddenChambers.IsClosed(world, chamber!))
+        {
+            ChamberReveal.Queue(_world.Changed, chamber!);
         }
 
         // The map also draws the trees a delta carries.

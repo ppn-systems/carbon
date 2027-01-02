@@ -37,7 +37,7 @@ public sealed class WaterInTheWorldTests
     [Theory]
     [InlineData(SwimState.Wading, 0.4f, 12f)]
     [InlineData(SwimState.Swimming, 1f, 22f)]
-    public void Water_tints_nothing_outside_the_body(SwimState state, float depth, float sink)
+    public void Water_draws_nothing_of_a_body_under_its_surface(SwimState state, float depth, float sink)
     {
         // A body of slanted and straight shapes that crosses the water line.
         Vector2[] triangles =
@@ -58,25 +58,25 @@ public sealed class WaterInTheWorldTests
 
         VertexColor[] vertices = geometry.Vertices.ToArray();
         ReadOnlySpan<ushort> indices = geometry.Indices;
-        float px = Pixel;
-        float tintedArea = 0f;
+        int bodies = 0;
         for (int t = 0; t + 2 < indices.Length; t += 3)
         {
             VertexColor a = vertices[indices[t]];
             VertexColor b = vertices[indices[t + 1]];
             VertexColor c = vertices[indices[t + 2]];
-            if ((a.Color & 0x00FFFFFFu) == (s_body.PackedValue & 0x00FFFFFFu) || (a.Color >> 24) != 255u)
+            if (a.Color != s_body.PackedValue)
             {
-                continue; // the body's own colour, or the foam row
+                continue; // the foam row
             }
 
+            bodies++;
             Vector2 middle = (a.Position + b.Position + c.Position) / 3f;
-            Inside(triangles, middle).Should().BeTrue($"{middle} is tinted");
-            middle.Y.Should().BeGreaterThan(s_foot.Y - px, "nothing above the line is tinted");
-            tintedArea += MathF.Abs(((b.Position.X - a.Position.X) * (c.Position.Y - a.Position.Y)) - ((c.Position.X - a.Position.X) * (b.Position.Y - a.Position.Y))) * 0.5f;
+            Inside(triangles, middle).Should().BeTrue($"{middle} is of the body");
+            MathF.Max(a.Position.Y, MathF.Max(b.Position.Y, c.Position.Y))
+                .Should().BeLessThanOrEqualTo(s_foot.Y + (2f * Pixel), "the body is cut at the surface, as in lava");
         }
 
-        tintedArea.Should().BeGreaterThan(50f, "what is under the line takes the water's colour");
+        bodies.Should().BeGreaterThan(0, "what is above the surface stays");
     }
 
     [Fact]

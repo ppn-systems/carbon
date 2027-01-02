@@ -115,7 +115,8 @@ internal sealed class PropSwing
         PropStrikeOutcome strike = _blow.Deal(state, anchor.X, anchor.Y, in existing, in heldSlot);
         if (!strike.Damaged)
         {
-            if (strike.Evaluation.Outcome != ToolStrikeOutcome.Optimal || strike.Evaluation.EffectiveTier < existing.Destructibility.HarvestTier)
+            if (existing.Type == MapPropKind.CrackedWall || strike.Evaluation.Outcome != ToolStrikeOutcome.Optimal ||
+                strike.Evaluation.EffectiveTier < existing.Destructibility.HarvestTier)
             {
                 tierBlockedProp = existing;
             }

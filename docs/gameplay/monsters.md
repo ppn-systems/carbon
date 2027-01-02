@@ -33,7 +33,7 @@ choice of its species as in its numbers, and a kill there pays `experienceMultip
 ([ADR-227](../adr/ADR-227-a-world-under-the-mines.md)). There is no blood moon and the lakes hold no sea creature. Eight species live
 there, two a region, and nowhere else. A bounty board asks for them from Platinum up.
 
-The Magma Tortoise is born only in a lake of lava (`spawning.json:underworld.lake`): at least `shoreTiles` tiles from
+The Magma Tortoise is born only in a lake of lava of the Sea of Fire (`spawning.json:underworld.lake`): at least `shoreTiles` tiles from
 any shore, and no nearer another than `apartDistance`. It lies there with the two cones of its shell showing and now and
 then a bubble. A player who wades within its aggro range wakes it, or a blow; walking the shore does not. It follows out
 of the lava only as far as its leash, goes back, hides again and heals as any monster that goes home.
@@ -63,6 +63,8 @@ stand higher step by step, and the dead sink. What they drop there lies on the n
 ![The Magma Tortoise and the Kiln Hound in lava, lit: hidden, coming up, slam, gliding, climbing out, death](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts.png)
 
 ![The Magma Tortoise up close: gliding and about to slam](../screenshots/461-what-lives-in-the-deep/underworld_lava_beasts_close.png)
+
+![The hero, the Magma Tortoise and the Kiln Hound in the same lava](../screenshots/461-what-lives-in-the-deep/underworld_lava_together.png)
 
 ### World, Abyss & Crypt Bosses
 

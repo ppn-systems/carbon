@@ -47,10 +47,8 @@ internal static class WadingRenderer
     private const int GlowSteps = 3;
     private const int CalmSteps = 3;
     private const int AllArcs = (1 << BodyRings.Arcs) - 1;
-    private const float MoltenMix = 0.9f;
     private static readonly ColorRgba s_calm = new(0x2A, 0x06, 0x04, 80);
     private static readonly ColorRgba s_glow = new(0xFF, 0x8A, 0x1E, 255);
-    private static readonly ColorRgba s_molten = new(0x74, 0x1A, 0x06, 255);
 
     /// <summary>Speed above which a body counts as moving through the water.</summary>
     private const float MovingFrom = 6f;
@@ -209,11 +207,12 @@ internal static class WadingRenderer
             return;
         }
 
-        (float left, float right) = batch.TintBelow(mark, foot.Y, water, WaterTint.Under(wade.InSpring ? WaterTint.ClearDepth : wade.Depth));
+        Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
+        (float left, float right) = CutAtSurface(batch, mark, foot, time, seed, feel.Still, curve);
         if (left <= right)
         {
             WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
-            BodyWaterPainter.Line(batch, in line, foot.Y);
+            BodyWaterPainter.Line(batch, in line, curve);
         }
 
         if (!feel.Plain)
@@ -222,19 +221,15 @@ internal static class WadingRenderer
         }
     }
 
-    // A swimmer is cut off along a shallow curve as wide as the body is there: what lies under it is not drawn at all.
-    private static void DrawSwimmer(
-        GeometryBatch batch, int mark, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
+    // Every body in water or lava is cut off along one shallow curve, as wide as it is at the surface: what lies under
+    // it is not drawn at all. Returns where the body meets the curve; left above right when it does not.
+    private static (float Left, float Right) CutAtSurface(
+        GeometryBatch batch, int mark, Vector2 foot, float time, uint seed, bool still, Span<Vector2> curve)
     {
-        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, 0f);
+        (float left, float right) = batch.TintBelow(mark, foot.Y, default, 0f);
         bool meets = left <= right;
-        Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
-        SurfaceCurve.Fill(curve, meets ? left : foot.X, meets ? right : foot.X, foot.Y, time, seed, feel.Still);
-        (float from, float to) = batch.CutBelow(mark, curve);
-        if (from <= to)
-        {
-            BodyLavaPainter.Swim(batch, curve, from, to, velocity, time, seed, feel.Still, wade.Splash);
-        }
+        SurfaceCurve.Fill(curve, meets ? left : foot.X, meets ? right : foot.X, foot.Y, time, seed, still);
+        return batch.CutBelow(mark, curve);
     }
 
     // The glow from below takes the body first, then what is under the surface takes the lava's colour.
@@ -247,24 +242,24 @@ internal static class WadingRenderer
             _ = batch.TintBelow(mark, foot.Y - (wade.BodyHeight * GlowHeight * step / GlowSteps), s_glow, GlowMix);
         }
 
-        if (wade.Swims)
-        {
-            DrawSwimmer(batch, mark, foot, in wade, velocity, time, seed, feel);
-            return;
-        }
-
-        (float left, float right) = batch.TintBelow(mark, foot.Y, s_molten, MoltenMix);
+        Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
+        (float left, float right) = CutAtSurface(batch, mark, foot, time, seed, feel.Still, curve);
         if (left > right)
         {
             return;
         }
 
-        WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
-        BodyLavaPainter.Line(batch, in line, foot.Y);
+        if (wade.Swims)
+        {
+            BodyLavaPainter.Swim(batch, curve, left, right, velocity, time, seed, feel.Still, wade.Splash);
+            return;
+        }
+
+        BodyLavaPainter.Rim(batch, curve, left, right, feel.Still ? 0f : time, seed);
         if (!feel.Plain)
         {
             DrawRings(batch, foot, in wade, velocity, time, seed, feel, near: true);
-            BodyLavaPainter.Fire(batch, in line, foot.Y, time, seed, feel.Still);
+            BodyLavaPainter.Fire(batch, curve, left, right, time, seed, feel.Still);
         }
     }
 

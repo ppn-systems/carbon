@@ -16,7 +16,6 @@ using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.App.Hud.Minimap.Exploration;
 

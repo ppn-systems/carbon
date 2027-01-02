@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Registry;
 using Carbon.Items.Serialization;
 using Carbon.Primitives.Validation;
@@ -118,6 +119,11 @@ public sealed class ItemCatalog : IStackSizeProvider
                 throw new InvalidDataException($"Item '{item.Code}' has an out-of-range attackSpeedBonus (0..1) or an unknown material.");
             }
 
+            if (item.BagPlaces is < 0 or > 8 || (item.BagPlaces > 0 && item.Category != ItemCategory.Consumable))
+            {
+                throw new InvalidDataException($"Item '{item.Code}' has bagPlaces {item.BagPlaces}; a bag is a consumable that needs 1..8.");
+            }
+
             if (item.RequiredLevel is < MinRequiredLevel or > MaxRequiredLevel)
             {
                 throw new InvalidDataException($"Item '{item.Code}' has requiredLevel {item.RequiredLevel}; it must be {MinRequiredLevel}..{MaxRequiredLevel}.");
@@ -175,6 +181,13 @@ public sealed class ItemCatalog : IStackSizeProvider
                 {
                     throw new InvalidDataException($"Item '{item.Code}' emits light and must have lightIntensity in (0, 2].");
                 }
+            }
+
+            if (item.Charge is { } charge && !IsValidCharge(charge))
+            {
+                throw new InvalidDataException(
+                    $"Item '{item.Code}' has a charge out of range: burnSeconds (0..30], setDownTiles (0..10], reachTiles (0..4], " +
+                    "rockDamage and monsterDamage above 0, rockTier 1..5 and selfHarmShare 0..1.");
             }
         }
 
@@ -282,12 +295,24 @@ public sealed class ItemCatalog : IStackSizeProvider
             StartsDefence = item.StartsDefence,
             CallsWorldBoss = item.CallsWorldBoss,
             ResetsAttributes = item.ResetsAttributes,
+            BagPlaces = (byte)item.BagPlaces,
             Light = light,
             BoatSpeed = item.BoatSpeed,
             MountSpeed = item.MountSpeed,
             Firework = item.Firework,
+            Charge = item.Charge,
         };
     }
+
+    // Written so that NaN fails every test.
+    private static bool IsValidCharge(ItemChargeConfig charge) =>
+        charge.BurnSeconds is > 0f and <= 30f &&
+        charge.SetDownTiles is > 0f and <= 10f &&
+        charge.ReachTiles is > 0f and <= 4f &&
+        charge.RockDamage is > 0f and <= 100_000f &&
+        charge.RockTier is >= 1 and <= 5 &&
+        charge.MonsterDamage is > 0f and <= 100_000f &&
+        charge.SelfHarmShare is >= 0f and <= 1f;
 
     private static string[] CopyStrings(IReadOnlyList<string>? source)
     {

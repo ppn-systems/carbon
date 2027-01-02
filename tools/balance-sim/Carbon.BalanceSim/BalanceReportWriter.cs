@@ -109,15 +109,15 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
-        Line(md, $"## Challenge tower: a week of rewards vs {TowerRewardModel.HuntingHours:0} h of hunting (ADR-095)");
+        Line(md, $"## Challenge tower: every floor pays once (ADR-225)");
         Line(md, $"");
-        Line(md, $"Rewards add up to the milestone, each paid once a week. Items count at vendor sell value; hunting counts kill gold only. Boss floor time is the run's hero of that stage against the boss and its escort.");
+        Line(md, $"Gold and mean item value of every floor up to the one named, against the kill gold of the time the climb takes; the share must lie between {TowerRewardModel.LeastShare:0.##} and {TowerRewardModel.MostShare:0}. Items count at vendor sell value, a gem at the rough gems it takes and a ticket at a spin of the wheel. The boss floor is the hero of that level against boss, escort and what it calls, and may take {TowerRewardModel.BossShare:P0} of the limit; that rule is judged only up to the run's last stage, since above it no hero of the floor's level exists and the last one stands in. The table ends at the first floor the run's last hero cannot clear.");
         Line(md, $"");
-        Line(md, $"| Floor | Level | Gold | Item value | Weekly total | Hunting value | Share | Boss floor (s) | Limit (s) |");
-        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        Line(md, $"| Floor | Level | Gold | Item value | Total | Climb (min) | Hunting value | Share | Boss floor (s) | Limit (s) |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
         foreach (TowerRow t in data.Tower)
         {
-            Line(md, $"| {t.Floor} | {t.Level} | {t.Gold:N0} | {t.ItemValue:N0} | {t.Total:N0} | {t.HuntingValue:N0} | {t.Share:P0} | {t.BossFloorSeconds:0} | {t.LimitSeconds} |");
+            Line(md, $"| {t.Floor} | {t.Level} | {t.Gold:N0} | {t.ItemValue:N0} | {t.Total:N0} | {t.ClimbSeconds / 60d:0} | {t.HuntingValue:N0} | {t.Share:P0} | {t.BossFloorSeconds:0} | {t.LimitSeconds} |");
         }
 
         Line(md, $"");
@@ -183,6 +183,18 @@ internal static class BalanceReportWriter
         foreach (SignatureRow g in data.Signatures)
         {
             Line(md, $"| {g.Boss} | {g.Item} | {g.Tier} | {g.DropKills:0.0} | {g.CraftKills:0.0} | {g.Kills:0.0} | {g.Crafted} | {g.Strength:0.00} |");
+        }
+
+        Line(md, $"");
+        Line(md, $"## Great rocks: what one holds against two ore veins (ADR-228 D3)");
+        Line(md, $"");
+        Line(md, $"Sale value of what a rock holds besides its stone, a monster counted as the ore given when none can come. An ore vein is the mean of the band's veins in the kind of mine where that is least. A miner who seeks rocks out breaks {p.GreatRocksPerHour:0} an hour of mining; the rough gems from them stay under {GreatRockRewardModel.GemLimit:0} an hour.");
+        Line(md, $"");
+        Line(md, $"| From tier | Rock | Two ore veins | Rocks an hour | Rough gems an hour |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: |");
+        foreach (GreatRockRow g in data.GreatRocks)
+        {
+            Line(md, $"| {g.MinTier} | {g.TableWorth:0.0} | {g.TwoOreRolls:0.0} | {g.RocksPerHour:0} | {g.GemsPerHour:0.00} |");
         }
 
         Line(md, $"");

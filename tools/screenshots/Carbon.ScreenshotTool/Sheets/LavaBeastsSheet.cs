@@ -8,7 +8,6 @@ using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Camera;
 using Carbon.App.Rendering.World.Actors.Poses;
-using Carbon.Maps.Biomes;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Composition;
 using Carbon.App.Rendering.World.Actors.Badges;
@@ -42,6 +41,7 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
     private const float Deep = 7f * TileSize;
     private const ushort Tortoise = 152;
     private const ushort Hound = 153;
+    private const ushort Hero = 0;
 
     private static readonly WaterFeel s_feel = new(false, false, false);
 
@@ -72,6 +72,13 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
         new("the slam", Tortoise, Deep, Act.Windup, 0.85f),
     ];
 
+    private static readonly Panel[] s_together =
+    [
+        new("the hero", Hero, Deep, Act.Glide, 0.4f),
+        new("magma tortoise", Tortoise, Deep, Act.Glide, 0.4f),
+        new("kiln hound", Hound, Deep, Act.Glide, 0.3f),
+    ];
+
     private enum Act
     {
         Hidden,
@@ -87,6 +94,7 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
     {
         Page(surface, s_panels, 4, 4, 2.2f, "underworld_lava_beasts.bmp");
         Page(surface, s_close, 2, 1, 6f, "underworld_lava_beasts_close.bmp");
+        Page(surface, s_together, 3, 1, 5f, "underworld_lava_together.bmp");
     }
 
     private static void Page(SheetSurface surface, Panel[] panels, int columns, int rows, float zoom, string file)
@@ -103,7 +111,8 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
         for (int i = 0; i < panels.Length; i++)
         {
             Panel panel = panels[i];
-            if (!surface.Art.TryGetMonster(panel.Archetype, out CompiledVectorRig? rig))
+            CompiledVectorRig? rig = null;
+            if (panel.Archetype != Hero && !surface.Art.TryGetMonster(panel.Archetype, out rig))
             {
                 continue;
             }
@@ -116,6 +125,12 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
             RectangleF view = new(foot.X - (size.X * 0.5f), foot.Y - (size.Y * 0.7f), size.X, size.Y);
             UndergroundSheet.Render(terrain, below, in view);
             Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(view.X, view.X + view.Width, view.Y + view.Height, view.Y, -1f, 1f);
+            if (rig is null)
+            {
+                Alone(surface, glows, below, hero, foot, panel.At, projection, in view);
+                continue;
+            }
+
             Scene(surface, glows, deep, below, hero, rig, panel, foot, projection, in view);
         }
 
@@ -144,7 +159,7 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
                     for (int dy = dx < 3 ? 0 : -3; dy <= (dx < 3 ? 0 : 3) && fits; dy++)
                     {
                         MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                        fits = BiomeLand.IsLava(in tile);
+                        fits = tile.IsLava;
                     }
                 }
 
@@ -236,6 +251,25 @@ internal sealed class LavaBeastsSheet : IShowcaseSheet
             lights.Add(new PointLight(foot - new Vector2(0f, 14f), 92f, new ColorRgba(255, 120, 40), 0.35f));
         }
 
+        Dark(surface, glows, lights, projection, in view);
+    }
+
+    // The hero as they stand in the same lake.
+    private static void Alone(
+        SheetSurface surface, Texture2D glows, ChunkWorld2D world, HeroFigures hero, Vector2 foot, float time, Matrix4x4 projection,
+        in RectangleF view)
+    {
+        surface.Geometry.MinLineThickness = HeroFigures.ArtPixel;
+        surface.Geometry.Begin(projection);
+        Wader(surface, world, hero, foot, time);
+        surface.Geometry.End();
+        surface.Geometry.MinLineThickness = 0f;
+        List<PointLight> lights = new(2) { new PointLight(foot - new Vector2(30f, 20f), 90f, new ColorRgba(255, 220, 170), 0.3f) };
+        Dark(surface, glows, lights, projection, in view);
+    }
+
+    private static void Dark(SheetSurface surface, Texture2D glows, List<PointLight> lights, Matrix4x4 projection, in RectangleF view)
+    {
         // The game's own dark under the ground, and its lamps, as the Low preset adds them.
         Vector3 dark = SkyLightRule.For(new SkyConditions(
             WorldKind.Dungeon, 12f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 0f, false, 0f, false)).Ambient;

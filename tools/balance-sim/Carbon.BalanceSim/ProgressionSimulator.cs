@@ -45,7 +45,7 @@ internal sealed class ProgressionSimulator
     private readonly OreShortage _shortage;
     private readonly Hunting _hunting;
     private readonly QuestLine _quests;
-    private readonly TowerWeek _tower;
+    private readonly TowerClimb _tower;
     private readonly WorldBossTurns _worldBoss;
     private readonly MapDigs _maps;
 
@@ -78,7 +78,7 @@ internal sealed class ProgressionSimulator
         _shortage = new OreShortage(_ladder, _state, _wardrobe, _forging, new OreDemand(economy, veins));
         PowerIncome power = new(_state, _training);
         _maps = new MapDigs(content, profile, _state, key);
-        _tower = new TowerWeek(content, profile, _state, new TowerFloorClock(content, _combat));
+        _tower = new TowerClimb(content, profile, _state, new TowerFloorClock(content, _combat));
         _worldBoss = new WorldBossTurns(content, profile, _state, _combat, power, key);
         _quests = new QuestLine(content, profile, _state, power, () => _tower.HighestCleared, () => _worldBoss.Kills);
         Spoils spoils = new(content, _state, power, new KillPower(content.Creatures.Spawning.Ranks, content.Progression), _maps, key);

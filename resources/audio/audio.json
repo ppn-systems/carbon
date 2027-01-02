@@ -1946,6 +1946,22 @@
       "maxDistance": 720
     },
     {
+      "id": "rock_split",
+      "files": [
+        "sfx/world/rock_split.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.85,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.05,
+      "maxInstances": 2,
+      "cooldownMs": 120,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 800
+    },
+    {
       "id": "loot_item",
       "files": [
         "sfx/world/loot_item.ogg",
@@ -3148,6 +3164,55 @@
       "maxInstances": 4,
       "cooldownMs": 0,
       "priority": 45,
+      "spatial": true,
+      "maxDistance": 1400
+    },
+    {
+      "id": "charge_fuse",
+      "files": [
+        "sfx/world/charge_fuse.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 1.0,
+      "pitchMax": 1.0,
+      "volumeJitter": 0.05,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 700
+    },
+    {
+      "id": "charge_fuse_long",
+      "files": [
+        "sfx/world/charge_fuse_long.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.35,
+      "pitchMin": 1.0,
+      "pitchMax": 1.0,
+      "volumeJitter": 0.05,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 700
+    },
+    {
+      "id": "charge_blast",
+      "files": [
+        "sfx/world/charge_blast_1.ogg",
+        "sfx/world/charge_blast_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.9,
+      "pitchMin": 0.93,
+      "pitchMax": 1.07,
+      "volumeJitter": 0.05,
+      "maxInstances": 4,
+      "cooldownMs": 0,
+      "priority": 70,
       "spatial": true,
       "maxDistance": 1400
     },

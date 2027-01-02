@@ -10,7 +10,6 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Creatures.Spawning;
 
@@ -76,7 +75,8 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     public bool TrySampleSpawnLava(Vector2 worldPosition, int shoreTiles)
     {
         (int tx, int ty) = TileSpace.TileOf(worldPosition, _world.TileSize);
-        if (!this.IsLava(tx, ty) || this.IsBlockedByLandmark(tx, ty))
+        // The lakes of the monsters are those of the Sea of Fire; the pools of the other lands have none of their own.
+        if (!this.IsLava(tx, ty) || _world.Ground.PeekTile(tx, ty).Biome != BiomeKind.SeaOfFire || this.IsBlockedByLandmark(tx, ty))
         {
             return false;
         }
@@ -98,7 +98,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     private bool IsLava(int tx, int ty)
     {
         MapTile tile = _world.Ground.PeekTile(tx, ty);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 
     private bool IsBlockedByLandmark(int tx, int ty) =>

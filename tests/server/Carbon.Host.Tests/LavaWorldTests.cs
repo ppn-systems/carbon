@@ -14,7 +14,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
-using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -74,12 +73,16 @@ public sealed class LavaWorldTests
         sink.CombatHits.Should().BeEmpty();
     }
 
-    [Fact]
-    public void StepFixedTick_InCreativeMode_APlayerWalksThroughALakeAndIntoAPool_AndNothingStopsThem()
+    [Theory]
+    [InlineData(Seed)]
+    [InlineData(4242UL)]
+    [InlineData(7UL)]
+    public void StepFixedTick_InCreativeMode_APlayerWalksThroughALakeAndIntoAPool_AndNothingStopsThem(ulong seed)
     {
-        foreach ((BiomeKind land, (int X, int Y) shore, int lake) in Lakes(s_ground))
+        ChunkWorld2D ground = seed == Seed ? s_ground : new(new UnderworldWorldGenerator(seed), tileSize: Tile);
+        foreach ((BiomeKind land, (int X, int Y) shore, int lake) in Lakes(ground))
         {
-            (AuthoritativeWorld world, _) = CreateWorld();
+            (AuthoritativeWorld world, _) = CreateWorld(new TestSinks(), seed);
             _ = world.TryEnterWorld(Conn, Character(TileSpace.Middle(shore.X - 1, shore.Y, Tile)));
             world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
             hero!.IsGodMode = true;
@@ -284,14 +287,14 @@ public sealed class LavaWorldTests
         return (CreateWorld(sink).World, sink);
     }
 
-    private static (AuthoritativeWorld World, WorldSinks Sinks) CreateWorld(TestSinks sink)
+    private static (AuthoritativeWorld World, WorldSinks Sinks) CreateWorld(TestSinks sink, ulong seed = Seed)
     {
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             WorldId = "underworld",
             WorldKind = WorldKind.Dungeon,
             GeneratorKind = "underworld",
-            WorldSeed = Seed,
+            WorldSeed = seed,
             TileSize = Tile,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
             Entropy = TestGameplayEntropy.Create(7UL),
@@ -335,7 +338,7 @@ public sealed class LavaWorldTests
     private static bool IsLavaTile(ChunkWorld2D world, int x, int y)
     {
         MapTile tile = world.Ground.PeekTile(x, y);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 
     // The west end of a stretch of lava with dry, level, empty floor before it.
@@ -351,7 +354,7 @@ public sealed class LavaWorldTests
                     for (int dx = -3; dx <= 4 && fits; dx++)
                     {
                         MapTile tile = world.Ground.PeekTile(x + dx, y + dy);
-                        fits = dx < 0 ? tile.IsDryGround && tile.HeightLevel == 0 : BiomeLand.IsLava(in tile);
+                        fits = dx < 0 ? tile.IsDryGround && tile.HeightLevel == 0 : tile.IsLava;
                     }
                 }
 

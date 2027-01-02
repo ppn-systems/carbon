@@ -1,20 +1,26 @@
 source,min_stage,max_stage,gold_per_hour,hunting_per_hour,share,repeatable
-quests,1,80,424,2416,0.175,no
+quests,1,80,416,2486,0.167,no
 treasure maps,1,7,127,348,0.364,yes
 treasure maps,8,19,177,1268,0.139,yes
 treasure maps,20,34,691,1141,0.606,yes
 treasure maps,35,54,509,2047,0.249,yes
-treasure maps,55,74,1366,3469,0.394,yes
-treasure maps,75,155,1597,4931,0.324,yes
+treasure maps,55,74,1472,3421,0.43,yes
+treasure maps,75,155,1587,4935,0.322,yes
 fishing,1,7,64,348,0.184,yes
 fishing,8,19,249,1268,0.196,yes
 fishing,20,34,263,1141,0.23,yes
 fishing,35,54,407,2047,0.199,yes
-fishing,55,74,645,3469,0.186,yes
-fishing,75,155,896,4931,0.182,yes
+fishing,55,74,645,3421,0.188,yes
+fishing,75,155,896,4935,0.182,yes
+mining with charges,1,7,160,348,0.459,yes
+mining with charges,8,19,160,1268,0.126,yes
+mining with charges,20,34,546,1141,0.479,yes
+mining with charges,35,54,546,2047,0.267,yes
+mining with charges,55,74,546,3421,0.16,yes
+mining with charges,75,155,546,4935,0.111,yes
 bounties,1,7,516,348,1.483,yes
 bounties,8,19,1263,1268,0.996,yes
 bounties,20,34,1698,1141,1.488,yes
 bounties,35,54,2674,2047,1.306,yes
-bounties,55,74,3696,3469,1.065,yes
-bounties,75,155,4535,4931,0.92,yes
+bounties,55,74,3781,3421,1.105,yes
+bounties,75,155,4534,4935,0.919,yes

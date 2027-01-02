@@ -155,7 +155,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     {
         (int x, int y) = TileSpace.TileOf(position, _ground.TileSize);
         MapTile tile = _ground.PeekTile(x, y);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 
     /// <inheritdoc/>
@@ -279,7 +279,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         bool groundOpen = waterBound
             ? TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile))
             : (TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome)) ||
-                (TerrainMask.EntersLava(terrainMask) && BiomeLand.IsLava(in tile));
+                (TerrainMask.EntersLava(terrainMask) && tile.IsLava);
         return groundOpen &&
             !_props.HasSolidPropAt(x, y) &&
             !_pieces.TryGet(x, y, out _);

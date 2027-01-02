@@ -40,7 +40,10 @@ internal sealed class CavernWays
         }
     }
 
-    public static CavernWays From(CavernFloor floor, (int X, int Y) start)
+    public static CavernWays From(CavernFloor floor, (int X, int Y) start) => Around(floor, start, solid: null);
+
+    /// <summary>The same, going round the tiles something solid stands on.</summary>
+    public static CavernWays Around(CavernFloor floor, (int X, int Y) start, IReadOnlySet<(int X, int Y)>? solid)
     {
         const int Grid = CavernPocketPlan.GridSize;
         int[] steps = new int[CavernPocketPlan.TileCount];
@@ -63,7 +66,7 @@ internal sealed class CavernWays
 
         void Visit(int x, int y, int before)
         {
-            if ((uint)x >= Grid || (uint)y >= Grid || !floor.IsWalkable(x, y))
+            if ((uint)x >= Grid || (uint)y >= Grid || !floor.IsWalkable(x, y) || solid?.Contains((x, y)) == true)
             {
                 return;
             }

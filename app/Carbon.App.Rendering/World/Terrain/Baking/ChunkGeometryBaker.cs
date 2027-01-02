@@ -23,6 +23,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using static Carbon.App.Rendering.World.Terrain.ChunkTerrainRenderer;
@@ -39,6 +40,9 @@ namespace Carbon.App.Rendering.World.Terrain.Baking;
 internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
     private const int CavernBorder = 2;
+
+    // Tiles of lava painted ahead in a call even when the frame's time is spent, so that every chunk gets its turn.
+    private const int LeastPrepared = 8;
 
     // The part of something standing that lies open to the sky like a table top.
     private const float TopShare = 0.3f;
@@ -91,6 +95,53 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
     /// <summary>Gets whether the last <see cref="Bake"/> drew a piece wider than most (<see cref="ChunkRange"/>).</summary>
     public bool HoldsWidePiece { get; private set; }
+
+    // The chunk whose lava is being painted ahead, and the next of its tiles.
+    private long _preparing;
+    private int _prepared;
+
+    /// <summary>
+    /// Paints ahead the lava of a chunk that can wait for its bake, a few tiles at a call, so that no frame pays for all of
+    /// it at once; gives true when the chunk is ready to be baked. A chunk without lava is ready at once.
+    /// </summary>
+    /// <param name="chunk">The chunk.</param>
+    /// <param name="world">The streaming world.</param>
+    /// <param name="hasTime">Whether the frame has time for more; some tiles are painted whatever it says.</param>
+    public bool Prepare(Chunk2D chunk, ChunkWorld2D world, Func<bool> hasTime)
+    {
+        if (world.Generator is not UnderworldWorldGenerator)
+        {
+            return true;
+        }
+
+        long key = Chunk2D.PackKey(chunk.ChunkX, chunk.ChunkY);
+        if (key != _preparing)
+        {
+            _preparing = key;
+            _prepared = 0;
+        }
+
+        _ground.Fill(chunk, world);
+        int painted = 0;
+        for (; _prepared < Chunk2D.Size * Chunk2D.Size; _prepared++)
+        {
+            if (painted >= LeastPrepared && !hasTime())
+            {
+                return false;
+            }
+
+            int lx = _prepared % Chunk2D.Size;
+            int ly = _prepared / Chunk2D.Size;
+            if (_underground.PrepareLava(world, lx, ly, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly))
+            {
+                painted++;
+            }
+        }
+
+        // A later change of this chunk is looked through from the start.
+        _prepared = 0;
+        return true;
+    }
 
     /// <summary>
     /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, and structures) into
@@ -170,6 +221,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                if (HiddenChambers.Hides(world, wtx, wty))
+                {
+                    continue;
+                }
+
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
                 this.HoldsWidePiece |= IsWide(world, wtx, wty, art);
@@ -310,7 +366,8 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 float tileWorldX = cMinX + (lx * tileSize);
-                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                // The tile as drawn: floor behind a cracked wall is rock until the wall is down.
+                ref readonly MapTile tile = ref _ground.Tile(lx, ly);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 SkyReach reach = _sky[lx, ly];

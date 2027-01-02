@@ -6,7 +6,6 @@ using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -46,7 +45,7 @@ internal static class LavaSurface
     private static bool IsLava(ChunkWorld2D world, int tileX, int tileY)
     {
         MapTile tile = world.Ground.PeekTile(tileX, tileY);
-        return BiomeLand.IsLava(in tile);
+        return tile.IsLava;
     }
 
     // The melt creeps one way in a band, away from every shore: only a tile with lava on all sides of it carries one.
