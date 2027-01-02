@@ -4,101 +4,146 @@ using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
-using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.ItemCells;
+using Carbon.App.Hud.ItemCells.Cards;
+using Carbon.App.Hud.ItemCells.Stage;
 using Carbon.App.Ui.Skin;
 using Carbon.App.Ui.Skin.Elements;
+using Carbon.App.Ui.Skin.Panels;
 using Carbon.App.VectorArt.Compiled;
 using Carbon.App.VectorArt.Interface;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Definitions;
 
 namespace Carbon.App.Hud.Reveal;
 
 /// <summary>
-/// Draws the shown reveal: light and pictures in one geometry pass, then the button and the words. It changes nothing of
-/// the show and allocates nothing once the names are read.
+/// Draws the shown reveal as a window of the game: the shared frame, a stage where the picture bursts and each thing stands
+/// as it stops, a row of item cells that roll, and the buttons. It changes nothing of the show and allocates nothing once
+/// the names are read.
 /// </summary>
-internal sealed class RevealPainter
+internal sealed class RevealPainter(ItemCardPopup card)
 {
-    private const float SourceSide = 196f;
-    private const float PictureShare = 0.68f;
-    private const float PlaceShare = 0.52f;
-    private const float SwellSeconds = 0.24f;
-    private const float TitleScale = 2f;
-    private const float NameScale = 1f;
+    private const float SourceSide = 160f;
+    private const float ThingSide = 128f;
+    private const float RollTravel = 16f;
+    private const float PopSeconds = 0.22f;
+    private const float GoneSeconds = 0.12f;
+    private const float OpenSeconds = 0.18f;
+    private const float VeilSeconds = 0.14f;
 
-    private static readonly ColorRgba s_card = new(16, 20, 32, 240);
-    private static readonly ColorRgba s_cardLight = new(46, 54, 78, 240);
-    private static readonly ColorRgba s_rim = new(210, 190, 140, 110);
-    private static readonly ColorRgba s_streak = new(255, 246, 222, 60);
-
-    private readonly CachedTwoLineText[] _names = new CachedTwoLineText[RevealContent.MostPrizes];
-    private readonly string[] _texts = new string[RevealContent.MostPrizes];
+    private readonly string[] _names = new string[RevealContent.MostPrizes];
+    private readonly string[] _counts = new string[RevealContent.MostPrizes];
     private RevealContent? _read;
     private int _language = -1;
-
-    public RevealPainter()
-    {
-        for (int i = 0; i < _names.Length; i++)
-        {
-            _names[i] = new CachedTwoLineText();
-        }
-    }
 
     /// <summary>Draws <paramref name="show"/> over what is on the canvas.</summary>
     /// <param name="f">The frame.</param>
     /// <param name="show">The open show.</param>
     /// <param name="nameOf">An item's name in the player's language.</param>
-    /// <param name="reduceFlashes">Whether the burst's flash is dimmed.</param>
+    /// <param name="reduceFlashes">Whether the burst is dimmed.</param>
     public void Draw(in WindowFrame f, RevealShow show, Func<ushort, string> nameOf, bool reduceFlashes)
     {
         ArgumentNullException.ThrowIfNull(show);
         ArgumentNullException.ThrowIfNull(nameOf);
         if (show.Content is not { } content)
         {
+            card.Hide();
             return;
         }
 
         this.ReadNames(content, nameOf);
         RevealTimeline timeline = show.Timeline;
         RevealLayout layout = new(f.ViewportWidth, f.ViewportHeight, timeline.Count);
-        float opacity = show.Opacity;
         float time = show.Elapsed;
 
+        // The window comes and goes as every window does: it rises, and a veil of its own colour fades off it.
+        float come = show.Rose ? Math.Clamp(time / OpenSeconds, 0f, 1f) : 1f;
+        float rise = timeline.Still ? 0f : 16f * (1f - UiMotion.EaseOutBack(come));
+        float gone = show.IsLeaving ? 1f - show.Opacity : 0f;
+        float sink = timeline.Still ? 0f : 10f * UiMotion.EaseInCubic(gone);
+        float veil = MathF.Max(show.Rose ? MathF.Max(0f, 1f - (time / VeilSeconds)) : 0f, gone);
+        float fade = MathF.Min(UiMotion.EaseOutCubic(come), 1f - UiMotion.EaseInCubic(gone));
+
         f.Geometry.Begin(f.ScreenProj);
-        RevealLightPainter.Backdrop(f.Geometry, in layout, opacity);
-        this.DrawSource(in f, in layout, content, in timeline, time, opacity);
-        this.DrawThings(in f, in layout, show, content, opacity);
-        this.DrawFlourishes(in f, in layout, content, opacity);
-        RevealLightPainter.Burst(f.Geometry, layout.Center, timeline.Still ? -1f : time - RevealTimeline.BurstAt, opacity, reduceFlashes);
+        UiWindowFrame.DrawScrim(f.Geometry, f.ViewportWidth, f.ViewportHeight, fade);
         f.Geometry.End();
 
-        bool shown = !show.IsRolling;
-        bool again = shown && content.Repeat is { CanRepeat: true };
-        RectangleF button = layout.Button;
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        UiButtonState state = UiButtonState.Normal;
-        if (again)
+        float offset = MathF.Round((rise + sink) * f.Skin.PixelScale) / f.Skin.PixelScale;
+        Matrix4x4 projection = Matrix4x4.CreateTranslation(0f, offset, 0f) * f.ScreenProj;
+        WindowFrame panel = f with { ScreenProj = projection };
+
+        bool again = !show.IsRolling && content.Repeat is { CanRepeat: true };
+        int standing = Standing(in timeline, time);
+        int hovered = Hovered(in panel, in layout, show);
+
+        this.DrawSkin(in panel, in layout, show, content, again, hovered);
+        this.DrawGeometry(in panel, in layout, show, content, standing, reduceFlashes);
+        this.DrawText(in panel, in layout, show, content, again, standing);
+
+        if (veil > 0f)
         {
-            state = UiButton.Resolve(in button, f.Mouse, false);
-            UiButton.Draw(f.SpriteBatch, f.Skin, in button, UiButtonKind.Primary, state);
+            RectangleF window = layout.Window;
+            f.Geometry.Begin(projection);
+            f.Geometry.FillRectangle(in window, UiPalette.GlassWindow with { A = (byte)MathF.Round(255f * Math.Min(1f, veil)) });
+            f.Geometry.End();
         }
 
-        this.DrawWords(in f, in layout, content, in timeline, time, opacity);
-        if (again)
+        if (hovered >= 0 && !show.IsLeaving)
         {
-            UiButton.DrawLabel(f.SpriteBatch, f.Font, GameText.Get("reveal.next"), in button, state);
+            RectangleF anchor = layout.Cell(hovered);
+            card.RenderUnowned(in panel, content.Prizes[hovered].ItemId, content.Prizes[hovered].Count, in anchor);
+        }
+        else
+        {
+            card.Hide();
+        }
+    }
+
+    // The thing whose reel stopped last, or -1.
+    private static int Standing(in RevealTimeline timeline, float time)
+    {
+        int last = -1;
+        for (int reel = 0; reel < timeline.Count; reel++)
+        {
+            if (timeline.Still ? timeline.Light(reel, time) > 0f : time >= timeline.StopAt(reel))
+            {
+                last = reel;
+            }
         }
 
-        Centered(in f, f.Font, GameText.Get(shown ? "reveal.close" : "reveal.skip"), layout.Center.X,
-            again ? layout.HintY : layout.Button.Y + 10f, Fade(UiPalette.TextMuted, opacity), UiMetrics.BodyScale);
-        f.SpriteBatch.End();
+        return last;
+    }
+
+    private static int Hovered(in WindowFrame f, in RevealLayout layout, RevealShow show)
+    {
+        if (f.Mouse is not { } point)
+        {
+            return -1;
+        }
+
+        for (int reel = 0; reel < show.Timeline.Count; reel++)
+        {
+            if (show.Elapsed >= show.Timeline.StopAt(reel) && layout.Cell(reel).Contains(point))
+            {
+                return reel;
+            }
+        }
+
+        return -1;
+    }
+
+    private static ItemCellState State(RevealContent content, int reel, bool standing)
+    {
+        byte rarity = standing ? content.RarityAt(reel) : (byte)0;
+        return new ItemCellState
+        {
+            ItemId = content.Prizes[reel].ItemId,
+            Amount = standing ? content.Prizes[reel].Count : 1,
+            Rarity = rarity == (byte)ItemRarity.Common ? default : ItemRarityColors.GetBorder((ItemRarity)rarity),
+        };
     }
 
     private void ReadNames(RevealContent content, Func<ushort, string> nameOf)
@@ -112,237 +157,197 @@ internal sealed class RevealPainter
         _language = GameText.Current.Version;
         for (int i = 0; i < content.Prizes.Length; i++)
         {
-            _texts[i] = nameOf(content.Prizes[i].ItemId);
+            _names[i] = nameOf(content.Prizes[i].ItemId);
+            _counts[i] = "x" + NumberText.Ungrouped(content.Prizes[i].Count);
         }
     }
 
-    // The picture that is opened: it comes up, shakes harder and harder, then swells and is gone in the burst.
-    private void DrawSource(
-        in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, float time, float opacity)
+    private void DrawSkin(
+        in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, bool again, int hovered)
     {
-        const float Gone = 0.12f;
-        if (timeline.Still || time >= RevealTimeline.BurstAt + Gone
+        RectangleF window = layout.Window;
+        RectangleF close = UiWindowFrame.CloseRect(in window);
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in window, UiButton.Resolve(in close, f.Mouse, false));
+        ThingStage.DrawWell(f.SpriteBatch, f.Skin, layout.Stage);
+        for (int reel = 0; reel < show.Timeline.Count; reel++)
+        {
+            bool standing = show.Elapsed >= show.Timeline.StopAt(reel);
+            RectangleF cell = layout.Cell(reel);
+
+            // Before the burst there is nothing in the row yet.
+            ItemCellState state = !show.Timeline.Still && show.Elapsed < RevealTimeline.BurstAt
+                ? new ItemCellState { Empty = true }
+                : State(content, reel, standing);
+            ItemCell.Draw(f.SpriteBatch, f.Skin, in cell, state with { Hover = reel == hovered });
+        }
+
+        RectangleF main = layout.Main(again);
+        UiButton.Draw(f.SpriteBatch, f.Skin, in main, UiButtonKind.Secondary, UiButton.Resolve(in main, f.Mouse, false));
+        if (again)
+        {
+            RectangleF next = layout.Again;
+            UiButton.Draw(f.SpriteBatch, f.Skin, in next, UiButtonKind.Primary, UiButton.Resolve(in next, f.Mouse, false));
+        }
+
+        f.SpriteBatch.End();
+    }
+
+    private void DrawGeometry(
+        in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, int standing, bool reduceFlashes)
+    {
+        RevealTimeline timeline = show.Timeline;
+        float time = show.Elapsed;
+        RectangleF window = layout.Window;
+        RectangleF stage = layout.Stage;
+        f.Geometry.Begin(f.ScreenProj);
+        UiWindowFrame.DrawCloseGlyph(f.Geometry, in window);
+        if (!timeline.Still)
+        {
+            this.DrawSource(in f, in layout, content, in timeline, time);
+        }
+
+        if (standing >= 0)
+        {
+            DrawThing(in f, in layout, content, in timeline, standing, time);
+        }
+
+        if (!timeline.Still)
+        {
+            RevealLightPainter.Burst(f.Geometry, in stage, layout.SourceCenter, time - RevealTimeline.BurstAt, reduceFlashes);
+        }
+
+        if (timeline.Still || time >= RevealTimeline.BurstAt)
+        {
+            for (int reel = 0; reel < timeline.Count; reel++)
+            {
+                DrawReel(in f, layout.Cell(reel), show, content, reel);
+            }
+        }
+
+        f.Geometry.End();
+    }
+
+    // The picture that is opened: it comes up, shakes harder and harder as its light leaks, then swells and is gone.
+    private void DrawSource(
+        in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, float time)
+    {
+        if (time >= RevealTimeline.BurstAt + GoneSeconds
             || f.Art is null || !f.Art.TryGetItem(content.Source, out CompiledItemVectorArt? art))
         {
             return;
         }
 
         timeline.Shake(time, out float aside, out float swell, out float leak);
-        float come = UiMotion.EaseOutBack(time / RevealTimeline.AppearSeconds, 2.2f);
-        float burst = Math.Clamp((time - RevealTimeline.BurstAt) / Gone, 0f, 1f);
-        Vector2 center = layout.Center + new Vector2(aside, (1f - MathF.Min(1f, time / RevealTimeline.AppearSeconds)) * 36f);
+        float come = UiMotion.EaseOutBack(time / RevealTimeline.AppearSeconds);
+        float burst = Math.Clamp((time - RevealTimeline.BurstAt) / GoneSeconds, 0f, 1f);
+        float size = SourceSide * (0.5f + (0.5f * come)) * (1f + swell + (0.5f * burst));
+        RectangleF stage = layout.Stage;
+        // The leaked light ends where the burst begins, which has its own cells.
         if (burst <= 0f)
         {
-            RevealLightPainter.Leak(f.Geometry, layout.Center, leak, time, opacity);
+            ThingStage.DrawLight(
+                f.Geometry, in stage, layout.SourceCenter, size, UiPalette.TextWarm, leak, f.Quality, strength: leak, shadowShare: 0.5f);
         }
 
-        float size = SourceSide * (0.4f + (0.6f * come)) * (1f + swell + (0.9f * burst));
-        InterfaceArt.Gear(f.Geometry, art, center, size, 0, default, f.AnimTime, f.Quality, (byte)(255f * opacity * (1f - burst)));
+        InterfaceArt.Gear(
+            f.Geometry, art, layout.SourceCenter + new Vector2(aside, 0f), size, 0, default, f.AnimTime, f.Quality, (byte)(255f * (1f - burst)));
     }
 
-    private void DrawThings(in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, float opacity)
+    private static void DrawThing(
+        in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, int reel, float time)
     {
-        RevealTimeline timeline = show.Timeline;
-        float time = show.Elapsed;
-        float come = timeline.Still
-            ? timeline.Light(0, time)
-            : Math.Clamp((time - RevealTimeline.BurstAt - 0.02f) / 0.2f, 0f, 1f);
-        if (come <= 0f)
+        if (f.Art is null || !f.Art.TryGetItem(content.Prizes[reel].ItemId, out CompiledItemVectorArt? art))
         {
             return;
         }
 
-        float seen = opacity * come;
-        for (int reel = 0; reel < timeline.Count; reel++)
-        {
-            RectangleF card = layout.Card(reel);
-            RevealLightPainter.Behind(
-                f.Geometry, Middle(card), card.Width, content.RarityAt(reel), timeline.Light(reel, time), f.AnimTime, opacity);
-        }
-
-        for (int reel = 0; reel < timeline.Count; reel++)
-        {
-            this.DrawReel(in f, layout.Card(reel), show, content, reel, come, seen);
-        }
-
-        for (int reel = 0; reel < timeline.Count; reel++)
-        {
-            RectangleF card = layout.Card(reel);
-            RevealLightPainter.Sparks(
-                f.Geometry, Middle(card), card.Width, content.RarityAt(reel), timeline.Light(reel, time), f.AnimTime, opacity);
-        }
-    }
-
-    private void DrawReel(
-        in WindowFrame f, RectangleF card, RevealShow show, RevealContent content, int reel, float come, float seen)
-    {
-        RevealTimeline timeline = show.Timeline;
-        float time = show.Elapsed;
-        bool standing = time >= timeline.StopAt(reel);
         byte rarity = content.RarityAt(reel);
-        GeometryBatch batch = f.Geometry;
+        ColorRgba tint = ItemRarityColors.GetBorder((ItemRarity)rarity);
+        float light = timeline.Light(reel, time);
+        float age = time - timeline.StopAt(reel);
+        RectangleF stage = layout.Stage;
+        Vector2 center = layout.ThingCenter;
+        bool common = rarity == (byte)ItemRarity.Common;
+        float flare = timeline.Still ? 0f : 1f - Math.Clamp(age / (PopSeconds * 3f), 0f, 1f);
+        ThingStage.DrawLight(
+            f.Geometry, in stage, center, ThingSide, tint, flare, f.Quality, strength: common ? 0f : light * 2f, shadowShare: 0.5f);
+        RevealLightPainter.Around(f.Geometry, in stage, center, rarity, tint, light, timeline.Still ? 0f : time);
 
-        // The card drops into its place, and jumps a little when its reel stands.
-        float landed = standing && !timeline.Still ? Math.Clamp((time - timeline.StopAt(reel)) / SwellSeconds, 0f, 1f) : 0f;
-        float jump = landed > 0f ? MathF.Sin(landed * MathF.PI) * 0.06f : 0f;
-        float grow = (card.Width * jump) + ((1f - UiMotion.EaseOutCubic(come)) * -card.Width * 0.2f);
-        RectangleF box = new(card.X - (grow * 0.5f), card.Y - (grow * 0.5f), card.Width + grow, card.Height + grow);
-        DrawCard(batch, in box, standing ? rarity : (byte)0, standing ? timeline.Light(reel, time) : 0f, seen);
-
-        int length = timeline.ReelLength(reel);
-        float position = timeline.ReelPosition(reel, time);
-        Vector2 middle = Middle(box);
-        float size = card.Width * PictureShare * (1f + jump);
-        if (standing)
+        float pop = timeline.Still ? 1f : 1f + (0.18f * (1f - UiMotion.EaseOutBack(Math.Clamp(age / PopSeconds, 0f, 1f))));
+        byte alpha = (byte)(255f * (timeline.Still ? light : 1f));
+        InterfaceArt.Gear(f.Geometry, art, center, ThingSide * pop, 0, default, f.AnimTime, f.Quality, alpha);
+        if (!timeline.Still)
         {
-            Picture(in f, content.Prizes[reel].ItemId, middle, size, seen);
+            RevealLightPainter.Fall(f.Geometry, in stage, center, rarity, tint, age);
+        }
+    }
+
+    // One cell of the row: the passing pictures come through it from above, then it holds the thing.
+    private static void DrawReel(in WindowFrame f, RectangleF cell, RevealShow show, RevealContent content, int reel)
+    {
+        RevealTimeline timeline = show.Timeline;
+        float time = show.Elapsed;
+        if (time >= timeline.StopAt(reel))
+        {
+            float age = time - timeline.StopAt(reel);
+            float jump = timeline.Still ? 0f : MathF.Sin(Math.Clamp(age / PopSeconds, 0f, 1f) * MathF.PI) * 0.12f;
+            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, State(content, reel, true), f.AnimTime, f.Quality, 1f + jump);
             return;
         }
 
-        int first = (int)MathF.Floor(position);
-        float speed = position - timeline.ReelPosition(reel, MathF.Max(0f, time - (1f / 60f)));
-        for (int place = first - 1; place <= first + 2; place++)
+        float position = timeline.ReelPosition(reel, time);
+        int place = (int)MathF.Round(position);
+        float away = place - position;
+        ItemCellState passing = new()
         {
-            // Pictures come from above: a later place stands higher until its turn.
-            float away = place - position;
-            float near = 1f - (MathF.Abs(away) * 0.92f);
-            if (place < 0 || near <= 0.02f)
+            ItemId = RevealReel.ItemAt(content, reel, Math.Max(0, place), timeline.ReelLength(reel), show.Shown),
+        };
+        RectangleF at = cell with { Y = cell.Y - MathF.Round(away * RollTravel) };
+        ItemCell.DrawIcon(f.Geometry, f.Art, in at, in passing, f.AnimTime, f.Quality, 1f - (MathF.Abs(away) * 0.4f));
+    }
+
+    private void DrawText(
+        in WindowFrame f, in RevealLayout layout, RevealShow show, RevealContent content, bool again, int standing)
+    {
+        RectangleF window = layout.Window;
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, content.Title, window.X + UiMetrics.WindowInset, window.Y, window.Width - 72f);
+
+        if (standing >= 0)
+        {
+            RectangleF stage = layout.Stage;
+            float seen = MathF.Min(1f, show.Timeline.Light(standing, show.Elapsed) * 3f);
+            RectangleF name = new(stage.X, stage.Bottom - 70f, stage.Width, 28f);
+            UiText.DrawCenteredTruncatedText(
+                f.SpriteBatch, f.Font, _names[standing], in name, stage.Width - 24f,
+                ItemRarityColors.GetTitle((ItemRarity)content.RarityAt(standing)).WithAlphaFactor(seen),
+                UiPalette.TextOutline.WithAlphaFactor(seen), UiMetrics.TitleScale);
+            RectangleF count = new(stage.X, stage.Bottom - 40f, stage.Width, 24f);
+            UiText.DrawCenteredText(
+                f.SpriteBatch, f.Font, _counts[standing], in count, UiPalette.TextWarm.WithAlphaFactor(seen),
+                UiPalette.TextOutline.WithAlphaFactor(seen), UiMetrics.BodyScale);
+        }
+
+        for (int reel = 0; reel < show.Timeline.Count; reel++)
+        {
+            if (show.Elapsed >= show.Timeline.StopAt(reel))
             {
-                continue;
-            }
-
-            ushort item = RevealReel.ItemAt(content, reel, place, length, show.Shown);
-            Vector2 at = new(middle.X, middle.Y - (away * card.Width * PlaceShare));
-            Picture(in f, item, at, size * (0.62f + (0.38f * near)), seen * MathF.Min(1f, near * 1.5f));
-        }
-
-        // Streaks while it is fast.
-        float blur = Math.Clamp((speed - 0.15f) * 2.2f, 0f, 1f);
-        if (blur > 0f)
-        {
-            ColorRgba streak = s_streak.WithAlpha((byte)(s_streak.A * blur * seen));
-            for (int i = 0; i < 3; i++)
-            {
-                float x = box.X + (box.Width * (0.22f + (0.28f * i)));
-                float y = box.Y + 8f + (((time * 310f) + (i * 37f)) % (box.Height * 0.4f));
-                batch.FillRectangle(new RectangleF(x, y, 2f, box.Height * 0.38f), streak);
+                RectangleF cell = layout.Cell(reel);
+                ItemCell.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in cell, State(content, reel, true));
             }
         }
-    }
 
-    private static void DrawCard(GeometryBatch batch, in RectangleF box, byte rarity, float light, float seen)
-    {
-        const float Cut = 5f;
-        ColorRgba tint = RevealLightPainter.Tint(rarity);
-        bool rare = rarity > (byte)ItemRarity.Common;
-        ColorRgba rim = rare ? tint.WithAlpha((byte)(255f * seen)) : s_rim.WithAlpha((byte)(s_rim.A * seen));
-        ColorRgba top = s_card.WithAlpha((byte)(s_card.A * seen));
-        ColorRgba foot = s_cardLight.WithAlpha((byte)(s_cardLight.A * seen));
-
-        // A rim with cut corners, then the face inside it, lighter towards the floor.
-        Chamfer(batch, in box, Cut, rim, rim);
-        RectangleF face = new(box.X + 2f, box.Y + 2f, box.Width - 4f, box.Height - 4f);
-        Chamfer(batch, in face, Cut - 1f, top, foot);
-        if (rare && light > 0f)
+        RectangleF main = layout.Main(again);
+        UiButton.DrawLabel(
+            f.SpriteBatch, f.Font, GameText.Get(show.IsRolling ? "reveal.skip" : "reveal.close"), in main,
+            UiButton.Resolve(in main, f.Mouse, false));
+        if (again)
         {
-            ColorRgba glow = tint.WithAlpha((byte)(90f * light * seen));
-            ColorRgba none = tint.WithAlpha(0);
-            float high = face.Height * 0.55f;
-            Vector2 a = new(face.X + Cut, face.Bottom - high);
-            Vector2 b = new(face.Right - Cut, face.Bottom - high);
-            Vector2 c = new(face.Right - Cut, face.Bottom);
-            Vector2 d = new(face.X + Cut, face.Bottom);
-            batch.FillTriangle(a, b, c, none, none, glow);
-            batch.FillTriangle(a, c, d, none, glow, glow);
-            batch.FillRectangle(new RectangleF(face.X + Cut, face.Bottom - 4f, face.Width - (Cut * 2f), 3f), tint.WithAlpha((byte)(255f * light * seen)));
+            RectangleF next = layout.Again;
+            UiButton.DrawLabel(f.SpriteBatch, f.Font, GameText.Get("reveal.next"), in next, UiButton.Resolve(in next, f.Mouse, false));
         }
+
+        f.SpriteBatch.End();
     }
-
-    // A rectangle with its corners cut, shaded from top to foot.
-    private static void Chamfer(GeometryBatch batch, in RectangleF r, float cut, ColorRgba top, ColorRgba foot)
-    {
-        ColorRgba high = Mix(top, foot, cut / r.Height);
-        ColorRgba low = Mix(top, foot, 1f - (cut / r.Height));
-        Vector2 a = new(r.X + cut, r.Y);
-        Vector2 b = new(r.Right - cut, r.Y);
-        Vector2 c = new(r.Right, r.Y + cut);
-        Vector2 d = new(r.Right, r.Bottom - cut);
-        Vector2 e = new(r.Right - cut, r.Bottom);
-        Vector2 g = new(r.X + cut, r.Bottom);
-        Vector2 h = new(r.X, r.Bottom - cut);
-        Vector2 i = new(r.X, r.Y + cut);
-        batch.FillTriangle(a, b, c, top, top, high);
-        batch.FillTriangle(a, c, i, top, high, high);
-        batch.FillTriangle(i, c, d, high, high, low);
-        batch.FillTriangle(i, d, h, high, low, low);
-        batch.FillTriangle(h, d, e, low, low, foot);
-        batch.FillTriangle(h, e, g, low, foot, foot);
-    }
-
-    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) =>
-        new((byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)), (byte)(a.A + ((b.A - a.A) * t)));
-
-    private static void Picture(in WindowFrame f, ushort item, Vector2 center, float size, float seen)
-    {
-        if (f.Art is not null && f.Art.TryGetItem(item, out CompiledItemVectorArt? art))
-        {
-            InterfaceArt.Gear(f.Geometry, art, center, size, 0, default, f.AnimTime, f.Quality, (byte)Math.Clamp(255f * seen, 0f, 255f));
-        }
-    }
-
-    // A gold diamond and a fading rule on each side of the title.
-    private void DrawFlourishes(in WindowFrame f, in RevealLayout layout, RevealContent content, float opacity)
-    {
-        float half = f.Fonts.Display.MeasureString(content.Title, TextLayoutOptions.Default, TitleScale).Width * 0.5f;
-        float y = layout.TitleY + (f.Fonts.Display.LineHeight * TitleScale * 0.5f);
-        RevealLightPainter.Flourish(f.Geometry, new Vector2(layout.Center.X - half - 20f, y), -1f, opacity);
-        RevealLightPainter.Flourish(f.Geometry, new Vector2(layout.Center.X + half + 20f, y), 1f, opacity);
-    }
-
-    // The title over the row, and under each thing its name and number once its reel stands.
-    private void DrawWords(
-        in WindowFrame f, in RevealLayout layout, RevealContent content, in RevealTimeline timeline, float time, float opacity)
-    {
-        Centered(in f, f.Fonts.Display, content.Title, layout.Center.X, layout.TitleY, Fade(UiPalette.GoldText, opacity), TitleScale);
-        Span<char> number = stackalloc char[NumberText.MaxLength + 1];
-        for (int reel = 0; reel < timeline.Count; reel++)
-        {
-            float light = timeline.Light(reel, time);
-            if (light <= 0f)
-            {
-                continue;
-            }
-
-            float seen = opacity * MathF.Min(1f, light * 2f);
-            RectangleF card = layout.Card(reel);
-            float middle = card.X + (card.Width * 0.5f);
-            float rise = (1f - UiMotion.EaseOutCubic(light)) * 8f;
-            ColorRgba color = Fade(ItemRarityColors.GetTitle((ItemRarity)content.RarityAt(reel)), seen);
-            CachedTwoLineText name = _names[reel];
-            name.Fit(f.Font, _texts[reel], layout.Pitch - 10f, NameScale, keepCompany: true);
-            float y = layout.NameY + rise;
-            Centered(in f, f.Font, name.First, middle, y, color, NameScale);
-            if (name.Lines > 1)
-            {
-                y += 20f;
-                Centered(in f, f.Font, name.Second, middle, y, color, NameScale);
-            }
-
-            number[0] = 'x';
-            int digits = GameText.Numbers.Quantity(content.Prizes[reel].Count, number[1..]);
-            Centered(in f, f.Font, number[..(digits + 1)], middle, y + 26f, Fade(UiPalette.TextWarm, seen), UiMetrics.TitleScale);
-        }
-    }
-
-    private static void Centered(
-        in WindowFrame f, BitmapFont font, ReadOnlySpan<char> text, float middle, float y, ColorRgba color, float scale)
-    {
-        float width = font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
-        f.SpriteBatch.DrawOutlinedString(
-            font, text, new Vector2(MathF.Floor(middle - (width * 0.5f)), MathF.Floor(y)), color, UiPalette.TextOutline.WithAlpha(color.A), scale);
-    }
-
-    private static ColorRgba Fade(ColorRgba color, float opacity) => color.WithAlpha((byte)Math.Clamp(color.A * opacity, 0f, 255f));
-
-    private static Vector2 Middle(in RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
 }

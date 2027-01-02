@@ -15,7 +15,7 @@ internal sealed class RevealShow
     public const float HoldSeconds = 6f;
 
     /// <summary>How long it takes to go.</summary>
-    public const float FadeSeconds = 0.25f;
+    public const float FadeSeconds = 0.12f;
 
     /// <summary>How far the hero walks before it closes, in world units.</summary>
     public const float WalkAway = 160f;
@@ -36,6 +36,9 @@ internal sealed class RevealShow
 
     /// <summary>Gets what is shown, or nothing when no reveal is up.</summary>
     public RevealContent? Content { get; private set; }
+
+    /// <summary>Gets whether the shown one brought the window up, and did not take over a window already there.</summary>
+    public bool Rose { get; private set; }
 
     /// <summary>Gets the times of what is shown.</summary>
     public RevealTimeline Timeline { get; private set; }
@@ -235,6 +238,7 @@ internal sealed class RevealShow
 
     private void Begin(RevealContent content, bool reduceMotion)
     {
+        this.Rose = this.Content is null;
         this.Content = content;
         this.Timeline = new RevealTimeline(content.Prizes.Length, reduceMotion);
         this.Elapsed = 0f;

@@ -79,7 +79,8 @@ public sealed class HudOverlay : IDisposable
         this.Reveal = new HudReveal(
             id => session.Items.GetDisplayName(id),
             id => (byte)ItemRarities.Of(session.Items.Rules, id),
-            () => this.Settings.Display.ReduceMotion);
+            () => this.Settings.Display.ReduceMotion,
+            _surface.Cards.Card());
         this.Stepper = new FrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal);
         this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper, this.Reveal);
         this.Toasts = toasts;

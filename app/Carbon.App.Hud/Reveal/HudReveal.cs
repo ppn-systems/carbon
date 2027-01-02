@@ -3,16 +3,17 @@
 using System;
 using System.Numerics;
 using Carbon.App.Hud.Common.Frames;
+using Carbon.App.Hud.ItemCells.Cards;
 
 namespace Carbon.App.Hud.Reveal;
 
 /// <summary>
 /// The HUD's one reveal. A feature that draws something hands it the picture of what is opened, its name, what was won
-/// and the pictures to roll past; everything else — the screen, the timing, the sounds, the presses — is the same for all.
+/// and the pictures to roll past; everything else — the window, the timing, the sounds, the presses — is the same for all.
 /// </summary>
 public sealed class HudReveal
 {
-    private readonly RevealPainter _painter = new();
+    private readonly RevealPainter _painter;
     private readonly Func<ushort, byte> _rarityOf;
     private readonly Func<ushort, string> _nameOf;
     private readonly Func<bool> _reducesMotion;
@@ -21,8 +22,10 @@ public sealed class HudReveal
     /// <param name="nameOf">An item's name in the player's language.</param>
     /// <param name="rarityOf">An item's rarity as a number that grows with it.</param>
     /// <param name="reducesMotion">Whether the player reduces motion.</param>
-    internal HudReveal(Func<ushort, string> nameOf, Func<ushort, byte> rarityOf, Func<bool> reducesMotion)
+    /// <param name="card">The item card of a hovered cell.</param>
+    internal HudReveal(Func<ushort, string> nameOf, Func<ushort, byte> rarityOf, Func<bool> reducesMotion, ItemCardPopup card)
     {
+        _painter = new RevealPainter(card);
         _nameOf = nameOf;
         _rarityOf = rarityOf;
         _reducesMotion = reducesMotion;
@@ -37,7 +40,7 @@ public sealed class HudReveal
     public bool TakesPresses => this.Show.IsOpen && !this.Show.IsLeaving;
 
     /// <summary>Reveals what was won.</summary>
-    /// <param name="source">The item whose picture stands in the middle before it bursts.</param>
+    /// <param name="source">The item whose picture stands on the stage before it bursts.</param>
     /// <param name="title">Its name, in the player's language.</param>
     /// <param name="prizes">What was won; the rarest is shown last.</param>
     /// <param name="passing">The items whose pictures roll past; may be empty. Never a chance.</param>
@@ -52,7 +55,7 @@ public sealed class HudReveal
         if (this.Show.Content is not null)
         {
             RevealLayout layout = new(viewportWidth, viewportHeight, this.Show.Timeline.Count);
-            this.Show.Press(layout.Button.Contains(in point));
+            this.Show.Press(layout.Again.Contains(in point));
         }
     }
 
