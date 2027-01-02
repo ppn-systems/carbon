@@ -184,6 +184,8 @@ internal sealed class QuietFeatures :
     bool IForgeSession.TryCutGem(ushort slotIndex) => false;
     bool IForgeSession.TryCombineGems(ushort slotIndex) => false;
 
+    bool IForgeSession.TryCombineAllGems(Carbon.Items.Containers.GemKind kind) => false;
+
     float IForgeSession.FeedbackTimer => 0f;
 
     EnhancementOutcome IForgeSession.LastOutcome => EnhancementOutcome.None;

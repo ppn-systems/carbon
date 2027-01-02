@@ -16,4 +16,7 @@ public enum SocketAction : byte
 
     /// <summary>Combine equal gems of the bag into one of the next level.</summary>
     Combine = 3,
+
+    /// <summary>Combine every gem of one kind that can be, level upon level, into the highest the bag allows (ADR-226).</summary>
+    CombineAll = 4,
 }

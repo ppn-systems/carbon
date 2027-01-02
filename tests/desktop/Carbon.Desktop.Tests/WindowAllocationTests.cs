@@ -324,9 +324,11 @@ public sealed class WindowAllocationTests : IDisposable
     [InlineData((int)ForgeTab.Enhance)]
     [InlineData((int)ForgeTab.Enchant)]
     [InlineData((int)ForgeTab.Gems)]
+    [InlineData((int)ForgeTab.Combine)]
     public void Forge_WithAHoveredItem_AllocatesNothing(int tab)
     {
         this.Put(0, StarterGameCatalog.IronSword, 1);
+        this.Put(1, _world.Items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, 1)), 9);
         _forge.Tab = (ForgeTab)tab;
         _ = _forge.ResolveTargetSlot();
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
