@@ -207,12 +207,11 @@ internal static class WadingRenderer
             return;
         }
 
-        Span<Vector2> curve = stackalloc Vector2[SurfaceCurve.Points];
-        (float left, float right) = CutAtSurface(batch, mark, foot, time, seed, feel.Still, curve);
+        (float left, float right) = batch.TintBelow(mark, foot.Y, water, WaterTint.Under(wade.InSpring ? WaterTint.ClearDepth : wade.Depth));
         if (left <= right)
         {
             WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);
-            BodyWaterPainter.Line(batch, in line, curve);
+            BodyWaterPainter.Line(batch, in line, foot.Y);
         }
 
         if (!feel.Plain)
@@ -221,7 +220,7 @@ internal static class WadingRenderer
         }
     }
 
-    // Every body in water or lava is cut off along one shallow curve, as wide as it is at the surface: what lies under
+    // Every body in lava is cut off along one shallow curve, as wide as it is at the surface: what lies under
     // it is not drawn at all. Returns where the body meets the curve; left above right when it does not.
     private static (float Left, float Right) CutAtSurface(
         GeometryBatch batch, int mark, Vector2 foot, float time, uint seed, bool still, Span<Vector2> curve)

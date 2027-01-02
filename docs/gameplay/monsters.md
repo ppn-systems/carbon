@@ -66,6 +66,10 @@ stand higher step by step, and the dead sink. What they drop there lies on the n
 
 ![The hero, the Magma Tortoise and the Kiln Hound in the same lava](../screenshots/461-what-lives-in-the-deep/underworld_lava_together.png)
 
+Lava hides what is in it; water is seen through, and what stands in it looks as it did:
+
+![The hero and a slime in water, before and after the lava's curved line: the same](../screenshots/461-what-lives-in-the-deep/water_before_after.png)
+
 ### World, Abyss & Crypt Bosses
 
 Every boss (`isBoss`) scales across open stages, tells a heavy hit long enough to react (`WorldBossTests` holds the

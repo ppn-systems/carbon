@@ -11,21 +11,14 @@ namespace Carbon.App.Rendering.Water;
 /// <summary>Paints the marks a body makes on the water, in whole art pixels.</summary>
 internal static class BodyWaterPainter
 {
-    /// <summary>Paints the foam row along <paramref name="curve"/>, open in its wandering gap.</summary>
-    public static void Line(GeometryBatch batch, in WaterLine line, ReadOnlySpan<Vector2> curve)
+    /// <summary>Paints the foam row at the height <paramref name="height"/>.</summary>
+    public static void Line(GeometryBatch batch, in WaterLine line, float height)
     {
         float px = PixelGround.Pixel(batch);
+        int row = (int)MathF.Floor(height / px);
         ColorRgba colour = WaterInk.Foam.WithAlpha(WaterLine.Alpha);
-        for (int column = line.From; column < line.To; column++)
-        {
-            if (column >= line.Gap && column < line.GapEnd)
-            {
-                continue;
-            }
-
-            int row = (int)MathF.Floor(SurfaceCurve.At(curve, (column + 0.5f) * px) / px);
-            PixelGround.Block(batch, px, column, row, 1, 1, colour);
-        }
+        PixelGround.Block(batch, px, line.From, row, line.Gap - line.From, 1, colour);
+        PixelGround.Block(batch, px, line.GapEnd, row, line.To - line.GapEnd, 1, colour);
     }
 
     /// <summary>Paints the far or the near arcs of the rings around a body.</summary>
