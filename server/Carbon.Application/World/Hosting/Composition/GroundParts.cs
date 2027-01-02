@@ -73,7 +73,7 @@ internal sealed class GroundParts
         this.Shared = built.Dependencies.Shared;
         this.PartyShare = new PartyShare(this.Shared.Parties);
         this.Notices = new Core.Text.NoticeBoard(this.Shared.Notices);
-        this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
+        this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsUnderground ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
         this.ChunkWorld.Water.Rules = built.Dependencies.Water;
         this.Rain = new(built.Dependencies.Weather, this.Environment, this.ChunkWorld, built.Dependencies.WorldKind == WorldKind.Overworld);

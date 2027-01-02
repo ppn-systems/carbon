@@ -29,6 +29,10 @@ internal static class CodexBiomeScenes
         Two(BiomeKind.BlossomWoods, MapPropKind.CherryBlossomTree, MapPropKind.Bush),
         new(BiomeKind.SkyAbyss),
         Two(BiomeKind.Cavern, MapPropKind.StalagmiteSpire, MapPropKind.CrystalCluster),
+        Two(BiomeKind.GlowcapForest, MapPropKind.GiantGlowcap, MapPropKind.SporePods),
+        Two(BiomeKind.SunlessShore, MapPropKind.DrownedPillar, MapPropKind.LightReeds),
+        Two(BiomeKind.CrystalForest, MapPropKind.CrystalSpire, MapPropKind.CrystalFan),
+        Two(BiomeKind.SeaOfFire, MapPropKind.CinderChimney, MapPropKind.ObsidianBlades),
     ];
 
     public static CodexScene Of(BiomeKind biome) => s_scenes[Math.Clamp((int)biome, 0, CodexBiomeNames.Count - 1)];

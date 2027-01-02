@@ -20,7 +20,7 @@ internal static class UndergroundPlaces
     public const int CryptSpan = 9;
 
     /// <summary>Gets whether a world of this generator lies under the ground.</summary>
-    public static bool IsUnderground(IWorldGenerator generator) => generator is ICavernPocketSites or TowerGenerator;
+    public static bool IsUnderground(IWorldGenerator generator) => generator is ICavernPocketSites or TowerGenerator or UnderworldWorldGenerator;
 
     /// <summary>Gets the place of a tile; <see cref="UndergroundPlace.None"/> under the sky.</summary>
     public static UndergroundSpot At(IWorldGenerator generator, int tileX, int tileY)
@@ -31,6 +31,11 @@ internal static class UndergroundPlaces
             return arenas.IsRift
                 ? new UndergroundSpot(UndergroundPlace.RiftRoom, RoomNumber(tileX))
                 : new UndergroundSpot(UndergroundPlace.TowerArena, 0);
+        }
+
+        if (generator is UnderworldWorldGenerator deep)
+        {
+            return new UndergroundSpot(UndergroundPlace.Deep, 0, Region: deep.RegionAt(tileX, tileY));
         }
 
         if (generator is ICavernPocketSites caves)

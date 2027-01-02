@@ -60,7 +60,8 @@ internal sealed class Confinement
     {
         if (_grid.TryGetStructure(toX, toY, out StructureTile structure) && structure.IsOccupied)
         {
-            if (structure.Type is StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.AirshipBalloon)
+            if (structure.Type is StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.AirshipBalloon or
+                StructureKind.DeepShaft or StructureKind.DeepAscent)
             {
                 return AreaStep.WayOut;
             }

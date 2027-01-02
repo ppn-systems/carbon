@@ -33,6 +33,9 @@ internal sealed class WorldTraits(WorldKind kind, string generatorKind)
     /// <summary>A mine: caverns, under the ground of the surface.</summary>
     public bool IsCavern => GrowsCaverns(this.GeneratorKind);
 
+    /// <summary>The underworld: the land under the mines (ADR-227).</summary>
+    public bool IsDeep => this.Grows(WorldGeneratorKinds.Underworld);
+
     /// <summary>Under the ground of another world, a mine or what lies below it (ADR-227).</summary>
     public bool IsUnderground => WorldGeneratorKinds.IsUnderground(this.GeneratorKind);
 
@@ -45,6 +48,10 @@ internal sealed class WorldTraits(WorldKind kind, string generatorKind)
     /// <summary>Whether a terrain generator makes caverns; for a world that is not built yet.</summary>
     public static bool GrowsCaverns(string generatorKind) =>
         string.Equals(generatorKind, WorldGeneratorKinds.Cavern, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a terrain generator makes the underworld; for a world that is not built yet.</summary>
+    public static bool GrowsUnderworld(string generatorKind) =>
+        string.Equals(generatorKind, WorldGeneratorKinds.Underworld, StringComparison.OrdinalIgnoreCase);
 
     private bool Grows(string generator) => string.Equals(this.GeneratorKind, generator, StringComparison.OrdinalIgnoreCase);
 }

@@ -713,6 +713,60 @@
       "moveSpeed": 1.0
     },
     {
+      "id": "deep_shaft",
+      "type": "DeepShaft",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 15
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 10
+        }
+      ],
+      "work": 500,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "deep_ascent",
+      "type": "DeepAscent",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 15
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 10
+        }
+      ],
+      "work": 500,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "standing_torch",
       "lightRadius": 8,
       "cosiness": 1,

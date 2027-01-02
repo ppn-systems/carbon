@@ -17,6 +17,9 @@ internal enum UndergroundPlace : byte
     /// <summary>A room of a party rift.</summary>
     RiftRoom,
 
+    /// <summary>The underworld, whose regions each have their own air and rock (ADR-227).</summary>
+    Deep,
+
     /// <summary>A floor of the challenge tower.</summary>
     TowerArena,
 }

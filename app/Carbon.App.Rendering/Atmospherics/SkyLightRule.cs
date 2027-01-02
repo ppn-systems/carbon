@@ -50,7 +50,8 @@ internal static class SkyLightRule
         // Under the ground there is no sky: perpetual darkness (ADR-076).
         if (sky.Kind == WorldKind.Dungeon)
         {
-            Vector3 dark = sky.NightVision ? s_nightVisionDungeonAmbient : (sky.Arena ? s_arenaAmbient : MineLooks.Of(sky.Mine).Air);
+            Vector3 dark = sky.NightVision ? s_nightVisionDungeonAmbient : (sky.Arena ? s_arenaAmbient
+                : sky.Region is { } region ? DeepLooks.Of(region).Air : MineLooks.Of(sky.Mine).Air);
             return new SkyLight(dark, dark, 1f, 0f, 0f, 0f, 0f, 0f);
         }
 

@@ -23,7 +23,8 @@ internal static class SeamStrength
             BiomeKind.BeachSand or BiomeKind.DuneDesert => 3,
             BiomeKind.RedMesa => 2,
             BiomeKind.VolcanicAshland => 1,
-            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => 0,
+            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or BiomeKind.Cavern or
+                BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire or _ => 0,
         };
 
         // Two biomes of one family still have one winner.

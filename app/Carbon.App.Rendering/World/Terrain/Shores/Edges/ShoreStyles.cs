@@ -90,13 +90,13 @@ internal static class ShoreStyles
     /// <summary>Gets the shore of a land biome, or <c>null</c> where there is none (water and the sky abyss).</summary>
     public static ShoreStyle? Of(BiomeKind biome) => biome switch
     {
-        BiomeKind.BeachSand or BiomeKind.DuneDesert => s_sand,
+        BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.SunlessShore => s_sand,
         BiomeKind.LushPlains or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.AncientForest or
             BiomeKind.TropicalJungle => s_grass,
-        BiomeKind.MistySwamp => s_swamp,
+        BiomeKind.MistySwamp or BiomeKind.GlowcapForest => s_swamp,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => s_snow,
-        BiomeKind.RedMesa or BiomeKind.Cavern => s_rock,
-        BiomeKind.VolcanicAshland => s_volcanic,
+        BiomeKind.RedMesa or BiomeKind.Cavern or BiomeKind.CrystalForest => s_rock,
+        BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => s_volcanic,
         BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or _ => null,
     };
 

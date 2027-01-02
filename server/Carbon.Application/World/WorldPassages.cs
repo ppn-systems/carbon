@@ -19,23 +19,22 @@ internal sealed class WorldPassages
     }
 
     /// <summary>
-    /// Lists the ways of the worlds: the cave mouths between a surface and the mine on the same terrain, and the balloons to
-    /// wherever the catalogue says the balloons of a world fly.
+    /// Lists the ways of the worlds: the cave mouths between a surface and the mine on the same terrain, the shafts between
+    /// a mine and the underworld on it, and the balloons to wherever the catalogue says the balloons of a world fly.
     /// </summary>
     public static WorldPassages Of(WorldTemplateCatalog catalog, IReadOnlyList<AuthoritativeWorld> worlds)
     {
         WorldPassages passages = new();
         for (int i = 0; i < worlds.Count; i++)
         {
-            AuthoritativeWorld surface = worlds[i];
-            for (int j = 0; surface.WorldKind == WorldKind.Overworld && j < worlds.Count; j++)
+            AuthoritativeWorld upper = worlds[i];
+            if (upper.WorldKind == WorldKind.Overworld)
             {
-                AuthoritativeWorld mine = worlds[j];
-                if (WorldTraits.GrowsCaverns(mine.GeneratorKind) && OnOneTerrain(surface, mine))
-                {
-                    passages.Add(surface.WorldId, StructureKind.CaveEntrance, mine.WorldId);
-                    passages.Add(mine.WorldId, StructureKind.CaveExit, surface.WorldId);
-                }
+                passages.Join(upper, worlds, WorldTraits.GrowsCaverns, StructureKind.CaveEntrance, StructureKind.CaveExit);
+            }
+            else if (WorldTraits.GrowsCaverns(upper.GeneratorKind))
+            {
+                passages.Join(upper, worlds, WorldTraits.GrowsUnderworld, StructureKind.DeepShaft, StructureKind.DeepAscent);
             }
         }
 
@@ -67,6 +66,41 @@ internal sealed class WorldPassages
         }
 
         passage = default;
+        return false;
+    }
+
+    // The way down from a world to each world below it on its terrain, and the way back up.
+    private void Join(
+        AuthoritativeWorld upper, IReadOnlyList<AuthoritativeWorld> worlds, Func<string, bool> liesBelow,
+        StructureKind down, StructureKind up)
+    {
+        for (int i = 0; i < worlds.Count; i++)
+        {
+            AuthoritativeWorld lower = worlds[i];
+            if (liesBelow(lower.GeneratorKind) && OnOneTerrain(upper, lower))
+            {
+                this.Add(upper.WorldId, down, lower.WorldId);
+                this.Add(lower.WorldId, up, upper.WorldId);
+            }
+        }
+    }
+
+    /// <summary>Finds the surface the mouths of a mine open onto.</summary>
+    public bool TryFindSurface(string mineWorldId, out string surfaceWorldId)
+    {
+        if (_byWorld.TryGetValue(mineWorldId, out List<WorldPassage>? ways))
+        {
+            for (int i = 0; i < ways.Count; i++)
+            {
+                if (ways[i].Structure == StructureKind.CaveExit)
+                {
+                    surfaceWorldId = ways[i].TargetWorldId;
+                    return true;
+                }
+            }
+        }
+
+        surfaceWorldId = string.Empty;
         return false;
     }
 
