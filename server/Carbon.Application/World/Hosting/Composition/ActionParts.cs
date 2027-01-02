@@ -54,15 +54,16 @@ internal sealed class ActionParts
         this.Blasts = blasts.Step;
         ConsumableUseService consumables = new(
             built.Environment.Meals,
-            new ThrownItemUse(
-                new FireworkLaunch(
-                    built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held,
-                    built.Dependencies.TickRate),
-                blasts.Throw),
-            new BagUse(
-                built.Dependencies.Economy?.Bags, built.Ground.Tables.ItemRules, built.Ground.RewardDelivery, built.Ground.BagReplicator, held,
-                built.Ground.Entropy,
-                new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate)),
+            new UnwaitedUse(
+                new LitItemUse(
+                    new FireworkLaunch(
+                        built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held,
+                        built.Dependencies.TickRate),
+                    blasts.SetDown),
+                new BagUse(
+                    built.Dependencies.Economy?.Bags, built.Ground.Tables.ItemRules, built.Ground.RewardDelivery, built.Ground.BagReplicator, held,
+                    built.Ground.Entropy,
+                    new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate))),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(

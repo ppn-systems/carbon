@@ -16,8 +16,7 @@ namespace Carbon.Application.World.Actions;
 /// </summary>
 internal sealed class ConsumableUseService(
     PlayerMeals meals,
-    ThrownItemUse thrown,
-    BagUse bags,
+    UnwaitedUse unwaited,
     ConsumableWait wait,
     ScrollMapAndBaitUse ownRules,
     ConsumablePurpose purpose,
@@ -25,8 +24,7 @@ internal sealed class ConsumableUseService(
     MapUse maps)
 {
     private readonly PlayerMeals _meals = meals ?? throw new ArgumentNullException(nameof(meals));
-    private readonly ThrownItemUse _thrown = thrown ?? throw new ArgumentNullException(nameof(thrown));
-    private readonly BagUse _bags = bags ?? throw new ArgumentNullException(nameof(bags));
+    private readonly UnwaitedUse _unwaited = unwaited ?? throw new ArgumentNullException(nameof(unwaited));
     private readonly ConsumableWait _wait = wait ?? throw new ArgumentNullException(nameof(wait));
     private readonly ScrollMapAndBaitUse _ownRules = ownRules ?? throw new ArgumentNullException(nameof(ownRules));
     private readonly ConsumablePurpose _purpose = purpose ?? throw new ArgumentNullException(nameof(purpose));
@@ -52,8 +50,7 @@ internal sealed class ConsumableUseService(
             return false;
         }
 
-        // A bag starts no wait.
-        if (_thrown.TryUse(state, item, in activeSlot) || _bags.TryUse(state, item, in activeSlot))
+        if (_unwaited.TryUse(state, item, in activeSlot))
         {
             return true;
         }

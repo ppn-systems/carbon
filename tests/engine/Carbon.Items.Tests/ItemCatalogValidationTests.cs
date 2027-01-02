@@ -166,12 +166,12 @@ public sealed class ItemCatalogValidationTests
     [InlineData(3f, 5f, 2f, 10f, 6, 10f, 0.2f)]
     [InlineData(3f, 5f, 2f, 10f, 1, float.NaN, 0.2f)]
     [InlineData(3f, 5f, 2f, 10f, 1, 10f, 1.5f)]
-    public void Create_ChargeOutOfRange_IsRejected(float burn, float throwTiles, float reach, float rock, byte tier, float monster, float self)
+    public void Create_ChargeOutOfRange_IsRejected(float burn, float setDownTiles, float reach, float rock, byte tier, float monster, float self)
     {
         ItemChargeConfig charge = new()
         {
             BurnSeconds = burn,
-            ThrowTiles = throwTiles,
+            SetDownTiles = setDownTiles,
             ReachTiles = reach,
             RockDamage = rock,
             RockTier = tier,

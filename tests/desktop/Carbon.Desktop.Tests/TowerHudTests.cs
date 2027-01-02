@@ -81,7 +81,7 @@ public sealed class TowerHudTests
         RectangleF panel = TowerWindowLayout.Panel(width, height);
         RectangleF tower = TowerWindowLayout.Tower(in panel);
         RectangleF waiting = TowerWindowLayout.Waiting(in panel);
-        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        RectangleF chest = TowerWindowLayout.Chest(in panel, waiting: true);
         RectangleF[] parts =
         [
             TowerWindowLayout.Close(in panel), tower, TowerWindowLayout.Up(in panel), TowerWindowLayout.Down(in panel),
@@ -105,6 +105,16 @@ public sealed class TowerHudTests
             RectangleF held = TowerWindowLayout.Cell(in waiting, TowerWindowLayout.WaitingTop, cell);
             Inside(held, waiting).Should().BeTrue();
             Overlap(held, TowerWindowLayout.Claim(in panel)).Should().BeFalse();
+        }
+
+        // With nothing waiting the card takes that room, and still ends above the climb's reason.
+        RectangleF tall = TowerWindowLayout.Chest(in panel, waiting: false);
+        tall.Height.Should().BeGreaterThan(chest.Height);
+        Overlap(tall, TowerWindowLayout.Reason(in panel)).Should().BeFalse();
+        for (int mark = 0; mark < TowerWindowLayout.Marks; mark++)
+        {
+            Inside(TowerWindowLayout.Mark(in chest, mark), chest).Should().BeTrue();
+            Overlap(TowerWindowLayout.Mark(in chest, mark), TowerWindowLayout.BagName(TowerWindowLayout.Bag(in chest, 0, 1))).Should().BeFalse();
         }
 
         // A tenth floor shows its two bags side by side, each with its name under it.

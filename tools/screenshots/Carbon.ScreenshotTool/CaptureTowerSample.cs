@@ -30,8 +30,8 @@ internal static class CaptureTowerSample
         [
             Height(catalog, 1, 2, 12, 1, 1),
             Height(catalog, 11, 16, 36, 2, 1),
-            Height(catalog, 31, 18, 44, 3, 2),
-            Height(catalog, 71, 20, 50, 4, 3),
+            Height(catalog, 31, 18, 36, 3, 2),
+            Height(catalog, 71, 20, 36, 4, 3),
         ];
         bool waits = highest >= 50;
         using TowerChangedEvent status = new()

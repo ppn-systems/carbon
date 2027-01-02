@@ -94,7 +94,7 @@ internal sealed class QuietFeatures :
 
     bool IChargeSession.IsOwnBurning => false;
 
-    void IChargeSession.Thrown(Vector2 from)
+    void IChargeSession.Asked(Vector2 at)
     {
     }
 

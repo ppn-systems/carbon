@@ -27,7 +27,7 @@
       "gemKinds": ["citrine", "aquamarine", "pearl", "onyx"],
       "contents": [
         { "item": "enchant_scroll_minor", "min": 1, "max": 2, "weight": 24 },
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 9 },
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
         { "item": "silverthorn_ingot", "min": 2, "max": 4, "weight": 28 },
         { "item": "rough_gem", "min": 1, "max": 1, "weight": 14 },
         { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 8 },
@@ -39,7 +39,7 @@
       "item": "tower_bag_4", "picks": 3,
       "gemKinds": ["ruby", "topaz", "garnet", "emerald"],
       "contents": [
-        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 14 },
+        { "item": "enchant_scroll_greater", "min": 1, "max": 1, "weight": 24 },
         { "item": "emberite_ingot", "min": 1, "max": 3, "weight": 30 },
         { "item": "rough_gem", "min": 1, "max": 2, "weight": 18 },
         { "item": "lucky_spin_ticket", "min": 1, "max": 1, "weight": 10 },

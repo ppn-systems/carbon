@@ -38,5 +38,5 @@ public sealed class ChargeVoiceTests
         _stage.Heard().Should().BeEmpty();
     }
 
-    private static ChargeView[] Seen(float age) => [new ChargeView(1U, Vector2.Zero, Vector2.Zero, 2f, age, 3f)];
+    private static ChargeView[] Seen(float age) => [new ChargeView(1U, Vector2.Zero, 2f, age, 3f)];
 }

@@ -113,8 +113,6 @@ internal sealed class CombatEventSink : ICombatEventSink
         {
             using PacketScope<ChargeLitEvent> lease = PacketFactory<ChargeLitEvent>.Acquire();
             ChargeLitEvent pkt = lease.Value;
-            pkt.FromX = charge.FromX;
-            pkt.FromY = charge.FromY;
             pkt.X = charge.X;
             pkt.Y = charge.Y;
             pkt.ReachTiles = charge.ReachTiles;

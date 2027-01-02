@@ -118,7 +118,7 @@ public static class ItemUseRules
             : HudNotice.Warning(GameText.Format("hud.bag.no_room", new TextArg("count", bag.BagPlaces)));
     }
 
-    // The server throws none from a saddle or a boat either; taking the charge in hand leaves them.
+    // The server sets none down from a saddle or a boat either; taking the charge in hand leaves them.
     private static HudNotice? Charge(IWorldTerrainView terrain, DuelView? duel)
     {
         if (ArenaWorlds.Contains(terrain.WorldId))
