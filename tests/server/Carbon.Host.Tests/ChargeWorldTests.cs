@@ -505,7 +505,7 @@ public sealed class ChargeWorldTests
             ShippedDocuments.Read("treasure.json"), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip })!;
         foreach (JsonNode? band in treasure["greatRocks"]!["bands"]!.AsArray())
         {
-            band!["contents"] = JsonNode.Parse("""[{ "weight": 1, "item": "mana_crystal", "quantity": 9 }]""");
+            band!["contents"] = JsonNode.Parse("""[{ "weight": 100, "item": "mana_crystal", "quantity": 9 }]""");
         }
 
         return dependencies with { Economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", treasure.ToJsonString()))) };
