@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.App.Abstractions.Configuration;
@@ -22,9 +23,10 @@ public sealed class LocaleCatalog
     /// <summary>Extension of locale table files.</summary>
     public const string TableExtension = ".ini";
 
-    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _tables;
+    // An overlay replaces a table while words may be read, so a table is never changed once it is in here.
+    private readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> _tables;
 
-    private LocaleCatalog(LocaleManifest manifest, Dictionary<string, IReadOnlyDictionary<string, string>> tables)
+    private LocaleCatalog(LocaleManifest manifest, ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> tables)
     {
         this.Manifest = manifest;
         _tables = tables;
@@ -43,7 +45,7 @@ public sealed class LocaleCatalog
     {
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentNullException.ThrowIfNull(tables);
-        Dictionary<string, IReadOnlyDictionary<string, string>> copy = new(StringComparer.Ordinal);
+        ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> copy = new(StringComparer.Ordinal);
         foreach (KeyValuePair<string, IReadOnlyDictionary<string, string>> pair in tables)
         {
             copy[pair.Key] = pair.Value;
@@ -62,7 +64,7 @@ public sealed class LocaleCatalog
         ArgumentException.ThrowIfNullOrEmpty(directory, nameof(directory));
         LocaleManifest manifest = LocaleManifest.FromIni(IniDocument.Load(Path.Combine(directory, ManifestFileName)));
 
-        Dictionary<string, IReadOnlyDictionary<string, string>> tables = new(StringComparer.Ordinal);
+        ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> tables = new(StringComparer.Ordinal);
         foreach (LocaleInfo locale in manifest.Locales)
         {
             tables[locale.Code] = LoadTable(Path.Combine(directory, locale.Code + TableExtension));
