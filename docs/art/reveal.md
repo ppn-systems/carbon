@@ -4,7 +4,9 @@ When a draw is made, a window in the middle pictures it: what is opened shakes a
 
 While it runs, the hotbar and the bag page draw a won thing only once it has landed in its cell (`RevealVeil`); a use or a drop still works on what is really held, and closing or showing all shows everything at once.
 
-A press or the jump key takes the thing on the stage to its stop or goes on to the next; the button shows all at once; the next draw is offered only at the end. It only pictures what the server has already done, so closing it changes nothing ([ADR-230](../adr/ADR-230-a-bag-to-open.md) D6, D7). The look follows [look.md](look.md).
+A press, the jump key or the button ends the show at once: every thing is in its cell and the best stands on the stage; the next press closes. The press that opened the draw does not count. The next draw is offered only at the end. It only pictures what the server has already done, so closing it changes nothing ([ADR-230](../adr/ADR-230-a-bag-to-open.md) D6, D7). The look follows [look.md](look.md).
+
+A draw that comes while another is on screen waits for it. Four wait at most; with a fifth the oldest waiting picture is given up, and its things are the hero's all the same.
 
 ## Use it for another draw
 

@@ -24,13 +24,33 @@ public sealed class RevealHotbarTests
             Look(reactions, 2f, 4);
         }
 
-        reactions.Quiet(Gem);
+        reactions.Quiet(Gem, 4);
         Look(reactions, 2.01f, 4);
 
         reactions.TryGain(1, reduceMotion: false, out _, out _, out _).Should().BeFalse();
 
         Look(reactions, 3f, 5);
         reactions.TryGain(1, reduceMotion: false, out int amount, out _, out _).Should().BeTrue("the next gain is told");
+        amount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APickupOfTheSameItem_StillPops_BesideAQuietedGain(bool seenFirst)
+    {
+        SlotReactions reactions = new();
+        Look(reactions, 0f, 0);
+        Look(reactions, SlotReactions.ArmSeconds + 0.1f, 0);
+        if (seenFirst)
+        {
+            Look(reactions, 2f, 5);
+        }
+
+        reactions.Quiet(Gem, 4);
+        Look(reactions, 2.01f, 5);
+
+        reactions.TryGain(1, reduceMotion: false, out int amount, out _, out _).Should().BeTrue();
         amount.Should().Be(1);
     }
 

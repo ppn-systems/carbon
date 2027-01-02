@@ -49,6 +49,8 @@ public sealed class ItemBagWorldTests
         TowerWorldFixture.Climber hero = f.Join();
         PlayerState state = Holding(f, hero, "tower_bag_4", count: 2);
         f.Town.StepFixedTick();
+        bool inTheBag = false;
+        f.Sink.BagOpeningSent = drops => inTheBag = drops.All(drop => Count(state, drop.ItemId) >= drop.Count);
 
         Press(f, hero);
         f.Town.StepFixedTick();
@@ -57,7 +59,8 @@ public sealed class ItemBagWorldTests
         (ulong connection, ushort bag, ItemBagDropWire[] drops, ushort[] passing) = f.Sink.BagOpenings.Should().ContainSingle().Subject;
         connection.Should().Be(hero.Connection);
         bag.Should().Be((ushort)Id("tower_bag_4"));
-        drops.Should().NotBeEmpty().And.OnlyContain(drop => Count(state, drop.ItemId) >= drop.Count);
+        drops.Should().NotBeEmpty();
+        inTheBag.Should().BeTrue("the contents are in the bag when the event is sent");
         passing.Should().HaveCountLessThanOrEqualTo(8).And.OnlyHaveUniqueItems().And.NotIntersectWith(drops.Select(static d => d.ItemId));
     }
 

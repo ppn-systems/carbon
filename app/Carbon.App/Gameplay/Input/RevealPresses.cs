@@ -30,7 +30,7 @@ internal sealed class RevealPresses
             return input with { ChatTabPressed = false, CycleTargetPressed = false };
         }
 
-        // The jump key skips while things are still coming; afterwards it is the game's again.
+        // The jump key shows all while things are still coming; afterwards it is the game's again.
         if (input.JumpPressed && hud.Reveal.IsRolling)
         {
             hud.Reveal.Skip();

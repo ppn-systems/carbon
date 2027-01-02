@@ -69,14 +69,7 @@ public sealed class HudReveal
         if (this.Show.Content is not null)
         {
             RevealLayout layout = new(viewportWidth, viewportHeight, this.Show.Timeline.Count);
-            if (this.Show.IsRolling && layout.Main(false).Contains(in point))
-            {
-                this.Show.ShowAll();
-            }
-            else
-            {
-                this.Show.Press(layout.Again.Contains(in point));
-            }
+            this.Show.Press(layout.Again.Contains(in point));
         }
     }
 
@@ -90,19 +83,9 @@ public sealed class HudReveal
     }
 
     /// <summary>Enter presses the focused button; with none it shows all or closes, and asks for nothing.</summary>
-    public void Confirm()
-    {
-        if (this.Show.IsRolling)
-        {
-            this.Show.ShowAll();
-        }
-        else
-        {
-            this.Show.Press(onRepeat: this.Focus == 1);
-        }
-    }
+    public void Confirm() => this.Show.Press(onRepeat: this.Focus == 1);
 
-    /// <summary>The jump key: takes the thing on the stage to its stop, or goes on to the next.</summary>
+    /// <summary>The jump key: a press away from the buttons.</summary>
     public void Skip() => this.Show.Press(onRepeat: false);
 
     /// <summary>

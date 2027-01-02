@@ -76,27 +76,52 @@ public sealed class RevealTests
     }
 
     [Fact]
-    public void APress_TakesTheThingOnTheStageToItsStop_AndTheNextOneGoesOn()
+    public void APress_WhileItRuns_ShowsAll_AndTheNextCloses()
     {
         RevealShow show = Shown(Content(5));
         Run(show, 0.5f);
-        RevealTimeline timeline = show.Timeline;
 
-        for (int reel = 0; reel < 5; reel++)
-        {
-            show.Press(onRepeat: false);
-            show.Elapsed.Should().Be(timeline.StopAt(reel));
-            if (reel < 4)
-            {
-                show.Press(onRepeat: false);
-                show.Elapsed.Should().Be(timeline.RollFrom(reel + 1));
-            }
-        }
+        show.Press(onRepeat: false);
+        show.Step(Frame, Vector2.Zero);
 
         show.IsRolling.Should().BeFalse();
+        show.IsLeaving.Should().BeFalse();
+        show.Timeline.OnStage(show.Elapsed).Should().Be(4, "the best is on the stage");
+        foreach (RevealPrize prize in s_five)
+        {
+            show.StillHidden(prize.ItemId).Should().Be(0, "every thing is in its cell");
+        }
+
         show.Press(onRepeat: false);
         Run(show, RevealShow.FadeSeconds + Frame);
-        show.IsOpen.Should().BeFalse("a press after the last closes it");
+        show.IsOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ThePressThatOpenedTheBag_StillHeld_DoesNotEndTheShow()
+    {
+        using WindowRecordStage stage = new();
+        RevealPresses presses = new();
+        stage.Hud.Reveal.Open(7, "source", s_five, []);
+        DesktopInputFrame held = default(DesktopInputFrame) with { LeftMouseDown = true, MouseScreenPosition = new Vector2(5f, 5f) };
+
+        _ = presses.Apply(in held, stage.Hud, 1280, 720);
+
+        stage.Hud.Reveal.IsRolling.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AWaitingDraw_KeepsItsOwnReducedMotion()
+    {
+        RevealShow show = Shown(Content(1));
+        show.Show(new RevealContent(8, "other", s_five.AsSpan(0, 1), Rarity, []), reduceMotion: true);
+
+        show.Escape();
+        show.Escape();
+        Run(show, RevealShow.FadeSeconds + Frame);
+
+        show.Content!.Source.Should().Be(8);
+        show.Timeline.Still.Should().BeTrue();
     }
 
     [Theory]

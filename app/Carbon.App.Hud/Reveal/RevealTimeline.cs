@@ -106,18 +106,6 @@ internal readonly record struct RevealTimeline(int Count, bool Still)
         return reel;
     }
 
-    /// <summary>Where a press takes the clock from <paramref name="time"/>: the present thing's stop, or the next thing.</summary>
-    public float Skip(float time)
-    {
-        int reel = Math.Max(0, this.OnStage(time));
-        if (time < this.StopAt(reel))
-        {
-            return this.StopAt(reel);
-        }
-
-        return reel < this.Count - 1 ? this.RollFrom(reel + 1) : time;
-    }
-
     /// <summary>How many pictures roll past before the thing at <paramref name="reel"/>.</summary>
     public int ReelLength(int reel) => this.Still ? 0 : 3 + (int)MathF.Round((this.StopAt(reel) - this.RollFrom(reel)) * 9f);
 

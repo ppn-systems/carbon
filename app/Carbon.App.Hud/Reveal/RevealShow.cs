@@ -25,7 +25,7 @@ internal sealed class RevealShow
 
     private const int MostWaiting = 4;
 
-    private readonly RevealContent?[] _waiting = new RevealContent?[MostWaiting];
+    private readonly (RevealContent? Content, bool Still)[] _waiting = new (RevealContent?, bool)[MostWaiting];
     private int _waitingCount;
     private Vector2? _openedAt;
     private float _done;
@@ -90,7 +90,7 @@ internal sealed class RevealShow
 
         for (int w = 0; w < _waitingCount; w++)
         {
-            foreach (RevealPrize prize in _waiting[w]!.Prizes)
+            foreach (RevealPrize prize in _waiting[w].Content!.Prizes)
             {
                 hidden += prize.ItemId == itemId ? prize.Count : 0;
             }
@@ -130,12 +130,12 @@ internal sealed class RevealShow
             _ = this.TakeWaiting();
         }
 
-        _waiting[_waitingCount++] = content;
+        _waiting[_waitingCount++] = (content, reduceMotion);
     }
 
     /// <summary>
-    /// A press on the screen: takes the thing on the stage to its stop, or goes on to the next, and closes when all have
-    /// been seen. A press on the button for the next draw asks for it instead.
+    /// A press on the screen: shows all at once while things are still coming (ADR-230 D6), and closes when all have been
+    /// seen. A press on the button for the next draw then asks for it instead.
     /// </summary>
     /// <param name="onRepeat">Whether the pointer is on that button.</param>
     public void Press(bool onRepeat)
@@ -147,7 +147,7 @@ internal sealed class RevealShow
 
         if (this.IsRolling)
         {
-            this.JumpTo(this.Timeline.Skip(this.Elapsed));
+            this.ShowAll();
         }
         else if (onRepeat && this.Content.Repeat is { CanRepeat: true } repeat)
         {
@@ -171,17 +171,7 @@ internal sealed class RevealShow
     }
 
     /// <summary>The usual close key: shows all, and closes when everything is shown.</summary>
-    public void Escape()
-    {
-        if (this.IsRolling)
-        {
-            this.ShowAll();
-        }
-        else
-        {
-            this.Press(onRepeat: false);
-        }
-    }
+    public void Escape() => this.Press(onRepeat: false);
 
     /// <summary>Takes everything down at once, the waiting draws too: death, a lost connection, a hidden screen.</summary>
     public void Clear()
@@ -232,7 +222,7 @@ internal sealed class RevealShow
             if (_done >= HoldSeconds)
             {
                 // A waiting draw of the same source takes the place without the screen going dark between.
-                if (_waitingCount > 0 && _waiting[0]!.Source == this.Content.Source)
+                if (_waitingCount > 0 && _waiting[0].Content!.Source == this.Content.Source)
                 {
                     this.Next();
                 }
@@ -268,26 +258,26 @@ internal sealed class RevealShow
 
     private void Next()
     {
-        bool still = this.Timeline.Still;
         if (_waitingCount == 0)
         {
             this.Clear();
             return;
         }
 
-        this.Begin(this.TakeWaiting(), still);
+        (RevealContent content, bool still) = this.TakeWaiting();
+        this.Begin(content, still);
     }
 
-    private RevealContent TakeWaiting()
+    private (RevealContent Content, bool Still) TakeWaiting()
     {
-        RevealContent first = _waiting[0]!;
+        (RevealContent? content, bool still) = _waiting[0];
         for (int i = 1; i < _waitingCount; i++)
         {
             _waiting[i - 1] = _waiting[i];
         }
 
-        _waiting[--_waitingCount] = null;
-        return first;
+        _waiting[--_waitingCount] = default;
+        return (content!, still);
     }
 
     private void Begin(RevealContent content, bool reduceMotion)

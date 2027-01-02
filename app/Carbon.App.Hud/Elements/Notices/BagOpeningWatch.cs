@@ -91,7 +91,7 @@ internal sealed class BagOpeningWatch : IRevealRepeat
         for (int i = 0; i < prizes.Length; i++)
         {
             prizes[i] = new RevealPrize(opening.Drops[i].ItemId, opening.Drops[i].Count);
-            _hotbar.Quiet(prizes[i].ItemId);
+            _hotbar.Quiet(prizes[i].ItemId, prizes[i].Count);
         }
 
         if (!prizes.IsEmpty)
