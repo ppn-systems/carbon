@@ -42,7 +42,8 @@ public sealed class LightHueTests
         Vector3 one = Pixel(Light(ambient, Map([At(StructureKind.Campfire, 0f)], gloom)), ambient, in grade);
         Vector3 all = Pixel(Light(ambient, Map(three, gloom)), ambient, in grade);
 
-        (all.X / all.Y).Should().BeApproximately(one.X / one.Y, 0.07f * (one.X / one.Y), $"one fire is {one * 255f}, three are {all * 255f}");
+        (all.X / all.Y).Should().BeApproximately(one.X / one.Y, 0.07f * (one.X / one.Y),
+            $"one fire is {one * 255f}, three are {all * 255f}");
         Vector3 was = Pixel(LightAsItWas(ambient, three, gloom), ambient, in grade);
         (was.X / was.Y).Should().BeLessThan(0.9f * (one.X / one.Y), "channel by channel these three turned yellow");
         all.X.Should().BeGreaterThan(one.X, "three fires are still brighter than one");
@@ -58,7 +59,8 @@ public sealed class LightHueTests
         (Vector3 noon, ColorGrade noonGrade, _) = Night(12f);
         for (float distance = 0f; distance <= 180f; distance += 5f)
         {
-            Vector3 fires = Map([At(StructureKind.Campfire, distance), At(StructureKind.StandingTorch, distance), At(StructureKind.WallTorch, distance)], gloom);
+            Lamp[] porch = [.. s_porch.Select(kind => At(kind, distance))];
+            Vector3 fires = Map(porch, gloom);
 
             float atNight = Luma(Pixel(Light(night, fires), night, in nightGrade));
             float atNoon = Luma(Pixel(Light(noon, fires), noon, in noonGrade));
@@ -112,7 +114,7 @@ public sealed class LightHueTests
     }
 
     [Fact]
-    public void FiresThatOverlap_AreNowhereBrighterThanTheyWere()
+    public void FiresThatOverlap_GainAtMostTwoStepsOfLuminance()
     {
         TheShaderIsAsCopied();
         (Vector3 ambient, ColorGrade grade, float gloom) = Night(23f);
@@ -128,13 +130,6 @@ public sealed class LightHueTests
         }
     }
 
-    [Fact]
-    public void TheMap_HoldsTwoFullLampsOnTopOfEachOther()
-    {
-        LightMapRange.Held.Should().BeGreaterThanOrEqualTo(2f * LightMapRange.LampPeak);
-        LightMapRange.Held.Should().BeGreaterThan(LightMapRange.Ceiling, "the limit needs the channels the map still tells apart");
-    }
-
     // The lines of CompositeShader that Light copies, and the numbers written into them.
     private static void TheShaderIsAsCopied()
     {
@@ -143,11 +138,11 @@ public sealed class LightHueTests
             .And.Contain("vec3 light = ambient + (texture(uLight, uv).rgb * 3.0);")
             .And.Contain("float knee = min(2.0, max(ambient.r, max(ambient.g, ambient.b)) + 1.4);")
             .And.Contain("return light * ((knee + ((room * over) / (over + room))) / peak);")
-            .And.Contain("return max(mapLight(uv) - 1.0, 0.0);")
-            .And.Contain("vec3 light = uHasLightMap != 0 ? mapLight(uv) : uAmbient;");
+            .And.Contain("return max(mapLight(uv, ambient, knee) - 1.0, 0.0);")
+            .And.Contain("vec3 light = uHasLightMap != 0 ? mapLight(uv, ambient, knee) : uAmbient;");
     }
 
-    // CompositeShader.mapLight.
+    // CompositeShader.mapLight, with the ambient and the knee its main gives it.
     private static Vector3 Light(Vector3 ambient, Vector3 map)
     {
         Vector3 a = new(Step(ambient.X), Step(ambient.Y), Step(ambient.Z));

@@ -59,12 +59,9 @@ internal sealed class CompositeShader : IDisposable
 
         // The ambient and the lamps at a pixel of the map, limited by the strongest channel so that the hue stays. The limit
         // begins at the highest light one lamp at full strength reaches over this ambient, so one lamp is never touched.
-        vec3 mapLight(vec2 uv)
+        vec3 mapLight(vec2 uv, vec3 ambient, float knee)
         {
-            // The ambient in the steps of 2/255 it had while the map was cleared to it: far from a lamp nothing changed.
-            vec3 ambient = floor((uAmbient * 127.5) + 0.5) / 127.5;
             vec3 light = ambient + (texture(uLight, uv).rgb * LIGHT_HELD);
-            float knee = min(LIGHT_CEILING, max(ambient.r, max(ambient.g, ambient.b)) + LAMP_PEAK);
             float peak = max(light.r, max(light.g, light.b));
             if (peak <= knee)
             {
@@ -76,9 +73,9 @@ internal sealed class CompositeShader : IDisposable
             return light * ((knee + ((room * over) / (over + room))) / peak);
         }
 
-        vec3 overbright(vec2 uv)
+        vec3 overbright(vec2 uv, vec3 ambient, float knee)
         {
-            return max(mapLight(uv) - 1.0, 0.0);
+            return max(mapLight(uv, ambient, knee) - 1.0, 0.0);
         }
 
         void main()
@@ -95,7 +92,11 @@ internal sealed class CompositeShader : IDisposable
                 }
             }
 
-            vec3 light = uHasLightMap != 0 ? mapLight(uv) : uAmbient;
+            // The ambient in the steps of 2/255 it had while the map was cleared to it (far from a lamp nothing changed), and
+            // where the limit begins over it: the same for every tap of the bloom.
+            vec3 ambient = floor((uAmbient * 127.5) + 0.5) / 127.5;
+            float knee = min(LIGHT_CEILING, max(ambient.r, max(ambient.g, ambient.b)) + LAMP_PEAK);
+            vec3 light = uHasLightMap != 0 ? mapLight(uv, ambient, knee) : uAmbient;
             vec3 c = scene * light;
             // How much a point light (not the ambient) lights this pixel: lit pools keep their colour at night.
             float lit = uHasLightMap != 0 ? clamp((dot(light, LUMA_WEIGHTS) - uAmbientLuma) * 2.5, 0.0, 1.0) : 0.0;
@@ -107,8 +108,8 @@ internal sealed class CompositeShader : IDisposable
                 for (int i = 0; i < 6; i++)
                 {
                     vec2 d = kBloomDirs[i] * uLightTexel;
-                    b += overbright(uv + (d * 6.0));
-                    b += overbright(uv + (vec2(-d.y, d.x) * 14.0)) * 0.6;
+                    b += overbright(uv + (d * 6.0), ambient, knee);
+                    b += overbright(uv + (vec2(-d.y, d.x) * 14.0), ambient, knee) * 0.6;
                 }
 
                 c += b * (uBloom / 9.6);
