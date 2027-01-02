@@ -26,6 +26,13 @@ internal sealed class LavaTiles
     private readonly ColorRgba[]?[] _pixels = new ColorRgba[]?[Most];
     private int _next;
 
+    /// <summary>Drops every kept tile: another world's tile at the same place shows other things.</summary>
+    public void Clear()
+    {
+        _slots.Clear();
+        _next = 0;
+    }
+
     /// <summary>Gets the pixels of a tile, if they are kept and were painted for this signature.</summary>
     public bool TryGet(long key, uint signature, out ReadOnlySpan<ColorRgba> pixels)
     {
@@ -46,7 +53,8 @@ internal sealed class LavaTiles
         {
             slot = _next;
             _next = (_next + 1) % Most;
-            if (_pixels[slot] is not null)
+            // A slot used before may still name its old tile, unless the tiles were dropped since.
+            if (_pixels[slot] is not null && _slots.TryGetValue(_keys[slot], out int held) && held == slot)
             {
                 _ = _slots.Remove(_keys[slot]);
             }
