@@ -38,9 +38,10 @@ internal static class WorldSoundCues
         {
             BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.StepSand,
             BiomeKind.FrozenTundra => AudioCueIds.StepSnow,
-            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => AudioCueIds.StepStone,
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.StepStone,
             BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => AudioCueIds.StepWater,
-            BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => AudioCueIds.StepGrass,
+            BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest or _ => AudioCueIds.StepGrass,
         };
     }
 
@@ -163,7 +164,11 @@ internal static class WorldSoundCues
             MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster => AudioCueIds.HarvestPick,
             MapPropKind.None or MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree or MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or MapPropKind.SilverVein or MapPropKind.CrystalCluster or MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.AncientShrine or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.GlacialCrystal or MapPropKind.LooseStones or MapPropKind.EmberiteVein or MapPropKind.StarfallVein or MapPropKind.BonePile or MapPropKind.SoulBrazier or MapPropKind.StalagmiteSpire or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent or MapPropKind.Motherlode
                 or MapPropKind.IcicleCluster or MapPropKind.FrozenBones or MapPropKind.BuriedPillar or MapPropKind.SandDrift or MapPropKind.CaveRoots or MapPropKind.GlowCaps
-                or MapPropKind.EmberCrack or MapPropKind.BasaltShards or MapPropKind.FrostRimeTrap or MapPropKind.SandBladeTrap or MapPropKind.EmberVent or _ => AudioCueIds.HarvestChop,
+                or MapPropKind.EmberCrack or MapPropKind.BasaltShards or MapPropKind.FrostRimeTrap or MapPropKind.SandBladeTrap or MapPropKind.EmberVent or
+                MapPropKind.GiantGlowcap or MapPropKind.MossyBoulder or MapPropKind.SporePods or MapPropKind.DripstoneCluster or MapPropKind.GlowcapBed or
+                MapPropKind.DrownedPillar or MapPropKind.LightReeds or MapPropKind.WaveWornRock or MapPropKind.ShellHeap or MapPropKind.PearlClam or
+                MapPropKind.CrystalSpire or MapPropKind.CrystalFan or MapPropKind.GeodeBoulder or MapPropKind.SingingShards or MapPropKind.ResonantVein or
+                MapPropKind.CinderChimney or MapPropKind.ObsidianBlades or MapPropKind.CooledFlow or MapPropKind.EmberGeode or MapPropKind.SlagheartVein or _ => AudioCueIds.HarvestChop,
         },
     };
 
@@ -177,8 +182,8 @@ internal static class WorldSoundCues
         BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.AmbienceDesert,
         BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => AudioCueIds.AmbienceBeach,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
-        BiomeKind.VolcanicAshland => AudioCueIds.AmbienceVolcanic,
-        BiomeKind.Cavern => AudioCueIds.AmbienceCave,
+        BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => AudioCueIds.AmbienceVolcanic,
+        BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest => AudioCueIds.AmbienceCave,
         BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };
@@ -208,7 +213,8 @@ internal static class WorldSoundCues
         {
             BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.BeachSand => night ? AudioCueIds.MusicAridNight : AudioCueIds.MusicAridDay,
             BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => night ? AudioCueIds.MusicColdNight : AudioCueIds.MusicColdDay,
-            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => AudioCueIds.MusicVolcanic,
+            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.MusicVolcanic,
             BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => night ? AudioCueIds.MusicTemperateNight : AudioCueIds.MusicTemperateDay,
         };
     }

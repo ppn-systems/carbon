@@ -1,13 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Caverns;
@@ -43,6 +46,39 @@ internal sealed class CavePortalLookup(
         }
 
         site = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Checks whether the shaft of a mine, or the ascent above it in the underworld, stands at a tile of this world, and
+    /// gives the entrance of that mine.
+    /// </summary>
+    public bool TryResolveDeepWayAt(int tileX, int tileY, out CaveEntranceSite site)
+    {
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
+        if (_generator is IDeepShaftSites sites && _generator.Caves is { } caves &&
+            sites.TryGetDeepShaft(cellX, cellY, out (int TileX, int TileY) way) && way == (tileX, tileY))
+        {
+            site = caves.GetCell(cellX, cellY);
+            return true;
+        }
+
+        site = default;
+        return false;
+    }
+
+    /// <summary>Gets where one arrives in this world by the shaft, or the ascent, of a mine: just south of it.</summary>
+    public bool TryGetDeepLanding(in CaveEntranceSite site, out Vector2 position)
+    {
+        if (_generator is IDeepShaftSites sites &&
+            sites.TryGetDeepShaft(site.CellX, site.CellY, out (int TileX, int TileY) way))
+        {
+            float tileSize = _chunkWorld.TileSize;
+            position = new Vector2(TileSpace.Middle(way.TileX, tileSize), (way.TileY + 1.25f) * tileSize);
+            return true;
+        }
+
+        position = default;
         return false;
     }
 

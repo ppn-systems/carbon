@@ -45,7 +45,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
 {
     private readonly VisibleStructureEffectIndex _structureEffects = new(
         StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon,
-        StructureKind.HotSpring);
+        StructureKind.HotSpring, StructureKind.DeepShaft, StructureKind.DeepAscent);
     private readonly BiomeParticleField _biomeParticles = new();
     private readonly AirshipBalloonRenderer _balloons = new();
     private readonly BalloonCampRenderer _camps = new();
@@ -104,6 +104,9 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         CaveExitDaylight.Draw(
             batch, lights, _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View,
             views.Terrain.Sky.TimeHour ?? 12f, frame.Time, frame.Feel.ReduceMotion, collectLights);
+        DeepWayLights.Draw(
+            batch, lights, _structureEffects.GetSpan(StructureKind.DeepShaft), _structureEffects.GetSpan(StructureKind.DeepAscent),
+            tileSize, frame.View, frame.Time, frame.Feel.ReduceMotion, collectLights);
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes, frame.Wind);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);

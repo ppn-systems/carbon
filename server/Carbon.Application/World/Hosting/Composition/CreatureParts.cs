@@ -30,6 +30,10 @@ internal sealed class CreatureParts
         {
             this.CreatureContent = this.CreatureContent with { Spawning = this.CreatureContent.Spawning.ForArena() };
         }
+        else if (built.Ground.Traits.IsDeep)
+        {
+            this.CreatureContent = this.CreatureContent with { Spawning = this.CreatureContent.Spawning.ForUnderworld() };
+        }
         else if (built.Dependencies.WorldKind == WorldKind.Dungeon)
         {
             this.CreatureContent = this.CreatureContent with { Spawning = this.CreatureContent.Spawning.ForDungeon() };

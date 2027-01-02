@@ -9,7 +9,7 @@ namespace Carbon.App.Hud.Codex.Bestiary;
 /// <summary>The text keys of the atlas biomes, built once so no frame builds them.</summary>
 internal static class CodexBiomeNames
 {
-    public const int Count = 16;
+    public const int Count = 20;
 
     private static readonly string[] s_keys = Build();
 

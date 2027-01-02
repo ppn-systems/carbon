@@ -6,6 +6,7 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Noise;
+using Carbon.Maps.Underworld;
 using Carbon.Primitives.Hashing;
 
 namespace Carbon.Maps.Caverns;
@@ -31,8 +32,10 @@ internal sealed class CavernPocketPlan
         CavernPocketProps props,
         GrandHallSites? hall,
         (int TileX, int TileY)[] caches,
-        MotherlodeSite? motherlode)
+        MotherlodeSite? motherlode,
+        (int TileX, int TileY)? deepShaft)
     {
+        this.DeepShaft = deepShaft;
         this.Motherlode = motherlode;
         _site = site;
         _tiles = tiles;
@@ -54,6 +57,9 @@ internal sealed class CavernPocketPlan
 
     /// <summary>Gets the motherlode of the mine, when it has one (ADR-194 D7).</summary>
     public MotherlodeSite? Motherlode { get; }
+
+    /// <summary>Gets the world tile of the shaft that leads further down (ADR-227 D1).</summary>
+    public (int TileX, int TileY)? DeepShaft { get; }
 
     public bool OverlapsChunk(int baseTileX, int baseTileY) =>
         baseTileX + Chunk2D.Size > _site.TileX - HalfExtent &&
@@ -77,7 +83,16 @@ internal sealed class CavernPocketPlan
 
     public void CopyPropsForChunk(Chunk2D chunk, int chunkX, int chunkY) => _props.CopyTo(chunk, chunkX, chunkY);
 
-    public static CavernPocketPlan Build(ulong seed, in CaveEntranceSite site, float tileSize, MineCatalog mines)
+    /// <summary>Makes the plan of the mine under <paramref name="site"/>.</summary>
+    /// <param name="seed">World seed.</param>
+    /// <param name="site">The entrance above it.</param>
+    /// <param name="tileSize">World units per tile.</param>
+    /// <param name="mines">The kinds of mine.</param>
+    /// <param name="clearShaftWay">
+    /// <see langword="false"/> leaves what stands on the way to the shaft, for one who asks only where the shaft is.
+    /// </param>
+    public static CavernPocketPlan Build(
+        ulong seed, in CaveEntranceSite site, float tileSize, MineCatalog mines, bool clearShaftWay = true)
     {
         ulong pocketSeed = SpatialHash.Hash(seed ^ 0xC47E9A1D5F0B3E21UL, site.CellX, site.CellY);
         FractalNoise2D floorNoise = new(pocketSeed ^ 0xBF58476D1CE4E5B9UL);
@@ -116,6 +131,18 @@ internal sealed class CavernPocketPlan
                 ToWorld(in site, MotherlodeSurroundings.MouthsOf(floor, mass)));
         }
 
+        // Last, and from a stream of its own, so that nothing else of the mine moves.
+        (int TileX, int TileY)? deepShaft = null;
+        if (DeepShaftPlace.TryChoose(seed, in site, floor, in reserved, out (int X, int Y) shaft))
+        {
+            if (clearShaftWay)
+            {
+                _ = DeepShaftWay.Clear(floor, mines, in site, in reserved, tileSize, rawProps, shaft);
+            }
+
+            deepShaft = (site.TileX + shaft.X - HalfExtent, site.TileY + shaft.Y - HalfExtent);
+        }
+
         CavernPocketProps props = CavernPocketProps.Bucket(in site, rawProps);
 
         return new CavernPocketPlan(
@@ -124,7 +151,8 @@ internal sealed class CavernPocketPlan
             props,
             hall,
             ToWorld(in site, caches),
-            motherlode);
+            motherlode,
+            deepShaft);
     }
 
     private static (int TileX, int TileY)[] ToWorld(in CaveEntranceSite site, (int X, int Y)[] caches)
