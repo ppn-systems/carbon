@@ -114,6 +114,8 @@ class View:
         """A body part: its base with the ink line, a lit part to the upper left and a shaded part to the lower right."""
         self.poly(bone, points, base, outline, width, tag)
         inner = shrunk(points, width * 0.6)
+        if not convex(inner):
+            inner = hull(inner)  # a radial shrink can dent a long shape
         for color, nx, ny, share in ((light, 0.55, 1.0, lit), (dark, -0.6, -1.0, shade)):
             if color:
                 piece = part(inner, nx, ny, share)

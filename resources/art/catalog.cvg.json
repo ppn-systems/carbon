@@ -454,6 +454,22 @@
       "level": 46,
       "accentColor": "#F0ABFC",
       "file": "monsters/prism_weaver.cvg.json"
+    },
+    {
+      "archetypeId": 152,
+      "id": "magma_tortoise",
+      "title": "Magma Tortoise",
+      "level": 50,
+      "accentColor": "#FB923C",
+      "file": "monsters/magma_tortoise.cvg.json"
+    },
+    {
+      "archetypeId": 153,
+      "id": "kiln_hound",
+      "title": "Kiln Hound",
+      "level": 48,
+      "accentColor": "#F97316",
+      "file": "monsters/kiln_hound.cvg.json"
     }
   ],
   "npcs": [
