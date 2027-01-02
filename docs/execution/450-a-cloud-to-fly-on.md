@@ -25,7 +25,19 @@ The owner: flying looks like walking on air. A flyer (ADR-078, double press of t
 
 1. **The pose.** A flyer stands on the cloud: the idle clip with a lean into the movement that grows with the speed, and no walking legs. Acts, blows, eating and casting keep their clips over it, with the legs standing.
 2. **The cloud.** A puff in the art pixels of the figures, a little wider than the stance, scalloped below, lit from the upper left as every cloud here. The soles sink a pixel or two into its top: a part is drawn behind the figure and a lip in front of the feet. It bobs with the figure, and the shadow on the ground is the cloud's.
+   Added by the owner while it ran ("make the cloud prettier and give it more animation"):
+   - A cloud with volume: several overlapping puffs of different sizes, at least four tones (a bright rim at the upper left, lit body, shade, deep shade under the base), a clear silhouette and curled ends, in the manner of the cloud a hero of legend rides. Different from a flat disc at first sight.
+   - It takes the light of the place: cooler by night, warm at dusk, as the sky's clouds do.
+   - A few variants of the shape, chosen per figure, so that two flyers side by side do not look stamped.
 3. **Its motion.** It gathers from a few wisps when flight starts and comes apart into them when it ends. In flight it stretches against the direction of travel, lags a little on a turn and leaves a few wisps that fade; standing still, it breathes slowly.
+   Added by the owner, each with its own named lengths:
+   - Take-off: wisps spiral in, the cloud swells under the feet a little too far and settles, and a soft ring of mist runs out over the ground. The figure dips and rises with it.
+   - Hover: the puffs swell and sink one after another, and a small curl turns slowly at the ends.
+   - Flight: the front rounds up, the back draws out into a tail of two or three curling streams, and small puffs break off, shrink and fade. At sprint speed the tail is longer and there are more of them.
+   - A turn: the cloud banks and swings round behind the figure with a little overshoot. A stop: the tail catches up and bumps gently into the cloud.
+   - The figure: knees give a little on take-off and landing, hair and cape follow the wind of the flight, arms a little out for balance at speed.
+   - Landing: the cloud flattens under the feet and bursts into a few puffs that roll away and fade.
+   - `ReduceMotion` and `Low` stay as task 5 says. Everything stays in the art pixels of the figures and within the allocation test; the cloud never hides the legs above the ankle or makes the hero hard to read in a fight.
 4. **Everybody.** Another player who flies is drawn the same way. Flight of a remote player is read from the height that rests at `FlightVisualHeight`, in one named place; a jump never shows a cloud, not for one frame, and a flyer never shows the tuck of a jump.
 5. **Settings.** `ReduceMotion`: a still cloud that fades in and out, with no wisps and no stretch. `Low`: fewer cells and no wisps.
 6. Tests for tasks 1, 4 and 5, for the start and end of the cloud, and for no allocation while several flyers are drawn. A capture or sheet of a hero and a remote player flying, still and in all eight directions, by day, by night and over water. Describe the cloud in `docs/art/look.md`.

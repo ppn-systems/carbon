@@ -155,12 +155,17 @@ The flight between worlds (`app/Carbon.App.Rendering/World/Flight/`) is a film i
 
 Whoever flies in Creative Mode (ADR-078) stands on a small cloud, the own hero and every other player alike. The flyer keeps the idle clip and leans into the way it goes, further the faster; its legs never walk and it never tucks as in a jump. Code is in `app/Carbon.App.Rendering/World/Actors/Clouds`; every length, time and colour is in `FlightCloudLook`.
 
-- **Shape.** Lumps with a scalloped underside, a little wider than the figure, in the art pixels of the figures and as large on every preset. The three values are those of the day sky's clouds (lit from the upper left), with a darker rim that tells it from snow; the night darkens it with the rest of the world.
+- **Shape.** Overlapping puffs of different sizes with a curled end at each side, a little wider than the figure, in the art pixels of the figures and as large on every preset. Four values and a dark rim that tells it from snow: a bright edge toward the upper left, the lit body, shade, and a deep shade under the base. Three shapes, one to a figure (`FlightCloudPainter`).
+- **Light.** It takes the light of the hour as the sky's clouds do (`SkyPalette`): warm at dusk, blue by night, grey in rain; the night darkens it further with the rest of the world.
 - **Footing.** The part behind is drawn before the figure and a lip over its soles after it, so the feet stand a pixel or two in the cloud. It bobs with the figure, and the shadow on the ground is the cloud's.
-- **Motion.** It gathers from scraps when a flight starts and comes apart into them when it ends. In flight it is drawn out against the way, lags on a turn and leaves wisps that fade; standing still it breathes.
+- **Take-off.** Wisps spiral in, a ring of mist runs out over the ground, and the cloud swells under the feet a little too far and settles. Figure and cloud dip and rise, and the knees give.
+- **Hover.** The puffs swell and sink one after another, and the curls turn slowly.
+- **Flight.** The leading end rounds up and the rest draws out into two or three curling streams; small puffs break off behind and fade. Faster, as at a sprint, the streams are longer and the puffs more. Cape and tail flutter.
+- **Turn and stop.** The tail swings round behind the figure with a little overshoot and the cloud banks; on a stop the tail runs on and bumps into it.
+- **Landing.** The cloud flattens under the feet and bursts into puffs that roll away and fade, and the knees give.
 - **Another's flight** is read from the replicated height resting at `CreativeColliders.FlightVisualHeight` (`FlightClouds.ReadFlight`). A jump only passes that height, so it never shows a cloud.
 - **Nobody else.** A rider, a sailor, the fallen and whoever only looks on have none.
-- **Settings.** Reduce motion keeps a still cloud that fades in and out, without wisps or stretch; Low draws fewer lumps and no wisps.
+- **Settings.** Reduce motion keeps a still cloud that fades in and out, with none of the motion above; Low draws fewer puffs, without streams, curls, ring or wisps.
 
 Five flights by day, on the move, over snow, by night and over water, first as they are drawn with no cloud and then with it:
 
@@ -175,6 +180,18 @@ Both human bodies, still and in eight directions, and the cloud gathering, parti
 ![Body 1 on its cloud](../screenshots/450-a-cloud-to-fly-on/sheet-body1.png)
 
 ![The cloud gathering and coming apart](../screenshots/450-a-cloud-to-fly-on/sheet-moments.png)
+
+The motion frame by frame (`flight_cloud_film_*.png`):
+
+![Take-off](../screenshots/450-a-cloud-to-fly-on/film-takeoff.png)
+
+![Hover](../screenshots/450-a-cloud-to-fly-on/film-hover.png)
+
+![Flight, at cruise and at a sprint](../screenshots/450-a-cloud-to-fly-on/film-flight.png)
+
+![Turn and stop](../screenshots/450-a-cloud-to-fly-on/film-turn.png)
+
+![Landing](../screenshots/450-a-cloud-to-fly-on/film-landing.png)
 
 ## The air of a land
 

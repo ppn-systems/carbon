@@ -297,6 +297,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 Hero = true,
                 Breathes = true,
                 Flying = isFlying,
+                KneeSink = air.Riders.Knees(LocalActorTrackKey, animTime, feel.ReduceMotion),
                 Down = downed,
                 Held = body.Pose.Clip,
                 Blow = CapeBlow.Radians(views.Terrain.ChunkWorld, footPos, motion.Wind, wade.IsWading),
@@ -324,7 +325,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             }
             else
             {
-                cloud = air.Riders.Step(LocalActorTrackKey, isFlying, soles, velocity, animTime, feel, plain);
+                cloud = air.Riders.Step(LocalActorTrackKey, isFlying, soles, velocity, animTime, feel, plain, moment.Light);
+                lean.Y += cloud.Dip;
             }
 
             bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull;

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.App.Rendering.World.Sky;
-using Carbon.App.Rendering.World.Sky.Clouds;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Simulation.ECS.Components;
 
@@ -26,10 +25,51 @@ internal static class FlightCloudLook
     public const float SettleSeconds = 0.1f;
 
     public const float GatherSeconds = 0.35f;
-    public const float PartSeconds = 0.3f;
+
+    /// <summary>How long a cloud takes to flatten and burst when the flight ends.</summary>
+    public const float PartSeconds = 0.5f;
+
+    /// <summary>The first part of <see cref="PartSeconds"/>, in which it flattens under the feet.</summary>
+    public const float FlattenSeconds = 0.12f;
+
+    /// <summary>When the take-off's swell begins, how long one beat of it lasts, how fast it dies and how far it goes.</summary>
+    public const float SwellAfterSeconds = 0.18f;
+
+    public const float SwellSeconds = 0.4f;
+    public const float SwellDecay = 4f;
+    public const float SwellShare = 0.4f;
+
+    /// <summary>The dip and rise of figure and cloud at take-off, and how far it goes.</summary>
+    public const float DipSeconds = 0.4f;
+
+    public const float DipHeight = 4f;
+
+    /// <summary>The give of the knees at take-off and landing, in art pixels.</summary>
+    public const float KneeSeconds = 0.3f;
+
+    public const float TakeOffKneePixels = 2f;
+    public const float LandingKneePixels = 3f;
+
+    /// <summary>The ring of mist a take-off sends over the ground.</summary>
+    public const float RingSeconds = 0.5f;
+
+    public const float RingFrom = 8f;
+    public const float RingTo = 36f;
+
+    /// <summary>The wisps that spiral in as a cloud gathers.</summary>
+    public const float SpiralSeconds = 0.35f;
+
+    public const float SpiralRadius = 30f;
+    public const float SpiralTurn = 7f;
+
+    /// <summary>The puffs a landing bursts into, and how far they roll.</summary>
+    public const int BurstPuffs = 6;
+
+    public const float BurstFrom = 8f;
+    public const float BurstTo = 34f;
 
     /// <summary>Below this share of its gathering a cloud is still drawn in scraps.</summary>
-    public const float ScrapsBelow = 0.75f;
+    public const float ScrapsBelow = 0.55f;
 
     /// <summary>A figure not drawn for this long, or that moved further than <see cref="LeapDistance"/>, starts anew.</summary>
     public const float StaleSeconds = 0.25f;
@@ -42,28 +82,49 @@ internal static class FlightCloudLook
     /// <summary>The flight speed the stretch and the lean are full at, in world units a second.</summary>
     public const float FullStretchAt = 435f;
 
+    /// <summary>The most a faster flight, as a sprint, draws the tail out past that.</summary>
+    public const float MostStretch = 1.3f;
+
     /// <summary>How far a flyer leans into its way at <see cref="FullStretchAt"/>.</summary>
     public const float LeanRadians = 0.16f;
 
-    /// <summary>How quickly the cloud takes up a change of speed or way, as a rate a second: the lag of a turn.</summary>
-    public const float Answer = 7f;
+    /// <summary>The flutter of cape and tail in the wind of the flight.</summary>
+    public const float FlutterRadians = 0.07f;
 
-    /// <summary>Cells a trailing side is drawn out at <see cref="FullStretchAt"/>.</summary>
-    public const float StretchCells = 4.5f;
+    public const float FlutterRadiansPerSecond = 13f;
 
-    public const float StretchRows = 1f;
+    /// <summary>The spring the tail swings on: its pace and how much of an overshoot it keeps down.</summary>
+    public const float SwingPace = 11f;
 
-    /// <summary>The most cells the body of the cloud lies behind the figure on a turn.</summary>
-    public const float LagCells = 2f;
+    public const float SwingDamping = 0.45f;
 
-    public const float BreathSeconds = 3.2f;
-    public const float BreathCells = 0.35f;
+    /// <summary>How far the cloud tips into a turn, for each radian a second the tail swings, and the most.</summary>
+    public const float BankPerTurn = 0.025f;
+
+    public const float MostBank = 0.16f;
+
+    /// <summary>The streams of the tail: where they start, the cells between their puffs, how far apart and how they curl.</summary>
+    public const float StreamFrom = 7f;
+
+    public const float StreamStep = 2.4f;
+    public const int StreamPuffs = 7;
+    public const float StreamSpread = 4f;
+    public const float StreamWave = 1.6f;
+    public const float StreamRadiansPerSecond = 9f;
+
+    /// <summary>The curl at each end: its radius in cells and the seconds of one turn.</summary>
+    public const float CurlRadius = 2.9f;
+
+    public const float CurlSeconds = 4f;
+
+    public const float BreathSeconds = 2.4f;
+    public const float BreathCells = 0.8f;
 
     public const float BobRadiansPerSecond = 3f;
     public const float BobHeight = 1.5f;
 
     public const float WispEverySeconds = 0.07f;
-    public const float WispSeconds = 0.32f;
+    public const float WispSeconds = 0.4f;
 
     /// <summary>The slowest flight that leaves wisps behind.</summary>
     public const float WispsFrom = 60f;
@@ -73,9 +134,43 @@ internal static class FlightCloudLook
 
     public const float ShadowHeight = 7f;
 
-    /// <summary>The three values of the clouds of a day's sky; the light map darkens them with the rest of the world.</summary>
-    public static CloudTones Tones { get; } = new(SkyPalette.Day.CloudLit, SkyPalette.Day.CloudBody, SkyPalette.Day.CloudUnder);
+    private static readonly CloudShades s_day = ShadesOf(SkyPalette.Day, SkyPalette.Day, 0f);
+    private static readonly CloudShades s_dusk = ShadesOf(SkyPalette.Day, SkyPalette.Twilight, 0.65f);
 
-    /// <summary>The line around the cloud, which tells it from snow: its underside taken towards the outline of figures.</summary>
-    public static ColorRgba Rim { get; } = ColorRgba.MixAllChannels(SkyPalette.Day.CloudUnder, new ColorRgba(15, 23, 42), 0.38f);
+    // The light map darkens the night already, so only a part of the night sky's blue is taken.
+    private static readonly CloudShades s_night = ShadesOf(SkyPalette.Day, SkyPalette.Night, 0.45f);
+    private static readonly CloudShades s_rain = ShadesOf(SkyPalette.Day, SkyPalette.Rain, 0.6f);
+
+    /// <summary>Gets the light the sky's clouds stand in at an hour.</summary>
+    public static CloudLight LightOf(float hour, float night, float rain)
+    {
+        SkyPalette sky = SkyPalette.For(hour, night, rain);
+        return sky == SkyPalette.Night ? CloudLight.Night
+            : sky == SkyPalette.Twilight ? CloudLight.Dusk
+            : sky == SkyPalette.Rain ? CloudLight.Rain
+            : CloudLight.Day;
+    }
+
+    /// <summary>Gets the colours of a cloud in a light.</summary>
+    public static CloudShades Shades(CloudLight light) => light switch
+    {
+        CloudLight.Dusk => s_dusk,
+        CloudLight.Night => s_night,
+        CloudLight.Rain => s_rain,
+        CloudLight.Day or _ => s_day,
+    };
+
+    private static CloudShades ShadesOf(SkyPalette day, SkyPalette hour, float share)
+    {
+        ColorRgba lit = ColorRgba.MixAllChannels(day.CloudLit, hour.CloudLit, share);
+        ColorRgba body = ColorRgba.MixAllChannels(day.CloudBody, hour.CloudBody, share);
+        ColorRgba under = ColorRgba.MixAllChannels(day.CloudUnder, hour.CloudUnder, share);
+        ColorRgba ink = new(15, 23, 42);
+        return new CloudShades(
+            lit,
+            body,
+            ColorRgba.MixAllChannels(body, under, 0.65f),
+            ColorRgba.MixAllChannels(under, ink, 0.14f),
+            ColorRgba.MixAllChannels(under, ink, 0.45f));
+    }
 }

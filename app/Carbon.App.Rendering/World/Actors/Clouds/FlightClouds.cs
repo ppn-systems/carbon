@@ -94,6 +94,21 @@ internal sealed class FlightClouds
         return track.Flying;
     }
 
+    /// <summary>Gets how far the knees of <paramref name="key"/> give this frame, in art pixels: at take-off and landing.</summary>
+    public float Knees(ulong key, float animTime, bool reduceMotion)
+    {
+        if (reduceMotion || !_tracks.TryGetValue(key, out Track track) || !track.Drawn)
+        {
+            return 0f;
+        }
+
+        float age = animTime - track.Since;
+        return age is >= 0f and < FlightCloudLook.KneeSeconds
+            ? (track.Flying ? FlightCloudLook.TakeOffKneePixels : FlightCloudLook.LandingKneePixels)
+                * MathF.Sin(MathF.PI * age / FlightCloudLook.KneeSeconds)
+            : 0f;
+    }
+
     /// <summary>
     /// Moves the cloud of <paramref name="key"/> on to this frame and gets what is drawn of it. Nothing is kept for one
     /// who does not fly and has no cloud left.
@@ -105,7 +120,10 @@ internal sealed class FlightClouds
     /// <param name="animTime">The animation clock.</param>
     /// <param name="feel">The impact settings.</param>
     /// <param name="plain">Whether the Low preset draws less.</param>
-    public CloudScene Step(ulong key, bool flying, Vector2 soles, Vector2 velocity, float animTime, ImpactFeelOptions feel, bool plain)
+    /// <param name="light">The light of the hour.</param>
+    public CloudScene Step(
+        ulong key, bool flying, Vector2 soles, Vector2 velocity, float animTime, ImpactFeelOptions feel, bool plain,
+        CloudLight light = CloudLight.Day)
     {
         ref Track track = ref CollectionsMarshal.GetValueRefOrNullRef(_tracks, key);
         if (System.Runtime.CompilerServices.Unsafe.IsNullRef(ref track))
@@ -116,17 +134,32 @@ internal sealed class FlightClouds
             }
 
             track = ref CollectionsMarshal.GetValueRefOrAddDefault(_tracks, key, out _);
-            track = new Track { LastSeen = animTime };
+            track = new Track { LastSeen = animTime, Since = animTime, Flying = true };
         }
 
         float dt = animTime - track.LastSeen;
         bool leapt = track.Drawn && Vector2.DistanceSquared(soles, track.Soles) > FlightCloudLook.LeapDistance * FlightCloudLook.LeapDistance;
         if (dt < 0f || dt > FlightCloudLook.StaleSeconds || leapt)
         {
-            track = new Track { LastSeen = animTime, LastRead = track.LastRead, Held = track.Held, HeldSince = track.HeldSince };
+            track = new Track
+            {
+                LastSeen = animTime,
+                LastRead = track.LastRead,
+                Held = track.Held,
+                HeldSince = track.HeldSince,
+                Since = animTime,
+                Flying = flying,
+            };
             dt = 0f;
         }
 
+        // A remote flight is marked as it is read, before the cloud has seen it.
+        if (flying != track.Stepped)
+        {
+            track.Since = animTime;
+        }
+
+        track.Stepped = flying;
         track.Flying = flying;
         track.LastSeen = animTime;
         track.Soles = soles;
@@ -135,31 +168,37 @@ internal sealed class FlightClouds
             ? MathF.Min(1f, track.Presence + (dt / FlightCloudLook.GatherSeconds))
             : MathF.Max(0f, track.Presence - (dt / FlightCloudLook.PartSeconds));
 
-        Vector2 way = velocity / FlightCloudLook.FullStretchAt;
-        if (way.LengthSquared() > 1f)
-        {
-            way = Vector2.Normalize(way);
-        }
-
-        track.Way = Vector2.Lerp(track.Way, way, 1f - MathF.Exp(-dt * FlightCloudLook.Answer));
+        float swing = Swing(ref track, velocity, dt);
         bool still = feel.ReduceMotion;
-        if (!still && !plain && flying && velocity.Length() >= FlightCloudLook.WispsFrom && animTime - track.LastWisp >= FlightCloudLook.WispEverySeconds)
+        float age = animTime - track.Since;
+        float speed = velocity.Length();
+        if (!still && !plain && flying && speed >= FlightCloudLook.WispsFrom)
         {
-            // Left at the trailing end, now to one side and now to the other.
-            int turn = track.Turn++;
-            Vector2 back = -Vector2.Normalize(velocity);
-            Vector2 across = new(-back.Y, back.X);
-            track.Wisps.Add(new Wisp(soles + (back * 12f) + (across * (((turn % 3) - 1) * 6f)) + new Vector2(0f, 2f), animTime));
-            track.LastWisp = animTime;
+            // Puffs break off the trailing end, now to one side and now to the other; a faster flight sheds more.
+            float share = MathF.Min(speed / FlightCloudLook.FullStretchAt, FlightCloudLook.MostStretch);
+            if (animTime - track.LastWisp >= FlightCloudLook.WispEverySeconds / MathF.Max(0.5f, share * share))
+            {
+                int turn = track.Turn++;
+                Vector2 back = -velocity / speed;
+                Vector2 across = new(-back.Y, back.X);
+                track.Wisps.Add(new Wisp(soles + (back * 14f) + (across * (((turn % 3) - 1) * 7f)) + new Vector2(0f, 2f), animTime));
+                track.LastWisp = animTime;
+            }
         }
 
-        CloudScene scene = new(key, soles, track.Presence, flying)
+        float dip = still || !flying || age >= FlightCloudLook.DipSeconds
+            ? 0f
+            : FlightCloudLook.DipHeight * MathF.Sin(MathF.Tau * age / FlightCloudLook.DipSeconds) * (1f - (age / FlightCloudLook.DipSeconds));
+        CloudScene scene = new(key, soles + new Vector2(0f, dip), track.Presence, flying)
         {
-            Stretch = still ? Vector2.Zero : -track.Way,
-            Lag = still ? Vector2.Zero : Vector2.Clamp((way - track.Way) * -FlightCloudLook.LagCells * 2f, new Vector2(-FlightCloudLook.LagCells), new Vector2(FlightCloudLook.LagCells)),
+            Stretch = still ? Vector2.Zero : -new Vector2(MathF.Cos(track.Angle), MathF.Sin(track.Angle)) * track.Reach,
+            Bank = still ? 0f : Math.Clamp(swing * FlightCloudLook.BankPerTurn, -FlightCloudLook.MostBank, FlightCloudLook.MostBank),
             Breath = still ? 0f : animTime + (key % 11),
+            Age = age,
+            Dip = dip,
             Still = still,
             Plain = plain,
+            Light = light,
             Wisps = still || plain ? default : track.Wisps,
             Time = animTime,
         };
@@ -188,10 +227,39 @@ internal sealed class FlightClouds
         }
     }
 
+    // Swings the tail after the way flown, as on a spring: it comes round a turn and runs on past a stop. Returns how fast
+    // it turns.
+    private static float Swing(ref Track track, Vector2 velocity, float dt)
+    {
+        float target = MathF.Min(velocity.Length() / FlightCloudLook.FullStretchAt, FlightCloudLook.MostStretch);
+        bool moving = target > 0.05f;
+        float toward = moving ? MathF.Atan2(velocity.Y, velocity.X) : track.Angle;
+        if (MathF.Abs(track.Reach) < 0.1f && moving)
+        {
+            track.Angle = toward;
+            track.Turning = 0f;
+        }
+
+        const float Step = 1f / 120f;
+        for (float left = dt; left > 0f; left -= Step)
+        {
+            float h = MathF.Min(left, Step);
+            float pull = FlightCloudLook.SwingPace * FlightCloudLook.SwingPace;
+            float drag = 2f * FlightCloudLook.SwingDamping * FlightCloudLook.SwingPace;
+            track.Turning += ((pull * MathF.IEEERemainder(toward - track.Angle, MathF.Tau)) - (drag * track.Turning)) * h;
+            track.Angle += track.Turning * h;
+            track.Reaching += ((pull * (target - track.Reach)) - (drag * track.Reaching)) * h;
+            track.Reach += track.Reaching * h;
+        }
+
+        return track.Turning;
+    }
+
     private struct Track
     {
         public bool Flying;
         public bool Drawn;
+        public bool Stepped;
         public int Held;
         public int Turn;
         public float HeldSince;
@@ -199,8 +267,12 @@ internal sealed class FlightClouds
         public float LastSeen;
         public float LastWisp;
         public float Presence;
+        public float Since;
+        public float Angle;
+        public float Turning;
+        public float Reach;
+        public float Reaching;
         public Vector2 Soles;
-        public Vector2 Way;
         public WispTrail Wisps;
     }
 }

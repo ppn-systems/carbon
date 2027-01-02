@@ -187,7 +187,8 @@ in a cave and an arena and the toxic floor, and `underground_dwellers.png` every
 in solid black.
 
 `flight_cloud_body0.png` and `flight_cloud_body1.png` show each human body on its cloud, still and in all eight directions, over
-grass, snow, night and water; `flight_cloud_moments.png` shows the cloud gathering, parting, with Reduce Motion and on Low.
+grass, snow, night and water; `flight_cloud_moments.png` shows the cloud gathering, parting, with Reduce Motion and on Low; and
+`flight_cloud_film_{takeoff,hover,flight,turn,landing}.png` show each motion frame by frame.
 
 `stall_facings.png` shows the market stall in its four facings, placed above and as a placement ghost below, which a scripted
 session cannot hold turned.

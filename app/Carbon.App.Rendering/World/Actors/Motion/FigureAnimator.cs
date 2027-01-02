@@ -122,13 +122,13 @@ internal sealed class FigureAnimator
         {
             RunLean = runLean,
             LegSwing = legSwing,
-            SinkPixels = bearing.SinkPixels,
+            SinkPixels = bearing.SinkPixels + moment.KneeSink,
             LeanRadians = bearing.LeanRadians + (moment.Flying && !moment.Down
                 ? Math.Clamp(moment.Velocity.X / FlightCloudLook.FullStretchAt, -1f, 1f) * FlightCloudLook.LeanRadians
                 : 0f),
             Act = bearing.Act,
-            CapeRadians = springs.CapeRadians,
-            TailRadians = springs.TailRadians,
+            CapeRadians = springs.CapeRadians + Flutter(in moment),
+            TailRadians = springs.TailRadians + Flutter(in moment),
             LegsClip = moment.Flying ? null : moment.LegsClip,
             LegsTime = moment.LegsTime,
             Upright = moment.Upright,
@@ -136,6 +136,13 @@ internal sealed class FigureAnimator
         FigureFrame frame = new(clip, time, normalized, ActorMotion.WithHit(layers, moment.HitFlash, moment.Down));
         return Reactions.Onto(in frame, in moment, in feeling, in struck);
     }
+
+    // Cape and tail flutter in the wind of a flight.
+    private static float Flutter(in FigureMoment moment) =>
+        moment.Flying && !moment.Down && !moment.Feel.ReduceMotion
+            ? MathF.Sin(moment.AnimTime * FlightCloudLook.FlutterRadiansPerSecond) * FlightCloudLook.FlutterRadians
+                * Math.Min(1f, moment.Velocity.Length() / FlightCloudLook.FullStretchAt)
+            : 0f;
 
     /// <summary>Gets the gait of a monster or pet drawn <paramref name="drawnHeight"/> tall.</summary>
     public Gait GaitOf(MonsterCatalog catalog, ushort archetype, float drawnHeight) => new(drawnHeight, _paces.Of(catalog, archetype));

@@ -7,7 +7,7 @@ namespace Carbon.App.Rendering.World.Actors.Clouds;
 /// <summary>The last wisps a figure left, in a ring of fixed length: a new one takes the place of the oldest.</summary>
 internal struct WispTrail
 {
-    public const int Length = 8;
+    public const int Length = 12;
 
     private Ring _ring;
     private int _next;

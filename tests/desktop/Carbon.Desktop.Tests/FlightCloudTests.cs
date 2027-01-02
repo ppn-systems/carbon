@@ -258,7 +258,7 @@ public sealed class FlightCloudTests
         scene.Wisps.Count.Should().Be(0);
         if (reduceMotion)
         {
-            (scene.Stretch, scene.Lag, scene.Still).Should().Be((Vector2.Zero, Vector2.Zero, true));
+            (scene.Stretch, scene.Bank, scene.Dip, scene.Still).Should().Be((Vector2.Zero, 0f, 0f, true));
         }
     }
 
@@ -357,6 +357,200 @@ public sealed class FlightCloudTests
     }
 
     [Fact]
+    public void Step_AtTakeOff_DipsAndRisesAndSwellsPastItsSize()
+    {
+        List<CloudScene> take = Take(Vector2.Zero, seconds: 2f);
+
+        take.Max(s => s.Dip).Should().BeGreaterThan(1f, "the figure dips");
+        take.Min(s => s.Dip).Should().BeLessThan(-0.3f, "and rises");
+        take[^1].Dip.Should().Be(0f);
+
+        float Width(float at)
+        {
+            CloudScene scene = take[(int)(at / Frame)] with { Breath = 0f, Wisps = default };
+            return Extent(Lip(in scene)).X;
+        }
+
+        float swollen = Width(FlightCloudLook.SwellAfterSeconds + (FlightCloudLook.SwellSeconds / 4f));
+        swollen.Should().BeGreaterThan(Width(1.9f) + ArtPixel, "the cloud swells a little too far and settles");
+    }
+
+    [Fact]
+    public void Draw_AtTakeOff_SendsARingOverTheGround()
+    {
+        CloudScene scene = Take(Vector2.Zero, seconds: 0.15f)[^1];
+        float ground = scene.Soles.Y - scene.Dip + Flight;
+
+        Behind(in scene).Should().Contain(v => v.Position.Y > ground + 6f);
+        CloudScene plain = scene with { Plain = true };
+        Behind(in plain).Should().NotContain(v => v.Position.Y > ground + 6f);
+    }
+
+    [Fact]
+    public void Draw_InAHover_ItsPuffsMove()
+    {
+        CloudScene scene = Take(Vector2.Zero, seconds: 2f)[^1];
+        // A whole turn of the curls later, so that only the puffs can differ.
+        CloudScene later = scene with { Breath = scene.Breath + FlightCloudLook.CurlSeconds };
+
+        Painted(in later).Select(v => (v.Position, v.Color)).Should().NotEqual(Painted(in scene).Select(v => (v.Position, v.Color)));
+    }
+
+    [Fact]
+    public void Draw_AtSprint_DrawsALongerTail()
+    {
+        static float Reach(float speed)
+        {
+            CloudScene scene = Take(new Vector2(speed, 0f), seconds: 1.5f)[^1] with { Wisps = default, Breath = 0f };
+            return scene.Soles.X - Painted(in scene).Min(v => v.Position.X);
+        }
+
+        Reach(555f).Should().BeGreaterThan(Reach(435f) + (2f * ArtPixel));
+    }
+
+    [Fact]
+    public void Step_OnATurn_SwingsTheTailRoundAndBanks()
+    {
+        FlightClouds clouds = Flown(out float time, new Vector2(435f, 0f));
+        List<CloudScene> turn = [];
+        for (int i = 1; i <= 90; i++)
+        {
+            turn.Add(clouds.Step(Other, true, s_soles, new Vector2(-435f, 0f), time + (i * Frame), ImpactFeelOptions.Default, plain: false));
+        }
+
+        turn.Max(s => MathF.Abs(s.Stretch.Y)).Should().BeGreaterThan(0.5f, "the tail goes round, not through the figure");
+        turn.Max(s => MathF.Abs(s.Bank)).Should().BeGreaterThan(0.05f);
+        turn[^1].Stretch.X.Should().BeApproximately(1f, 0.02f);
+        turn[^1].Bank.Should().BeApproximately(0f, 0.01f);
+    }
+
+    [Fact]
+    public void Step_OnAStop_LetsTheTailRunOnAndBump()
+    {
+        FlightClouds clouds = Flown(out float time, new Vector2(435f, 0f));
+        List<float> tail = [];
+        for (int i = 1; i <= 90; i++)
+        {
+            tail.Add(clouds.Step(Other, true, s_soles, Vector2.Zero, time + (i * Frame), ImpactFeelOptions.Default, plain: false).Stretch.X);
+        }
+
+        tail.Max().Should().BeGreaterThan(0.05f, "it runs into the cloud and past it");
+        tail[^1].Should().BeApproximately(0f, 0.01f);
+    }
+
+    [Fact]
+    public void Knees_GiveAtTakeOffAndLanding()
+    {
+        FlightClouds clouds = new();
+        float time = 0f;
+        float Give(bool flying, float seconds, bool reduceMotion = false)
+        {
+            float most = 0f;
+            for (float t = 0f; t < seconds; t += Frame)
+            {
+                time += Frame;
+                _ = clouds.Step(Other, flying, s_soles, Vector2.Zero, time, ImpactFeelOptions.Default, plain: false);
+                most = MathF.Max(most, clouds.Knees(Other, time, reduceMotion));
+            }
+
+            return most;
+        }
+
+        Give(true, 0.3f, reduceMotion: true).Should().Be(0f);
+        time = 10f;
+        Give(true, 0.3f).Should().BeGreaterThan(1.5f);
+        _ = Give(true, 0.5f);
+        Give(true, 0.5f).Should().Be(0f);
+        Give(false, 0.3f).Should().BeGreaterThan(2.5f);
+    }
+
+    [Fact]
+    public void Draw_AtLanding_FlattensAndBurstsIntoPuffsThatRollAway()
+    {
+        FlightClouds clouds = Flown(out float time, Vector2.Zero);
+        Vector2 Size(float seconds)
+        {
+            CloudScene scene = default;
+            for (float t = Frame; t <= seconds; t += Frame)
+            {
+                time += Frame;
+                scene = clouds.Step(Other, false, s_soles, Vector2.Zero, time, ImpactFeelOptions.Default, plain: false);
+            }
+
+            return Extent(Painted(in scene));
+        }
+
+        Vector2 first = Size(2f * Frame);
+        Vector2 burst = Size(0.22f);
+
+        burst.X.Should().BeGreaterThan(first.X, "the puffs roll away");
+    }
+
+    [Fact]
+    public void Draw_NeverCoversTheLegsAboveTheAnkle()
+    {
+        foreach (Vector2 velocity in new[] { Vector2.Zero, new Vector2(555f, 0f), new Vector2(0f, -435f) })
+        {
+            foreach (CloudScene scene in Take(velocity, seconds: 1.5f).Where(s => s.Shows))
+            {
+                CloudScene drawn = scene;
+                Lip(in drawn).Should().OnlyContain(v => v.Position.Y >= drawn.Soles.Y - (3f * ArtPixel));
+            }
+        }
+    }
+
+    [Fact]
+    public void Draw_TakesTheLightOfThePlace()
+    {
+        CloudScene day = Take(Vector2.Zero, seconds: 1f)[^1];
+        CloudScene night = day with { Light = FlightCloudLook.LightOf(0f, 1f, 0f) };
+        CloudScene dusk = day with { Light = FlightCloudLook.LightOf(18.5f, 0f, 0f) };
+
+        (night.Light, dusk.Light).Should().Be((CloudLight.Night, CloudLight.Dusk));
+        Painted(in night).Select(v => v.Color).Should().NotEqual(Painted(in day).Select(v => v.Color));
+        FlightCloudLook.Shades(CloudLight.Night).Body.R.Should().BeLessThan(FlightCloudLook.Shades(CloudLight.Day).Body.R);
+        FlightCloudLook.Shades(CloudLight.Dusk).Body.B.Should().BeLessThan(FlightCloudLook.Shades(CloudLight.Day).Body.B);
+    }
+
+    [Fact]
+    public void Draw_TwoFlyersSideBySide_DoNotLookStamped()
+    {
+        CloudScene one = Take(Vector2.Zero, seconds: 1f)[^1] with { Breath = 0f };
+        CloudScene two = one with { Key = one.Key + 1UL };
+
+        Painted(in two).Select(v => v.Position).Should().NotEqual(Painted(in one).Select(v => v.Position));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Pose_OfAFlyer_CapeAndTailFlutterInTheWind(bool reduceMotion)
+    {
+        FigureAnimator animator = new();
+        CompiledVectorRig rig = HeroArt.Library.DefaultCharacterRig!;
+        List<float> cape = [];
+        for (int i = 0; i < 60; i++)
+        {
+            cape.Add(animator.Pose(new FigureMoment(Other, rig, "idle", 0f, false, new Vector2(435f, 0f), 2f + (i * Frame))
+            {
+                Facing = Vector2.UnitX,
+                Flying = true,
+                Feel = ImpactFeelOptions.Default with { ReduceMotion = reduceMotion },
+            }).Layers.CapeRadians);
+        }
+
+        float swing = cape.Skip(40).Max() - cape.Skip(40).Min();
+        if (reduceMotion)
+        {
+            swing.Should().BeLessThan(0.01f);
+        }
+        else
+        {
+            swing.Should().BeGreaterThan(FlightCloudLook.FlutterRadians);
+        }
+    }
+
+    [Fact]
     public void SeveralFlyers_AreDrawnWithoutAllocating()
     {
         const int Flyers = 6;
@@ -372,9 +566,10 @@ public sealed class FlightCloudTests
             for (int i = 0; i < Flyers; i++)
             {
                 ulong key = (ulong)i + 1UL;
-                bool flying = clouds.ReadFlight(key, Flight, time);
+                // Each lands and takes off again in turn, so that every part of the motion is drawn while measured.
+                bool flying = clouds.ReadFlight(key, Flight, time) && (time + (i * 0.3f)) % 2f < 1.4f;
                 Vector2 soles = s_soles + new Vector2(i * 60f, MathF.Sin(time) * 20f);
-                CloudScene scene = clouds.Step(key, flying, soles, new Vector2(435f, 0f), time, ImpactFeelOptions.Default, plain: false);
+                CloudScene scene = clouds.Step(key, flying, soles, new Vector2(time % 3f < 1.5f ? 555f : -435f, 0f), time, ImpactFeelOptions.Default, plain: false);
                 painter.DrawBehind(geometry.Batch, in scene);
                 painter.DrawFront(geometry.Batch, in scene);
             }
@@ -384,6 +579,35 @@ public sealed class FlightCloudTests
 
         geometry.VertexCount.Should().BeGreaterThan(0);
         result.Bytes.Should().Be(0L, result.ToString());
+    }
+
+    // Every frame of a flight from its start, ending at s_soles.
+    private static List<CloudScene> Take(Vector2 velocity, float seconds)
+    {
+        FlightClouds clouds = new();
+        int frames = (int)MathF.Round(seconds / Frame) + 1;
+        List<CloudScene> scenes = [];
+        for (int i = 0; i < frames; i++)
+        {
+            Vector2 at = s_soles - (velocity * ((frames - 1 - i) * Frame));
+            scenes.Add(clouds.Step(Other, true, at, velocity, i * Frame, ImpactFeelOptions.Default, plain: false));
+        }
+
+        return scenes;
+    }
+
+    private static VertexColor[] Behind(in CloudScene scene)
+    {
+        using HeadlessGeometry geometry = new(ArtPixel);
+        new FlightCloudPainter().DrawBehind(geometry.Batch, in scene);
+        return geometry.Vertices.ToArray();
+    }
+
+    private static VertexColor[] Lip(in CloudScene scene)
+    {
+        using HeadlessGeometry geometry = new(ArtPixel);
+        new FlightCloudPainter().DrawFront(geometry.Batch, in scene);
+        return geometry.Vertices.ToArray();
     }
 
     // A flyer who has flown for a second, ending at s_soles.

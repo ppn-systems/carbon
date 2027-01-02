@@ -215,6 +215,7 @@ internal sealed class RemoteFigurePresenter(
                     Held = body.Pose.Clip,
                     Mirrored = VectorRigRenderer.IsMirrored(dir8),
                     Flying = flying,
+                    KneeSink = air.Riders.Knees(remote.NetworkId, animTime, feel.ReduceMotion),
                     LegsClip = legs,
                     LegsTime = legsTime,
                     Upright = acting && feel.ReduceMotion,
@@ -249,7 +250,8 @@ internal sealed class RemoteFigurePresenter(
                     }
                     else
                     {
-                        cloud = air.Riders.Step(remote.NetworkId, flying, figureFoot, remote.Velocity, animTime, feel, plain);
+                        cloud = air.Riders.Step(remote.NetworkId, flying, figureFoot, remote.Velocity, animTime, feel, plain, drawn.Light);
+                        figureFoot.Y += cloud.Dip;
                     }
                 }
 
