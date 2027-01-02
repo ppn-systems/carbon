@@ -45,26 +45,25 @@ internal static class DeepFloorPainter
     /// <summary>Paints the floor tile of <paramref name="canvas"/> as the floor of <paramref name="land"/>.</summary>
     public static void Paint(in TileCanvas canvas, BiomeKind land)
     {
-        switch (land)
+        if (land == BiomeKind.GlowcapForest)
         {
-            case BiomeKind.GlowcapForest:
-                Patches(in canvas, s_mossDark, s_mossPale);
-                Moss(in canvas);
-                break;
-            case BiomeKind.SunlessShore:
-                Patches(in canvas, s_wetDark, s_sandPale);
-                Ripples(in canvas);
-                break;
-            case BiomeKind.CrystalForest:
-                Patches(in canvas, s_glassDark, s_glassPale);
-                Facets(in canvas);
-                break;
-            case BiomeKind.SeaOfFire:
-                Patches(in canvas, s_soot, s_ashPale);
-                Joints(in canvas);
-                break;
-            default:
-                break;
+            Patches(in canvas, s_mossDark, s_mossPale);
+            Moss(in canvas);
+        }
+        else if (land == BiomeKind.SunlessShore)
+        {
+            Patches(in canvas, s_wetDark, s_sandPale);
+            Ripples(in canvas);
+        }
+        else if (land == BiomeKind.CrystalForest)
+        {
+            Patches(in canvas, s_glassDark, s_glassPale);
+            Facets(in canvas);
+        }
+        else if (land == BiomeKind.SeaOfFire)
+        {
+            Patches(in canvas, s_soot, s_ashPale);
+            Joints(in canvas);
         }
     }
 

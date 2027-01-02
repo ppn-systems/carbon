@@ -11,11 +11,13 @@ using Carbon.App.Rendering.Common.Mines;
 using Carbon.App.Rendering.World.Underground;
 using Carbon.App.Rendering.World.Underground.Motherlode;
 using Carbon.App.Rendering.World.Weathering;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
@@ -47,6 +49,17 @@ public sealed class UndergroundFrameTests
         WorldSoundCues.AmbienceCue(BiomeKind.Cavern, night: false).Should().Be(AudioCueIds.AmbienceCave);
         WorldSoundCues.AmbienceCue(BiomeKind.Cavern, night: true).Should().Be(AudioCueIds.AmbienceCave);
         WorldSoundCues.AmbienceCue(BiomeKind.VolcanicAshland, night: false).Should().Be(AudioCueIds.AmbienceVolcanic);
+    }
+
+    [Theory]
+    [InlineData(BiomeKind.GlowcapForest, "amb_swamp", "step_grass")]
+    [InlineData(BiomeKind.SunlessShore, "amb_cave", "step_sand")]
+    [InlineData(BiomeKind.CrystalForest, "amb_sky", "step_snow")]
+    [InlineData(BiomeKind.SeaOfFire, "amb_volcanic", "step_stone")]
+    public void Each_land_below_has_its_own_air_and_footfall(BiomeKind land, string ambience, string step)
+    {
+        WorldSoundCues.AmbienceCue(land, night: false).Should().Be(ambience);
+        WorldSoundCues.StepCue(land, StructureKind.None, SwimState.Walking).Should().Be(step);
     }
 
     [Fact]

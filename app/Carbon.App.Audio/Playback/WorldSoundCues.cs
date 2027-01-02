@@ -36,10 +36,10 @@ internal static class WorldSoundCues
 
         return biome switch
         {
-            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.StepSand,
-            BiomeKind.FrozenTundra => AudioCueIds.StepSnow,
-            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SunlessShore or
-                BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.StepStone,
+            BiomeKind.BeachSand or BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.SunlessShore => AudioCueIds.StepSand,
+            // The crystal floor crunches as frozen ground does.
+            BiomeKind.FrozenTundra or BiomeKind.CrystalForest => AudioCueIds.StepSnow,
+            BiomeKind.AlpinePeaks or BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.SeaOfFire => AudioCueIds.StepStone,
             BiomeKind.ShallowWater or BiomeKind.DeepOcean or BiomeKind.MistySwamp => AudioCueIds.StepWater,
             BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or BiomeKind.GlowcapForest or _ => AudioCueIds.StepGrass,
         };
@@ -178,13 +178,13 @@ internal static class WorldSoundCues
         BiomeKind.LushPlains or BiomeKind.Savanna => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
         BiomeKind.AncientForest or BiomeKind.BlossomWoods => night ? AudioCueIds.AmbienceForestNight : AudioCueIds.AmbienceForestDay,
         BiomeKind.TropicalJungle => AudioCueIds.AmbienceJungle,
-        BiomeKind.MistySwamp => AudioCueIds.AmbienceSwamp,
+        BiomeKind.MistySwamp or BiomeKind.GlowcapForest => AudioCueIds.AmbienceSwamp,
         BiomeKind.DuneDesert or BiomeKind.RedMesa => AudioCueIds.AmbienceDesert,
         BiomeKind.BeachSand or BiomeKind.ShallowWater or BiomeKind.DeepOcean => AudioCueIds.AmbienceBeach,
         BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => AudioCueIds.AmbienceSnow,
         BiomeKind.VolcanicAshland or BiomeKind.SeaOfFire => AudioCueIds.AmbienceVolcanic,
-        BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest => AudioCueIds.AmbienceCave,
-        BiomeKind.SkyAbyss => AudioCueIds.AmbienceSky,
+        BiomeKind.Cavern or BiomeKind.SunlessShore => AudioCueIds.AmbienceCave,
+        BiomeKind.SkyAbyss or BiomeKind.CrystalForest => AudioCueIds.AmbienceSky,
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };
 

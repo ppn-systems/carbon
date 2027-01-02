@@ -74,6 +74,6 @@ internal sealed class DeepGround
     public BiomeKind Mixed(int tileX, int tileY)
     {
         uint draw = CellHash.Of(tileX, tileY, JitterSalt);
-        return this.At(tileX + (int)(draw % (2 * Reach + 1)) - Reach, tileY + (int)((draw >> 8) % (2 * Reach + 1)) - Reach);
+        return this.At(tileX + (int)(draw % ((2 * Reach) + 1)) - Reach, tileY + (int)((draw >> 8) % ((2 * Reach) + 1)) - Reach);
     }
 }

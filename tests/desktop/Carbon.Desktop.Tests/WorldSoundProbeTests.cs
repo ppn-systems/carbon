@@ -199,6 +199,19 @@ public sealed class WorldSoundProbeTests : IDisposable
     }
 
     [Theory]
+    [InlineData(StructureKind.DeepShaft)]
+    [InlineData(StructureKind.DeepAscent)]
+    public void TheWind_IsHeard_AtAShaftAndItsAscent(StructureKind kind)
+    {
+        _world.Buildings.ForcePlaceStructure(HeroX + 3, HeroY, kind);
+
+        this.Look();
+        this.Look();
+
+        _sound.Count("snow").Should().Be(1, "the wind is the howl of the snow bed, looped at the shaft");
+    }
+
+    [Theory]
     [InlineData(SessionLinkState.Online, false)]
     [InlineData(SessionLinkState.Reconnecting, true)]
     public void Read_TheLink_IsSeveredWhileItIsNotUp(SessionLinkState link, bool severed)

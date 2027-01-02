@@ -2092,6 +2092,23 @@
       "maxDistance": 480
     },
     {
+      "id": "shaft_wind_loop",
+      "files": [
+        "ambience/snow.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.5,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 30,
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 300
+    },
+    {
       "id": "rain_loop",
       "files": [
         "sfx/world/rain_loop.ogg"

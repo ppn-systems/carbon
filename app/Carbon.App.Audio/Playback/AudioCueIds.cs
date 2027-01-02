@@ -101,6 +101,7 @@ internal static class AudioCueIds
     public const string StatusSlimed = "status_slimed";
     public const string StatusWarHaste = "status_war_haste";
     public const string Campfire = "campfire_crackle";
+    public const string ShaftWind = "shaft_wind_loop";
     public const string Rain = "rain_loop";
     public const string RainOnRoof = "rain_roof_loop";
     public const string ForgeCharge = "forge_charge";

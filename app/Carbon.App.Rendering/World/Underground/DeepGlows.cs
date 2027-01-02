@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Cells;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.Graphics.Batching.Common;
@@ -11,7 +10,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.App.Rendering.World.Underground;

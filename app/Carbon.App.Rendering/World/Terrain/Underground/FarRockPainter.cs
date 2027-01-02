@@ -46,32 +46,33 @@ internal static class FarRockPainter
 
         float x = 3f + ((draw >> 12) % 7u * 3f);
         float y = 6f + ((draw >> 16) % 6u * 3f);
-        switch (land)
+        if (land == BiomeKind.GlowcapForest)
         {
-            case BiomeKind.GlowcapForest:
-                canvas.Local(x, y, 4.5f, 1.5f, s_farCap);
-                canvas.Local(x + 1.5f, y + 1.5f, 1.5f, 3f, s_farCap);
-                canvas.Local(x + 1.5f, y, 1.5f, 1.5f, s_farCapCore);
-                canvas.Local(x + 9f, y + 4.5f, 1.5f, 1.5f, s_farCap);
-                break;
-            case BiomeKind.CrystalForest:
-                for (int i = 0; i < 4; i++)
-                {
-                    canvas.Local(x + (i * 1.5f), y + 9f - (i * 3f), 3f, 3f, s_farCrystal);
-                }
+            canvas.Local(x, y, 4.5f, 1.5f, s_farCap);
+            canvas.Local(x + 1.5f, y + 1.5f, 1.5f, 3f, s_farCap);
+            canvas.Local(x + 1.5f, y, 1.5f, 1.5f, s_farCapCore);
+            canvas.Local(x + 9f, y + 4.5f, 1.5f, 1.5f, s_farCap);
+        }
+        else if (land == BiomeKind.CrystalForest)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                canvas.Local(x + (i * 1.5f), y + 9f - (i * 3f), 3f, 3f, s_farCrystal);
+            }
 
-                canvas.Local(x + 4.5f, y, 1.5f, 3f, s_farCrystalLit);
-                break;
-            case BiomeKind.SeaOfFire:
-                canvas.Local(x, y, 4.5f, 1.5f, s_farFire);
-                canvas.Local(x + 4.5f, y + 1.5f, 3f, 3f, s_farFire);
-                canvas.Local(x + 7.5f, y + 4.5f, 4.5f, 1.5f, s_farFire);
-                canvas.Local(x + 4.5f, y + 1.5f, 1.5f, 1.5f, s_farFireLit);
-                break;
-            default:
-                canvas.Local(x, y, 12f, 1.5f, s_farWater);
-                canvas.Local(x + 4.5f, y + 4.5f, 6f, 1.5f, s_farWater);
-                break;
+            canvas.Local(x + 4.5f, y, 1.5f, 3f, s_farCrystalLit);
+        }
+        else if (land == BiomeKind.SeaOfFire)
+        {
+            canvas.Local(x, y, 4.5f, 1.5f, s_farFire);
+            canvas.Local(x + 4.5f, y + 1.5f, 3f, 3f, s_farFire);
+            canvas.Local(x + 7.5f, y + 4.5f, 4.5f, 1.5f, s_farFire);
+            canvas.Local(x + 4.5f, y + 1.5f, 1.5f, 1.5f, s_farFireLit);
+        }
+        else
+        {
+            canvas.Local(x, y, 12f, 1.5f, s_farWater);
+            canvas.Local(x + 4.5f, y + 4.5f, 6f, 1.5f, s_farWater);
         }
     }
 
