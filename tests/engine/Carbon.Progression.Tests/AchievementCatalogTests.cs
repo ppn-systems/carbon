@@ -19,7 +19,7 @@ public sealed class AchievementCatalogTests
         catalog.Achievements.Should().HaveCount(50);
         catalog.Achievements.Select(a => a.Id).Should().OnlyHaveUniqueItems();
         catalog.Achievements.Where(a => a.Title.Length > 0).Select(a => a.Title).Should().OnlyHaveUniqueItems().And.HaveCount(20);
-        catalog.Achievements.GroupBy(a => a.Group).Should().HaveCount(6).And.OnlyContain(g => g.Count() <= 9, "the tab lists nine rows");
+        catalog.Achievements.GroupBy(a => a.Group).Should().HaveCount(7).And.OnlyContain(g => g.Count() <= 9, "the tab lists nine rows");
         catalog.Achievements.Select(a => a.Counter).Distinct().Should().HaveCount(AchievementCatalog.CounterCount, "no counter is counted for nothing");
     }
 

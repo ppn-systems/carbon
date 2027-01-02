@@ -20,13 +20,13 @@ using Carbon.Progression.Achievements;
 namespace Carbon.App.Hud.Codex;
 
 /// <summary>
-/// The achievements tab (ADR-108): the six groups with how many are earned on the left, the achievements of the
+/// The achievements tab (ADR-108): the seven groups with how many are earned on the left, the achievements of the
 /// selected group with their progress on the right, and the title shown beside the name.
 /// </summary>
 internal sealed class CodexAchievementsPage : ICodexPage
 {
     /// <summary>Number of groups on the left.</summary>
-    public const int Groups = 6;
+    public const int Groups = 7;
 
     private const float ReopenSeconds = 0.5f;
     private const int Cached = 16;
@@ -40,6 +40,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
         "codex.achievements.group.life",
         "codex.achievements.group.social",
         "codex.achievements.group.challenge",
+        "codex.achievements.group.underworld",
     ];
 
     private readonly List<AchievementDefinition> _rows = new(Cached);

@@ -1,6 +1,6 @@
 # Achievements and titles
 
-Achievements in groups (combat, exploration, crafting, life, social, challenge), and titles ([ADR-108](../adr/ADR-108-achievements-and-titles.md), [ADR-120](../adr/ADR-120-lasting-rift-rewards.md)). The list, goals, titles and which ones are rare are in [`resources/config/achievements.json`](../../resources/config/achievements.json). Achievements give no gold or stats. Two belong to the story ([quests](quests.md), [ADR-223](../adr/ADR-223-a-story-with-a-reason.md) D6): an answer in its last quest earns one of them with its title, and the list shows neither until it is earned.
+Achievements in groups (combat, exploration, crafting, life, social, challenge, underworld), and titles ([ADR-108](../adr/ADR-108-achievements-and-titles.md), [ADR-120](../adr/ADR-120-lasting-rift-rewards.md)). The list, goals, titles and which ones are rare are in [`resources/config/achievements.json`](../../resources/config/achievements.json). Achievements give no gold or stats. Two belong to the story ([quests](quests.md), [ADR-223](../adr/ADR-223-a-story-with-a-reason.md) D6): an answer in its last quest earns one of them with its title, and the list shows neither until it is earned.
 
 ## Playing
 

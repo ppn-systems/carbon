@@ -144,7 +144,7 @@ internal static class CaptureCompletenessSamples
         hud.CodexWindow.State.SelectedBiomeIndex = (int)land;
     }
 
-    // The places tab on one place, with a village and a balloon already on the explored map.
+    // The places tab on one place, with a village, a balloon and both deep ways already on the explored map.
     private static void OpenPlace(HudOverlay hud, IWorldReadModel world, string id)
     {
         hud.Input.OpenCodexModal();
@@ -152,6 +152,8 @@ internal static class CaptureCompletenessSamples
         ExploredChunks explored = hud.Map.Exploration.Map.Chunks;
         _ = explored.Mark(3, 3, MapLandmarkKind.RiverVillage);
         _ = explored.Mark(40, 3, MapLandmarkKind.Balloon);
+        _ = explored.Mark(3, 40, MapLandmarkKind.DeepShaft);
+        _ = explored.Mark(40, 40, MapLandmarkKind.DeepAscent);
         hud.CodexWindow.State.ActiveTab = CodexModalTab.Places;
         hud.CodexWindow.State.SelectedPlaceIndex = Array.FindIndex(CodexPlaces.All, place => place.Id == id);
     }

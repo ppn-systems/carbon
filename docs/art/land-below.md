@@ -24,6 +24,18 @@ The ways are structures 88 `deep_shaft` and 89 `deep_ascent`.
 - Both ways are lit (`DeepWayLights`): the shaft breathes a cold glow and pale motes, the ascent takes a warm beam from above.
 - A change between the mine and the land below plays a film of the climb (`DeepClimbFilm`, drawn by the HUD over the screen): the hero on the rope, crystals in the rock going down, the miners' beams going up, then the view opens on the hero. Reduce Motion keeps a short fade. It does not hold the input, and a hidden HUD has none.
 
+From play, and the two climbs frame by frame:
+
+![The shaft in a mine and the ascent below](../screenshots/472-signs-of-the-deep/ground.jpg)
+
+![The climb down](../screenshots/472-signs-of-the-deep/climb_down.jpg)
+
+![The climb up](../screenshots/472-signs-of-the-deep/climb_up.jpg)
+
+![The codex pages of the deep, in English](../screenshots/472-signs-of-the-deep/codex_en.jpg)
+
+![The codex pages of the deep, in Vietnamese](../screenshots/472-signs-of-the-deep/codex_vi.jpg)
+
 ## Pictures
 
 Dark on the left, with a torch on the right, the hero for scale. They are composed for review, not captured from play.
