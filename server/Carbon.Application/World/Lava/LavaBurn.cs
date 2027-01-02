@@ -45,6 +45,12 @@ internal sealed class LavaBurn(
     /// <inheritdoc/>
     public void StepLocked(PlayerState state)
     {
+        if (state.IsBoundAshore)
+        {
+            state.IsBoundAshore = false;
+            return;
+        }
+
         ulong tick = clock.CurrentTick;
         if (!traits.IsDeep ||
             tick < state.NextLavaTick ||

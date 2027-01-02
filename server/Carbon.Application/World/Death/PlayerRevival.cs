@@ -66,8 +66,8 @@ internal sealed class PlayerRevival(
         characters.MarkDirty(state, inventoryChanged: false);
     }
 
-    // ADR-227 D8: nobody stands up in lava. One who died in it stands at its edge, and the move is made at once, so that
-    // it takes nothing more before the world steps.
+    // ADR-227 D8: nobody stands up in lava. One who died in it stands at its edge. The move is made when the world next
+    // steps, and lava passes them over until then.
     private void StandAshore(PlayerState state)
     {
         ref Transform2D transform = ref simulation.Entities.GetTransform(state.Entity);
@@ -75,7 +75,7 @@ internal sealed class PlayerRevival(
         if (ashore != transform.Position)
         {
             simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, ashore));
-            state.NextLavaTick = 0;
+            state.IsBoundAshore = true;
         }
     }
 }
