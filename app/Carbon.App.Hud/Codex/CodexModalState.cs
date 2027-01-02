@@ -2,6 +2,7 @@
 
 using Carbon.App.Hud.Codex.Bestiary;
 using Carbon.App.Hud.Codex.Compendium;
+using Carbon.App.Hud.Codex.Effects;
 using Carbon.App.Ui.Controls.Layout;
 using Carbon.Progression.Achievements;
 
@@ -25,6 +26,15 @@ public sealed class CodexModalState
     /// <summary>Gets or sets the selected Biome index (<c>0..15</c>).</summary>
     public int SelectedBiomeIndex { get; set; }
 
+    /// <summary>Gets or sets the chosen place, as its row of the places.</summary>
+    public int SelectedPlaceIndex { get; set; }
+
+    /// <summary>Gets or sets which effects the effects tab shows.</summary>
+    public CodexEffectsFilter EffectsFilter { get; set; } = CodexEffectsFilter.All;
+
+    /// <summary>Gets or sets the chosen status effect (0 = the first shown).</summary>
+    public ushort SelectedEffectId { get; set; }
+
     /// <summary>Gets or sets the selected Compendium item ID (0 = auto-select first).</summary>
     public ushort SelectedCompendiumItemId { get; set; }
 
@@ -34,6 +44,16 @@ public sealed class CodexModalState
     internal ScrollRange BestiaryScroll { get; } = new();
 
     internal ScrollRange AtlasScroll { get; } = new();
+
+    internal ScrollRange PlaceScroll { get; } = new();
+
+    /// <summary>Gets the scroll of the chosen place's text, in lines.</summary>
+    internal ScrollRange PlaceTextScroll { get; } = new();
+
+    internal ScrollRange EffectScroll { get; } = new();
+
+    /// <summary>Gets the scroll of the chosen effect's text, in lines.</summary>
+    internal ScrollRange EffectTextScroll { get; } = new();
 
     /// <summary>Gets the scroll of the chosen monster's drops, in rows.</summary>
     internal ScrollRange DropScroll { get; } = new();
@@ -53,6 +73,10 @@ public sealed class CodexModalState
     {
         _ = this.BestiaryScroll.MoveTo(0);
         _ = this.AtlasScroll.MoveTo(0);
+        _ = this.PlaceScroll.MoveTo(0);
+        _ = this.PlaceTextScroll.MoveTo(0);
+        _ = this.EffectScroll.MoveTo(0);
+        _ = this.EffectTextScroll.MoveTo(0);
         _ = this.DropScroll.MoveTo(0);
         _ = this.RecipeScroll.MoveTo(0);
         _ = this.CompendiumScroll.MoveTo(0);

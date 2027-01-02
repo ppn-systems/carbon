@@ -124,6 +124,8 @@ internal static partial class LocalizationStore
 
                 keys.Add($"quest.chapter.{quest.GetProperty("chapter").GetInt32()}");
             }
+
+            AddStoryKeys(keys, quests.RootElement.GetProperty("quests"));
         }
 
         using (JsonDocument statusEffects = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "status_effects.json"))))
@@ -205,6 +207,16 @@ internal static partial class LocalizationStore
         foreach (Carbon.Maps.Biomes.BiomeKind biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeKind>())
         {
             keys.Add(GameText.BiomeKey(biome));
+            keys.Add($"codex_biome.{GameText.ToSnakeCase(biome.ToString())}");
+        }
+
+        // Every place of the codex, by the id of its row, has all its words (prompt 452).
+        foreach (string id in CodexPlaceIds())
+        {
+            foreach (string part in (string[])["name", "about", "where", "do", "get", "beware"])
+            {
+                keys.Add($"codex_place.{id}.{part}");
+            }
         }
 
         foreach (Carbon.Progression.Skills.SkillDefinition skill in Carbon.Progression.Skills.SkillCatalog.Skills.All)
@@ -242,6 +254,62 @@ internal static partial class LocalizationStore
         }
 
         return keys;
+    }
+
+    /// <summary>
+    /// ADR-223: the words of the story that <c>quests.json</c> leads to. A choice must have its question and options. The
+    /// other parts of a letter, the pages of a scene and the forms for an answer already given count only where written.
+    /// </summary>
+    private static void AddStoryKeys(HashSet<string> keys, JsonElement quests)
+    {
+        string[] choices = [.. quests.EnumerateArray()
+            .Where(static q => q.TryGetProperty("choice", out _))
+            .Select(static q => q.GetProperty("choice").GetString()!)];
+        string[] forms = [string.Empty, .. choices.SelectMany(static c => new[] { $".{c}_1", $".{c}_2" })];
+
+        bool AddWritten(string key)
+        {
+            string[] written = [.. forms.Select(form => key + form).Where(English.ContainsKey)];
+            keys.UnionWith(written);
+            return written.Length > 0;
+        }
+
+        // The scene that opens the story and the one that ends it are named by the client, not by a quest.
+        HashSet<string> scenes = new(StringComparer.Ordinal) { "awakening", "ending" };
+        foreach (JsonElement quest in quests.EnumerateArray())
+        {
+            string id = quest.GetProperty("id").GetString()!;
+            foreach (string part in (string[])["text", "waiting", "done", "hint"])
+            {
+                _ = AddWritten($"quest.{id}.{part}");
+                if (quest.GetProperty("kind").GetString() == "WorldBoss")
+                {
+                    _ = AddWritten($"quest.{id}.{part}_horn");
+                }
+            }
+
+            if (quest.TryGetProperty("scene", out JsonElement scene))
+            {
+                _ = scenes.Add(scene.GetString()!);
+            }
+        }
+
+        foreach (string choice in choices)
+        {
+            foreach (string part in (string[])["ask", "1", "1.leads", "2", "2.leads"])
+            {
+                keys.Add($"quest.choice.{choice}.{part}");
+                _ = AddWritten($"quest.choice.{choice}.{part}");
+            }
+        }
+
+        foreach (string scene in scenes)
+        {
+            // Pages are read from 1 until a number has no words, so a page after a gap stays unused.
+            for (int page = 1; AddWritten($"scene.{scene}.{page}.text") | AddWritten($"scene.{scene}.{page}.speaker"); page++)
+            {
+            }
+        }
     }
 
     /// <summary>Returns the base key of a plural form (<c>a.b.one</c> → <c>a.b</c>), or <see langword="null"/>.</summary>
@@ -305,6 +373,12 @@ internal static partial class LocalizationStore
     }
 
     private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+    // The rows of the codex's table name their place first; the only other words in it name numbers, as `new TextArg(...)`.
+    private static IEnumerable<string> CodexPlaceIds() => CodeLiterals
+        .Where(static l => l.Path.Replace('\\', '/').EndsWith("Codex/Places/CodexPlaces.cs", StringComparison.Ordinal))
+        .Where(static l => l.Node.Parent is ArgumentSyntax { Parent.Parent: not ObjectCreationExpressionSyntax })
+        .Select(static l => l.Text);
 
     private static IReadOnlyList<SourceLiteral> ScanCodeLiterals() =>
         [.. ParseSources("app", "desktop", "graphics", "server").SelectMany(static s => Literals(s.Path, s.Tree))];
