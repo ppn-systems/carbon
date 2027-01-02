@@ -134,12 +134,14 @@ public sealed class CodexEffectsTests : IDisposable
         for (int i = 0; i < prose.Count; i++)
         {
             CodexProseLine line = prose[i];
-            if (!line.IsLink || !prose.TryGetRect(i, in text, 0, out RectangleF row))
+            state.ActiveTab = CodexModalTab.Effects;
+            // The page is longer than its pane where many monsters leave the effect: scroll to the line first.
+            _ = state.EffectTextScroll.MoveTo(i);
+            if (!line.IsLink || !prose.TryGetRect(i, in text, state.EffectTextScroll.First, out RectangleF row))
             {
                 continue;
             }
 
-            state.ActiveTab = CodexModalTab.Effects;
             codex.HandleClick(WindowRecordStage.Middle(row), state, Width, Height);
             if (line.Item != 0)
             {

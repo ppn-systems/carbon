@@ -20,19 +20,25 @@ public sealed class SmithStagePictureTests
     public void Draw_EveryItemAtEveryMoment_StaysInsideTheStage()
     {
         using HeadlessGeometry geometry = new();
+        EnhancementOutcome[] outcomes = Enum.GetValues<EnhancementOutcome>();
         foreach ((uint id, CompiledItemVectorArt item) in SmithStageShots.Items())
         {
+            // One effect for each outcome reads the item once: fresh at the first moment, then reused for the others.
+            ForgeEnhancementVfx[] forges = Array.ConvertAll(outcomes, static _ => new ForgeEnhancementVfx());
+            RepairVfx work = new();
+            RepairVfx done = new();
             for (float time = 0f; time < 1.6f; time += SmithStageShots.Frame * 9f)
             {
-                foreach (EnhancementOutcome outcome in Enum.GetValues<EnhancementOutcome>())
+                for (int k = 0; k < outcomes.Length; k++)
                 {
-                    SmithStageShots.Forge(geometry, item, outcome, time, SmithStageShots.Full);
+                    EnhancementOutcome outcome = outcomes[k];
+                    SmithStageShots.Forge(geometry, forges[k], item, outcome, time, SmithStageShots.Full);
                     Outside(geometry).Should().BeNull($"item {id}, {outcome} at {time:F2} s stays on the stage");
                     geometry.Clear();
                 }
 
-                SmithStageShots.Repair(geometry, item, done: false, time, SmithStageShots.Full);
-                SmithStageShots.Repair(geometry, item, done: true, time, SmithStageShots.Full);
+                SmithStageShots.Repair(geometry, work, item, done: false, time, SmithStageShots.Full);
+                SmithStageShots.Repair(geometry, done, item, done: true, time, SmithStageShots.Full);
                 Outside(geometry).Should().BeNull($"item {id}, the repair at {time:F2} s stays on the stage");
                 geometry.Clear();
             }

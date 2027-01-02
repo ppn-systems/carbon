@@ -2,7 +2,7 @@
 
 namespace Carbon.Runtime.Lifecycle.Ticking;
 
-/// <summary>What the tick loop does with one period of its timer.</summary>
+/// <summary>What the tick loop does with one period of the world's clock.</summary>
 internal enum TickVerdict
 {
     /// <summary>Steps the world.</summary>

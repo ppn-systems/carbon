@@ -1,11 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Globalization;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.World.Activities.Runs;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Creatures.Definitions;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.App.Hud.Activities.Bounties.Rendering;
 
@@ -22,6 +25,29 @@ internal static class BountyTextFormatter
         }
 
         return string.Create(CultureInfo.InvariantCulture, $"#{targetId}");
+    }
+
+    // The board calls every hunt under the ground a cavern hunt; where one of the underworld lives is told here.
+    private static bool LivesDeep(IWorldCombatView combat, ushort targetId)
+    {
+        ReadOnlySpan<MonsterDefinition> all = combat.Monsters.Current.Definitions;
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i].ArchetypeId != targetId)
+            {
+                continue;
+            }
+
+            for (int b = 0; b < all[i].PreferredBiomes.Count; b++)
+            {
+                if (BiomeLand.IsDeep(all[i].PreferredBiomes[b]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public static string GetTierName(BountyTier tier) => tier switch
@@ -55,7 +81,7 @@ internal static class BountyTextFormatter
                 new TextArg("cur", contract.CurrentCount),
                 new TextArg("req", contract.RequiredCount)),
             BountyObjectiveKind.KillCavernMonster => cache.Format(
-                "bounty.obj.cavern",
+                LivesDeep(combat, contract.TargetId) ? "bounty.obj.underworld" : "bounty.obj.cavern",
                 new TextArg("target", target),
                 new TextArg("cur", contract.CurrentCount),
                 new TextArg("req", contract.RequiredCount)),

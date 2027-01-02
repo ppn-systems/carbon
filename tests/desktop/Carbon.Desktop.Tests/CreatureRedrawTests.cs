@@ -242,6 +242,35 @@ public sealed class CreatureRedrawTests
     }
 
     [Theory]
+    [InlineData("magma_tortoise")]
+    [InlineData("kiln_hound")]
+    [InlineData("shard_stag")]
+    [InlineData("prism_weaver")]
+    public void WhatGlowed_HasGoneOut_WhenItDies(string id)
+    {
+        CompiledVectorRig rig = RigCompiler.Compile(
+            Path.Combine(s_artRoot.Value, "monsters", id + ".cvg.json"), "t", 1, "#FFFFFF");
+
+        RigOverlayPainter.PhaseOf(RigOverlay.Fallen).Should().Be(RigPhase.Fallen);
+        RigPhaseArt dead = rig.ArtFor(RigPhase.Fallen)!;
+        dead.Shapes.Should().HaveSameCount(rig.Shapes);
+        dead.Shapes.Select(static s => s.Color).Should().NotEqual(rig.Shapes.Select(static s => s.Color));
+    }
+
+    [Theory]
+    [InlineData("magma_tortoise", (int)RigPhase.Fallen)]
+    [InlineData("abyss_leviathan", (int)RigPhase.Rage)]
+    public void OneThatDiesEnraged_WearsItsFallenArtWhereItHasOne(string id, int expected)
+    {
+        CompiledVectorRig rig = RigCompiler.Compile(
+            Path.Combine(s_artRoot.Value, "monsters", id + ".cvg.json"), "t", 1, "#FFFFFF");
+        RigOverlay dead = RigOverlay.Rage | RigOverlay.BossPhaseTwo | RigOverlay.Fallen;
+
+        RigOverlayPainter.PhaseOf(dead, rig).Should().Be((RigPhase)expected);
+        RigShapeChoice.Of(rig, dead, full: true).Should().BeSameAs(rig.ArtFor((RigPhase)expected)!.Shapes);
+    }
+
+    [Theory]
     [InlineData(false, false, RigOverlay.None)]
     [InlineData(true, false, RigOverlay.Still)]
     [InlineData(false, true, RigOverlay.Still)]

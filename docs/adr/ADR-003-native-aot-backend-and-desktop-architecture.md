@@ -47,3 +47,13 @@ Sau khi hoàn thiện `engine/` và WorldGen v12 (ADR-002), dự án cần một
 - `Carbon.Desktop.Hud`: in-game `HudOverlayRenderer` & toàn bộ HUD widgets/modals (`Inventory/`, `Crafting/`, `Character/`, `Minimap/`, `Chat/`, `Social/`, `Trade/`, `Repair/`, `Smelting/`, `Water/`).
 - `Carbon.Desktop`: composition root (`Program`, `DesktopApplication`), `Scenes/`, `Gameplay/`, `Input/`, `Diagnostics/`, `MenuFlow`/`Backdrop`, và interface `CaptureHooks/` (`ICaptureSession`) không phụ thuộc tool.
 - Công cụ vệ tinh [`tools/screenshots/Carbon.ScreenshotTool`](../../tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj) đảm nhiệm cả `--showcase` (`filmstrip.sh`) và automated in-game capture (`capture.sh`).
+
+## Ghi chú (2027-01-02) — Đồng hồ tick không còn dùng `PeriodicTimer`
+
+`PeriodicTimer` cắt chu kỳ 1/30 s còn 33 ms (đo được 30,30 tick/s), không bù tick bị mất và chạy tiếp trên thread pool dùng chung. `WorldTickRunner` nay:
+
+- đặt hạn tick n tại start + n/rate trên đồng hồ đơn điệu của `TimeProvider`;
+- chạy vòng lặp trên một thread riêng, chờ bằng wait handle của token dừng nên không cần thread pool;
+- sau một lần khựng, chạy bù tối đa 5 tick, bỏ phần còn lại và đếm vào `TickReport.Lost`; world đang tạm dừng không tích nợ.
+
+Chạy bù không phát lại input: tick đầu nhận mọi input đang chờ, các tick sau để thân vật trôi tiếp, nên client vẫn có thể bị chỉnh vị trí sau một lần khựng. Trên Windows từng tick có thể lệch theo độ phân giải timer của hệ điều hành, tốc độ trung bình vẫn đúng.

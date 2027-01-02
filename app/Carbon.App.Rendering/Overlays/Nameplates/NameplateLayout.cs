@@ -115,7 +115,9 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         PlateContent shows = PlateRule.For(in subject);
         // A newcomer gets its plate once it is there (ADR-134).
         bool wanted = !shows.IsNothing && PlateNight.Shows(in r, distSq, frame.Darkness, frame.LightSpan) &&
-            !(r.Kind == EntityKind.Monster && ArrivalBeats.IsArriving(r.Rank, r.ArrivalSeconds));
+            !(r.Kind == EntityKind.Monster && ArrivalBeats.IsArriving(r.Rank, r.ArrivalSeconds)) &&
+            // A plate would give away one that lies hidden.
+            (r.VisualEffects & ActorVisualEffectMask.Hidden) == 0;
         if (!wanted && _memories.AlphaOf(r.NetworkId) <= 0f)
         {
             return;

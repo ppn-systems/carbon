@@ -13,11 +13,30 @@ public static class AiBrainChanges
 {
     /// <summary>
     /// Goes after <paramref name="target"/>, with its way there and its patience counted afresh. One that is still
-    /// arriving only takes note of it: nothing cuts an arrival short (ADR-134).
+    /// arriving or still hidden only takes note of it: nothing cuts an arrival short (ADR-134), and a hidden one shows itself
+    /// first.
     /// </summary>
-    public static AiBrainComponent Chasing(this AiBrainComponent brain, Entity target) => brain.State == AiState.Arriving
+    public static AiBrainComponent Chasing(this AiBrainComponent brain, Entity target) => brain.State is AiState.Arriving or AiState.Hidden
         ? brain.Targeting(target)
         : brain with { State = AiState.Chase, TargetEntity = target, RepathCooldownTicks = 0, ChaseTicks = 0 };
+
+    /// <summary>Lies down where it is and hides: nobody is its enemy any more.</summary>
+    public static AiBrainComponent Hiding(this AiBrainComponent brain) =>
+        brain with { State = AiState.Hidden, TargetEntity = Entity.Null, ArrivalTicks = 0 };
+
+    /// <summary>Begins to show itself to <paramref name="target"/>, which takes <paramref name="ticks"/> ticks.</summary>
+    public static AiBrainComponent Emerging(this AiBrainComponent brain, Entity target, uint ticks) =>
+        brain with { TargetEntity = target, ArrivalTicks = ticks, RepathCooldownTicks = 0 };
+
+    /// <summary>Has shown itself: it goes after its target, or stands if that one is gone.</summary>
+    public static AiBrainComponent Emerged(this AiBrainComponent brain)
+    {
+        AiBrainComponent up = brain with { State = AiState.Idle, ArrivalTicks = 0 };
+        return up.TargetEntity.IsValid ? up.Chasing(up.TargetEntity) : up;
+    }
+
+    /// <summary>Whether it still lies hidden and shows nothing of itself.</summary>
+    public static bool IsLyingHidden(this AiBrainComponent brain) => brain.State == AiState.Hidden && brain.ArrivalTicks == 0;
 
     /// <summary>Comes into the world in sight: it arrives for <paramref name="ticks"/> ticks before it does anything else.</summary>
     public static AiBrainComponent Arriving(this AiBrainComponent brain, uint ticks) =>
@@ -48,7 +67,7 @@ public static class AiBrainChanges
     /// moves the actor there. What stuck the fight says nothing about the way ahead: kept, the first step home would
     /// already count as stuck. One that is still arriving has no fight to give up: it only forgets whom it took note of.
     /// </summary>
-    public static AiBrainComponent GoingHome(this AiBrainComponent brain) => brain.State == AiState.Arriving
+    public static AiBrainComponent GoingHome(this AiBrainComponent brain) => brain.State is AiState.Arriving or AiState.Hidden
         ? brain.Targeting(Entity.Null)
         : brain with
         {

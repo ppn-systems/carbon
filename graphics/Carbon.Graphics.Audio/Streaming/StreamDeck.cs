@@ -17,6 +17,9 @@ internal sealed class StreamDeck : IDisposable
     /// <summary>Frames per queued chunk (about 93 ms at 44.1 kHz).</summary>
     internal const int ChunkFrames = 4096;
 
+    // Two keep a slow frame fed (186 ms of audio) and bound what one frame decodes for a lane.
+    private const int MaxRefillsPerFrame = 2;
+
     private readonly IAudioAssetSource _assets;
     private readonly int _firstStream;
     private readonly Lane[] _lanes = [new Lane(), new Lane()];
@@ -87,7 +90,6 @@ internal sealed class StreamDeck : IDisposable
         lane.Level = 0f;
         lane.Target = 1f;
         lane.Rate = rate;
-        lane.Primed = false;
         _backend.StartStream(_firstStream + next, source.Channels, source.SampleRate);
         _backend.SetStreamGain(_firstStream + next, 0f);
         _active = next;
@@ -115,14 +117,7 @@ internal sealed class StreamDeck : IDisposable
             }
 
             int stream = _firstStream + i;
-            // Fill every buffer once when a lane starts, then decode at most one chunk per frame to avoid hitches.
-            int free = _backend.FreeStreamBuffers(stream);
-            if (lane.Primed)
-            {
-                free = Math.Min(free, 1);
-            }
-
-            lane.Primed = true;
+            int free = Math.Min(_backend.FreeStreamBuffers(stream), MaxRefillsPerFrame);
             int samples = ChunkFrames * lane.Source.Channels;
             for (int b = 0; b < free; b++)
             {
@@ -193,7 +188,5 @@ internal sealed class StreamDeck : IDisposable
         public float Target { get; set; }
 
         public float Rate { get; set; } = 1f;
-
-        public bool Primed { get; set; }
     }
 }

@@ -23,6 +23,9 @@ internal struct TrackedMonster
     /// <summary>Whether its species only comes at night, so dawn sends it away.</summary>
     public bool NightOnly;
 
+    /// <summary>Whether it lies under the lava, which keeps others of the lake away.</summary>
+    public bool Lurks;
+
     /// <summary>Whether another monster called it: it counts for no budget.</summary>
     public bool Called;
 
