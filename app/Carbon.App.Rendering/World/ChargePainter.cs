@@ -12,9 +12,6 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.App.Rendering.World;
 
-/// <summary>What a charge is allowed to do to the eyes, from the settings and the quality.</summary>
-internal readonly record struct ChargeFeel(bool ReduceFlashes, bool ReduceMotion, bool Plain);
-
 /// <summary>
 /// Paints a charge in the world, in whole art pixels and from its age alone: on the ground its warned circle and the
 /// scorch after; over the light its throw, fuse and sparks, then the flash, the ring, the flying stone and the smoke.

@@ -84,6 +84,9 @@ internal sealed class SessionServices
 
     public ChargeSession Charges { get; }
 
+    /// <summary>Gets the warned blows on the ground.</summary>
+    public HazardSessions Hazards { get; }
+
     public SessionServices(SessionCore core, SessionCarried carried)
     {
         ArgumentNullException.ThrowIfNull(core);
@@ -151,5 +154,6 @@ internal sealed class SessionServices
         this.Travel = new TravelSession(() => outbox.Ready, () => core.World.Id, feedback.Notify, ActAtTile);
         this.Lightning = new LightningSession(core.WorldTime, core.Clock);
         this.Charges = new ChargeSession(core.WorldTime, core.Clock);
+        this.Hazards = new HazardSessions(this.Lightning, this.Charges);
     }
 }

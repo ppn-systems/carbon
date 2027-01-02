@@ -26,6 +26,7 @@ internal sealed class QuietFeatures :
     IFarmingSession,
     ITreasureSession,
     IDefenceSession,
+    IHazardSessions,
     ILightningSession,
     IChargeSession,
     IWorldBossSession,
@@ -67,6 +68,10 @@ internal sealed class QuietFeatures :
     bool ITreasureSession.TryGiveUp() => false;
 
     DefenceView IDefenceSession.View => default;
+
+    ILightningSession IHazardSessions.Lightning => this;
+
+    IChargeSession IHazardSessions.Charges => this;
 
     int ILightningSession.Copy(Span<LightningView> destination) => 0;
 

@@ -31,6 +31,7 @@ internal static class QuietWorld
         world.Achievements.Catalog.Returns(AchievementCatalog.Embedded);
         world.Quests.Catalog.Returns(QuestCatalog.Embedded);
         world.Season.Festivals.Returns(FestivalCatalog.Embedded);
+        world.Hazards.Charges.Returns(QuietFeatures.Instance); // NSubstitute cannot proxy a member that takes a span
         world.ClearReceivedCalls(); // setting up is not something the code under test did
         return world;
     }

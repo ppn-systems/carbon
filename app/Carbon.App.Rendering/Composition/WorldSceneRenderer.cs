@@ -345,7 +345,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _lights.Clear();
         _clocks.Advance(world, chunks, cameraRig, in step, aim.Position, _feel);
         _vfx.Update(world, world, world.Events, step.Dt);
-        _charges.Advance(world.Charges, world.LocalPlayerInterpolatedPosition, chunks.TileSize, _feel);
+        _charges.Advance(world.Hazards.Charges, world.LocalPlayerInterpolatedPosition, chunks.TileSize, _feel);
         FrameSettings settings = new(_feel, _preset, this.PixelArtMode, this.PixelScaleChoice, this.PreviewDowned, this.ShowDebugOverlay);
         WorldFrame frame = _composer.Compose(_geometryBatch, world, chunks, cameraRig, in step, in settings);
         _vfx.Present(frame.Feel.ReduceFlashes, frame.ArtPixel);
@@ -391,7 +391,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawOver(sprites, in frame);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
-        StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);
+        StrikePass.Draw(in frame, _geometryBatch, world.Hazards.Lightning, views.Season);
         _charges.DrawOver(in frame, _geometryBatch);
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);
     }

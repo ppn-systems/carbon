@@ -55,7 +55,7 @@ internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionSta
     public ReadOnlyMemory<FireworkView> Sky(int shots) => _sky.AsMemory(0, shots);
 
     /// <summary>Takes this frame's charges.</summary>
-    public ReadOnlyMemory<ChargeView> Charges() => _charges.AsMemory(0, terrain.Charges.Copy(_charges));
+    public ReadOnlyMemory<ChargeView> Charges() => _charges.AsMemory(0, terrain.Hazards.Charges.Copy(_charges));
 
     // A land of snow shows snow and no rain, roof or not.
     private static RainPlace RainPlaceAt(BuildingGrid buildings, int tileX, int tileY, BiomeKind ground) =>
