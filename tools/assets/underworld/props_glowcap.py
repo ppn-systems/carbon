@@ -89,13 +89,19 @@ def rock(points, facets=(), shades=()):
 
 
 def moss(cx, cy, rx, up, drips):
-    """A cushion of moss lying on a stone, hanging over its edge here and there."""
-    out = [dome(cx, cy, rx, up, up * 0.45, "$capShade", INK, 1.1),
-           dome(cx - rx * 0.08, cy - up * 0.14, rx * 0.84, up * 0.8, up * 0.2, "$cap"),
-           oval(cx - rx * 0.3, cy - up * 0.6, rx * 0.34, up * 0.22, "$capHi")]
+    """Moss that crept over a stone in cushions of several sizes, with ragged tongues hanging from their edge."""
+    out = []
     for dx, length in drips:
-        out += [capsule(cx + dx, cy + up * 0.1, cx + dx, cy + length, 2.6, "$capShade"),
-                dot(cx + dx, cy + length, 1.5, "$cap")]
+        x = cx + dx
+        out += [poly([(x - 2.8, cy), (x + 2.8, cy), (x + 1.0, cy + length), (x - 0.4, cy + length + 1.5)],
+                     "$capShade", INK, 0.9), dot(x + 0.2, cy + length * 0.55, 1.1, "$cap")]
+    cushions = ((-0.62, 0.18, 0.46, 0.6), (0.6, 0.24, 0.44, 0.55), (-0.08, -0.04, 0.66, 1.0), (0.26, 0.2, 0.4, 0.5))
+    out += [dome(cx + rx * a, cy + up * b, rx * w, up * h, up * h * 0.42, "$capShade", INK, 1.1)
+            for a, b, w, h in cushions]
+    out += [dome(cx + rx * a - rx * w * 0.1, cy + up * b - up * h * 0.14, rx * w * 0.8, up * h * 0.76, up * h * 0.18,
+                 "$cap") for a, b, w, h in cushions]
+    out += [oval(cx - rx * 0.26, cy - up * 0.62, rx * 0.22, up * 0.17, "$capHi"),
+            *(dot(cx + rx * a, cy + up * b, 0.8, "$capHi") for a, b in ((-0.7, -0.2), (0.34, -0.5), (0.66, -0.06), (0.06, -0.24)))]
     return out
 
 
@@ -128,21 +134,27 @@ def boulder(form):
 
 
 def drip(x, y, height, width):
-    """One stalagmite grown drop by drop: a rounded cone ringed with the ledges it paused at."""
+    """One stalagmite grown drop by drop: a rounded cone like a guttered candle, with runs down its sides."""
     def half(share):
-        return width * (0.5 - 0.2 * share if share <= 0.6 else 0.38 - 0.45 * (share - 0.6))
+        return width * (0.5 - 0.2 * share if share <= 0.6 else 0.38 - 0.5 * (share - 0.6))
 
-    out = [poly([(x - half(0), y), (x - half(0.6), y - height * 0.6), (x - half(1), y - height),
-                 (x + half(1), y - height), (x + half(0.6), y - height * 0.6), (x + half(0), y)], "$stone", INK, 1.3),
-           oval(x, y - height, half(1), half(1) * 0.8, "$stone", INK, 1.1),
-           poly([(x + half(0) * 0.25, y - 1), (x + half(1) * 0.3, y - height), (x + half(1) * 0.85, y - height),
+    top = half(1)
+    out = [oval(x, y - height, top, top * 1.1, "$stone", INK, 1.2),
+           poly([(x - half(0), y), (x - half(0.6), y - height * 0.6), (x - top, y - height),
+                 (x + top, y - height), (x + half(0.6), y - height * 0.6), (x + half(0), y)], "$stone", INK, 1.3),
+           oval(x, y - height, max(0.6, top - 0.7), top, "$stone"),
+           poly([(x + half(0) * 0.25, y - 1), (x + top * 0.3, y - height), (x + top * 0.85, y - height),
                  (x + half(0.6) * 0.85, y - height * 0.6), (x + half(0) * 0.85, y - 1)], "$stoneShade"),
-           line(x - half(0.15) * 0.6, y - height * 0.15, x - half(0.85) * 0.5, y - height * 0.85, 1.4, "$stoneHi"),
-           dot(x - half(1) * 0.3, y - height - 0.6, half(1) * 0.42, "$stoneHi")]
-    for share in (0.3, 0.62):
-        w = half(share) + 1.0
-        out += [oval(x, y - height * share, w, 2.0, "$stoneShade", INK, 0.9),
-                oval(x - w * 0.18, y - height * share - 0.8, w * 0.72, 1.0, "$stoneHi")]
+           line(x - half(0.15) * 0.6, y - height * 0.12, x - half(0.85) * 0.5, y - height * 0.86, 1.5, "$stoneHi"),
+           dot(x - top * 0.25, y - height - top * 0.4, top * 0.45, "$stoneHi")]
+    # Runs that stopped part way down, each ending in the bead it froze as.
+    for across, start, stop in ((-0.62, 0.72, 0.4), (0.12, 0.9, 0.58), (0.5, 0.5, 0.2)):
+        x0, x1 = x + half(start) * across, x + half(stop) * across
+        y0, y1 = y - height * start, y - height * stop
+        out += [capsule(x0, y0, x1, y1, 2.4, "$stoneShade" if across > 0 else "$stone"),
+                dot(x1, y1, 1.6, "$stoneShade" if across > 0 else "$stone"),
+                line(x0 - 1.1, y0, x1 - 1.3, y1, 0.8, "$stoneHi"),
+                line(x1 - 1.4, y1 + 1.7, x1 + 1.4, y1 + 1.7, 0.9, INK)]
     return out
 
 
