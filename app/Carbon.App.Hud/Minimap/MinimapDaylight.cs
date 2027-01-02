@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.App.Hud.Status.Clock;
+using Carbon.App.Ui.Skin;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Primitives.Math;
 
@@ -15,6 +17,13 @@ internal static class MinimapDaylight
     private const float NightWashAlpha = 0.22f;
 
     private static readonly ColorRgba s_nightWash = new(34, 52, 110, 255);
+
+    /// <summary>
+    /// Gets the hour whose daylight the radar takes: <paramref name="hour"/> under the sky, and <see langword="null"/> where
+    /// the world has no sky or the mood is sunless, so that <see cref="Tint"/> and <see cref="Wash"/> leave the map alone.
+    /// </summary>
+    internal static float? Hour(float? hour, WorldKind kind, in UnderworldMood mood) =>
+        kind == WorldKind.Dungeon || mood.IsSunless ? null : hour;
 
     /// <summary>
     /// Gets the terrain tint for the world hour: white through the day, a neutral dim at night, blended over the dawn
