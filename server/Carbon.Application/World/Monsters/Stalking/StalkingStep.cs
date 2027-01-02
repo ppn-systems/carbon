@@ -67,20 +67,11 @@ internal sealed class StalkingStep
     private readonly List<Hunt> _out = [];
     private readonly HashSet<Entity> _hunted = [];
 
-    public StalkingStep(
-        WorldSimulation simulation,
-        PlayerRegistry players,
-        CreatureSystems creatures,
-        MonsterCatalog catalog,
-        StatusEffectService statuses,
-        DefinitionRegistry<uint, ItemArchetype> items,
-        IGameplayEntropy entropy,
-        IWorldClock clock,
-        ChunkWorld2D world,
-        StalkerConfig config,
-        float tileSize,
-        int tickRate)
+    public StalkingStep(in StalkServices services, in StalkSetting setting)
     {
+        (WorldSimulation simulation, PlayerRegistry players, CreatureSystems creatures, MonsterCatalog catalog, StatusEffectService statuses,
+            DefinitionRegistry<uint, ItemArchetype> items) = services;
+        (IGameplayEntropy entropy, IWorldClock clock, ChunkWorld2D world, StalkerConfig config, float tileSize, int tickRate) = setting;
         _simulation = simulation;
         _players = players;
         _creatures = creatures;
@@ -211,8 +202,8 @@ internal sealed class StalkingStep
         return false;
     }
 
-    private DeterministicRandom Roll(Entity player, ulong tick) =>
-        _entropy.KeyAt(tick).CreateRandom(GameplayDomain.Spawn, Stream | (uint)player.Id, tick);
+    private static DeterministicRandom Roll(IGameplayEntropy entropy, Entity player, ulong tick) =>
+        entropy.KeyAt(tick).CreateRandom(GameplayDomain.Spawn, Stream | (uint)player.Id, tick);
 
     private void Consider(Hunt hunt, PlayerState state, ulong tick)
     {
@@ -228,7 +219,7 @@ internal sealed class StalkingStep
 
     private void TrySend(Hunt hunt, PlayerState state, ulong tick)
     {
-        DeterministicRandom random = this.Roll(state.Entity, tick);
+        DeterministicRandom random = Roll(_entropy, state.Entity, tick);
         Vector2 target = _simulation.Entities.GetTransform(state.Entity).Position;
         if (!_ground.TryPick(target, _config, ref random, out Vector2 position) || this.IsNearAnybody(position))
         {
@@ -358,7 +349,7 @@ internal sealed class StalkingStep
             case HuntPhase.Leaving:
             default:
                 // A fight or a flight is handled above: one that reaches here follows again.
-                this.DriveFollowing(hunt, state, stalker, in stalk, Vector2.Distance(position, target), keep, tick, dt);
+                this.DriveFollowing(hunt, state, stalker, in stalk, Vector2.Distance(position, target), keep, tick);
                 break;
         }
 
@@ -366,7 +357,7 @@ internal sealed class StalkingStep
     }
 
     private void DriveFollowing(
-        Hunt hunt, PlayerState state, Entity stalker, in StalkComponent stalk, float distance, float keep, ulong tick, float dt)
+        Hunt hunt, PlayerState state, Entity stalker, in StalkComponent stalk, float distance, float keep, ulong tick)
     {
         if (!hunt.HasSeen)
         {
@@ -388,7 +379,7 @@ internal sealed class StalkingStep
         // Only the time it truly is at their heels counts.
         if (distance <= keep + (8f * _tileSize))
         {
-            hunt.FollowSeconds -= dt;
+            hunt.FollowSeconds -= 1f / _tickRate;
         }
 
         if (hunt.FollowSeconds > 0f || this.IsFighting(state, tick))
@@ -396,7 +387,7 @@ internal sealed class StalkingStep
             return;
         }
 
-        DeterministicRandom random = this.Roll(state.Entity, tick);
+        DeterministicRandom random = Roll(_entropy, state.Entity, tick);
         if (!hunt.HasSunkLight && random.NextBool(_config.LeaveShare))
         {
             this.Leave(hunt, stalker);
@@ -454,7 +445,7 @@ internal sealed class StalkingStep
     // Back beyond the light for a while before it tries again.
     private void Withdraw(Hunt hunt, PlayerState state, ulong tick)
     {
-        DeterministicRandom random = this.Roll(state.Entity, tick);
+        DeterministicRandom random = Roll(_entropy, state.Entity, tick);
         hunt.Phase = HuntPhase.Following;
         hunt.PhaseSeconds = 0f;
         hunt.FollowSeconds = random.NextFloat(_config.FollowMinSeconds, _config.FollowMaxSeconds);
@@ -511,7 +502,7 @@ internal sealed class StalkingStep
     // The long pause nobody can guess (ADR-231 D2), longer after it fled.
     private void End(Hunt hunt, Entity player, ulong tick)
     {
-        DeterministicRandom random = this.Roll(player, tick);
+        DeterministicRandom random = Roll(_entropy, player, tick);
         float minutes = hunt.HasFled ? _config.FledPauseMinutes : random.NextFloat(_config.PauseMinMinutes, _config.PauseMaxMinutes);
         hunt.Stalker = Entity.Null;
         hunt.Phase = HuntPhase.Following;

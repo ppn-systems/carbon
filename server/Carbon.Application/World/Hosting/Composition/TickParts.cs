@@ -53,9 +53,11 @@ internal sealed class TickParts
             built.Creature.CreatureCatalog.TryGetIndex(stalker.MonsterId, out _))
         {
             this.Stalking = new(
-                built.Ground.Simulation, built.Ground.Players, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
-                built.Ground.Tables.ItemRules.Items, built.Ground.Entropy, built.Ground.Clock, built.Ground.ChunkWorld, stalker,
-                built.Dependencies.TileSize, built.Dependencies.TickRate);
+                new Monsters.Stalking.StalkServices(
+                    built.Ground.Simulation, built.Ground.Players, built.Creature.Creatures, built.Creature.CreatureCatalog,
+                    built.Character.StatusEffects, built.Ground.Tables.ItemRules.Items),
+                new Monsters.Stalking.StalkSetting(
+                    built.Ground.Entropy, built.Ground.Clock, built.Ground.ChunkWorld, stalker, built.Dependencies.TileSize, built.Dependencies.TickRate));
         }
     }
 
