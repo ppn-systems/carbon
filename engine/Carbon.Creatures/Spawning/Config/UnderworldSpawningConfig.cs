@@ -52,4 +52,8 @@ public sealed record UnderworldSpawningConfig
     /// <summary>Gets the maximum extra packmates there.</summary>
     [JsonInclude]
     public int MaxPackExtra { get; internal set; } = 2;
+
+    /// <summary>Gets what holds for the one that follows (ADR-231); without it nothing follows anybody.</summary>
+    [JsonInclude]
+    public StalkerConfig Stalker { get; internal set; } = new();
 }

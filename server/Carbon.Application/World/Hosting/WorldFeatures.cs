@@ -175,6 +175,9 @@ internal sealed class WorldFeatures
     public required PlayerDeath Death { get; init; }
     public required BoutStrike BoutStrikes { get; init; }
     public required OxygenService Oxygen { get; init; }
+
+    /// <summary>Gets the one that follows (ADR-231); only the land under the mines has it.</summary>
+    public required Monsters.Stalking.StalkingStep? Stalking { get; init; }
     public required MonsterBirths MonsterBirths { get; init; }
 
     public required MonsterCries MonsterCries { get; init; }

@@ -48,11 +48,22 @@ internal sealed class TickParts
                 new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize),
                 built.Environment.Meals),
             cavernHazards, this.Pickups);
+        if (built.Ground.Traits.IsDeep &&
+            built.Creature.CreatureContent.Spawning.Underworld is { Monsters: true, Stalker: { MonsterId.Length: > 0 } stalker } &&
+            built.Creature.CreatureCatalog.TryGetIndex(stalker.MonsterId, out _))
+        {
+            this.Stalking = new(
+                built.Ground.Simulation, built.Ground.Players, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
+                built.Ground.Tables.ItemRules.Items, built.Ground.Entropy, built.Ground.Clock, built.Ground.ChunkWorld, stalker,
+                built.Dependencies.TileSize, built.Dependencies.TickRate);
+        }
     }
 
     internal ArenaDispatch ArenaDispatch { get; }
 
     internal WorldBounds Bounds { get; }
+
+    internal Monsters.Stalking.StalkingStep? Stalking { get; }
 
     internal DespawnStep Despawns { get; }
 

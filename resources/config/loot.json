@@ -2755,6 +2755,21 @@
       "entries": [
         { "item": "hound_fang", "weight": 40, "min": 1, "max": 1, "minLevel": 1 }
       ]
+    },
+    {
+      "id": "gloam_stalker", "underworld": true,
+      "theme": "wraith",
+      "kind": "monster",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "goldBase": 5,
+      "diamondBasePpm": 20,
+      "rolls": 1,
+      "nothingWeight": 45,
+      "guaranteed": [],
+      "entries": [
+        { "item": "rough_gem", "weight": 55, "min": 1, "max": 1, "minLevel": 1 }
+      ]
     }
-  ]
+]
 }

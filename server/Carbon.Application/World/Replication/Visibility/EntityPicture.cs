@@ -105,7 +105,8 @@ internal sealed class EntityPicture
             mask |= ActorVisualEffectMask.Arriving;
         }
 
-        if (brain.IsLyingHidden())
+        // One that follows shows no name until it is struck (ADR-231 D8).
+        if (brain.IsLyingHidden() || brain.State == AiState.Stalk)
         {
             mask |= ActorVisualEffectMask.Hidden;
         }

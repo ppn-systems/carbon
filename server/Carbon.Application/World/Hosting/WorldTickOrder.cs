@@ -59,6 +59,8 @@ internal sealed class WorldTickOrder
             new("rain", world.RainOnFire.ExtinguishLocked),
             new("monster-watch", world.MonsterWatch.StepLocked),
             new("villager-rest", world.VillagerRest.RestUnloaded),
+            // Before the simulation: the AI and the attacks of this tick see what it decided.
+            new("stalking", () => world.Stalking?.StepLocked()),
             new("simulation", () => world.Simulation.Tick(new FixedTickArgs(Tick(), dt, Tick() * dt))),
             new("status-pulses", world.StatusPulses.ProcessStatusPulsesLocked),
             new("survival-events", world.SurvivalEvents.ProcessLocked),

@@ -81,6 +81,7 @@ internal static class WorldFeaturesAssembly
         BoutStrikes = built.Conflict.BoutStrikes,
         SurvivalEvents = built.Conflict.SurvivalEvents,
         Oxygen = built.Hand.Oxygen,
+        Stalking = built.Tick.Stalking,
         MonsterBirths = built.Defence.MonsterBirths,
         MonsterCries = built.Defence.MonsterCries,
         AttackAnnouncements = built.Defence.AttackAnnouncements,

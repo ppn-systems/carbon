@@ -2696,6 +2696,68 @@
           "lungeDistance": 8
         }
       ]
+    },
+    {
+      "id": "gloam_stalker",
+      "minLevel": 11,
+      "maxLevel": 100,
+      "archetypeId": 155,
+      "displayName": "Gloam Stalker",
+      "visualArchetype": "gloam_stalker",
+      "lootTableId": "gloam_stalker",
+      "radius": 10,
+      "stats": {
+        "hp": 320,
+        "damage": 30,
+        "armor": 10,
+        "speed": 150
+      },
+      "aggroRange": 220,
+      "leashRange": 900,
+      "engageRange": 30,
+      "retreatRange": 0,
+      "patrolRadius": 0,
+      "behavior": {
+        "role": "Melee",
+        "giveUpTicks": 300
+      },
+      "preferredBiomes": [
+        "GlowcapForest",
+        "CrystalHollow",
+        "RootDeep",
+        "SeaOfFire"
+      ],
+      "attacks": [
+        {
+          "kind": "Leap",
+          "minRange": 0,
+          "maxRange": 192,
+          "windupTicks": 36,
+          "travelTicks": 9,
+          "activeTicks": 2,
+          "recoveryTicks": 24,
+          "cooldownTicks": 210,
+          "damageMultiplier": 1.0,
+          "areaRadius": 22,
+          "visualVfxId": 8,
+          "requiredRank": 5
+        },
+        {
+          "kind": "Melee",
+          "minRange": 0,
+          "maxRange": 34,
+          "windupTicks": 16,
+          "travelTicks": 3,
+          "activeTicks": 3,
+          "recoveryTicks": 16,
+          "cooldownTicks": 60,
+          "areaRadius": 36,
+          "halfAngleDegrees": 70,
+          "damageMultiplier": 1.0,
+          "lungeDistance": 8,
+          "visualVfxId": 5
+        }
+      ]
     }
-  ]
+]
 }

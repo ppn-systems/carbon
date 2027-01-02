@@ -35,6 +35,7 @@
     { "id": 28, "key": "shrine_stride", "icon": "status_war_haste", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "moveSpeedMultiplier": 1.06, "persist": true },
     { "id": 29, "key": "shrine_vigor", "icon": "status_rested", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "staminaRegenMultiplier": 1.3, "persist": true, "group": "stamina_blessing" },
     { "id": 32, "key": "thermal_ease", "icon": "status_thermal_ease", "category": "Buff", "durationSeconds": 900, "stacking": "Refresh", "group": "stamina_blessing", "staminaRegenMultiplier": 1.2, "persist": true },
+    { "id": 40, "key": "sinking_light", "icon": "status_blindness", "category": "Debuff", "durationSeconds": 4, "stacking": "Refresh" },
     { "id": 30, "key": "shrine_sight", "icon": "status_night_vision", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "persist": true },
     { "id": 31, "key": "travel_weary", "icon": "status_travel_weary", "category": "Debuff", "durationSeconds": 180, "stacking": "Refresh", "persist": true, "survivesDeath": true }
   ],

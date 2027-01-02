@@ -49,7 +49,30 @@
     "refillPerMinute": 7,
     "refillBurst": 6,
     "packSpawnChance": 0.25,
-    "maxPackExtra": 2
+    "maxPackExtra": 2,
+    "stalker": {
+      "monsterId": "gloam_stalker",
+      "sinkingEffect": "sinking_light",
+      "farTiles": 60,
+      "farSeconds": 180,
+      "companyTiles": 24,
+      "followMinSeconds": 30,
+      "followMaxSeconds": 120,
+      "leaveShare": 0.5,
+      "pauseMinMinutes": 8,
+      "pauseMaxMinutes": 16,
+      "fledPauseMinutes": 30,
+      "sinkSeconds": 4,
+      "leapTiles": 6,
+      "leapHealthShare": 0.25,
+      "fleeHealthShare": 0.34,
+      "lavaLightTiles": 3,
+      "edgeMarginTiles": 1,
+      "darkKeepTiles": 5,
+      "sinkKeepTiles": 4,
+      "bornTiles": 20,
+      "giveUpSeconds": 8
+    }
   },
   "level": {
     "bands": [
