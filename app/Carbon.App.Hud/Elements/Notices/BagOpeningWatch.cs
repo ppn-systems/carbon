@@ -61,6 +61,12 @@ internal sealed class BagOpeningWatch : IRevealRepeat
         }
     }
 
+    private bool HoldsBag()
+    {
+        ItemSlot held = _inventory.GetInventorySlot(_inventory.SelectedHotbarSlot);
+        return !held.IsEmpty && _inventory.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item) && item.BagPlaces > 0;
+    }
+
     // A bag is used from the hand, as a press of the world uses it; where it is aimed does not matter to a bag.
     public void Repeat() => _ = _hero.TryTriggerPrimaryAction(_at());
 
@@ -68,7 +74,12 @@ internal sealed class BagOpeningWatch : IRevealRepeat
     {
         if (_openings.BagOpening is not { } opening || opening.Serial == _told)
         {
-            _veil.Remember();
+            // Only a bag in the hand can be opened, so only then are the slots worth copying to tell what arrives.
+            if (this.HoldsBag())
+            {
+                _veil.Remember();
+            }
+
             return;
         }
 
