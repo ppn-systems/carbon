@@ -265,6 +265,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _feedback.Forget();
         _vfx.Forget();
         _grass.Forget();
+        _echo.Forget();
         this.DuelRing.Clear();
         this.WarFlags.Clear();
         _clocks.Air.Reset(_sky.Scene);

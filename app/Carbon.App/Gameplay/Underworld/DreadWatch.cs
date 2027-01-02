@@ -3,11 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.Connection;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Atmospherics;
 using Carbon.App.Rendering.Atmospherics.Dread;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -21,7 +23,8 @@ namespace Carbon.App.Gameplay.Underworld;
 /// Reads what the dread of the underworld goes by, once a frame, and answers what is to be shown and heard of it. It
 /// only reads the session: nothing of the world changes, and nothing is sent. Allocation-free.
 /// </summary>
-internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, uint chance) : IHeroDread
+internal sealed class DreadWatch(
+    IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, IConnectionStatus connection, uint chance) : IHeroDread
 {
     // In tiles: others this near are company, a monster this near is a fight.
     private const float CompanyTiles = 14f;
@@ -61,7 +64,7 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
     public void Advance(Vector2 aim, float seconds)
     {
         ChunkWorld2D? world = terrain.TryGetChunkWorld();
-        if (world?.Generator is not UnderworldWorldGenerator deep || combat.Death.IsDown)
+        if (world?.Generator is not UnderworldWorldGenerator deep || combat.Death.IsDown || connection.LinkState != SessionLinkState.Online)
         {
             this.Forget();
             return;
@@ -111,7 +114,7 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
         this.View = new DreadView(true, _dread.Level, _signs.Current, _signs.Silent);
     }
 
-    // Above ground, dead or gone: no dread, and the calm begins anew.
+    // Above ground, dead, gone or cut off: no dread, and the calm begins anew.
     private void Forget()
     {
         _dread = default;
@@ -136,7 +139,9 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
             }
             else if (other.Kind == EntityKind.Monster)
             {
-                monster |= distance <= FightTiles * FightTiles * tile * tile;
+                // One that winds up against the hero is a fight however far off it is seen.
+                monster |= distance <= FightTiles * FightTiles * tile * tile ||
+                    (other.Attack.Phase == AttackPhase.Windup && DreadGround.Covers(in other, hero, tile));
             }
         }
     }

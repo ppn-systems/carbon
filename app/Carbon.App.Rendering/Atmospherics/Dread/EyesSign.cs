@@ -15,17 +15,21 @@ internal static class EyesSign
     private const float Opening = 0.9f;
     private const float Closing = 0.25f;
 
+    // With motion or flashes reduced they only fade, briefly.
+    private const float Soft = 0.3f;
+
     private static readonly ColorRgba s_eye = new(0xD6, 0xE2, 0x9A, 0xFF);
     private static readonly ColorRgba s_halo = new(0x9C, 0xB0, 0x60, 0x18);
 
     /// <summary>
     /// Draws the eyes at the sign's place, for a sign or for a creature that is really there. With
-    /// <paramref name="still"/> they are there or gone, with no lids between; a <paramref name="strength"/> below 1 is
+    /// <paramref name="still"/> they only fade in and out, briefly; a <paramref name="strength"/> below 1 is
     /// fainter.
     /// </summary>
     public static void Draw(GeometryBatch batch, in Sign sign, float pixel, bool still, float strength)
     {
-        float open = still ? 1f : Math.Clamp(MathF.Min(sign.Age / Opening, (sign.Seconds - sign.Age) / Closing), 0f, 1f);
+        float open = Math.Clamp(
+            MathF.Min(sign.Age / (still ? Soft : Opening), (sign.Seconds - sign.Age) / (still ? Soft : Closing)), 0f, 1f);
         open *= Math.Clamp(strength, 0f, 1f);
         if (open <= 0f)
         {

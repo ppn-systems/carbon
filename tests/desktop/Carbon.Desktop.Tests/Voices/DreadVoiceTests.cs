@@ -124,13 +124,23 @@ public sealed class DreadVoiceTests
         WorldSoundDirector director = new(_stage.Audio);
         WorldSoundFrame frame = default;
         Sign knock = new(SignKind.Knock, new Vector2(300f, 0f), Vector2.Zero, 0f, 3f, 1u);
-        frame.Dread = Below(0.9f, knock) with { Silence = true, Creature = new Vector2(64f, 0f) };
+
+        uint number = 1u;
+        int heardAtWindow = 0;
 
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 2000, _ =>
         {
+            // A new knock every few frames, so that signs sound while it is measured.
+            frame.Dread = Below(0.9f, knock with { Number = ++number / 20u }) with { Creature = new Vector2(64f, 0f) };
             director.Update(in frame, [], 0.05f);
             _stage.Audio.Update(0.05f);
+            if (number == 2001u)
+            {
+                heardAtWindow = _stage.Sound.Count("dread_knock");
+            }
         });
+
+        _stage.Sound.Count("dread_knock").Should().BeGreaterThan(heardAtWindow, "signs sounded while it was measured");
 
         window.Bytes.Should().Be(0, $"the dread is heard every frame ({window})");
     }

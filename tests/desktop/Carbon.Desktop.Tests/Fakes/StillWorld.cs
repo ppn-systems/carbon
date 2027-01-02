@@ -86,7 +86,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Sess
     public int SlotCount => _slots.Length;
 
     public bool IsConnected => true;
-    public SessionLinkState LinkState => SessionLinkState.Online;
+    public SessionLinkState LinkState { get; set; } = SessionLinkState.Online;
 
     public PingReading Ping { get; set; }
 
