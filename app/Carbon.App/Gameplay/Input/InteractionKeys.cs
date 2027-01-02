@@ -20,10 +20,11 @@ internal sealed class InteractionKeys(
     public void Handle(in DesktopInputFrame input, Vector2 cursor)
     {
         interaction.Aim(cursor);
-        interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
+        bool resting = tower.View.Phase == TowerPhase.Break;
+        interaction.UpdateHold(!resting && input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
         // In a rest between two floors of the tower the key starts the next one and does nothing else (ADR-225 D6).
         // In bed with a night to sleep, the key asks for that and nothing near is used (ADR-200 D5).
-        if (input.InteractOrPickupPressed && tower.View.Phase == TowerPhase.Break)
+        if (input.InteractOrPickupPressed && resting)
         {
             _ = tower.TryStartNextFloor();
         }

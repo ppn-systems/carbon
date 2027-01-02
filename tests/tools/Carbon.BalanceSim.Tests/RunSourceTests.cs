@@ -80,7 +80,8 @@ public sealed class RunSourceTests
 
         first.Should().Be(TowerRules.ChestFloors + 1, "a visit climbs a few new floors");
         firstGold.Should().BePositive();
-        passed.Should().BeGreaterThan(30, "the tower has no top").And.BeLessThanOrEqualTo(60 - TowerRules.LevelOffset, "no floor above the hero's stage");
+        passed.Should().BeGreaterThan(30, "the tower has no top");
+        TowerRules.LevelOf(passed).Should().BeLessThanOrEqualTo(60 - TowerClimb.LevelsInHand, "no new floor nearer the hero's stage than that");
         tower.HighestCleared.Should().Be(passed, "the same hero gets no further");
         (rig.State.Wallet.Gold - rig.StartGold).Should().Be(all, "a floor passed before pays nothing");
     }

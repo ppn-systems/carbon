@@ -20,7 +20,7 @@ internal sealed class TowerClimb(BalanceContent content, BalanceProfile profile,
     private const int NewFloorsAVisit = TowerRules.ChestFloors + 1;
 
     // A visit is no fight for one's life: the hero stops at floors they pass with room to spare.
-    private const int LevelsInHand = TowerRules.ChestFloors;
+    internal const int LevelsInHand = TowerRules.ChestFloors;
 
     private DeterministicRandom _random = new(225UL);
     private int _week = -1;

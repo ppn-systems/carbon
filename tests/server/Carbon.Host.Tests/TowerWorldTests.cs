@@ -470,7 +470,7 @@ public sealed class TowerWorldTests
         f.ClearWave();
         f.Directory.LeaveWorld(hero.Connection).Should().BeTrue();
 
-        (await f.SendAsync(hero, WorldAsks.Tower.Next)).Error.Should().NotBe(TowerError.None);
+        (await f.SendAsync(hero, WorldAsks.Tower.Next)).Error.Should().Be(TowerError.InvalidRequest);
     }
 
     [Fact]

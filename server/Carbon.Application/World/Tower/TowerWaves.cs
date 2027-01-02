@@ -68,10 +68,19 @@ internal sealed class TowerWaves(
         MonsterDefinition def = catalog.GetDefinition(index);
         TowerStrength strength = rank == MonsterRank.Boss ? table.Boss : table.Monster;
         int level = TowerRules.LevelOf(floor);
-        int curveLevel = table.CurveLevelOf(floor);
-        float health = table.ScaleOf(floor, strength.Health, def.Stats.Hp, curves.Hp.Evaluate(curveLevel), curves.Hp.Evaluate(level));
-        float damage = table.ScaleOf(floor, strength.Damage, def.Stats.Damage, curves.Damage.Evaluate(curveLevel), curves.Damage.Evaluate(level));
+        (float health, float damage) = ScalesOf(table, curves, def, strength, floor);
         (int x, int y) = TowerArenaLayout.GetOrigin(arena);
         monsters.SpawnMonster(new WaveMonster(monsterId, level, rank), x, y, ordinal, health, damage);
+    }
+
+    /// <summary>Gets what the spawner is to multiply a species' health and damage by on a floor.</summary>
+    internal static (float Health, float Damage) ScalesOf(
+        TowerTable table, StatCurvesConfig curves, MonsterDefinition def, TowerStrength strength, int floor)
+    {
+        int level = TowerRules.LevelOf(floor);
+        int curveLevel = table.CurveLevelOf(floor);
+        return (
+            table.ScaleOf(floor, strength.Health, def.Stats.Hp, curves.Hp.Evaluate(curveLevel), curves.Hp.Evaluate(level)),
+            table.ScaleOf(floor, strength.Damage, def.Stats.Damage, curves.Damage.Evaluate(curveLevel), curves.Damage.Evaluate(level)));
     }
 }

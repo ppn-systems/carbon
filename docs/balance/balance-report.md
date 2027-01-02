@@ -81,7 +81,7 @@ Far stages (ADR-186): the growth per stage that meets the realm hours of `design
 
 ## Challenge tower: every floor pays once (ADR-225)
 
-Gold and mean item value of every floor up to the one named, against the kill gold of the time the climb takes; the share must lie between 0.75 and 2. Items count at vendor sell value, a gem at the rough gems it takes and a ticket at a spin of the wheel. The boss floor is the hero of that level against boss, escort and what it calls, and may take 67 % of the limit. The table ends at the first floor the run's last hero cannot clear.
+Gold and mean item value of every floor up to the one named, against the kill gold of the time the climb takes; the share must lie between 0.75 and 2. Items count at vendor sell value, a gem at the rough gems it takes and a ticket at a spin of the wheel. The boss floor is the hero of that level against boss, escort and what it calls, and may take 67 % of the limit; that rule is judged only up to the run's last stage, since above it no hero of the floor's level exists and the last one stands in. The table ends at the first floor the run's last hero cannot clear.
 
 | Floor | Level | Gold | Item value | Total | Climb (min) | Hunting value | Share | Boss floor (s) | Limit (s) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

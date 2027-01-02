@@ -14,7 +14,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [monsters.md](gameplay/monsters.md) — Land, water, and cavern creatures, world and crypt bosses, attack timelines, and level scaling.
 - [monster-ai.md](gameplay/monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [world-boss.md](gameplay/world-boss.md) — The scheduled boss and the horn of a singleplayer world: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md), [ADR-201](adr/ADR-201-a-horn-for-the-world-boss.md)).
-- [challenge-tower.md](gameplay/challenge-tower.md) — Solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
+- [challenge-tower.md](gameplay/challenge-tower.md) — Solo floors without a top, each paying once, and arenas ([ADR-095](adr/ADR-095-challenge-tower.md), [ADR-225](adr/ADR-225-a-tower-without-a-top.md)).
 - [rifts.md](gameplay/rifts.md) — Timed runs, alone or in a party, with random rules and a daily gold reward ([ADR-106](adr/ADR-106-party-rifts.md), [ADR-189](adr/ADR-189-a-rift-for-one.md)).
 - [quests.md](gameplay/quests.md) — The quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md), [ADR-121](adr/ADR-121-quest-chapters-6-to-10.md)).
 - [achievements.md](gameplay/achievements.md) — Achievements, titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).

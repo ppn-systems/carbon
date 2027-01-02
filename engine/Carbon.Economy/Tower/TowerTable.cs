@@ -182,7 +182,8 @@ public sealed class TowerTable
         return new TowerTable(document, bands, heights);
     }
 
-    // No number of a higher height falls below the one before it: no floor is easier, none pays less for sure.
+    // A higher height never raises fewer monsters, so no floor is easier. That none pays less for sure is checked by the
+    // tests, not here.
     private static TowerHeight CompileHeight(TowerHeightEntry entry, TowerHeight? below, ItemCatalog items)
     {
         string at = $"height from floor {entry.FromFloor}";

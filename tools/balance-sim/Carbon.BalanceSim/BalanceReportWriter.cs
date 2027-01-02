@@ -111,7 +111,7 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Challenge tower: every floor pays once (ADR-225)");
         Line(md, $"");
-        Line(md, $"Gold and mean item value of every floor up to the one named, against the kill gold of the time the climb takes; the share must lie between {TowerRewardModel.LeastShare:0.##} and {TowerRewardModel.MostShare:0}. Items count at vendor sell value, a gem at the rough gems it takes and a ticket at a spin of the wheel. The boss floor is the hero of that level against boss, escort and what it calls, and may take {TowerRewardModel.BossShare:P0} of the limit. The table ends at the first floor the run's last hero cannot clear.");
+        Line(md, $"Gold and mean item value of every floor up to the one named, against the kill gold of the time the climb takes; the share must lie between {TowerRewardModel.LeastShare:0.##} and {TowerRewardModel.MostShare:0}. Items count at vendor sell value, a gem at the rough gems it takes and a ticket at a spin of the wheel. The boss floor is the hero of that level against boss, escort and what it calls, and may take {TowerRewardModel.BossShare:P0} of the limit; that rule is judged only up to the run's last stage, since above it no hero of the floor's level exists and the last one stands in. The table ends at the first floor the run's last hero cannot clear.");
         Line(md, $"");
         Line(md, $"| Floor | Level | Gold | Item value | Total | Climb (min) | Hunting value | Share | Boss floor (s) | Limit (s) |");
         Line(md, $"| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");

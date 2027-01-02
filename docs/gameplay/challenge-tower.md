@@ -4,7 +4,7 @@ Solo floors without a top, entered from the Tower Keeper in Skyhaven. Decided by
 
 ## Floors
 
-- The tower has no top. A floor's monsters have the floor's number plus `TowerRules.LevelOffset` as their level, so each floor is one level harder than the one before.
+- The tower has no top. A floor's monsters have the floor's number plus `TowerRules.LevelOffset` as their level, so each floor is one level harder than the one before. The one limit is the number itself: floors are named up to 65,535 (`TowerRules.HighestNamedFloor`); past it a run repeats the last floor, which pays nothing again.
 - The monster curves are followed up to `tower.json:topLevel`. Above it, health and damage grow by `tower.json:growth` for every floor.
 - Every `TowerRules.ChestFloors` floors one band of species and its boss stand (`tower.json:bands`); after the last band the first comes round again.
 - What changes with the height (number of monsters, gold, chest) is in `tower.json:heights`. No number of a higher height is lower than the one before.
