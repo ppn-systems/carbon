@@ -12,6 +12,7 @@ namespace Carbon.App.Networking.Player.Movement;
 internal sealed class PendingCorrection
 {
     private RowTick _rowTick;
+    private bool _hasPosition;
 
     /// <summary>Gets the newest predicted tick the server had processed.</summary>
     public uint AckTick { get; private set; }
@@ -40,8 +41,12 @@ internal sealed class PendingCorrection
         this.Position = position;
         this.Velocity = velocity;
         this.IsPending = true;
+        _hasPosition = true;
         return true;
     }
+
+    /// <summary>Reconciles the last position taken once more, for a prediction that was thrown away.</summary>
+    public void Reopen() => this.IsPending = _hasPosition;
 
     /// <summary>Marks the position as reconciled.</summary>
     public void Consume() => this.IsPending = false;
@@ -51,6 +56,7 @@ internal sealed class PendingCorrection
     {
         _rowTick = default;
         this.IsPending = false;
+        _hasPosition = false;
         this.Position = Vector2.Zero;
         this.Velocity = Vector2.Zero;
     }

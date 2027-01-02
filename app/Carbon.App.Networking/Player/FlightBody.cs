@@ -35,8 +35,11 @@ internal sealed class FlightBody
     /// <summary>Gets whether the hero flies, in Creative Mode or looking on.</summary>
     public bool IsFlying => _local.Growth.IsCreativeFlying || _death.IsLookingOn;
 
-    /// <summary>Gets whether the hero is dead or flies, and so takes neither saddle nor helm.</summary>
-    public bool IsDeadOrFlying => _death.View is not null || this.IsFlying;
+    /// <summary>Gets whether the hero is down.</summary>
+    public bool IsDown => _death.IsDown;
+
+    /// <summary>Gets whether the hero is down or flies, and so takes neither saddle nor helm.</summary>
+    public bool IsDownOrFlying => _death.IsDown || this.IsFlying;
 
     /// <summary>Gives the predicted player the collider and height of flying or walking. Called under the world lock.</summary>
     public void SyncPhysicsLocked()

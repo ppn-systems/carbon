@@ -67,6 +67,20 @@ public sealed class BountyCommandTests
     }
 
     [Fact]
+    public async Task Quest_OfABounty_CountsWhenTheContractIsPaid_AndNotWhenItIsMerelyDone()
+    {
+        (BountyBoardFixture board, _) = await CompletedAsync().ConfigureAwait(true);
+        using BountyBoardFixture boardScope = board;
+        board.Hero.Quest = QuestWorldFixture.QuestAt("board_work");
+        board.Step();
+        board.Hero.Quest.Progress.Should().Be(0L);
+
+        (await board.ActAsync(WorldAsks.Bounty.Claim).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+
+        board.Hero.Quest.Progress.Should().Be(1L);
+    }
+
+    [Fact]
     public void RiftLedger_AskedByTwoThreadsOfANewWorld_IsOne()
     {
         for (int round = 0; round < 8; round++)

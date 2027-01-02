@@ -237,7 +237,7 @@ internal sealed class LiveWorld : IAsyncDisposable
         _clientClock.Advance(TimeSpan.FromSeconds(1.0 / 30.0));
         foreach (LiveHeroClient hero in _heroes)
         {
-            hero.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+            hero.Client.Update(1.0 / 30.0, hero.Walk, sprint: false);
         }
 
         await _server.StepAsync().ConfigureAwait(true);

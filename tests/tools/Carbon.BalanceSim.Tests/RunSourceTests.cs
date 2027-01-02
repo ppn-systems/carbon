@@ -32,19 +32,18 @@ public sealed class RunSourceTests
     }
 
     [Fact]
-    public void Quests_AreSpreadBetweenTheLevelGoals()
+    public void Quests_AreHandedInAtTheLevelTheyAreMeantFor()
     {
         Rig rig = new(s_content.Value);
         QuestLine quests = rig.Quests(towerCleared: 30, bossKills: 1);
-        int firstRealm = Array.FindIndex(rig.Chain, q => q.Kind == QuestGoalKind.Realm);
+        int level = rig.Chain[30].RecommendedLevel;
+        int due = rig.Chain.TakeWhile(q => q.RecommendedLevel <= level).Count();
 
-        quests.Collect(1);
-        quests.Completed.Should().BeLessThan(firstRealm);
-        quests.Collect(rig.Chain[firstRealm].Count - 1);
-        quests.Completed.Should().Be(firstRealm);
-        quests.Collect(rig.Chain[firstRealm].Count);
+        quests.Collect(level);
+        quests.Completed.Should().Be(due);
+        quests.Collect(level - 1);
 
-        quests.Completed.Should().Be(firstRealm + 1);
+        quests.Completed.Should().Be(due, "a level never takes a quest back");
     }
 
     [Fact]

@@ -36,6 +36,10 @@ internal sealed class QuestSink : IQuestSink
             pkt.Accepted = quest.Accepted;
             pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
             pkt.Tracked = !quest.Hidden;
+            pkt.FirstEmber = quest.Answers.FirstEmber;
+            pkt.Confession = quest.Answers.Confession;
+            pkt.Embers = quest.Answers.Embers;
+            pkt.RootFire = quest.Answers.RootFire;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

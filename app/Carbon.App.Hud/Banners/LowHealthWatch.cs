@@ -24,7 +24,7 @@ internal sealed class LowHealthWatch
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(display);
         _active = LowHealthWarning.IsActive(
-            _active, combat.LocalPlayerHealth, combat.LocalPlayerMaxHealth, combat.Death.View is not null, inMenu);
+            _active, combat.LocalPlayerHealth, combat.LocalPlayerMaxHealth, combat.Death.IsDown, inMenu);
         this.Alpha = _active ? LowHealthBeat.Alpha(time, display.ReduceMotion || display.ReduceFlashes) : 0f;
     }
 }

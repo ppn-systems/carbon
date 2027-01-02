@@ -74,8 +74,8 @@ internal sealed class WorldPicture
         this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, mouseWorld);
         _hud.Surface.QualityInUse = _world.Quality;
 
-        // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
-        state.InteractPrompt = _readModel.Death.View is null
+        // No prompt while down: there is nothing the hero can do.
+        state.InteractPrompt = !_readModel.Death.IsDown
             ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(new FigureViews(_readModel, _readModel, _readModel, _readModel.Season), new HeroViews(_readModel, _readModel.Rift), _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
             : null;
         state.RestPrompt = _rest.Build(_worldToScreen, _world.VectorArt, _world.HeroPlateBox);

@@ -47,7 +47,7 @@ public sealed class QuestGuideBiomeTests
     public void Compile_WhenAGuideNamesNoBiome_Fails()
     {
         QuestCatalog chain = QuestCatalog.LoadFromJson(
-            """{"quests":[{"id":"lost","kind":"Kill","target":"wild_slime","count":1,"chapter":1,"guide":["Moon"]}]}""");
+            """{"quests":[{"id":"lost","kind":"Kill","target":"wild_slime","count":1,"chapter":1,"speaker":"elder","recommendedLevel":1,"guide":["Moon"]}]}""");
 
         Action compile = () => QuestRules.Compile(
             chain, s_creatures.Catalog, GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!).ItemRules.ItemCatalog, NpcCatalog.Embedded);

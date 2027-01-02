@@ -47,7 +47,9 @@ internal sealed class StationParts
             built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, chestHalves,
             [new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster), this.SeaLock],
             built.Dependencies.WorldId);
-        this.ChestWindows = new ChestWindows(built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound);
+        this.ChestWindows = new ChestWindows(
+            built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound,
+            new SeaChestOpenings(chestHalves, built.Character.PlayerDeeds));
         this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.DirtyChunks.MarkTileDirty);
         this.ChestSpill = new ChestSpill(this.ChestContents, this.ChestWindows, chestHalves, built.Creature.GroundLoot, built.Dependencies.TileSize);
         this.VillageChests = new VillageChestStock(this.ChestContents, built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock);

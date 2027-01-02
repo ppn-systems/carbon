@@ -11,7 +11,7 @@ namespace Carbon.BalanceSim;
 
 /// <summary>
 /// The quest chain (ADR-107): its gold and the sale value of its items against the run's hunting income up to the
-/// level its last level goal asks for. Each quest pays once, so it is reported and never limited.
+/// level its last quest is meant for. Each quest pays once, so it is reported and never limited.
 /// </summary>
 internal static class QuestRewardModel
 {
@@ -32,7 +32,7 @@ internal static class QuestRewardModel
                 }
             }
 
-            level = quest.Kind == QuestGoalKind.Realm ? Math.Max(level, quest.Count) : level;
+            level = Math.Max(level, quest.RecommendedLevel);
         }
 
         double hours = run.Levels.FirstOrDefault(l => l.Level == level)?.HoursAtReach ?? 0d;

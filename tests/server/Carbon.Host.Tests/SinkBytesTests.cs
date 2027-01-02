@@ -228,7 +228,7 @@ public sealed partial class SinkBytesTests
             Moves = new FishMove[] { new(12, 13), new(14, 15) },
         }));
         pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9, (FishSize)3));
-        pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false)));
+        pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false) { Answers = new QuestAnswers(1, 2, 2, 1) }));
         pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(
             (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, 8, 9, true,
             [new() { ItemId = 3, Count = 5 }],

@@ -77,7 +77,7 @@ internal sealed class WorldSoundProbe
         {
             Listener = listener,
             Stance = HeroLook.Stance(in _figure, in _own, _economy, player, buildings, (ptx, pty), ground),
-            Health = new HeroHealth(_combat.LocalPlayerHealth, _combat.LocalPlayerMaxHealth, _combat.Death.View is not null),
+            Health = new HeroHealth(_combat.LocalPlayerHealth, _combat.LocalPlayerMaxHealth, _combat.Death.IsDown),
             Purse = PurseLook.Of(_terrain, _combat, _economy, bag),
             Results = _results.Of(window),
             Around = _surroundings.Around(buildings, (ptx, pty), night, rain, ground, lightning),

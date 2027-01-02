@@ -13,6 +13,7 @@ using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Quests;
 using FluentAssertions;
@@ -65,6 +66,38 @@ public sealed class QuestGuideTests
         guide.TryGet(s_overworld, Quest(QuestGoalKind.Gather, "wood_log"), Spawn, out _).Should().BeFalse();
         guide.TryGet(new SkyhavenGenerator(), Quest(QuestGoalKind.Gather, "wood_log"), Vector2.Zero, out _).Should().BeFalse();
         guide.Pending.Should().BeSameAs(Task.CompletedTask);
+    }
+
+    [Fact]
+    public async Task ABounty_MarksTheNearestVillage()
+    {
+        QuestMarker marker = await Found(new QuestGuide(), s_overworld, Quest(QuestGoalKind.Bounty, string.Empty), Spawn).ConfigureAwait(true);
+
+        s_overworld.Landmarks.TryFindNearestVillage((int)Spawn.X, (int)Spawn.Y, 8, out PointOfInterest village).Should().BeTrue();
+        marker.Should().Be(new QuestMarker(village.TileX, village.TileY, QuestMarkerKind.Village));
+    }
+
+    [Theory]
+    [InlineData(QuestGoalKind.Outpost)]
+    [InlineData(QuestGoalKind.Treasure)]
+    [InlineData(QuestGoalKind.SeaChest)]
+    public void AGoalWhosePlaceTheClientCannotKnow_IsNotMarked(QuestGoalKind kind)
+    {
+        QuestGuide guide = new();
+
+        guide.TryGet(s_overworld, Quest(kind, string.Empty), Spawn, out _).Should().BeFalse();
+        guide.Pending.Should().BeSameAs(Task.CompletedTask);
+    }
+
+    [Fact]
+    public void TheAnswersOfTheStatus_ReachTheView()
+    {
+        QuestSession session = new(Outbox.Offline, new SyncedQuestCatalog(), new SyncedNpcCatalog(), new SessionFeedback(new Lock()), new ReplicatedWorld(), new LocalAvatar(new ReplicatedWorld()));
+        using QuestChangedEvent status = new() { FirstEmber = 1, Confession = 2, Embers = 1, RootFire = 2 };
+
+        session.OnStatus(status);
+
+        session.View.Answers.Should().Be(new QuestAnswers(1, 2, 1, 2));
     }
 
     [Fact]

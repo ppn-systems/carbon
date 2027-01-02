@@ -14,6 +14,9 @@ namespace Carbon.App.Gameplay.Input;
 internal sealed class InteractionKeys(
     IWorldCombatView view, IHeroRequests hero, InteractionController interaction, IWindowOpener windows, ITowerSession tower)
 {
+    /// <summary>Ends what a held key was repeating.</summary>
+    public void LetGo() => interaction.UpdateHold(held: false, now: 0d);
+
     public void Handle(in DesktopInputFrame input, Vector2 cursor)
     {
         interaction.Aim(cursor);
