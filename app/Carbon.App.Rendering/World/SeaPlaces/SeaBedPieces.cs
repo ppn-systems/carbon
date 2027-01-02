@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Rendering.Cells;
 
 namespace Carbon.App.Rendering.World.SeaPlaces;
 
@@ -9,7 +10,7 @@ namespace Carbon.App.Rendering.World.SeaPlaces;
 internal static class SeaBedPieces
 {
     /// <summary>A tuft of weed rooted at (x, foot).</summary>
-    public static void Weed(SeaSketch sketch, int x, int foot, int height)
+    public static void Weed(CellSketch<SeaInk> sketch, int x, int foot, int height)
     {
         for (int blade = -1; blade <= 1; blade++)
         {
@@ -25,7 +26,7 @@ internal static class SeaBedPieces
     }
 
     /// <summary>A branching coral.</summary>
-    public static void Coral(SeaSketch sketch, int x, int foot, bool plum)
+    public static void Coral(CellSketch<SeaInk> sketch, int x, int foot, bool plum)
     {
         SeaInk body = plum ? SeaInk.Plum : SeaInk.Coral;
         SeaInk tip = plum ? SeaInk.PlumLit : SeaInk.CoralLit;
@@ -41,7 +42,7 @@ internal static class SeaBedPieces
     }
 
     /// <summary>A rounded rock with a lit crown.</summary>
-    public static void Rock(SeaSketch sketch, int x, int y, int rx, int ry)
+    public static void Rock(CellSketch<SeaInk> sketch, int x, int y, int rx, int ry)
     {
         sketch.Ellipse(x, y, rx, ry, SeaInk.StoneDeep);
         sketch.Ellipse(x - 1, y - 1, rx - 1, ry - 1, SeaInk.StoneDark);
@@ -50,7 +51,7 @@ internal static class SeaBedPieces
     }
 
     /// <summary>A plank come away from a hull, lying at a slant.</summary>
-    public static void Plank(SeaSketch sketch, int x, int y, int length, int slant)
+    public static void Plank(CellSketch<SeaInk> sketch, int x, int y, int length, int slant)
     {
         Vector2 from = new(x - (length / 2), y - (slant / 2));
         Vector2 to = new(x + (length / 2), y + (slant / 2));
@@ -60,7 +61,7 @@ internal static class SeaBedPieces
     }
 
     /// <summary>A dressed stone fallen from a wall, tipped a little.</summary>
-    public static void Slab(SeaSketch sketch, int x, int y, int wide, int tip)
+    public static void Slab(CellSketch<SeaInk> sketch, int x, int y, int wide, int tip)
     {
         int half = wide / 2;
         sketch.Poly(SeaInk.StoneDark, new(x - half, y - 2 + tip), new(x + half, y - 2 - tip), new(x + half, y + 3 - tip), new(x - half, y + 3 + tip));

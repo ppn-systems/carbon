@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Rendering.Cells;
 
 namespace Carbon.App.Rendering.World.SeaPlaces;
 
@@ -17,7 +18,7 @@ internal static class SeaChestPainter
 
     public const int AnchorY = 16;
 
-    public static void Paint(SeaSketch sketch)
+    public static void Paint(CellSketch<SeaInk> sketch)
     {
         ArgumentNullException.ThrowIfNull(sketch);
 

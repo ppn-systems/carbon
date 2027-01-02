@@ -13,7 +13,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.App.Rendering.World.Underground;
 
 /// <summary>
-/// The two ways of the underworld (ADR-227 D1): a cold glow and pale motes breathing out of the shaft, and a warm light falling from above
+/// The two ways of the underworld (ADR-227 D1): a cold glow and pale motes breathing out of the shaft, and a cold pale light from far above
 /// on the ascent. Allocation-free.
 /// </summary>
 internal static class DeepWayLights
@@ -26,14 +26,14 @@ internal static class DeepWayLights
 
     private static readonly ColorRgba s_below = new(110, 210, 220, 255);
     private static readonly ColorRgba s_mote = new(205, 248, 246, 255);
-    private static readonly ColorRgba s_above = new(255, 214, 150, 255);
+    private static readonly ColorRgba s_above = new(190, 206, 232, 255);
 
     /// <summary>Draws the ways in view and adds their light.</summary>
     public static void Draw(
         GeometryBatch batch, List<PointLight> lights, ReadOnlySpan<(int Tx, int Ty)> shafts, ReadOnlySpan<(int Tx, int Ty)> ascents,
         float tileSize, in ViewBounds view, float time, bool reduceMotion, bool collectLights)
     {
-        CaveExitDaylight.Shine(batch, lights, ascents, tileSize, in view, s_above, 0.9f, time, reduceMotion, collectLights);
+        CaveExitDaylight.Shine(batch, lights, ascents, tileSize, in view, s_above, 0.7f, time, reduceMotion, collectLights);
         ViewBounds near = view.Grown(GlowSpan);
         float clock = reduceMotion ? 0f : time;
         float breath = reduceMotion ? 0f : MathF.Sin(time * 1.3f);

@@ -24,7 +24,7 @@ internal static class TemplePainter
     /// <summary>How many different temples there are.</summary>
     public const int Layouts = 3;
 
-    public static void Paint(SeaSketch sketch, int layout)
+    public static void Paint(CellSketch<SeaInk> sketch, int layout)
     {
         ArgumentNullException.ThrowIfNull(sketch);
 
@@ -44,7 +44,7 @@ internal static class TemplePainter
         }
     }
 
-    private static void Colonnade(SeaSketch sketch)
+    private static void Colonnade(CellSketch<SeaInk> sketch)
     {
 
         // The floor on its two steps.
@@ -79,7 +79,7 @@ internal static class TemplePainter
         Crust(sketch);
     }
 
-    private static void Round(SeaSketch sketch)
+    private static void Round(CellSketch<SeaInk> sketch)
     {
 
         // A drum of two courses under a round floor.
@@ -125,7 +125,7 @@ internal static class TemplePainter
         Crust(sketch);
     }
 
-    private static void Gate(SeaSketch sketch)
+    private static void Gate(CellSketch<SeaInk> sketch)
     {
         Platform(sketch, 32, 56, 168, 82, 8);
         Way(sketch);
@@ -173,7 +173,7 @@ internal static class TemplePainter
     }
 
     // A paved floor seen from above with its front face under it.
-    private static void Platform(SeaSketch sketch, int left, int top, int right, int bottom, int face)
+    private static void Platform(CellSketch<SeaInk> sketch, int left, int top, int right, int bottom, int face)
     {
         sketch.Poly(SeaInk.Stone, new(left + 6, top), new(right - 6, top), new(right, bottom), new(left, bottom));
         sketch.Seal();
@@ -200,7 +200,7 @@ internal static class TemplePainter
         sketch.Seal();
     }
 
-    private static void Steps(SeaSketch sketch, int left, int top, int width)
+    private static void Steps(CellSketch<SeaInk> sketch, int left, int top, int width)
     {
         for (int step = 0; step < 3; step++)
         {
@@ -214,7 +214,7 @@ internal static class TemplePainter
     }
 
     // A fluted column on its base, with a capital when whole and a slanting break when not.
-    private static void Column(SeaSketch sketch, int x, int foot, int tall, bool broken)
+    private static void Column(CellSketch<SeaInk> sketch, int x, int foot, int tall, bool broken)
     {
         sketch.Rect(x - 9, foot - 2, 19, 5, SeaInk.StoneLit);
         sketch.Rect(x - 9, foot + 1, 19, 2, SeaInk.StoneDark);
@@ -247,7 +247,7 @@ internal static class TemplePainter
         }
     }
 
-    private static void Beam(SeaSketch sketch, Vector2 from, Vector2 to, int thick)
+    private static void Beam(CellSketch<SeaInk> sketch, Vector2 from, Vector2 to, int thick)
     {
         sketch.Poly(SeaInk.StoneLit, from, to, to + new Vector2(0, thick), from + new Vector2(0, thick));
         sketch.Seal();
@@ -263,7 +263,7 @@ internal static class TemplePainter
         sketch.Settle();
     }
 
-    private static void Gable(SeaSketch sketch, int left, int right, int top, int foot)
+    private static void Gable(CellSketch<SeaInk> sketch, int left, int right, int top, int foot)
     {
         _ = foot;
         int middle = (left + right) / 2;
@@ -275,9 +275,9 @@ internal static class TemplePainter
     }
 
     // A piece of the beam that slid off one column and hangs on it.
-    private static void Leaning(SeaSketch sketch, Vector2 from, Vector2 to) => Beam(sketch, from, to, 7);
+    private static void Leaning(CellSketch<SeaInk> sketch, Vector2 from, Vector2 to) => Beam(sketch, from, to, 7);
 
-    private static void Altar(SeaSketch sketch, int x, int y)
+    private static void Altar(CellSketch<SeaInk> sketch, int x, int y)
     {
         sketch.Rect(x - 16, y - 8, 33, 8, SeaInk.StonePale);
         sketch.Rect(x - 13, y, 27, 9, SeaInk.Stone);
@@ -294,7 +294,7 @@ internal static class TemplePainter
     }
 
     // A robed figure on its plinth, the head gone.
-    private static void Statue(SeaSketch sketch, int x, int foot)
+    private static void Statue(CellSketch<SeaInk> sketch, int x, int foot)
     {
         sketch.Rect(x - 14, foot - 8, 29, 10, SeaInk.Stone);
         sketch.Rect(x - 16, foot - 11, 33, 4, SeaInk.StonePale);
@@ -319,7 +319,7 @@ internal static class TemplePainter
     }
 
     // A fallen head on its side: curls, a band about the brow, a long nose.
-    private static void Head(SeaSketch sketch, int x, int y)
+    private static void Head(CellSketch<SeaInk> sketch, int x, int y)
     {
         sketch.Ellipse(x, y, 10, 8, SeaInk.StoneLit);
         sketch.Seal();
@@ -337,7 +337,7 @@ internal static class TemplePainter
         sketch.Settle();
     }
 
-    private static void FallenColumn(SeaSketch sketch, Vector2 from, Vector2 to)
+    private static void FallenColumn(CellSketch<SeaInk> sketch, Vector2 from, Vector2 to)
     {
         Vector2 along = to - from;
         for (int piece = 0; piece < 3; piece++)
@@ -357,7 +357,7 @@ internal static class TemplePainter
         sketch.Seal();
     }
 
-    private static void Drum(SeaSketch sketch, int x, int y)
+    private static void Drum(CellSketch<SeaInk> sketch, int x, int y)
     {
         sketch.Rect(x - 7, y - 4, 15, 8, SeaInk.Stone);
         sketch.Ellipse(x, y + 4, 7, 3, SeaInk.StoneDark);
@@ -368,7 +368,7 @@ internal static class TemplePainter
         sketch.Seal();
     }
 
-    private static void Block(SeaSketch sketch, int x, int y, int width, int height)
+    private static void Block(CellSketch<SeaInk> sketch, int x, int y, int width, int height)
     {
         sketch.Poly(SeaInk.StonePale, new(x, y), new(x + width, y - 3), new(x + width + 3, y + 1), new(x + 3, y + 4));
         sketch.Poly(SeaInk.Stone, new(x, y), new(x + 3, y + 4), new(x + 3, y + 4 + height), new(x, y + height));
@@ -376,7 +376,7 @@ internal static class TemplePainter
         sketch.Seal();
     }
 
-    private static void Disc(SeaSketch sketch, int cx, int cy, int rx, int ry, SeaInk side, int thick)
+    private static void Disc(CellSketch<SeaInk> sketch, int cx, int cy, int rx, int ry, SeaInk side, int thick)
     {
         sketch.Ellipse(cx, cy + thick, rx, ry, side);
         sketch.Rect(cx - rx, cy, (2 * rx) + 1, thick, side);
@@ -394,7 +394,7 @@ internal static class TemplePainter
     }
 
     // Flagstones from the gate down to the open bed: heaved, cracked and half under the sand.
-    private static void Way(SeaSketch sketch)
+    private static void Way(CellSketch<SeaInk> sketch)
     {
         Flag(sketch, new(80, 100), new(97, 101), new(96, 108), new(78, 107));
         Flag(sketch, new(100, 100), new(119, 100), new(121, 109), new(101, 108));
@@ -405,7 +405,7 @@ internal static class TemplePainter
         Flag(sketch, new(106, 125), new(121, 127), new(117, 133), new(104, 131));
     }
 
-    private static void Flag(SeaSketch sketch, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    private static void Flag(CellSketch<SeaInk> sketch, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
     {
         sketch.Poly(SeaInk.Stone, a, b, c, d);
         sketch.Seal();
@@ -414,7 +414,7 @@ internal static class TemplePainter
         sketch.Settle();
     }
 
-    private static void Pylon(SeaSketch sketch, int x, int foot, int tall)
+    private static void Pylon(CellSketch<SeaInk> sketch, int x, int foot, int tall)
     {
         int top = foot - tall;
         sketch.Rect(x - 15, foot - 4, 31, 8, SeaInk.StoneLit);
@@ -439,7 +439,7 @@ internal static class TemplePainter
         sketch.Settle();
     }
 
-    private static void Obelisk(SeaSketch sketch, int x, int foot, int tall)
+    private static void Obelisk(CellSketch<SeaInk> sketch, int x, int foot, int tall)
     {
         sketch.Rect(x - 8, foot - 3, 17, 6, SeaInk.StoneLit);
         sketch.Seal();
@@ -454,9 +454,9 @@ internal static class TemplePainter
         sketch.Settle();
     }
 
-    private static void Stub(SeaSketch sketch, int x, int foot) => Column(sketch, x, foot, 12, broken: true);
+    private static void Stub(CellSketch<SeaInk> sketch, int x, int foot) => Column(sketch, x, foot, 12, broken: true);
 
-    private static void Crust(SeaSketch sketch)
+    private static void Crust(CellSketch<SeaInk> sketch)
     {
         sketch.Mottle(SeaInk.StoneDeep, SeaInk.Weed, 0.14f, 5, 3);
         sketch.Mottle(SeaInk.Stone, SeaInk.WeedLit, 0.02f, 6, 4);

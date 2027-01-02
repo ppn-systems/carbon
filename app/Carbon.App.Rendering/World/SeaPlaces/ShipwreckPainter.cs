@@ -24,7 +24,7 @@ internal static class ShipwreckPainter
     /// <summary>How many different wrecks there are.</summary>
     public const int Layouts = 3;
 
-    public static void Paint(SeaSketch sketch, int layout)
+    public static void Paint(CellSketch<SeaInk> sketch, int layout)
     {
         ArgumentNullException.ThrowIfNull(sketch);
         switch (layout)
@@ -42,7 +42,7 @@ internal static class ShipwreckPainter
     }
 
     // Still in one piece: a mast snapped off and lying across the sand behind, the side stove in.
-    private static void Whole(SeaSketch sketch)
+    private static void Whole(CellSketch<SeaInk> sketch)
     {
         FallenMast(sketch, new Vector2(92, 52), new Vector2(34, 16), sail: true);
 
@@ -72,7 +72,7 @@ internal static class ShipwreckPainter
     }
 
     // Broken amidships: the bow has settled nose up, the stern has rolled away, and the keel between shows its ribs.
-    private static void InTwo(SeaSketch sketch)
+    private static void InTwo(CellSketch<SeaInk> sketch)
     {
         sketch.Line(SeaInk.WoodDeep, new Vector2(62, 90), new Vector2(140, 96), 5);
         sketch.Seal();
@@ -111,7 +111,7 @@ internal static class ShipwreckPainter
     }
 
     // Rotted open: the ribs of both sides stand from the keel; the stern still holds together.
-    private static void Ribs(SeaSketch sketch)
+    private static void Ribs(CellSketch<SeaInk> sketch)
     {
 
         // The far side's ribs, lower and darker, then the floor of the hold.
@@ -171,7 +171,7 @@ internal static class ShipwreckPainter
     }
 
     // The planks of the deck between the far rail and the near edge of the side, with the rail's posts.
-    private static void Deck(SeaSketch sketch, in SeaCurve rail, in SeaCurve sheer, int left, int right)
+    private static void Deck(CellSketch<SeaInk> sketch, in SeaCurve rail, in SeaCurve sheer, int left, int right)
     {
         for (int x = left; x <= right; x++)
         {
@@ -209,7 +209,7 @@ internal static class ShipwreckPainter
         sketch.Seal();
     }
 
-    private static void Hatch(SeaSketch sketch, int x, int y, int width, int height)
+    private static void Hatch(CellSketch<SeaInk> sketch, int x, int y, int width, int height)
     {
         sketch.Rect(x - 1, y - 1, width + 2, height + 2, SeaInk.WoodPale);
         sketch.Rect(x + 1, y + 1, width - 2, height - 2, SeaInk.Hollow);
@@ -222,7 +222,7 @@ internal static class ShipwreckPainter
     }
 
     // The side of the hull: strakes following its curves, a gilt wale under the edge, darker toward the keel.
-    private static void Flank(SeaSketch sketch, in SeaCurve sheer, in SeaCurve keel, int left, int right, bool jagLeft, bool jagRight)
+    private static void Flank(CellSketch<SeaInk> sketch, in SeaCurve sheer, in SeaCurve keel, int left, int right, bool jagLeft, bool jagRight)
     {
         ReadOnlySpan<SeaInk> strakes = [SeaInk.WoodPale, SeaInk.WoodLit, SeaInk.Wood, SeaInk.WoodLit, SeaInk.Wood, SeaInk.Wood, SeaInk.WoodDark, SeaInk.WoodDark];
         for (int x = left - 4; x <= right + 4; x++)
@@ -256,7 +256,7 @@ internal static class ShipwreckPainter
     private static int Splinter(int strake, int y) => (int)(CellHash.Value(strake, 3) * 12f) + (y % 3);
 
     // A hole stove in the side, with the frames inside it and broken plank ends around.
-    private static void Breach(SeaSketch sketch, int cx, int cy, int rx, int ry)
+    private static void Breach(CellSketch<SeaInk> sketch, int cx, int cy, int rx, int ry)
     {
         for (int y = -ry - 3; y <= ry + 3; y++)
         {
@@ -288,7 +288,7 @@ internal static class ShipwreckPainter
     }
 
     // The raised stern with its windows and lantern.
-    private static void Castle(SeaSketch sketch, int left, int right, in SeaCurve sheer)
+    private static void Castle(CellSketch<SeaInk> sketch, int left, int right, in SeaCurve sheer)
     {
         float leftFoot = sheer.At(left) + 7f;
         float rightFoot = sheer.At(right) + 5f;
@@ -338,7 +338,7 @@ internal static class ShipwreckPainter
     }
 
     // A rib of the near side: up out of the keel and curling in.
-    private static void Rib(SeaSketch sketch, int x, int foot, int tall, bool broken)
+    private static void Rib(CellSketch<SeaInk> sketch, int x, int foot, int tall, bool broken)
     {
         int height = broken ? tall / 2 : tall;
         Vector2 knee = new(x - 8, foot - (height * 0.5f));
@@ -354,7 +354,7 @@ internal static class ShipwreckPainter
         sketch.Seal();
     }
 
-    private static void FarRib(SeaSketch sketch, int x, int foot, int tall, bool broken)
+    private static void FarRib(CellSketch<SeaInk> sketch, int x, int foot, int tall, bool broken)
     {
         int height = broken ? tall / 2 : tall;
         Vector2 knee = new(x - 5, foot - (height * 0.6f));
@@ -369,7 +369,7 @@ internal static class ShipwreckPainter
         sketch.Seal();
     }
 
-    private static void Stump(SeaSketch sketch, int x, int foot, int tall)
+    private static void Stump(CellSketch<SeaInk> sketch, int x, int foot, int tall)
     {
         sketch.Ellipse(x, foot, 7, 3, SeaInk.WoodDark);
         sketch.Seal();
@@ -385,7 +385,7 @@ internal static class ShipwreckPainter
     }
 
     // The broken mast on the bed with its yard across it and what is left of the sail.
-    private static void FallenMast(SeaSketch sketch, Vector2 from, Vector2 to, bool sail)
+    private static void FallenMast(CellSketch<SeaInk> sketch, Vector2 from, Vector2 to, bool sail)
     {
         Vector2 along = Vector2.Normalize(to - from);
         Vector2 across = new(-along.Y, along.X);
@@ -425,21 +425,21 @@ internal static class ShipwreckPainter
         sketch.Seal();
     }
 
-    private static void Bowsprit(SeaSketch sketch, Vector2 from, Vector2 to)
+    private static void Bowsprit(CellSketch<SeaInk> sketch, Vector2 from, Vector2 to)
     {
         sketch.Line(SeaInk.Wood, from, to, 4);
         sketch.Line(SeaInk.WoodPale, from - new Vector2(0, 1), to - new Vector2(0, 1), 1);
         sketch.Seal();
     }
 
-    private static void Plank(SeaSketch sketch, Vector2 from, Vector2 to)
+    private static void Plank(CellSketch<SeaInk> sketch, Vector2 from, Vector2 to)
     {
         sketch.Line(SeaInk.Wood, from, to, 4);
         sketch.Line(SeaInk.WoodLit, from - new Vector2(0, 1), to - new Vector2(0, 1), 1);
         sketch.Seal();
     }
 
-    private static void Barrel(SeaSketch sketch, int x, int y)
+    private static void Barrel(CellSketch<SeaInk> sketch, int x, int y)
     {
         sketch.Ellipse(x, y, 7, 9, SeaInk.Wood);
         sketch.Rect(x - 3, y - 8, 2, 16, SeaInk.WoodLit);
@@ -449,7 +449,7 @@ internal static class ShipwreckPainter
         sketch.Seal();
     }
 
-    private static void Anchor(SeaSketch sketch, int x, int y)
+    private static void Anchor(CellSketch<SeaInk> sketch, int x, int y)
     {
         sketch.Line(SeaInk.Iron, new Vector2(x, y - 14), new Vector2(x, y + 8), 3);
         sketch.Line(SeaInk.Iron, new Vector2(x - 7, y - 9), new Vector2(x + 7, y - 9), 3);
@@ -463,7 +463,7 @@ internal static class ShipwreckPainter
         sketch.Seal();
     }
 
-    private static void Crust(SeaSketch sketch)
+    private static void Crust(CellSketch<SeaInk> sketch)
     {
         sketch.Mottle(SeaInk.WoodDark, SeaInk.Weed, 0.14f, 1, 3);
         sketch.Mottle(SeaInk.Wood, SeaInk.Weed, 0.035f, 2, 3);

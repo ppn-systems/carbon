@@ -72,5 +72,6 @@ internal static class SheetList
         new GreatRockSheet(),
         new CrackedWallSheet(),
         new FlightCloudSheet(),
+        new RuinPieceSheet(),
     ];
 }

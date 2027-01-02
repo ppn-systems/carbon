@@ -52,9 +52,9 @@ internal static class SeaSceneComposer
         int salt = (int)SpatialHash.MixCell(0x5EA5CE4EUL, tileX, tileY);
         Scene scene = new(Width, Height, salt);
 
-        SeaSketch thing = temple
-            ? new SeaSketch(TemplePainter.Width, TemplePainter.Height)
-            : new SeaSketch(ShipwreckPainter.Width, ShipwreckPainter.Height);
+        CellSketch<SeaInk> thing = temple
+            ? new CellSketch<SeaInk>(TemplePainter.Width, TemplePainter.Height, SeaInk.Edge)
+            : new CellSketch<SeaInk>(ShipwreckPainter.Width, ShipwreckPainter.Height, SeaInk.Edge);
         if (temple)
         {
             TemplePainter.Paint(thing, plan.Layout);
@@ -86,7 +86,7 @@ internal static class SeaSceneComposer
     {
         int salt = (int)SpatialHash.MixCell(0x5EAC4E57UL, tileX, tileY);
         Scene scene = new(ChestWidth, ChestHeight, salt);
-        SeaSketch chest = new(SeaChestPainter.Width, SeaChestPainter.Height);
+        CellSketch<SeaInk> chest = new(SeaChestPainter.Width, SeaChestPainter.Height, SeaInk.Edge);
         SeaChestPainter.Paint(chest);
         scene.Stand(
             chest.Cells(mirrored: false), chest.Width, ChestAnchorX - SeaChestPainter.AnchorX,
@@ -171,7 +171,7 @@ internal static class SeaSceneComposer
     // Stones, weed, coral and what broke off, close together by the thing and few far from it.
     private static void Strew(Scene scene, int salt, bool temple)
     {
-        SeaSketch loose = new(scene.Width, scene.Height);
+        CellSketch<SeaInk> loose = new(scene.Width, scene.Height, SeaInk.Edge);
         for (int i = 0; i < 70; i++)
         {
             float turn = CellHash.Value(salt, 100 + i) * MathF.Tau;
@@ -210,7 +210,7 @@ internal static class SeaSceneComposer
         scene.Strew(loose.Cells(mirrored: false));
 
         // What grows from the foot of the thing and on it.
-        SeaSketch grown = new(scene.Width, scene.Height);
+        CellSketch<SeaInk> grown = new(scene.Width, scene.Height, SeaInk.Edge);
         for (int i = 0; i < 16; i++)
         {
             int x = AnchorX + CellHash.Range(salt, 600 + i, -92, 92);
