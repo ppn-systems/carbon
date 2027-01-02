@@ -251,5 +251,178 @@ def brute_clips():
     return {"idle": idle, "walk": walk, "attack": attack, "attack_slam": slam}
 
 
+def drifter():
+    rig = Rig(
+        "spore_drifter", build="flyer", designHeight=46.0, worldHeight=50.0, impactMaterial="slime", arrival="gather",
+        deathStyle="splat", flies=True, headTopOffset=46.0, accentColor="#BEF264",
+        bonePivots=pivots(root=(0, 0), body=(0, -25), head=(0, -24), headgear=(0, -41), armBack=(-8, -27),
+                          armFront=(8, -27), legLeft=(-5, -17), legRight=(5, -17), tail=(0, -16), aura=(0, -25), cape=(0, -28)),
+        sideBonePivots=pivots(cape=(15, -27)),
+        palette={
+            "outline": "#1E0F26", "huskDark": "#4A2556", "husk": "#713C80", "huskLight": "#A866AE",
+            "leafDark": "#3F5A22", "leaf": "#66892F", "leafLight": "#9DBE4C",
+            "core": "#D9F99D", "coreDeep": "#84CC16", "glow": "#F7FEE7", "thread": "#B98BC2", "socket": "#1E0F26",
+            "eye": "#ECFCCB",
+        },
+        markers={"eyes": [{"x": -4.3, "y": -32.9}, {"x": 4.3, "y": -32.9}], "eyesSide": [{"x": 6.4, "y": -31.4}],
+                 "crown": {"x": 0, "y": -49}, "eyeGlowColor": "#D9F99D"},
+        lights=[{"offsetX": 0, "offsetY": -23, "radius": 88, "color": "#BEF264", "intensity": 0.65,
+                 "breathSeconds": 2.6, "windupScale": 1.8}],
+    )
+    rig.shadow(8.5, 2.4, "#07181052")
+    husk = ("$husk", "$huskLight", "$huskDark")
+    leaf = ("$leaf", "$leafLight", "$leafDark")
+
+    def thread(view, bone, points, bead=1.5):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            view.bar(bone, x0, y0, x1, y1, 1.1, "$thread", "$outline", 0.6)
+        x, y = points[-1]
+        view.oval(bone, x, y, bead, bead, "$coreDeep", "$outline", 0.6)
+        view.oval(bone, x - bead * 0.25, y - bead * 0.25, bead * 0.45, bead * 0.45, "$glow")
+
+    def sprout(view, lean):
+        view.bar("headgear", lean * 0.5, -41, lean, -45, 1.6, "$leafDark", "$outline", 0.7)
+        view.solid("headgear", [(lean, -44), (lean - 5, -47.5), (lean - 7.5, -46), (lean - 3, -43)], *leaf, width=0.7)
+        view.solid("headgear", [(lean, -44.5), (lean + 3, -49), (lean + 6.5, -48), (lean + 3.5, -44)], *leaf,
+                   width=0.7)
+
+    def cloud(view, x, y, reach):
+        for dx, dy, r in ((0, 0, 3.4), (3.6, -2.2, 2.4), (3.2, 2.6, 2.1), (6.8, 0.4, 1.7), (-2.4, 2.4, 1.6)):
+            view.oval("cape", x + dx * reach, y + dy, r, r * 0.9, "#A3E635C0", "#3F6212", 0.6)
+            view.oval("cape", x + dx * reach - r * 0.2, y + dy - r * 0.25, r * 0.45, r * 0.4, "$core")
+
+    def motes(view, spots):
+        for x, y, r in spots:
+            view.oval("aura", x, y, r, r, "#BEF264B0")
+            view.oval("aura", x, y, r * 0.45, r * 0.45, "$glow")
+
+    # The pod, point up: four plates of husk round a lit heart.
+    pod = [(0, -43), (5, -36.5), (10.5, -28), (10, -21), (6, -16), (0, -14), (-6, -16), (-10, -21), (-10.5, -28),
+           (-5, -36.5)]
+
+    for view in (rig.front, rig.back):
+        thread(view, "legLeft", [(-6, -18), (-8.5, -12), (-7.5, -6)], 1.4)
+        thread(view, "tail", [(-2, -15), (-2.8, -9), (-1, -3)], 1.7)
+        thread(view, "tail", [(2.5, -15), (3.6, -10), (2.8, -7)], 1.2)
+        thread(view, "legRight", [(6, -18), (9, -11), (8, -8), (9.5, -4)], 1.3)
+        for bone, x in (("armBack", -1), ("armFront", 1)):
+            view.solid(bone, [(x * 8, -29), (x * 14, -33), (x * 19, -29), (x * 15, -25), (x * 9, -23)], *leaf,
+                       width=0.8)
+            view.line(bone, x * 9, -26.5, x * 17, -29.5, 0.8, "$leafDark")
+        view.solid("body", pod, *husk, width=1.1)
+        sprout(view, 0.5)
+
+    f = rig.front
+    # The window in the husk, and the light that hangs in it.
+    f.poly("body", [(0, -27.5), (5.5, -23), (3.8, -17.5), (-3.8, -17.5), (-5.5, -23)], "$coreDeep", "$huskDark", 1.2)
+    f.oval("body", 0, -21.8, 3.6, 3.4, "$core")
+    f.oval("body", -0.8, -22.8, 1.5, 1.4, "$glow")
+    f.line("body", 2.6, -25.5, 1.4, -18, 0.8, "$husk")
+    for x0, y0, x1, y1 in ((-2, -37, -7.5, -24), (2, -37, 7.5, -24), (-7.5, -24, -5, -17), (7.5, -24, 5, -17)):
+        f.line("body", x0, y0, x1, y1, 0.9, "$huskDark")
+    # Two pits and the puckered mouth that spits.
+    for x in (-1, 1):
+        f.oval("head", x * 4.4, -33, 2.2, 1.5, "$socket", turn=x * -24)
+        f.oval("head", x * 4.3, -32.9, 1.1, 0.8, "$eye", turn=x * -24)
+    f.oval("head", 0, -29.6, 2.4, 2.0, "$huskLight", "$outline", 0.8)
+    f.oval("head", 0, -29.4, 1.2, 1.1, "$socket")
+    motes(f, [(-15, -17, 1.4), (14, -37, 1.2), (16, -18, 0.9), (-13, -38, 0.9)])
+    cloud(f, -1.5, -27.5, 0.5)
+
+    b = rig.back
+    # Behind, a seam splits and the light shows through it.
+    for x0, y0, x1, y1 in ((0, -38, 0, -16), (-2, -37, -8, -23), (2, -37, 8, -23), (-8, -23, -5, -17), (8, -23, 5, -17)):
+        b.line("body", x0, y0, x1, y1, 1.0, "$huskDark")
+    b.poly("body", [(0, -31), (1.8, -25), (0, -18), (-1.8, -25)], "$coreDeep", "$huskDark", 0.8)
+    b.poly("body", [(0, -28), (0.8, -25), (0, -21), (-0.8, -25)], "$core")
+    motes(b, [(15, -17, 1.4), (-14, -37, 1.2), (-16, -18, 0.9)])
+
+    s = rig.side
+    thread(s, "legLeft", [(-3, -17), (-9, -13), (-12, -7)], 1.4)
+    thread(s, "tail", [(-1, -15), (-5, -9), (-6, -3)], 1.7)
+    thread(s, "tail", [(2.5, -15), (0.5, -10), (1, -7)], 1.2)
+    thread(s, "legRight", [(5, -17), (3, -11), (-1, -8), (-1.5, -4)], 1.3)
+    s.solid("armBack", [(-4, -32), (-9, -38), (-15, -37), (-13, -32), (-7, -28)], "$leafDark", width=0.8)
+    # The pod tips its point back as it floats; the spout is to the front.
+    s.solid("body", [(-7, -43), (2, -37.5), (9.5, -30), (10.5, -23), (6.5, -16.5), (0, -14), (-6, -15.5), (-10.5, -21),
+                     (-11, -29), (-9.5, -37)], *husk, width=1.1)
+    for x0, y0, x1, y1 in ((-4, -37, -7, -24), (-2, -37, 3, -28), (-7, -24, -3, -15.5)):
+        s.line("body", x0, y0, x1, y1, 0.9, "$huskDark")
+    s.poly("body", [(2.5, -26), (8.2, -23), (6.5, -17.5), (1, -16.5), (-1, -21)], "$coreDeep", "$huskDark", 1.2)
+    s.oval("body", 3.6, -21.2, 3.2, 3.2, "$core")
+    s.oval("body", 2.8, -22.2, 1.3, 1.3, "$glow")
+    s.line("body", 2, -26, 4.5, -17, 0.8, "$husk")
+    s.oval("head", 6.4, -31.5, 2.0, 1.5, "$socket", turn=-24)
+    s.oval("head", 6.6, -31.4, 0.9, 0.8, "$eye")
+    s.solid("head", [(7.5, -29), (14, -29.5), (14, -24.5), (8.5, -23.5)], *husk, width=0.9)
+    s.oval("head", 14, -27, 1.5, 2.8, "$huskLight", "$outline", 0.8)
+    s.oval("head", 14.2, -27, 0.7, 1.5, "$socket")
+    sprout(s, -6)
+    s.solid("armFront", [(-2, -27), (-10, -31), (-18, -28), (-13, -23), (-5, -22)], *leaf, width=0.8)
+    s.line("armFront", -3, -25, -15, -28, 0.8, "$leafDark")
+    motes(s, [(-17, -17, 1.4), (13, -38, 1.2), (16, -17, 0.9), (-16, -41, 0.9)])
+    cloud(s, 18, -27, 1.0)
+
+    rig.clips = drifter_clips()
+    return rig
+
+
+def drifter_clips():
+    def frame(t, lift=0.0, dx=0.0, sx=1.0, sy=1.0, tilt=0.0, leaves=0.0, threads=(0, 0, 0), motes_at=(0, 0, 1.0),
+              spout=(0, 0), cloud=0.0, ease=None):
+        pod = (dx, lift, tilt)
+        return key(t, {
+            "body": pose(dx, lift, tilt, sx, sy),
+            "head": pose(dx + spout[0], lift + spout[1], tilt),
+            "headgear": pose(dx, lift - (sy - 1) * 14, tilt * 1.5),
+            "armBack": pose(pod[0], lift, leaves),
+            "armFront": pose(pod[0], lift, -leaves),
+            "legLeft": pose(dx, lift, threads[0]),
+            "tail": pose(dx, lift, threads[1]),
+            "legRight": pose(dx, lift, threads[2]),
+            "aura": pose(dx + motes_at[0], lift + motes_at[1], 0, motes_at[2], motes_at[2]),
+            # The spat cloud is drawn on `cape`, and is there only while it spits.
+            "cape": pose(dx, lift, 0, cloud, cloud),
+        }, ease)
+
+    idle = loop(2.8, [
+        frame(0, threads=(-5, 4, -3), leaves=-8),
+        frame(0.25, lift=-1.2, threads=(0, -3, 4), motes_at=(0.8, -1, 1.03)),
+        frame(0.5, lift=-2.0, sx=1.02, sy=0.98, threads=(5, -6, 3), leaves=10),
+        frame(0.75, lift=-1.0, threads=(1, 2, -4), motes_at=(-0.8, 1, 0.97)),
+        frame(1, threads=(-5, 4, -3), leaves=-8),
+    ])
+    # It drifts with its point back and its threads trailing.
+    walk = loop(1.2, [
+        frame(0, tilt=7, threads=(26, 18, 30), leaves=-18),
+        frame(0.25, lift=-1.8, tilt=5, threads=(20, 28, 22), leaves=2),
+        frame(0.5, lift=-0.4, tilt=7, threads=(30, 22, 18), leaves=20),
+        frame(0.75, lift=1.0, tilt=9, threads=(22, 14, 26), leaves=2),
+        frame(1, tilt=7, threads=(26, 18, 30), leaves=-18),
+    ], stride=30)
+    # The spit: it swells till the husk is tight, then squeezes the spores out of the spout.
+    cast = once(0.9, [
+        frame(0),
+        frame(0.25, lift=-1.5, sx=1.1, sy=1.04, tilt=-4, leaves=22, threads=(8, -4, -8), motes_at=(0, 0, 0.75)),
+        frame(0.5, dx=-2, lift=-3.5, sx=1.3, sy=1.14, tilt=-10, leaves=42, threads=(16, 4, -14), motes_at=(0, 0, 0.45),
+              spout=(-2, 0)),
+        frame(0.62, dx=2.5, lift=-1, sx=0.82, sy=1.06, tilt=10, leaves=-30, threads=(30, 22, 26),
+              motes_at=(13, 2, 1.25), spout=(4, 1), cloud=0.9, ease="out"),
+        frame(0.76, dx=1, sx=0.93, sy=1.02, tilt=5, leaves=-12, threads=(16, 10, 14), motes_at=(20, 3, 1.4),
+              spout=(1.5, 0.5), cloud=1.4),
+        frame(1),
+    ], marks=(0.5, 0.62, 0.76))
+    # Crowded, it lashes out with its threads.
+    lash = once(0.6, [
+        frame(0),
+        frame(0.4, dx=-3, lift=-3, tilt=-12, leaves=28, threads=(48, 40, 56)),
+        frame(0.55, dx=5, lift=1, tilt=14, leaves=-26, threads=(-64, -52, -72), ease="out"),
+        frame(0.72, dx=4, lift=1, tilt=9, leaves=-14, threads=(-48, -38, -54)),
+        frame(1),
+    ], marks=(0.4, 0.55, 0.72))
+    return {"idle": idle, "walk": walk, "attack": lash, "attack_cast": cast}
+
+
 if __name__ == "__main__":
     brute().write()
+    drifter().write()

@@ -414,6 +414,14 @@
       "level": 34,
       "accentColor": "#5EEAD4",
       "file": "monsters/glowcap_brute.cvg.json"
+    },
+    {
+      "archetypeId": 147,
+      "id": "spore_drifter",
+      "title": "Spore Drifter",
+      "level": 32,
+      "accentColor": "#BEF264",
+      "file": "monsters/spore_drifter.cvg.json"
     }
   ],
   "npcs": [
