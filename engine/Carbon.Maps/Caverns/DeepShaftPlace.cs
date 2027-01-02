@@ -2,10 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Maps.Caverns;
 using Carbon.Primitives.Hashing;
 
-namespace Carbon.Maps.Underworld;
+namespace Carbon.Maps.Caverns;
 
 /// <summary>
 /// Where the shaft of a mine stands (ADR-227 D1): far along the walk from the ladder, with floor all round it, clear of the

@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Caverns;
 
-namespace Carbon.Maps.Underworld;
+namespace Carbon.Maps.Caverns;
 
 /// <summary>
 /// The floor of a mine as one walks it from the ladder to the shaft: open, on the level of the ladder, since a terrace takes
