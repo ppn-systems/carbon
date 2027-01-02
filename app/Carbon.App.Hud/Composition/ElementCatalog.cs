@@ -21,7 +21,7 @@ namespace Carbon.App.Hud.Composition;
 /// </summary>
 public sealed class ElementCatalog
 {
-    internal ElementCatalog(HudSurface surface, LandMap map, ToastFeedWidget feed, IWorldReadModel world)
+    internal ElementCatalog(HudSurface surface, LandMap map, ToastFeedWidget feed, IWorldReadModel world, UnderworldSense sense)
     {
         HudState state = surface.State;
         DayNightClockWidget clock = new();
@@ -39,6 +39,8 @@ public sealed class ElementCatalog
         this.LevelUp = new LevelUpBannerElement(surface, world);
         this.Achievement = new AchievementBannerElement(surface, world.Achievements);
         this.Village = new VillageBannerElement(surface, world);
+        this.Underworld = sense;
+        this.DeepArrival = new DeepArrivalElement(surface, sense);
         this.Target = new TargetFrameElement(surface, world, world, world);
         this.ModSync = new ModAssetSyncBannerElement(surface, () => world.ModAssetSyncProgress);
         this.WorldEvent = new WorldEventBannerElement(surface, world);
@@ -54,8 +56,8 @@ public sealed class ElementCatalog
         QuestTrackerElement quests = new(column, world.Quests, world, world);
         DefenceBannerElement defence = new(surface, world);
         NightVeilElement nightVeil = new(surface, world);
-        InteractPromptElement interact = new(surface, world);
-        this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village);
+        InteractPromptElement interact = new(surface, world, this.DeepArrival);
+        this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village, this.DeepArrival);
 
         // Every element is named here: its line in the list that says when it draws is all a new one needs.
         this.Composition = new ElementOrder
@@ -97,6 +99,7 @@ public sealed class ElementCatalog
                 this.Achievement,
                 this.WorldEvent,
                 this.Village,
+                this.DeepArrival,
                 defence,
                 this.DuelBanner,
                 this.Chat = new ChatElement(surface, chat, world),
@@ -108,7 +111,7 @@ public sealed class ElementCatalog
 
             // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
             // banner stepped before it.
-            StepOrder = [nightVeil, playerFrame, this.WorldEvent, this.Connection, this.ModSync, this.LevelUp, this.Achievement, this.Village, pinned, this.DeathScreen],
+            StepOrder = [nightVeil, playerFrame, this.WorldEvent, this.Connection, this.ModSync, this.LevelUp, this.Achievement, this.Village, this.DeepArrival, pinned, this.DeathScreen],
             WorldReadOrder = [this.Target, this.PlayerTarget],
 
             // After the column inset is applied; the skill bar starts under the status strip's last row.
@@ -148,6 +151,12 @@ public sealed class ElementCatalog
 
     /// <summary>Gets the banner of a village entered.</summary>
     internal VillageBannerElement Village { get; }
+
+    /// <summary>Gets what makes the underworld's mood, as the elements that show it read it.</summary>
+    internal UnderworldSense Underworld { get; }
+
+    /// <summary>Gets the name of a land of the underworld.</summary>
+    internal DeepArrivalElement DeepArrival { get; }
 
     /// <summary>Gets the monster target frame.</summary>
     internal TargetFrameElement Target { get; }

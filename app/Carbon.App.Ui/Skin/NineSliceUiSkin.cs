@@ -49,6 +49,12 @@ public sealed class NineSliceUiSkin : IDisposable
     /// </summary>
     public float PixelScale { get; set; } = 1f;
 
+    /// <summary>
+    /// Gets or sets how uneasy what is drawn with this skin is; the HUD sets it every frame, and everything that draws a
+    /// plate or frame reads it here.
+    /// </summary>
+    public UnderworldMood Mood { get; set; }
+
     /// <summary>Gets what the windows of the current pass ask for; <see cref="UiPassRequests.Flat"/> changes what is drawn here.</summary>
     public UiPassRequests Requests { get; } = new();
 

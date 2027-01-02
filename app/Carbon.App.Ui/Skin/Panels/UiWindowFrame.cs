@@ -39,11 +39,11 @@ public static class UiWindowFrame
         ArgumentNullException.ThrowIfNull(skin);
         skin.Requests.Footprint.Add(in window);
         DrawShadow(spriteBatch, skin, in window);
-        skin.DrawFill(spriteBatch, in window, UiPalette.GlassWindow);
+        skin.DrawFill(spriteBatch, in window, skin.Mood.Glass(UiPalette.GlassWindow));
         float header = MathF.Round(HeaderHeight * scale);
-        skin.DrawFill(spriteBatch, new RectangleF(window.X, window.Y, window.Width, header), UiPalette.HeaderBand);
+        skin.DrawFill(spriteBatch, new RectangleF(window.X, window.Y, window.Width, header), skin.Mood.Glass(UiPalette.HeaderBand));
         skin.DrawEdge(spriteBatch, new RectangleF(window.X, window.Y + header, window.Width, 1f), UiSide.Top, 1f, UiPalette.HeaderShade);
-        skin.DrawOutline(spriteBatch, in window, UiPalette.Hairline);
+        MoodLines.Hairline(spriteBatch, skin, in window, UiPalette.Hairline);
         DrawEmberLine(spriteBatch, skin, in window);
         if (close is UiButtonState.Hover or UiButtonState.Pressed)
         {
@@ -64,8 +64,8 @@ public static class UiWindowFrame
     {
         ArgumentNullException.ThrowIfNull(skin);
         DrawShadow(spriteBatch, skin, in box);
-        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
+        skin.DrawFill(spriteBatch, in box, skin.Mood.Glass(UiPalette.GlassWindow));
+        MoodLines.Hairline(spriteBatch, skin, in box, UiPalette.Hairline);
         DrawEmberLine(spriteBatch, skin, in box);
     }
 
@@ -85,7 +85,8 @@ public static class UiWindowFrame
     /// <param name="batch">The begun geometry batch.</param>
     /// <param name="box">The dialog's panel.</param>
     /// <param name="softShadows">Whether it casts a shadow (<see cref="UiPassRequests.SoftShadows"/>).</param>
-    public static void DrawDialog(GeometryBatch batch, in RectangleF box, bool softShadows)
+    /// <param name="mood">The mood the skin carries; none above ground.</param>
+    public static void DrawDialog(GeometryBatch batch, in RectangleF box, bool softShadows, UnderworldMood mood = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         Span<RectangleF> strips = stackalloc RectangleF[ShadowStrips];
@@ -95,10 +96,10 @@ public static class UiWindowFrame
             batch.FillRectangle(in strips[i], ShadowColor(i));
         }
 
-        batch.FillRectangle(in box, UiPalette.GlassWindow);
+        batch.FillRectangle(in box, mood.Glass(UiPalette.GlassWindow));
         batch.DrawRectangle(in box, UiPalette.Hairline, 1f);
-        batch.FillRectangle(new RectangleF(box.X, box.Y, box.Width, EmberHalf), UiPalette.EmberLight);
-        batch.FillRectangle(new RectangleF(box.X, box.Y + EmberHalf, box.Width, EmberHalf), UiPalette.EmberDark);
+        batch.FillRectangle(new RectangleF(box.X, box.Y, box.Width, EmberHalf), mood.Coal(UiPalette.EmberLight, 0));
+        batch.FillRectangle(new RectangleF(box.X, box.Y + EmberHalf, box.Width, EmberHalf), mood.Coal(UiPalette.EmberDark, 0));
     }
 
     // Three soft layers, widest and faintest last. Only what shows around the panel is filled, not the area under it.
@@ -146,7 +147,7 @@ public static class UiWindowFrame
 
     private static void DrawEmberLine(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF panel)
     {
-        skin.DrawEdge(spriteBatch, in panel, UiSide.Top, EmberHalf, UiPalette.EmberLight);
-        skin.DrawEdge(spriteBatch, new RectangleF(panel.X, panel.Y + EmberHalf, panel.Width, EmberHalf), UiSide.Top, EmberHalf, UiPalette.EmberDark);
+        MoodLines.Ember(spriteBatch, skin, in panel, EmberHalf, UiPalette.EmberLight);
+        MoodLines.Ember(spriteBatch, skin, new RectangleF(panel.X, panel.Y + EmberHalf, panel.Width, EmberHalf), EmberHalf, UiPalette.EmberDark);
     }
 }

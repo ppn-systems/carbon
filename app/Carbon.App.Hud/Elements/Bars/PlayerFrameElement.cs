@@ -23,7 +23,8 @@ internal sealed class PlayerFrameElement(HudSurface surface, ICharacterProfile p
             profile,
             f.Art,
             surface.QualityInUse == GraphicsQuality.Low ? 0f : f.AnimTime,
-            surface.Settings.Display.ReduceFlashes);
+            surface.Settings.Display.ReduceFlashes,
+            f.Skin.Mood);
 
     internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         _widget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, profile.ActiveCharacterName, f.BackgroundMouse, f.ViewportWidth, f.ViewportHeight);
