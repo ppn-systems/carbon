@@ -182,6 +182,49 @@ public sealed class SeaPlaceWorldTests : IDisposable
         piles.Max(pile => pile.CurrencyAmount).Should().BeInRange(1, piles.Min(pile => pile.CurrencyAmount) + 1);
     }
 
+    [Fact]
+    public async Task Quest_OfASeaChest_CountsOnOpeningAFilledOne_OncePerFilling()
+    {
+        (JourneyWorlds worlds, SeaSites sites, PlaceSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        SeaPlace place = Place(worlds, site);
+        (int x, int y) = sites.ChestTile(in site);
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("far_chest");
+
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Conflict);
+        FellAll(worlds, place);
+        worlds.Hero.Quest.Progress.Should().Be(0L, "beating the guards is not opening the chest");
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        worlds.Hero.Quest.Progress.Should().Be(1L);
+
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("far_chest");
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        worlds.Hero.Quest.Progress.Should().Be(0L, "the same filling counted already");
+
+        await EmptyAsync(worlds, x, y).ConfigureAwait(true);
+        _time.Advance(TimeSpan.FromHours(2));
+        StandClear(worlds, site);
+        Step(worlds, Second * 2);
+        FellAll(worlds, place);
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        worlds.Hero.Quest.Progress.Should().Be(1L, "a new filling counts again");
+    }
+
+    [Fact]
+    public async Task Quest_OfASeaChest_StillCountsAFillingOpenedBeforeTheQuestWasTaken()
+    {
+        (JourneyWorlds worlds, SeaSites sites, PlaceSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        (int x, int y) = sites.ChestTile(in site);
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("far_chest", accepted: false);
+        FellAll(worlds, Place(worlds, site));
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("far_chest");
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        worlds.Hero.Quest.Progress.Should().Be(1L);
+    }
+
     private static SeaPlace Place(JourneyWorlds worlds, PlaceSite site)
     {
         worlds.World.SeaWatches!.TryGet(site.TileX, site.TileY, out SeaPlace? place).Should().BeTrue();

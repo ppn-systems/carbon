@@ -19,7 +19,7 @@ internal sealed class WindowKeyboard
     private Vector2? _release;
 
     /// <summary>Returns <paramref name="input"/> with the keys the focus used turned into what they do.</summary>
-    public DesktopInputFrame Apply(in DesktopInputFrame input, IDeathSession death, HudOverlayRenderer hud, HudUiState state, int windowWidth, int windowHeight)
+    public DesktopInputFrame Apply(in DesktopInputFrame input, IDeathSession death, HudOverlay hud, HudState state, int windowWidth, int windowHeight)
     {
         if (_release is Vector2 release)
         {

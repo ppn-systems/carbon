@@ -25,7 +25,7 @@ internal sealed class TradeSaleCard
     private readonly CachedLabel<(string Name, int Level, int Version)>[] _names =
         CachedLabel<(string Name, int Level, int Version)>.Rows(TradeModalLayout.MaxSaleRows);
 
-    public void DrawSkin(in HudWindowFrame f, in TradeView view, TradeScrollBars bars)
+    public void DrawSkin(in WindowFrame f, in TradeView view, TradeScrollBars bars)
     {
         TradeModalLayout layout = view.Layout;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Sale);
@@ -51,7 +51,7 @@ internal sealed class TradeSaleCard
         TradeFooter.DrawSkin(in f, in view, TradeSide.Selling(in view));
     }
 
-    public void DrawIcons(in HudWindowFrame f, in TradeView view)
+    public void DrawIcons(in WindowFrame f, in TradeView view)
     {
         for (int i = 0; view.Sells && i < view.Layout.SaleRows; i++)
         {
@@ -60,7 +60,7 @@ internal sealed class TradeSaleCard
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in TradeView view)
+    public void DrawText(in WindowFrame f, in TradeView view)
     {
         TradeModalLayout layout = view.Layout;
         RectangleF caption = layout.SaleCaption;
@@ -108,9 +108,9 @@ internal sealed class TradeSaleCard
 
     private static float Middle(in RectangleF row) => row.Y + (row.Height * 0.5f);
 
-    private static float SumLeft(in HudWindowFrame f, in RectangleF row, long sum) =>
+    private static float SumLeft(in WindowFrame f, in RectangleF row, long sum) =>
         MathF.Floor(row.Right - UiMetrics.Space1 - MoneyText.Measure(f.Skin, f.Font, sum));
 
-    private static void Muted(in HudWindowFrame f, string text, float x, float y, float width) =>
+    private static void Muted(in WindowFrame f, string text, float x, float y, float width) =>
         TradeText.Draw(f.SpriteBatch, f.Font, text, x, y, width, UiPalette.TextMuted);
 }

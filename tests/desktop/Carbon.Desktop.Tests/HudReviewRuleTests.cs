@@ -43,11 +43,11 @@ public sealed class HudReviewRuleTests
     [Fact]
     public void Minimap_TakesTheDiscAndItsBezel_NotTheCorners()
     {
-        RectangleF map = HudColumnLayout.GetMinimapMapRect(1280);
+        RectangleF map = RightColumnLayout.GetMinimapMapRect(1280);
         Vector2 centre = new(map.Center.X, map.Center.Y);
 
         MinimapRadarWidget.ContainsPoint(centre, 1280).Should().BeTrue();
-        MinimapRadarWidget.ContainsPoint(new Vector2(map.Right + HudColumnLayout.MapBezel - 0.5f, centre.Y), 1280).Should().BeTrue("the bezel is the map's");
+        MinimapRadarWidget.ContainsPoint(new Vector2(map.Right + RightColumnLayout.MapBezel - 0.5f, centre.Y), 1280).Should().BeTrue("the bezel is the map's");
         MinimapRadarWidget.ContainsPoint(new Vector2(map.X + 4f, map.Y + 4f), 1280).Should().BeFalse("the corner is empty world");
         MinimapRadarWidget.ContainsPoint(new Vector2(map.Right - 4f, map.Bottom - 4f), 1280).Should().BeFalse();
     }

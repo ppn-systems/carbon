@@ -22,7 +22,7 @@ using Carbon.Items.Definitions;
 namespace Carbon.App.Hud.Windows.PlayerTabs;
 
 /// <summary>The player window's Inventory tab, with the creative catalog (ADR-078).</summary>
-public sealed class InventoryTab : HudPlayerTab, IInventoryHand
+public sealed class InventoryTab : PlayerTab, IInventoryHand
 {
     private readonly HudSurface _surface;
     private readonly InventoryModalWidget _widget;
@@ -59,7 +59,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     /// <summary>Puts a carried stack back without a request.</summary>
     internal void PutDown() => _input.Drag.PutDown();
 
-    internal void HandleInput(in HudWindowInput input) => _input.Handle(_combat, _inventory, _bag, _storage, in input);
+    internal void HandleInput(in WindowInput input) => _input.Handle(_combat, _inventory, _bag, _storage, in input);
 
     internal void CloseWindow() => this.Window!.Registry.Close(this.Window);
 
@@ -107,7 +107,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
 
     internal override int FocusPage => _widget.Question.State.IsOpen ? 4 : 0;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, _profile, _combat, _inventory, f.ViewportWidth, f.ViewportHeight, f.Mouse);
@@ -239,7 +239,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     internal override TextFieldBuffer? TextField =>
         this.IsCapturingText ? this.Creative.SearchInput : null;
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         if (this.Question.IsOpen)
         {
@@ -263,7 +263,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         InventoryPage page = _widget.PageAt(width, height);
         if (_widget.Question.State.IsOpen)

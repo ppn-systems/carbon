@@ -21,16 +21,16 @@ internal sealed class GameplayHotkeyRouter
     private readonly IWorldCombatView _combat;
     private readonly IPetSession _pets;
     private readonly IHeroRequests _hero;
-    private readonly HudOverlayRenderer _hud;
-    private readonly HudUiState _state;
+    private readonly HudOverlay _hud;
+    private readonly HudState _state;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
     /// <param name="combat">The locked target and rest.</param>
     /// <param name="pets">The pets their window shows.</param>
     /// <param name="hero">Sends what the keys ask of the hero.</param>
-    /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
+    /// <param name="hud">The HUD (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
-    public GameplayHotkeyRouter(IWorldCombatView combat, IPetSession pets, IHeroRequests hero, HudOverlayRenderer hud, HudUiState state)
+    public GameplayHotkeyRouter(IWorldCombatView combat, IPetSession pets, IHeroRequests hero, HudOverlay hud, HudState state)
     {
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
         _pets = pets ?? throw new ArgumentNullException(nameof(pets));
@@ -45,7 +45,7 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.EscapePressed)
         {
-            HudWindow? top = _state.Windows.Current;
+            InGameWindow? top = _state.Windows.Current;
             if (_state.Chat.InputLine.IsTyping)
             {
                 // ADR-058: Esc cancels the chat line first.

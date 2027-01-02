@@ -7,7 +7,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>The guild war panel at the top centre (ADR-097).</summary>
-internal sealed class GuildWarElement(HudSurface surface) : HudElementView
+internal sealed class GuildWarElement(HudSurface surface) : ElementView
 {
     private readonly GuildWarWidget _widget = new();
 
@@ -19,7 +19,7 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
             : PlateKind.None;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!surface.State.IsAlone && surface.State.GuildWar is { } war)
         {
@@ -27,7 +27,7 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (!surface.State.IsAlone && surface.State.GuildWar is { } war)
         {
@@ -35,7 +35,7 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!surface.State.IsAlone && surface.State.GuildWar is { } war)
         {

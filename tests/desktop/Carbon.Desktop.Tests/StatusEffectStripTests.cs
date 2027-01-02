@@ -35,9 +35,9 @@ public sealed class StatusEffectStripTests
 
         panel.Y.Should().Be(expectedTop, "the panel opens level with the strip, below the target card only when they would meet");
         Overlaps(panel, targetCard).Should().BeFalse("the locked target stays readable");
-        Overlaps(panel, HudColumnLayout.GetClockRect(width, showMinimap)).Should().BeFalse("the clock stays readable while the details are open");
-        Overlaps(panel, HudColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("so does the minimap");
-        Overlaps(panel, HudColumnLayout.GetStatusStripRect(width, showMinimap, StatusEffectStripLayout.MaxRows)).Should().BeFalse("and every icon row");
+        Overlaps(panel, RightColumnLayout.GetClockRect(width, showMinimap)).Should().BeFalse("the clock stays readable while the details are open");
+        Overlaps(panel, RightColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("so does the minimap");
+        Overlaps(panel, RightColumnLayout.GetStatusStripRect(width, showMinimap, StatusEffectStripLayout.MaxRows)).Should().BeFalse("and every icon row");
     }
 
     [Theory]
@@ -53,8 +53,8 @@ public sealed class StatusEffectStripTests
 
         (tooltip.X + tooltip.Width).Should().Be(plate.X - 8f);
         (tooltip.Y + (tooltip.Height * 0.5f)).Should().Be(icon.Y + (icon.Height * 0.5f), "the tooltip is level with the hovered icon");
-        Overlaps(tooltip, HudColumnLayout.GetClockRect(width, showMinimap: true)).Should().BeFalse("the clock's text would draw over the tooltip");
-        Overlaps(tooltip, HudColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("the tooltip never covers the minimap");
+        Overlaps(tooltip, RightColumnLayout.GetClockRect(width, showMinimap: true)).Should().BeFalse("the clock's text would draw over the tooltip");
+        Overlaps(tooltip, RightColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("the tooltip never covers the minimap");
         Overlaps(tooltip, plate).Should().BeFalse("nor the other icons");
     }
 

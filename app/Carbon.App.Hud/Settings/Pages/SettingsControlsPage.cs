@@ -35,7 +35,7 @@ internal sealed class SettingsControlsPage(UiSettingsStore store) : SettingsPage
     public override RectangleF RowRect(int index, float ox, float oy) =>
         index < KeyBindings.ActionCount ? GetControlRowRect(ox, oy, (GameAction)index) : GetControlsResetRect(ox, oy);
 
-    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public override void CollectStops(FocusTargets targets, float ox, float oy)
     {
         for (int i = 0; i <= KeyBindings.ActionCount; i++)
         {

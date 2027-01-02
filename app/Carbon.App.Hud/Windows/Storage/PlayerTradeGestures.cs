@@ -21,7 +21,7 @@ namespace Carbon.App.Hud.Windows.Storage;
 /// <param name="lockPause">Holds the Lock button back after its meaning changed.</param>
 /// <param name="clock">Client clock.</param>
 /// <param name="voice">Plays a moment of the trade.</param>
-internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState state, LockPause lockPause, TimeProvider clock, Action<PlayerTradeSfxCue> voice)
+internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudState state, LockPause lockPause, TimeProvider clock, Action<PlayerTradeSfxCue> voice)
 {
     private readonly TradeOfferDraft _draft = new();
     private readonly OfferInFlight _inFlight = new(clock);
@@ -29,7 +29,7 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
     /// <summary>Handles a press on <paramref name="current"/>, the trade the window holds.</summary>
     /// <returns><see langword="true"/> when the press cancelled the trade and closed the window.</returns>
     public bool Handle(IWorldEconomyView economy, IWorldInventoryView inventory, IPlayerTradeSession playerTrade, PlayerTradeView current,
-        in HudWindowInput input)
+        in WindowInput input)
     {
         if (!(input.LeftPressed || input.RightPressed))
         {

@@ -16,9 +16,9 @@ namespace Carbon.App.Scenes.InWorld;
 /// <summary>The features between players: what builds them, and the order they take a frame in.</summary>
 internal sealed class PlayerFeatures
 {
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
-    public PlayerFeatures(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options, Action<PlayerTradeSfxCue> tradeCue)
+    public PlayerFeatures(IWorldSession session, HudOverlay hud, AutomationOptions options, Action<PlayerTradeSfxCue> tradeCue)
     {
         _hud = hud;
         this.TradeRequests = new TradeRequests(session.PlayerTrade, hud, TimeProvider.System, tradeCue);

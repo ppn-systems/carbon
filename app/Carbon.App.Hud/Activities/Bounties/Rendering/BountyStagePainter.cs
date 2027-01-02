@@ -40,7 +40,7 @@ internal sealed class BountyStagePainter
     private (int Slot, bool Revealed) _shown = (-1, false);
     private float _came = -100f;
 
-    public void DrawGeometry(in HudWindowFrame f, in BountyPage page, BountyContractView c, in RectangleF stage, in ThingStageStyle style, float paidSince)
+    public void DrawGeometry(in WindowFrame f, in BountyPage page, BountyContractView c, in RectangleF stage, in ThingStageStyle style, float paidSince)
     {
         // What changes on the stage swells into place.
         if (_shown != (c.SlotIndex, page.Revealed))

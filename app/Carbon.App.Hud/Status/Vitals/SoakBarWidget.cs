@@ -31,12 +31,12 @@ internal sealed class SoakBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetSoakBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = BottomBarLayout.GetSoakBarRect(viewportWidth, viewportHeight);
         RectangleF plate = new(
             rect.X - PlatePadding,
-            rect.Y - HudBarLayout.JourneyBarHeight - PlatePadding,
+            rect.Y - BottomBarLayout.JourneyBarHeight - PlatePadding,
             rect.Width + (PlatePadding * 2f),
-            rect.Height + (HudBarLayout.JourneyBarHeight * 2f) + 3f + (PlatePadding * 2f));
+            rect.Height + (BottomBarLayout.JourneyBarHeight * 2f) + 3f + (PlatePadding * 2f));
         HudPlate.Draw(spriteBatch, skin, in plate);
     }
 
@@ -49,7 +49,7 @@ internal sealed class SoakBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetSoakBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = BottomBarLayout.GetSoakBarRect(viewportWidth, viewportHeight);
         MeterPainter.Draw(batch, in rect, progress, progress, default, in s_warm, 0f, MeterPainter.Rim);
     }
 
@@ -64,11 +64,11 @@ internal sealed class SoakBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetSoakBarRect(viewportWidth, viewportHeight);
-        RectangleF title = new(rect.X, rect.Y - HudBarLayout.JourneyBarHeight, rect.Width, HudBarLayout.JourneyBarHeight);
+        RectangleF rect = BottomBarLayout.GetSoakBarRect(viewportWidth, viewportHeight);
+        RectangleF title = new(rect.X, rect.Y - BottomBarLayout.JourneyBarHeight, rect.Width, BottomBarLayout.JourneyBarHeight);
         UiText.DrawCenteredText(
             spriteBatch, font, GameText.Get("spring.soaking"), title, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-        RectangleF hint = new(rect.X, rect.Bottom + 3f, rect.Width, HudBarLayout.JourneyBarHeight);
+        RectangleF hint = new(rect.X, rect.Bottom + 3f, rect.Width, BottomBarLayout.JourneyBarHeight);
         UiText.DrawCenteredText(
             spriteBatch, font, GameText.Get("spring.stay_still"), hint, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
     }

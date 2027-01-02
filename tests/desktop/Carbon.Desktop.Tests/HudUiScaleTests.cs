@@ -45,14 +45,14 @@ public sealed class HudUiScaleTests : IDisposable
 {
     private const float Step = 16f;
 
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly RecordingWorldSession _session = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public HudUiScaleTests()
     {
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _ui.Choice = null; // Auto, whatever the machine's settings.ini says
         _hud.Settings.Display.ShowMinimap = true; // Deterministic regardless of the machine's settings.ini
     }
@@ -85,7 +85,7 @@ public sealed class HudUiScaleTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void EveryHudWindow_FitsTheWindowAt1080p(string window)
+    public void EveryInGameWindow_FitsTheWindowAt1080p(string window)
     {
         this.Open(window);
         float left = float.MaxValue;
@@ -132,7 +132,7 @@ public sealed class HudUiScaleTests : IDisposable
             large.X.Should().BeApproximately(small.X * 1.5f, 0.01f);
             large.Y.Should().BeApproximately(small.Y * 1.5f, 0.01f);
 
-            HudWindowInput press = new(large, 1920, 1080, LeftPressed: true, LeftHeld: true);
+            WindowInput press = new(large, 1920, 1080, LeftPressed: true, LeftHeld: true);
             _hud.Input.DeliverInput(in press);
             _hud.InventoryTab.CarriedSlot.Should().Be(slot);
             _hud.PlayerWindow.PutDown();
@@ -257,7 +257,7 @@ public sealed class HudUiScaleTests : IDisposable
         flow.Stage.Ui.Resize(1920, 1080);
         _ = flow.Stage.Ui.Font;
 
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), flow.Stage.Ui);
+        using HudOverlay hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState(), flow.Stage.Ui);
         hud.UiScale.Should().BeSameAs(flow.Stage.Ui, "the world's HUD draws with the menus' scale");
         flow.Stage.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
         _ = hud.UiScale.Font;
@@ -296,7 +296,7 @@ public sealed class HudUiScaleTests : IDisposable
             _ui.Resize(1920, 1080);
             _ = _ui.Font;
             _ = _hud.Input.IsPointInActiveModal(slot, 1920, 1080);
-            HudWindowInput hover = new(slot, 1920, 1080);
+            WindowInput hover = new(slot, 1920, 1080);
             _ = _hud.Input.DeliverInput(in hover);
             _ = _hud.Elements.Hotbar.TryHitTestHotbar(slot, 1920, 1080, out _);
         });

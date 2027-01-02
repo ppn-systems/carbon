@@ -32,12 +32,12 @@ public sealed class MailRequestRecordTests : IDisposable
 
     private readonly SubstituteWorldSession _session = new();
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public MailRequestRecordTests()
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState(), time: _clock);
         _session.Inventory[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 4);
     }
 
@@ -99,13 +99,13 @@ public sealed class MailRequestRecordTests : IDisposable
     private string Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new WindowInput(drawn.Center, Width, Height, LeftPressed: true));
         return this.Asked();
     }
 
     private string Wheel(int step)
     {
-        this.Window.HandleInput(new HudWindowInput(new Vector2(Width * 0.5f, Height * 0.5f), Width, Height, Wheel: step));
+        this.Window.HandleInput(new WindowInput(new Vector2(Width * 0.5f, Height * 0.5f), Width, Height, Wheel: step));
         return this.Asked();
     }
 

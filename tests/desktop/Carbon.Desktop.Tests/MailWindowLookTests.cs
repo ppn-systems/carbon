@@ -35,7 +35,7 @@ public sealed class MailWindowLookTests : IDisposable
 
     private readonly SubstituteWorldSession _session = new();
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly MailContents _contents = new(
         0, 1, [new MailEntry(1UL, false, false, "Ann", "hi", 5L, 60, [])], 20L, 30L, 2, 100_000L);
 
@@ -45,7 +45,7 @@ public sealed class MailWindowLookTests : IDisposable
         _session.Inner.LocalPlayerGold.Returns(1_000L);
         _session.Inner.Mail.TryRead(default).ReturnsForAnyArgs(true);
         _session.Inner.Mail.TryClaim(default).ReturnsForAnyArgs(true);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState(), time: _clock);
         this.Window.Show(_contents);
     }
 
@@ -75,7 +75,7 @@ public sealed class MailWindowLookTests : IDisposable
     public void Send_WithoutARecipient_IsOffAndSaysWhy()
     {
         this.Window.View.Tab = MailTab.Write;
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
 
         this.Window.CollectFocus(targets, Width, Height);
         Enumerable.Range(0, targets.Count).Select(i => targets[i]).Should().NotContain(Layout.Send);
@@ -129,7 +129,7 @@ public sealed class MailWindowLookTests : IDisposable
         this.Window.View.Moments.Claim(_contents.Letters[0]);
         this.Window.Show(emptied);
         this.Window.View.Moments.Follow(emptied, 1f);
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
 
         this.Click(Layout.Delete);
         this.Window.CollectFocus(targets, Width, Height);
@@ -187,6 +187,6 @@ public sealed class MailWindowLookTests : IDisposable
     private void Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new WindowInput(drawn.Center, Width, Height, LeftPressed: true));
     }
 }

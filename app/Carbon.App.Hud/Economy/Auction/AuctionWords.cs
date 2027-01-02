@@ -13,7 +13,7 @@ namespace Carbon.App.Hud.Economy.Auction;
 /// <summary>A word on a line of the auction window: at its left, ending at a column, or centred; middle of the line.</summary>
 internal static class AuctionWords
 {
-    public static void Left(in HudWindowFrame f, string text, float x, in RectangleF line, ColorRgba color, float scale = UiMetrics.BodyScale)
+    public static void Left(in WindowFrame f, string text, float x, in RectangleF line, ColorRgba color, float scale = UiMetrics.BodyScale)
     {
         if (text.Length > 0)
         {
@@ -22,14 +22,14 @@ internal static class AuctionWords
         }
     }
 
-    public static void Right(in HudWindowFrame f, string text, float right, in RectangleF line, ColorRgba color) =>
+    public static void Right(in WindowFrame f, string text, float right, in RectangleF line, ColorRgba color) =>
         Left(in f, text, right - f.Font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale).Width, in line, color);
 
-    public static void Center(in HudWindowFrame f, string text, in RectangleF line, ColorRgba color) =>
+    public static void Center(in WindowFrame f, string text, in RectangleF line, ColorRgba color) =>
         Left(in f, text, line.X + ((line.Width - f.Font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale).Width) * 0.5f), in line, color);
 
     /// <summary>Centres <paramref name="text"/> on the line, cut at its width.</summary>
-    public static void Fitted(in HudWindowFrame f, string text, in RectangleF line, ColorRgba color)
+    public static void Fitted(in WindowFrame f, string text, in RectangleF line, ColorRgba color)
     {
         float width = MathF.Min(line.Width, f.Font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
         float y = MathF.Floor(line.Y + ((line.Height - (f.Font.LineHeight * UiMetrics.BodyScale)) * 0.5f));

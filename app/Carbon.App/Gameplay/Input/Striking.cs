@@ -20,7 +20,7 @@ internal sealed class Striking(
     IWorldTerrainView terrain,
     IWorldCombatView combat,
     IHeroRequests hero,
-    HudOverlayRenderer hud,
+    HudOverlay hud,
     PointerOverHud pointer) : IPressHandler
 {
     private bool _pressIsTheWorlds;

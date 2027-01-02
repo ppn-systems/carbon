@@ -128,7 +128,7 @@ internal sealed class CreaturePage
         return false;
     }
 
-    public static void CollectFocus(HudFocusTargets targets, CodexBestiaryLayout layout, in CreatureStudy study)
+    public static void CollectFocus(FocusTargets targets, CodexBestiaryLayout layout, in CreatureStudy study)
     {
         for (int i = 0; i < study.Places; i++)
         {

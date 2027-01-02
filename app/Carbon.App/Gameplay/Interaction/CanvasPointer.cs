@@ -12,7 +12,7 @@ namespace Carbon.App.Gameplay.Interaction;
 /// </summary>
 internal readonly record struct CanvasPointer(Vector2 Mouse, int Width, int Height)
 {
-    public static CanvasPointer Of(HudOverlayRenderer hud, Vector2 mouse, int windowWidth, int windowHeight)
+    public static CanvasPointer Of(HudOverlay hud, Vector2 mouse, int windowWidth, int windowHeight)
     {
         UiScaleState ui = hud.UiScale;
         ui.Resize(windowWidth, windowHeight);

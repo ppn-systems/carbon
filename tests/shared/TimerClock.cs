@@ -21,17 +21,12 @@ internal sealed class TimerClock(DateTimeOffset start) : TimeProvider
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        ManualTimer timer = new(callback, state, _now + dueTime);
-        lock (_timers)
-        {
-            _timers.Add(timer);
-        }
-
-        _ = _armed.Writer.TryWrite(true);
+        ManualTimer timer = new(this, callback, state);
+        this.Arm(timer, dueTime);
         return timer;
     }
 
-    /// <summary>Waits until something starts a delay on this clock.</summary>
+    /// <summary>Waits until something starts a delay on this clock, or starts one again.</summary>
     public Task NextTimerAsync() => Eventually.CompletesAsync(_armed.Reader.ReadAsync().AsTask(), "a delay is started on the clock");
 
     public void Advance(TimeSpan by)
@@ -50,11 +45,31 @@ internal sealed class TimerClock(DateTimeOffset start) : TimeProvider
         }
     }
 
-    private sealed class ManualTimer(TimerCallback callback, object? state, DateTimeOffset due) : ITimer
+    // A timer with no due time waits for nothing until it is given one.
+    private void Arm(ManualTimer timer, TimeSpan dueTime)
+    {
+        bool armed = dueTime != Timeout.InfiniteTimeSpan;
+        lock (_timers)
+        {
+            _ = _timers.Remove(timer);
+            if (armed)
+            {
+                timer.Due = _now + dueTime;
+                _timers.Add(timer);
+            }
+        }
+
+        if (armed)
+        {
+            _ = _armed.Writer.TryWrite(true);
+        }
+    }
+
+    private sealed class ManualTimer(TimerClock clock, TimerCallback callback, object? state) : ITimer
     {
         private bool _disposed;
 
-        public DateTimeOffset Due => due;
+        public DateTimeOffset Due { get; set; }
 
         public void Fire()
         {
@@ -64,7 +79,16 @@ internal sealed class TimerClock(DateTimeOffset start) : TimeProvider
             }
         }
 
-        public bool Change(TimeSpan dueTime, TimeSpan period) => !_disposed;
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            if (_disposed)
+            {
+                return false;
+            }
+
+            clock.Arm(this, dueTime);
+            return true;
+        }
 
         public void Dispose() => _disposed = true;
 

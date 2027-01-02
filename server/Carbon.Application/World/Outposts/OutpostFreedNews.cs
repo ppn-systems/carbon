@@ -8,6 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Outposts;
@@ -34,6 +35,7 @@ internal sealed class OutpostFreedNews(
             if (place.Fighters.Contains(state.SourceCharacter.Id))
             {
                 deeds.RecordDeed(state, AchievementDeed.OutpostFreed, (uint)place.Site.Kind);
+                deeds.RecordQuestDeed(state, PlayerDeed.Outpost, 0U);
             }
 
             if (simulation.Entities.HasTransform(state.Entity) &&

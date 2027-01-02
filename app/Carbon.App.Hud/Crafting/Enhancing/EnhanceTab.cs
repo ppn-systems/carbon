@@ -148,7 +148,7 @@ internal sealed class EnhanceTab : IForgeTab
         _vfx.BeginCharge(_attempts.Count);
     }
 
-    public void CollectFocus(HudFocusTargets targets, in ForgeContext context)
+    public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
         EnhancePlan plan = this.Plan(in context);

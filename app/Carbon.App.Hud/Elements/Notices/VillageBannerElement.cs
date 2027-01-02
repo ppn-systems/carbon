@@ -12,7 +12,7 @@ using Carbon.Maps.Data;
 namespace Carbon.App.Hud.Elements.Notices;
 
 /// <summary>The banner of a village the hero walks into (ADR-152 D5).</summary>
-internal sealed class VillageBannerElement(HudSurface surface, IWorldTerrainView terrain, TimeProvider? clock = null) : HudElementView, ITopBanner
+internal sealed class VillageBannerElement(HudSurface surface, IWorldTerrainView terrain, TimeProvider? clock = null) : ElementView, ITopBanner
 {
     private readonly VillageBannerWidget _widget = new();
     private readonly HeroVillage _hero = new();
@@ -31,7 +31,7 @@ internal sealed class VillageBannerElement(HudSurface surface, IWorldTerrainView
         return this.Waits || this.IsHeld ? 0f : _widget.VisibleBottom;
     }
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         if (!this.Waits)
         {
@@ -53,7 +53,7 @@ internal sealed class VillageBannerElement(HudSurface surface, IWorldTerrainView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (!this.Waits && !this.IsHeld)
         {

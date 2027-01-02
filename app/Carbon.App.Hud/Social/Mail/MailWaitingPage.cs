@@ -17,9 +17,9 @@ internal sealed class MailWaitingPage
     private const float EnvelopeWidth = 98f;
     private const float FlapStart = 0.3f;
 
-    public static void DrawSkin(in HudWindowFrame f, in MailLayout layout) => ThingStage.DrawWell(f.SpriteBatch, f.Skin, layout.Stage);
+    public static void DrawSkin(in WindowFrame f, in MailLayout layout) => ThingStage.DrawWell(f.SpriteBatch, f.Skin, layout.Stage);
 
-    public static void DrawEnvelope(in HudWindowFrame f, in MailLayout layout, MailViewState view, bool sealedShown, bool parcel)
+    public static void DrawEnvelope(in WindowFrame f, in MailLayout layout, MailViewState view, bool sealedShown, bool parcel)
     {
         Vector2 center = new(layout.Stage.Center.X, layout.Stage.Y + MathF.Round(layout.Stage.Height * 0.58f));
         ThingStage.DrawLight(
@@ -41,6 +41,6 @@ internal sealed class MailWaitingPage
         }
     }
 
-    public static void DrawText(in HudWindowFrame f, in MailLayout layout, MailViewState view) =>
+    public static void DrawText(in WindowFrame f, in MailLayout layout, MailViewState view) =>
         MailWords.Center(in f, view.Labels.Waiting, layout.StageLine, UiPalette.TextPrimary);
 }

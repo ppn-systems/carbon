@@ -36,11 +36,11 @@ internal sealed class SkillStripView
     /// Draws the strip. An empty slot has a ground and an edge of its own; while the chosen skill may be put in a slot
     /// (<paramref name="open"/>), the empty ones are edged in faded ember and the one under the pointer in full ember.
     /// </summary>
-    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, ushort[] equipped, bool open)
+    public void DrawSkin(in WindowFrame f, in SkillWindowLayout layout, SkillBook book, ushort[] equipped, bool open)
     {
         RectangleF strip = layout.Strip;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in strip);
-        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        for (int i = 0; i < BottomBarLayout.SkillBarSlotCount; i++)
         {
             RectangleF slot = layout.BarSlot(i);
             bool hover = open && f.Mouse is { } at && slot.Contains(at);
@@ -59,9 +59,9 @@ internal sealed class SkillStripView
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, ushort[] equipped, bool open)
+    public void DrawGeometry(in WindowFrame f, in SkillWindowLayout layout, SkillBook book, ushort[] equipped, bool open)
     {
-        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        for (int i = 0; i < BottomBarLayout.SkillBarSlotCount; i++)
         {
             RectangleF slot = layout.BarSlot(i);
             if (book.Find(equipped[i]) is { } skill)
@@ -85,14 +85,14 @@ internal sealed class SkillStripView
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, ushort[] equipped)
+    public void DrawText(in WindowFrame f, in SkillWindowLayout layout, ushort[] equipped)
     {
         RectangleF strip = layout.Strip;
         float left = strip.X + layout.Units(UiMetrics.Space3);
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, GameText.Get("hud.skills.strip"), new Vector2(left, strip.Y + MathF.Round(strip.Height * 0.5f) - 9f),
             layout.BarSlot(0).X - left - UiMetrics.Space2, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        for (int i = 0; i < BottomBarLayout.SkillBarSlotCount; i++)
         {
             RectangleF slot = layout.BarSlot(i);
             f.SpriteBatch.DrawOutlinedString(

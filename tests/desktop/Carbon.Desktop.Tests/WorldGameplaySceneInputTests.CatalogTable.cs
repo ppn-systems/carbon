@@ -63,9 +63,9 @@ public sealed partial class WorldGameplaySceneInputTests
         _fake.Inventory[0] = new ItemSlot(160U, 5);
         _fake.Inventory[1] = new ItemSlot(160U, 3);
         this.Press(Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
         this.Hud.IsCreativeMode = true;
-        CreativeCatalogState catalog = _scene.HudRenderer!.InventoryTab.Creative;
+        CreativeCatalogState catalog = _scene.HudOverlay!.InventoryTab.Creative;
         catalog.ActiveCategory = tab;
         PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: true);
         IReadOnlyList<Items.Definitions.ItemCatalogEntry> items = catalog.GetFilteredItems(_fake.Inner.Items.Rules.ItemCatalog);
@@ -73,7 +73,7 @@ public sealed partial class WorldGameplaySceneInputTests
         if (carrying == Carrying.Bag)
         {
             this.Click(MouseButton.Left, Centre(InventoryModalLayout.GetSlotRect(in layout, 1)));
-            _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(1);
+            _scene.HudOverlay!.InventoryTab.CarriedSlot.Should().Be(1);
         }
         else if (carrying != Carrying.Nothing)
         {
@@ -132,9 +132,9 @@ public sealed partial class WorldGameplaySceneInputTests
             effects.Add(string.Create(CultureInfo.InvariantCulture, $"carry={id}x{catalog.CarriedQuantity}"));
         }
 
-        if (_scene.HudRenderer!.InventoryTab.CarriedSlot >= 0)
+        if (_scene.HudOverlay!.InventoryTab.CarriedSlot >= 0)
         {
-            effects.Add(string.Create(CultureInfo.InvariantCulture, $"bag={_scene.HudRenderer!.InventoryTab.CarriedSlot}"));
+            effects.Add(string.Create(CultureInfo.InvariantCulture, $"bag={_scene.HudOverlay!.InventoryTab.CarriedSlot}"));
         }
 
         if (catalog.ActiveCategory != tab)
@@ -147,12 +147,12 @@ public sealed partial class WorldGameplaySceneInputTests
             effects.Add("search");
         }
 
-        if (_scene.HudRenderer!.InventoryTab.Question.IsOpen)
+        if (_scene.HudOverlay!.InventoryTab.Question.IsOpen)
         {
             effects.Add("dialog");
         }
 
-        if (!_scene.HudRenderer!.PlayerWindow.IsOpen)
+        if (!_scene.HudOverlay!.PlayerWindow.IsOpen)
         {
             effects.Add("closed");
         }

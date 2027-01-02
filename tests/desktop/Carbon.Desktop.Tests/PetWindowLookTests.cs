@@ -36,14 +36,14 @@ public sealed class PetWindowLookTests : IDisposable
     private readonly SubstituteWorldSession _session = new();
     private readonly ManualClock _clock = new();
     private readonly IPetSession _pets = Substitute.For<IPetSession>();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public PetWindowLookTests()
     {
         _pets.View.Returns(View(1U, PetResult.None, s_pet, s_pet));
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.Pets.Returns(_pets);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState(), time: _clock);
         this.Window.Open(_session.Pets);
     }
 
@@ -60,7 +60,7 @@ public sealed class PetWindowLookTests : IDisposable
     [Fact]
     public void Feed_WithAnEmptyHand_IsOff()
     {
-        _ = this.Window.HandlePointer(new HudWindowInput(Layout.Feed.Center, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new WindowInput(Layout.Feed.Center, Width, Height, LeftPressed: true));
 
         _pets.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
         this.Focus().Should().NotContain(Layout.Feed);
@@ -139,7 +139,7 @@ public sealed class PetWindowLookTests : IDisposable
     }
 
     private void Press(System.Numerics.Vector2 at) =>
-        _ = this.Window.HandlePointer(new HudWindowInput(at, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new WindowInput(at, Width, Height, LeftPressed: true));
 
     [Fact]
     public void APetIsLarger_FromTheLevelsTheWorldDrawsItLargerFrom()
@@ -151,7 +151,7 @@ public sealed class PetWindowLookTests : IDisposable
 
     private RectangleF[] Focus()
     {
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         this.Window.CollectFocus(targets, Width, Height);
         return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
     }

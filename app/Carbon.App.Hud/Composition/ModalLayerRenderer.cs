@@ -13,14 +13,14 @@ namespace Carbon.App.Hud.Composition;
 /// The modal pass of the HUD: draws the open (or closing) window over its scrim, moved and veiled as
 /// <see cref="ModalTransition"/> says.
 /// </summary>
-internal sealed class ModalLayerRenderer(HudWindowRegistry windows)
+internal sealed class ModalLayerRenderer(WindowRegistry windows)
 {
     /// <summary>Draws the window of <paramref name="frame"/> if one is open or still leaving.</summary>
     /// <param name="frame">The frame's inputs; its <c>ScreenProj</c> and <c>TransitionAlpha</c> are filled in here.</param>
-    public void Render(in HudWindowFrame frame)
+    public void Render(in WindowFrame frame)
     {
         ModalTransition transition = windows.Transition;
-        if (!windows.IsCovering || windows.Displayed is not HudWindow window)
+        if (!windows.IsCovering || windows.Displayed is not InGameWindow window)
         {
             return;
         }
@@ -34,7 +34,7 @@ internal sealed class ModalLayerRenderer(HudWindowRegistry windows)
         this.DrawVeil(in frame, in panel, transition.Veil);
     }
 
-    private void DrawVeil(in HudWindowFrame frame, in Matrix4x4 panel, float veil)
+    private void DrawVeil(in WindowFrame frame, in Matrix4x4 panel, float veil)
     {
         RectangleF area = frame.Skin.Requests.Footprint.Area;
         if (veil <= 0f || area.Width <= 0f)

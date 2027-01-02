@@ -26,7 +26,7 @@ namespace Carbon.App.Gameplay.PlayerTrade;
 /// <param name="hud">HUD that draws the trade UI.</param>
 /// <param name="mode">What is to be on screen, or <see langword="null"/> for no automation.</param>
 /// <param name="clock">Client clock.</param>
-internal sealed class PlayerTradeCaptureAutomation(IWorldTerrainView terrain, IWorldInventoryView inventory, IWorldEconomyView economy, IPlayerTradeSession trade, HudOverlayRenderer hud, string? mode, TimeProvider clock)
+internal sealed class PlayerTradeCaptureAutomation(IWorldTerrainView terrain, IWorldInventoryView inventory, IWorldEconomyView economy, IPlayerTradeSession trade, HudOverlay hud, string? mode, TimeProvider clock)
 {
     private const int LinesOffered = 3;
 
@@ -38,7 +38,7 @@ internal sealed class PlayerTradeCaptureAutomation(IWorldTerrainView terrain, IW
     /// Gets whether what <paramref name="mode"/> names is on screen: a targeted player (<c>target</c>), also with their
     /// request (<c>invite</c>), or both offers in a locked trade (<c>accept</c>). Other modes name nothing.
     /// </summary>
-    public static bool IsSceneShown(string? mode, HudUiState state, IPlayerTradeSession trade) => mode switch
+    public static bool IsSceneShown(string? mode, HudState state, IPlayerTradeSession trade) => mode switch
     {
         "target" => state.PlayerTargets.Count > 0,
         "invite" => state.PlayerTargets.Count > 0 && state.TradeInvites.Count > 0,

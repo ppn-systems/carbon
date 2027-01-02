@@ -54,7 +54,7 @@ internal sealed class AuctionBuyPane
         _short = _shortfall > 0L ? GameText.Format("auction.short", new TextArg("gold", _shortfall)) : string.Empty;
     }
 
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
     {
         if (_entry is not { } entry)
         {
@@ -79,7 +79,7 @@ internal sealed class AuctionBuyPane
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
     {
         if (_entry is not { } entry)
         {
@@ -112,7 +112,7 @@ internal sealed class AuctionBuyPane
             this.State(in f, in buy, entry, pointerDown));
     }
 
-    private UiButtonState State(in HudWindowFrame f, in RectangleF buy, AuctionEntry entry, bool pointerDown) =>
+    private UiButtonState State(in WindowFrame f, in RectangleF buy, AuctionEntry entry, bool pointerDown) =>
         UiButton.Resolve(in buy, f.Mouse, pointerDown, entry.Gold <= _economy.LocalPlayerGold);
 
     // What one of a stack costs, rounded up so that it never reads cheaper than it is.
@@ -126,7 +126,7 @@ internal sealed class AuctionBuyPane
         return line with { Y = line.Y + 8f };
     }
 
-    private static void Amount(in HudWindowFrame f, in RectangleF line, string key, long gold, ColorRgba color)
+    private static void Amount(in WindowFrame f, in RectangleF line, string key, long gold, ColorRgba color)
     {
         AuctionWords.Left(in f, GameText.Get(key), line.X, in line, color);
         MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, gold, AuctionPrices.RightOf(in f, in line, gold), diamond: false);

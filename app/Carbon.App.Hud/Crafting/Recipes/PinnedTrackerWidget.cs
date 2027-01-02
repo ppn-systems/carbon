@@ -23,7 +23,7 @@ namespace Carbon.App.Hud.Crafting.Recipes;
 /// </summary>
 internal sealed class PinnedTrackerWidget(PinnedCards cards)
 {
-    private const float Width = HudColumnLayout.ColumnWidth;
+    private const float Width = RightColumnLayout.ColumnWidth;
 
     /// <summary>The size of a card's lines.</summary>
     internal const float TextScale = 0.82f;
@@ -31,7 +31,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     /// <summary>The room of a card's lines.</summary>
     internal const float TextWidth = Width - 20f;
 
-    private const float LineHeight = HudColumnLayout.PinLineHeight;
+    private const float LineHeight = RightColumnLayout.PinLineHeight;
     private const float Side = 10f;
     private const float LitPeak = 90f;
     private const float FlashShare = 0.35f;
@@ -48,17 +48,17 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     private const float TooltipGap = 8f;
 
     /// <summary>Space above the first recipe and under the last one.</summary>
-    internal const float Padding = HudColumnLayout.PinPadding;
+    internal const float Padding = RightColumnLayout.PinPadding;
 
     /// <summary>Height of a recipe that shows its title line only.</summary>
-    internal const float TitleHeight = HudColumnLayout.PinTitleHeight;
+    internal const float TitleHeight = RightColumnLayout.PinTitleHeight;
 
     private (int Pin, int Cell) _hover = (-1, -1);
 
     /// <summary>Gets cell <paramref name="index"/> of a recipe whose first line starts at <paramref name="top"/>.</summary>
     internal static RectangleF CellRect(int viewportWidth, float top, int index)
     {
-        float x = HudColumnLayout.GetCardRect(viewportWidth, top, 0f).X + Side;
+        float x = RightColumnLayout.GetCardRect(viewportWidth, top, 0f).X + Side;
         return new RectangleF(x + (index * CellPitch), top + (2f * LineHeight) + 1f, CellPitch, RowHeight - 1f);
     }
 
@@ -73,7 +73,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     /// <summary>Gets the height of the recipe <paramref name="index"/> when it shows in full.</summary>
     internal float FullHeight(int index) => HeightOf(cards[index]);
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, HudColumnFit fit, Vector2? mouse, int viewportWidth, float top, bool reduceFlashes = false)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, RightColumnFit fit, Vector2? mouse, int viewportWidth, float top, bool reduceFlashes = false)
     {
         _hover = (-1, -1);
         if (cards.Count == 0 || fit.PinnedHeight <= 0f)
@@ -81,19 +81,19 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
             return;
         }
 
-        RectangleF card = HudColumnLayout.GetCardRect(viewportWidth, top, fit.PinnedHeight);
+        RectangleF card = RightColumnLayout.GetCardRect(viewportWidth, top, fit.PinnedHeight);
         HudPlate.Draw(spriteBatch, skin, in card);
         float y = top + Padding;
-        for (int i = 0; i < cards.Count && fit.Pin(i) != HudPinShape.Hidden; i++)
+        for (int i = 0; i < cards.Count && fit.Pin(i) != PinnedRecipeShape.Hidden; i++)
         {
-            float height = fit.Pin(i) == HudPinShape.Full ? HeightOf(cards[i]) : TitleHeight;
+            float height = fit.Pin(i) == PinnedRecipeShape.Full ? HeightOf(cards[i]) : TitleHeight;
             if (cards[i].Lit > 0f)
             {
-                skin.DrawFill(spriteBatch, new RectangleF(card.X, y, card.Width, LineHeight), HudCardColors.Good.WithAlpha(LitAlpha(cards[i].Lit, reduceFlashes)));
+                skin.DrawFill(spriteBatch, new RectangleF(card.X, y, card.Width, LineHeight), CardColors.Good.WithAlpha(LitAlpha(cards[i].Lit, reduceFlashes)));
             }
 
-            skin.DrawFill(spriteBatch, new RectangleF(card.X, y, HudPlate.EdgeWidth, height - 4f), cards[i].Ready ? HudCardColors.Good : HudCardColors.Brass);
-            if (fit.Pin(i) == HudPinShape.Full && mouse is { } at)
+            skin.DrawFill(spriteBatch, new RectangleF(card.X, y, HudPlate.EdgeWidth, height - 4f), cards[i].Ready ? CardColors.Good : CardColors.Brass);
+            if (fit.Pin(i) == PinnedRecipeShape.Full && mouse is { } at)
             {
                 for (int k = 0; k < cards[i].IngredientCount; k++)
                 {
@@ -113,7 +113,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     }
 
     /// <summary>Draws the icons of the ingredients.</summary>
-    public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, HudColumnFit fit, int viewportWidth, float top, float time, GraphicsQuality quality)
+    public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, RightColumnFit fit, int viewportWidth, float top, float time, GraphicsQuality quality)
     {
         if (art is null || cards.Count == 0 || fit.PinnedHeight <= 0f)
         {
@@ -121,10 +121,10 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
         }
 
         float y = top + Padding;
-        for (int i = 0; i < cards.Count && fit.Pin(i) != HudPinShape.Hidden; i++)
+        for (int i = 0; i < cards.Count && fit.Pin(i) != PinnedRecipeShape.Hidden; i++)
         {
             PinnedCard card = cards[i];
-            if (fit.Pin(i) == HudPinShape.Title)
+            if (fit.Pin(i) == PinnedRecipeShape.Title)
             {
                 y += TitleHeight;
                 continue;
@@ -144,18 +144,18 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, HudColumnFit fit, int viewportWidth, float top)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, RightColumnFit fit, int viewportWidth, float top)
     {
-        float x = HudColumnLayout.GetCardRect(viewportWidth, top, 0f).X + Side;
+        float x = RightColumnLayout.GetCardRect(viewportWidth, top, 0f).X + Side;
         float width = TextWidth;
         float y = top + Padding;
         ColorRgba outline = UiPalette.TextOutline;
-        for (int i = 0; i < cards.Count && fit.Pin(i) != HudPinShape.Hidden; i++)
+        for (int i = 0; i < cards.Count && fit.Pin(i) != PinnedRecipeShape.Hidden; i++)
         {
             PinnedCard card = cards[i];
-            float titleWidth = fit.More > 0 && fit.NotePin == i ? width - HudColumnMoreNote.Room : width;
-            UiText.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), titleWidth, card.Ready ? HudCardColors.Good : HudCardColors.Brass, outline, TextScale);
-            if (fit.Pin(i) == HudPinShape.Title)
+            float titleWidth = fit.More > 0 && fit.NotePin == i ? width - RightColumnMoreNote.Room : width;
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), titleWidth, card.Ready ? CardColors.Good : CardColors.Brass, outline, TextScale);
+            if (fit.Pin(i) == PinnedRecipeShape.Title)
             {
                 y += TitleHeight;
                 continue;
@@ -168,7 +168,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
                 RectangleF cell = CellRect(viewportWidth, y, k);
                 // The cell of the rest has no icon: its number stands where one would.
                 float down = ingredient.ItemId == 0 ? (IconSize - CountHeight) * 0.5f : IconSize + 1f;
-                ColorRgba color = ingredient.Met ? HudCardColors.Good : UiPalette.TextPrimary;
+                ColorRgba color = ingredient.Met ? CardColors.Good : UiPalette.TextPrimary;
                 DrawCount(spriteBatch, font, ingredient.Count, in cell, down, color);
                 if (ingredient.Under.Length > 0)
                 {
@@ -179,7 +179,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
             if (_hover.Pin == i && _hover.Cell < card.IngredientCount)
             {
                 RectangleF cell = CellRect(viewportWidth, y, _hover.Cell);
-                RectangleF column = HudColumnLayout.GetCardRect(viewportWidth, top, 0f);
+                RectangleF column = RightColumnLayout.GetCardRect(viewportWidth, top, 0f);
                 RectangleF tip = TooltipRect(font, card.Ingredients[_hover.Cell].Name, in column, in cell);
                 spriteBatch.DrawOutlinedString(font, card.Ingredients[_hover.Cell].Name, new Vector2(tip.X + 8f, tip.Y + 4f), UiPalette.TextPrimary, outline, TextScale);
             }

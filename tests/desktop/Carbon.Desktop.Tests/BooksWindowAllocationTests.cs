@@ -117,7 +117,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         QuestModalWidget widget = new(_world.Quests, _world, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = QuestWindowLayout.Panel(Width, Height);
         RectangleF list = QuestWindowLayout.List(in panel);
-        HudWindowFrame frame = this.Frame(new Vector2(list.X + 20f, list.Y + 12f)) with { AnimTime = 0.5f };
+        WindowFrame frame = this.Frame(new Vector2(list.X + 20f, list.Y + 12f)) with { AnimTime = 0.5f };
         QuestCatalog catalog = _world.Quests.Catalog;
         QuestPage? page = new QuestPage(
             catalog[duringItsMoment ? 2 : 3], !duringItsMoment, 0UL, PointerDown: false, AskingToSkip: false, default,
@@ -150,7 +150,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         BountyBoardModalWidget widget = new(_world, _world, _world.Bounties);
         RectangleF panel = BountyBoardLayout.Panel(Width, Height);
         RectangleF poster = BountyBoardLayout.Poster(in panel, 1);
-        HudWindowFrame frame = this.Frame(new Vector2(poster.X + 20f, poster.Y + 20f)) with { AnimTime = 0.5f };
+        WindowFrame frame = this.Frame(new Vector2(poster.X + 20f, poster.Y + 20f)) with { AnimTime = 0.5f };
         BountyBoardView board = _world.Bounties.Board;
         BountyPage page = BountyPage.Of(in board, new BountyChoice(), new BountyHandIn());
         if (duringItsMoment)
@@ -179,7 +179,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         TowerModalWidget widget = new(_world.Tower, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
         RectangleF row = TowerWindowLayout.Row(in panel, 1);
-        HudWindowFrame frame = this.Frame(new Vector2(row.X + 20f, row.Y + 12f));
+        WindowFrame frame = this.Frame(new Vector2(row.X + 20f, row.Y + 12f));
 
         this.Allocated(() => widget.Render(in frame, pointerDown: false)).Should().Be(0L);
     }
@@ -192,7 +192,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         RiftModalWidget widget = new(_world.Rift, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
         RectangleF member = RiftWindowLayout.Member(in panel, 1);
-        HudWindowFrame frame = this.Frame(new Vector2(member.X + 20f, member.Y + 8f));
+        WindowFrame frame = this.Frame(new Vector2(member.X + 20f, member.Y + 8f));
 
         _world.Rift.View.Phase.Should().Be(RiftPhase.Offer);
         this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
@@ -206,7 +206,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         RiftModalWidget widget = new(_world.Rift, _world, new ItemCardFactory(_world, _world));
         widget.ReadWhoGoes(null, "An", "skyhaven");
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
-        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 160f));
+        WindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 160f));
 
         (_world.Rift.View.Phase, _world.Rift.View.HasProgress).Should().Be((RiftPhase.None, true));
         this.Allocated(() => widget.Render(in frame, 5, pointerDown: false)).Should().Be(0L);
@@ -229,7 +229,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         _world.Feature<RiftSession>().OnStatus(offer);
         RiftModalWidget widget = new(_world.Rift, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
-        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 130f));
+        WindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 130f));
 
         this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
     }
@@ -246,7 +246,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         RiftModalWidget widget = new(_world.Rift, _world, new ItemCardFactory(_world, _world));
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
         RectangleF reward = RiftWindowLayout.Reward(in panel);
-        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 8f, reward.Center.Y));
+        WindowFrame frame = this.Frame(new Vector2(panel.X + 8f, reward.Center.Y));
 
         (_world.Rift.View.Phase, _world.Rift.View.Shards).Should().Be((RiftPhase.Ended, 5));
         this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
@@ -266,11 +266,11 @@ public sealed class BooksWindowAllocationTests : IDisposable
             },
         };
         this._world.Parts.Services.Pets.OnStatus(status);
-        PetModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), new ManualClock(), _world.Pets, _world, _world);
+        PetModalWidget widget = new(new HudSurface(new HudState(), PlayerFiles.InMemory(), null!), new ManualClock(), _world.Pets, _world, _world);
         PetChoice choice = new(new ManualClock());
         choice.Open(_world.Pets.View);
         RectangleF cell = PetWindowLayout.For(Width, Height).Cell(1);
-        HudWindowFrame frame = this.Frame(cell.Center);
+        WindowFrame frame = this.Frame(cell.Center);
 
         this.Allocated(() => widget.Render(in frame, choice, pointerDown: false))
             .Should().Be(0L);
@@ -283,7 +283,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         status.Pets = pets;
         this._world.Parts.Services.Pets.OnStatus(status);
         widget.Render(in frame, choice, pointerDown: false);
-        HudWindowFrame later = frame with { AnimTime = frame.AnimTime + (PetMoments.FedSeconds * 0.5f) };
+        WindowFrame later = frame with { AnimTime = frame.AnimTime + (PetMoments.FedSeconds * 0.5f) };
         this.Allocated(() => widget.Render(in later, choice, pointerDown: false)).Should().Be(0L);
         widget.Moments.Result.Should().Be(PetResult.Fed);
 
@@ -295,7 +295,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         this._world.Parts.Services.Pets.OnStatus(status);
         widget.Render(in frame, choice, pointerDown: false);
         widget.Moments.Result.Should().Be(PetResult.LevelUp);
-        HudWindowFrame ringing = frame with { AnimTime = frame.AnimTime + (PetMoments.LevelSeconds * 0.5f) };
+        WindowFrame ringing = frame with { AnimTime = frame.AnimTime + (PetMoments.LevelSeconds * 0.5f) };
         this.Allocated(() => widget.Render(in ringing, choice, pointerDown: false)).Should().Be(0L);
         widget.Moments.Result.Should().Be(PetResult.LevelUp);
     }
@@ -305,10 +305,10 @@ public sealed class BooksWindowAllocationTests : IDisposable
     {
         using PetsChangedEvent status = new() { Presence = PetPresence.None, ActiveSlot = byte.MaxValue };
         this._world.Parts.Services.Pets.OnStatus(status);
-        PetModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), new ManualClock(), _world.Pets, _world, _world);
+        PetModalWidget widget = new(new HudSurface(new HudState(), PlayerFiles.InMemory(), null!), new ManualClock(), _world.Pets, _world, _world);
         PetChoice choice = new(new ManualClock());
         choice.Open(_world.Pets.View);
-        HudWindowFrame frame = this.Frame(Vector2.Zero);
+        WindowFrame frame = this.Frame(Vector2.Zero);
 
         this.Allocated(() => widget.Render(in frame, choice, pointerDown: false)).Should().Be(0L);
     }
@@ -356,7 +356,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
 
         for (float time = 0f; time < 1f; time += 0.1f)
         {
-            HudWindowFrame frame = this.Frame(mouse) with { AnimTime = time };
+            WindowFrame frame = this.Frame(mouse) with { AnimTime = time };
             widget.Render(in frame, pointerDown: false);
         }
     }
@@ -364,7 +364,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     private static RiftChangedEvent Offer() =>
         new() { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, SecondsLeft = 30, MemberCount = 2, Member0 = "An", Member1 = "Binh", AgreedMask = 1 };
 
-    private HudWindowFrame Frame(Vector2 mouse) =>
+    private WindowFrame Frame(Vector2 mouse) =>
         new(null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f);
 
     // What 50 frames allocate once the window is in steady state.

@@ -53,7 +53,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
         _sendOut.Reset();
     }
 
-    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public override void CollectStops(FocusTargets targets, float ox, float oy)
     {
         for (int row = 0; this.Context.CopyText is not null && row < this.AddressCount; row++)
         {

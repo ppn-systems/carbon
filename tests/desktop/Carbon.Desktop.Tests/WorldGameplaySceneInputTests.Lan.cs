@@ -36,7 +36,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Click(MouseButton.Left, question.Confirm.Center);
 
         _localWorld.Received(1).TrySetLanOpen(true);
-        _scene.HudRenderer!.SettingsWindow.Widget.CurrentPage.Should().Be(SettingsPage.Lan);
+        _scene.HudOverlay!.SettingsWindow.Widget.CurrentPage.Should().Be(SettingsPage.Lan);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed partial class WorldGameplaySceneInputTests
             LanDoorState.Open, ["binh"], [new LanAddress(AddressOrigin.LocalNetwork, "192.168.1.20")], 57210));
         _context.Window.TrySetClipboard(Arg.Any<string>()).Returns(true);
         double now = 100.0;
-        _scene.HudRenderer!.SettingsWindow.Widget.Clock = () => now;
+        _scene.HudOverlay!.SettingsWindow.Widget.Clock = () => now;
         this.Press(Key.Escape);
         this.Release();
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isOwnWorld: true);

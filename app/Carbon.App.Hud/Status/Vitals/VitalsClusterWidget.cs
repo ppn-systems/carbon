@@ -22,7 +22,7 @@ namespace Carbon.App.Hud.Status.Vitals;
 internal sealed class VitalsClusterWidget
 {
     /// <summary>Height of the vitals row.</summary>
-    internal const float RowHeight = HudBarLayout.VitalsRowHeight;
+    internal const float RowHeight = BottomBarLayout.VitalsRowHeight;
 
     private static readonly ColorRgba s_hitFlash = new(255, 240, 232);
     private static readonly ColorRgba s_lowRim = new(255, 59, 48);

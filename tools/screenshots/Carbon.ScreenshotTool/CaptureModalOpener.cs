@@ -30,7 +30,7 @@ internal static class CaptureModalOpener
     /// <param name="modal">The knob value.</param>
     /// <param name="words">The tool's own words.</param>
     /// <param name="modsDirectory">The scenario\'s mods folder, for the <c>mods</c> window.</param>
-    public static void Open(HudOverlayRenderer hud, IWorldReadModel world, string modal, ToolWords words, string? modsDirectory)
+    public static void Open(HudOverlay hud, IWorldReadModel world, string modal, ToolWords words, string? modsDirectory)
     {
         ArgumentNullException.ThrowIfNull(hud);
         ArgumentNullException.ThrowIfNull(world);

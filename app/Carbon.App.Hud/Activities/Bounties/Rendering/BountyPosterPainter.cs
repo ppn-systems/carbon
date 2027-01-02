@@ -39,7 +39,7 @@ internal sealed class BountyPosterPainter
     public static bool Dimmed(in BountyPage page, BountyContractView c) =>
         c.State == BountySlotState.Available && (page.Board.HasActiveContract || page.Board.RemainingDailyTurns <= 0);
 
-    public static void DrawSkin(in HudWindowFrame f, in BountyPage page, BountyContractView c, in RectangleF poster, bool chosen)
+    public static void DrawSkin(in WindowFrame f, in BountyPage page, BountyContractView c, in RectangleF poster, bool chosen)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in poster);
         if (chosen || (f.Mouse is { } point && poster.Contains(point)))
@@ -56,7 +56,7 @@ internal sealed class BountyPosterPainter
         }
     }
 
-    public static void DrawGeometry(in HudWindowFrame f, in BountyPage page, BountyContractView c, in RectangleF poster)
+    public static void DrawGeometry(in WindowFrame f, in BountyPage page, BountyContractView c, in RectangleF poster)
     {
         bool dimmed = Dimmed(in page, c);
         float middle = poster.Center.X;
@@ -70,7 +70,7 @@ internal sealed class BountyPosterPainter
         BountyRewardIcons.Ticket(f.Geometry, new Vector2(x, y + (RowH * 2f)), dimmed);
     }
 
-    public void DrawText(in HudWindowFrame f, in BountyPage page, BountyContractView c, in RectangleF poster)
+    public void DrawText(in WindowFrame f, in BountyPage page, BountyContractView c, in RectangleF poster)
     {
         bool dimmed = Dimmed(in page, c);
         RectangleF name = new(poster.X + 4f, poster.Y + NameTop, poster.Width - 8f, 18f);
@@ -90,7 +90,7 @@ internal sealed class BountyPosterPainter
 
     private static ColorRgba Accent(in BountyPage page, BountyContractView c) => Dimmed(in page, c) ? s_dim : BountyTierPalette.For(c.Tier).Accent;
 
-    private void Line(in HudWindowFrame f, in RectangleF poster, int row, string text, ColorRgba color)
+    private void Line(in WindowFrame f, in RectangleF poster, int row, string text, ColorRgba color)
     {
         float y = MathF.Floor(poster.Y + RowsTop + (row * RowH) + ((RowH - (f.Font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));
         UiText.DrawTruncatedOutlinedString(

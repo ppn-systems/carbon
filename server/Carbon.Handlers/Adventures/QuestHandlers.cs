@@ -45,7 +45,7 @@ public sealed class QuestHandlers
     [PacketTimeout(5_000)]
     public ValueTask HandleTurnInQuestAsync(IPacketContext<TurnInQuest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TurnInQuest, _quests, static (quests, connId, req) =>
-            quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId));
+            quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId, req.Answer));
 
     /// <summary>Shows or hides the quest on the tracker.</summary>
     [PacketOpcode(AdventureOpCode.TrackQuest)]

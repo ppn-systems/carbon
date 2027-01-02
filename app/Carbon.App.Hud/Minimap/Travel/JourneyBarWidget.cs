@@ -37,7 +37,7 @@ internal sealed class JourneyBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetJourneyBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = BottomBarLayout.GetJourneyBarRect(viewportWidth, viewportHeight);
         MeterColors colors = journey.Kind switch
         {
             JourneyKind.Balloon => s_balloon,
@@ -60,7 +60,7 @@ internal sealed class JourneyBarWidget
             return;
         }
 
-        RectangleF rect = HudBarLayout.GetJourneyBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = BottomBarLayout.GetJourneyBarRect(viewportWidth, viewportHeight);
         string title = _title.Format("journey.to", new TextArg("goal", GoalName(travel, in journey)));
         UiText.DrawCenteredText(spriteBatch, font, title, rect, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         RectangleF hint = new(rect.X, rect.Bottom + 3f, rect.Width, rect.Height);

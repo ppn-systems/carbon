@@ -49,7 +49,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Holds every <see cref="HudWindow"/> to the keyboard contract of <c>docs/art/hud-ui.md</c>: a new window without a row
+/// Holds every <see cref="InGameWindow"/> to the keyboard contract of <c>docs/art/hud-ui.md</c>: a new window without a row
 /// in <see cref="s_windowKeys"/>, an Escape path or a focusable control fails here.
 /// </summary>
 public sealed class WindowKeyboardContractTests : IDisposable
@@ -89,11 +89,11 @@ public sealed class WindowKeyboardContractTests : IDisposable
     private readonly SubstituteWorldSession _fake = new();
     private readonly IAuctionSession _auction = Substitute.For<IAuctionSession>();
     private readonly OfferRecorder _playerTrade = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly WindowKeyboard _keyboard = new();
     private readonly UiScaleState _uiScale = new(() => null);
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly GameplayHotkeyRouter _router;
 
     public WindowKeyboardContractTests()
@@ -104,7 +104,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Social = Substitute.For<ISocialSession>();
         _fake.Inner.Auction.Returns(_auction);
         _fake.Inner.PlayerTrade.Returns(_playerTrade);
-        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _hud = new HudOverlay(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         _router = new GameplayHotkeyRouter(_fake, _fake.Pets, _fake, _hud, _state);
     }
 
@@ -364,7 +364,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     // What the scene does with a click while a pointer-only window is open.
     private void RouteWindowClick(in DesktopInputFrame input)
     {
-        HudWindowInput frame = WindowFrames.Of(in input, Width, Height);
+        WindowInput frame = WindowFrames.Of(in input, Width, Height);
         _hud.Input.DeliverInput(in frame);
     }
 
@@ -459,7 +459,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.Open(nameof(SocialWindow));
         _hud.SocialWindow.State.OpenConfirm(kind, "Friend");
 
-        HudWindowInput enter = new(default, Width, Height, Confirm: true);
+        WindowInput enter = new(default, Width, Height, Confirm: true);
         _hud.Input.DeliverInput(in enter);
 
         _hud.SocialWindow.State.HasConfirmDialog.Should().Be(!confirms);
@@ -501,7 +501,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         return point;
     }
 
-    private HudWindow Window(string name) => _state.Windows.All.Single(window => window.GetType().Name == name);
+    private InGameWindow Window(string name) => _state.Windows.All.Single(window => window.GetType().Name == name);
 
     private void Open(string kind)
     {

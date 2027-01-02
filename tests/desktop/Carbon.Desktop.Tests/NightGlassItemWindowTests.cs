@@ -35,11 +35,11 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
 
     public NightGlassItemWindowTests() =>
-        _hud = new HudOverlayRenderer(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
 
     public ValueTask DisposeAsync()
     {
@@ -94,7 +94,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
 
         _hud.State.Windows.Current!.HitCloseButton(cross, Width, Height).Should().BeTrue();
         IWorldSession session = QuietWorld.For<IWorldSession>();
-        HudWindowInput press = new(cross, Width, Height, LeftPressed: true);
+        WindowInput press = new(cross, Width, Height, LeftPressed: true);
         _hud.Input.DeliverInput(in press);
 
         session.ReceivedCalls().Concat(session.Building.ReceivedCalls()).Concat(session.Bag.ReceivedCalls())

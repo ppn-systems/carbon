@@ -40,7 +40,7 @@ internal static class CaptureWindowSamples
     private const int VaultSize = 54;
 
     /// <summary>Opens the window <paramref name="modal"/> names; <see langword="false"/> when it is none of these.</summary>
-    public static bool TryOpen(HudOverlayRenderer hud, IWorldReadModel world, string modal)
+    public static bool TryOpen(HudOverlay hud, IWorldReadModel world, string modal)
     {
         switch (modal)
         {
@@ -117,7 +117,7 @@ internal static class CaptureWindowSamples
     private static readonly int[] s_boardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000];
 
     // Eight contracts with the third ready to hand in, read at the player's own tile so that the board stays open.
-    private static void Board(HudOverlayRenderer hud, IWorldReadModel world)
+    private static void Board(HudOverlay hud, IWorldReadModel world)
     {
         if (world is not IWorldSession { Bounties: BountySession bounties } session)
         {
@@ -149,7 +149,7 @@ internal static class CaptureWindowSamples
     }
 
     // The board of the inn the player stands at; with none in reach the window stays shut.
-    private static void OpenInnBoard(HudOverlayRenderer hud, IWorldReadModel world)
+    private static void OpenInnBoard(HudOverlay hud, IWorldReadModel world)
     {
         if (world is not IWorldSession session)
         {
@@ -214,7 +214,7 @@ internal static class CaptureWindowSamples
     }
 
     // The stone the player is said to stand at, and more destinations than one page holds.
-    private static void ShowWaystones(HudOverlayRenderer hud, IWorldReadModel world)
+    private static void ShowWaystones(HudOverlay hud, IWorldReadModel world)
     {
         const int tile = 12;
         hud.WaystoneWindow.Show("overworld", tile, tile);
@@ -283,7 +283,7 @@ internal static class CaptureWindowSamples
     }
 
     // The map dragged away from the player, so that they stand outside the plot.
-    private static void ShowPannedMap(HudOverlayRenderer hud)
+    private static void ShowPannedMap(HudOverlay hud)
     {
         hud.Input.OpenWorldMapModal();
         WorldMapUiState map = hud.WorldMapWindow.Map;
@@ -291,7 +291,7 @@ internal static class CaptureWindowSamples
     }
 
     // The map with a few pins, one of them chosen, so the side panel shows.
-    private static void ShowMapWithPins(HudOverlayRenderer hud, IWorldReadModel world)
+    private static void ShowMapWithPins(HudOverlay hud, IWorldReadModel world)
     {
         hud.Input.OpenWorldMapModal();
         float tile = MathF.Max(1f, world.ChunkWorld.TileSize);

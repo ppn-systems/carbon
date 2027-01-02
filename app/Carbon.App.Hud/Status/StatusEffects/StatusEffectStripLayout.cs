@@ -9,7 +9,7 @@ namespace Carbon.App.Hud.Status.StatusEffects;
 
 /// <summary>
 /// Screen rectangles of the top-right status strip (ADR-029 D10). The icons sit under the minimap and clock column
-/// (<see cref="HudColumnLayout.GetStatusStripRect"/>), right-aligned and no wider than it: <see cref="IconsPerRow"/> icons a
+/// (<see cref="RightColumnLayout.GetStatusStripRect"/>), right-aligned and no wider than it: <see cref="IconsPerRow"/> icons a
 /// row, wrapping onto up to <see cref="MaxRows"/> rows. Their plate is only as wide as they are. The tooltip opens left of
 /// the plate and the details panel left of the column, so the minimap and clock stay visible.
 /// </summary>
@@ -43,7 +43,7 @@ internal static class StatusEffectStripLayout
     /// <summary>Gets how many icons fit on one row of the strip.</summary>
     public static int IconsPerRow(int viewportWidth)
     {
-        RectangleF strip = HudColumnLayout.GetStatusStripRect(viewportWidth, showMinimap: true, rows: 1);
+        RectangleF strip = RightColumnLayout.GetStatusStripRect(viewportWidth, showMinimap: true, rows: 1);
         return Math.Max(0, (int)MathF.Floor((strip.Width - (Inset * 2f) + Gap) / (IconSize + Gap)));
     }
 
@@ -65,7 +65,7 @@ internal static class StatusEffectStripLayout
     public static RectangleF Plate(int count, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
         int rows = Rows(count, viewportWidth);
-        RectangleF column = HudColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, rows, columnInset);
+        RectangleF column = RightColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, rows, columnInset);
         int across = Math.Min(Math.Max(0, count), IconsPerRow(viewportWidth));
         float width = across == 0 ? 0f : (across * IconSize) + ((across - 1) * Gap) + (Inset * 2f);
         return new RectangleF(column.Right - width, column.Y, width, column.Height);
@@ -78,9 +78,9 @@ internal static class StatusEffectStripLayout
         int perRow = Math.Max(1, IconsPerRow(viewportWidth));
         int row = index / perRow;
         int column = index % perRow;
-        RectangleF strip = HudColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, row + 1, columnInset);
+        RectangleF strip = RightColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, row + 1, columnInset);
         float x = strip.X + strip.Width - Inset - ((column + 1) * IconSize) - (column * Gap);
-        float y = strip.Y + (row * HudColumnLayout.StatusRowHeight) + ((HudColumnLayout.StatusRowHeight - IconSize) * 0.5f);
+        float y = strip.Y + (row * RightColumnLayout.StatusRowHeight) + ((RightColumnLayout.StatusRowHeight - IconSize) * 0.5f);
         return new RectangleF(x, y, IconSize, IconSize);
     }
 
@@ -117,7 +117,7 @@ internal static class StatusEffectStripLayout
     /// </summary>
     public static RectangleF Panel(float height, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
-        RectangleF strip = HudColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, 1, columnInset);
+        RectangleF strip = RightColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, 1, columnInset);
         float x = MathF.Max(8f, strip.X - PanelGap - PanelWidth);
         float y = strip.Y;
         if (x < (viewportWidth * 0.5f) + TargetCardHalfWidth + PanelGap)

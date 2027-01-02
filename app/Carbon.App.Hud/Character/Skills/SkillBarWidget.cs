@@ -19,7 +19,7 @@ namespace Carbon.App.Hud.Character.Skills;
 /// </summary>
 internal sealed class SkillBarWidget
 {
-    private const float SlotSize = HudBarLayout.SkillBarSlotSize;
+    private const float SlotSize = BottomBarLayout.SkillBarSlotSize;
     private const byte TintAlpha = 56;
 
     private static readonly ColorRgba s_slotFill = new(255, 255, 255, 20);
@@ -47,10 +47,10 @@ internal sealed class SkillBarWidget
             return false;
         }
 
-        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
+        RectangleF frame = BottomBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
         for (int i = 0; frame.Contains(mousePos) && i < _slots.Count; i++)
         {
-            if (HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth).Contains(mousePos))
+            if (BottomBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth).Contains(mousePos))
             {
                 skillId = _slots.SkillId(i);
                 return true;
@@ -79,7 +79,7 @@ internal sealed class SkillBarWidget
             return;
         }
 
-        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
+        RectangleF frame = BottomBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
         HudPlate.Draw(spriteBatch, skin, in frame);
         for (int i = 0; i < _slots.Count; i++)
         {
@@ -110,12 +110,12 @@ internal sealed class SkillBarWidget
             return 0;
         }
 
-        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
+        RectangleF frame = BottomBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
         SkillDefinition? hovered = null;
         float hoveredX = frame.X;
         for (int i = 0; i < _slots.Count; i++)
         {
-            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = BottomBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             if (!SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
             {
                 continue;
@@ -165,14 +165,14 @@ internal sealed class SkillBarWidget
         }
 
         _tooltip.Fonts = fonts; // the panel is measured with them in the next geometry pass
-        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
+        RectangleF frame = BottomBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, _slots.Count);
         SkillDefinition? hovered = null;
         float hoveredX = frame.X;
 
         // Pass 1 (Numeric): slot keys and waits; pass 2 (NumericCaption): mana costs.
         for (int i = 0; i < _slots.Count; i++)
         {
-            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = BottomBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             if (!SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
             {
                 continue;
@@ -189,7 +189,7 @@ internal sealed class SkillBarWidget
 
         for (int i = 0; i < _slots.Count; i++)
         {
-            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = BottomBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             // A waiting slot shows its number alone.
             if (SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill) && !SkillSlotFace.IsWaiting(combat.Waits.Cooldown(skill.Id)))
             {
@@ -225,7 +225,7 @@ internal sealed class SkillBarWidget
     // A ready skill swells back to size, its slot with it.
     private RectangleF PoppedRect(in RectangleF frame, int index, int slot, int viewportWidth)
     {
-        RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, index, viewportWidth);
+        RectangleF rect = BottomBarLayout.GetSkillBarSlotRect(in frame, index, viewportWidth);
         float grow = rect.Width * (_reactions.ReadyPop(slot, _reduceMotion) - 1f) * 0.5f;
         return new RectangleF(rect.X - grow, rect.Y - grow, rect.Width + (grow * 2f), rect.Height + (grow * 2f));
     }

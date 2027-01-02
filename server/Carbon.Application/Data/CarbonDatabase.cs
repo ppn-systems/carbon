@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Application.Data.Stores.Economy;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Data.Stores.Progression;
@@ -155,6 +156,8 @@ public sealed class CarbonDatabase : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         string fullPath = Path.GetFullPath(directoryPath);
         DatabaseGuard.CheckDirectoryBeforeOpen(fullPath);
+        bool wasLocked = DatabaseGuard.HasLockFile(fullPath);
+        bool refused = false;
 
         DatabaseDataSource? dataSource = null;
         DatabasePartition? partition = null;
@@ -184,9 +187,15 @@ public sealed class CarbonDatabase : IDisposable
             taskManager = null;
             return database;
         }
+        catch (SchemaVersionException)
+        {
+            refused = true;
+            throw;
+        }
         catch (Exception ex) when (ex is DatabaseSchemaMismatchException or DatabaseCorruptionException)
         {
             dataSource?.Options.CheckpointOnDispose = false;
+            refused = true;
 
             throw DatabaseGuard.MapOpenFailure(fullPath, ex);
         }
@@ -195,6 +204,10 @@ public sealed class CarbonDatabase : IDisposable
             partition?.Dispose();
             dataSource?.Dispose();
             taskManager?.Dispose();
+            if (refused && !wasLocked)
+            {
+                DatabaseGuard.RemoveLockFile(fullPath);
+            }
         }
     }
 

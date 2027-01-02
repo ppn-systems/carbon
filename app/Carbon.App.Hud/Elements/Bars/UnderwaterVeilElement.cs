@@ -9,9 +9,9 @@ using Carbon.App.Rendering.Water;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The underwater post-filter over the world, under the rest of the HUD (ADR-032).</summary>
-internal sealed class UnderwaterVeilElement(HudSurface surface, IWorldTerrainView terrain) : HudElementView
+internal sealed class UnderwaterVeilElement(HudSurface surface, IWorldTerrainView terrain) : ElementView
 {
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         WaterView water = terrain.LocalWater;
         UnderwaterLook look = UnderwaterLook.For(in water, f.NightDepth);

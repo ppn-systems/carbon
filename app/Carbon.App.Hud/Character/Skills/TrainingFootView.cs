@@ -18,7 +18,7 @@ internal sealed class TrainingFootView
     private readonly CachedText _busy = new();
     private readonly CachedLabel<(int Diamonds, int Language)> _skip = new();
 
-    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, TrainingOffer offer, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in SkillWindowLayout layout, TrainingOffer offer, bool pointerDown)
     {
         if (offer.Drilling)
         {
@@ -31,7 +31,7 @@ internal sealed class TrainingFootView
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, TrainingOffer offer, SkillBook book)
+    public void DrawText(in WindowFrame f, in SkillWindowLayout layout, TrainingOffer offer, SkillBook book)
     {
         if (offer.Drilling)
         {
@@ -65,6 +65,6 @@ internal sealed class TrainingFootView
             f.SpriteBatch, f.Font, reason, new Vector2(room.X, room.Y + 7f), room.Width, UiPalette.DangerText, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
-    private void Button(in HudWindowFrame f, RectangleF rect, UiButtonKind kind, bool enabled, bool pointerDown) =>
+    private void Button(in WindowFrame f, RectangleF rect, UiButtonKind kind, bool enabled, bool pointerDown) =>
         UiButton.Draw(f.SpriteBatch, f.Skin, in rect, kind, UiButton.Resolve(in rect, f.Mouse, pointerDown, enabled));
 }

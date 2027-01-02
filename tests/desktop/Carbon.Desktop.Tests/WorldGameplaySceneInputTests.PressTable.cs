@@ -379,18 +379,18 @@ public sealed partial class WorldGameplaySceneInputTests
         BuildPaletteState palette = this.Hud.BuildPalette;
         return new Dictionary<string, string>
         {
-            ["map"] = _scene.HudRenderer!.WorldMapWindow.IsOpen.ToString(),
+            ["map"] = _scene.HudOverlay!.WorldMapWindow.IsOpen.ToString(),
             ["palette"] = palette.IsOpen.ToString(),
             ["tool"] = palette.ToolMode.ToString(),
             ["drag"] = palette.IsDragging.ToString(),
-            ["quests"] = _scene.HudRenderer!.QuestWindow.IsOpen.ToString(),
-            ["festival"] = _scene.HudRenderer!.FestivalWindow.IsOpen.ToString(),
-            ["rift"] = _scene.HudRenderer!.RiftWindow.IsOpen.ToString(),
-            ["tower"] = _scene.HudRenderer!.TowerWindow.IsOpen.ToString(),
-            ["wheel"] = _scene.HudRenderer!.LuckyWheelWindow.IsOpen.ToString(),
-            ["forge"] = _scene.HudRenderer!.ForgeWindow.IsOpen.ToString(),
+            ["quests"] = _scene.HudOverlay!.QuestWindow.IsOpen.ToString(),
+            ["festival"] = _scene.HudOverlay!.FestivalWindow.IsOpen.ToString(),
+            ["rift"] = _scene.HudOverlay!.RiftWindow.IsOpen.ToString(),
+            ["tower"] = _scene.HudOverlay!.TowerWindow.IsOpen.ToString(),
+            ["wheel"] = _scene.HudOverlay!.LuckyWheelWindow.IsOpen.ToString(),
+            ["forge"] = _scene.HudOverlay!.ForgeWindow.IsOpen.ToString(),
             ["targets"] = string.Join('+', this.Hud.PlayerTargets),
-            ["toasts"] = _scene.HudRenderer!.Toasts.Count.ToString(CultureInfo.InvariantCulture),
+            ["toasts"] = _scene.HudOverlay!.Toasts.Count.ToString(CultureInfo.InvariantCulture),
         };
     }
 
@@ -460,7 +460,7 @@ public sealed partial class WorldGameplaySceneInputTests
     // Readies the state without running a frame (a frame would end a held press) and returns where the press lands.
     private Vector2 Arrange(PressOn state)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         BuildPaletteState palette = this.Hud.BuildPalette;
         Vector2 aim = _camera.ScreenToWorld(in s_ground);
         switch (state)
@@ -707,11 +707,11 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private bool BannerAt(Vector2 point)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         bool hit = hud.Elements.Minimap.TryHandleMinimapNavigationBannerClick(point, 1280);
         if (hit)
         {
-            _scene.HudRenderer!.State.Windows.CloseAll();
+            _scene.HudOverlay!.State.Windows.CloseAll();
             hud.Map.Exploration.Map.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
             hud.Map.Exploration.Map.Way.TrackDeath(true);
         }
@@ -721,7 +721,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private bool IsBetweenSlots(Vector2 point)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         Vector2 aside = new(8f, 0f);
         return !hud.Elements.Hotbar.TryHitTestHotbar(point, 1280, 720, out _) &&
             hud.Elements.Hotbar.TryHitTestHotbar(point - aside, 1280, 720, out _) && hud.Elements.Hotbar.TryHitTestHotbar(point + aside, 1280, 720, out _);
@@ -729,13 +729,13 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private bool IsOnSkillBarBorder(Vector2 point)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         return hud.Elements.SkillBar.IsOverSkillBar(_fake, point, 1280, 720) && !hud.Elements.SkillBar.TryHitTestSkill(_fake, point, 1280, 720, out _);
     }
 
     private void OpenStatusDetails()
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         _session.LocalStatusEffects.Returns(new List<LocalStatusEffect> { new(1, 1, 30f, 60f, 1f, 0, 0) });
         Vector2 icon = this.FindPoint(p => hud.Elements.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
         hud.Elements.StatusStrip.TryHandleStatusStripClick(_fake, icon, 1280).Should().BeTrue();
@@ -745,7 +745,7 @@ public sealed partial class WorldGameplaySceneInputTests
     private bool DemolishOrderAt(Vector2 point)
     {
         BuildPaletteState palette = this.Hud.BuildPalette;
-        _ = _scene.HudRenderer!.Elements.BuildPalette.TryHandleBuildPaletteClick(_fake, point, 1280, 720);
+        _ = _scene.HudOverlay!.Elements.BuildPalette.TryHandleBuildPaletteClick(_fake, point, 1280, 720);
         bool hit = palette.ToolMode == BuildToolMode.Demolish;
         palette.SelectOrderTool(BuildToolMode.None);
         palette.IsOpen = true;

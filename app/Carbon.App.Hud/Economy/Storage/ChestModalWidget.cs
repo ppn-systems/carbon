@@ -28,7 +28,7 @@ internal sealed class ChestModalWidget
     private readonly ItemCellState[] _bagCells = new ItemCellState[PlayerInventoryLayout.BagLimit];
     private ItemCellState _carried;
 
-    public void Render(in HudWindowFrame f, ChestView chest, int dragBagSlot, int dragChestSlot, bool pointerDown)
+    public void Render(in WindowFrame f, ChestView chest, int dragBagSlot, int dragChestSlot, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(chest);
         ChestLayout layout = ChestLayout.For(f.ViewportWidth, f.ViewportHeight, chest.Capacity);
@@ -122,7 +122,7 @@ internal sealed class ChestModalWidget
         return cell with { Hover = mouse is { } point && rect.Contains(point) && (!slot.IsEmpty || receiving) };
     }
 
-    private void DrawText(in HudWindowFrame f, ChestLayout layout, ChestView chest, UiButtonState takeState, UiButtonState storeState)
+    private void DrawText(in WindowFrame f, ChestLayout layout, ChestView chest, UiButtonState takeState, UiButtonState storeState)
     {
         RectangleF takeAll = layout.TakeAll;
         RectangleF store = layout.StoreMatching;
