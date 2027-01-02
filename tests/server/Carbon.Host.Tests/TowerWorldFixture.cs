@@ -191,7 +191,8 @@ internal sealed class TowerWorldFixture : IDisposable
 
     public AuthoritativeWorld WorldOf(Climber climber) => this.Directory.ResolveForConnection(climber.Connection);
 
-    public TowerStatusSnapshot LastStatus(Climber climber) => this.Sink.TowerStatuses.Last(s => s.ConnectionId == climber.Connection).Status;
+    public TowerStatusSnapshot LastStatus(Climber climber) =>
+        this.Sink.TowerStatuses.Last(s => s.ConnectionId == climber.Connection && s.Status.PaidFloor == 0).Status;
 
     /// <summary>The living monsters of the tower world.</summary>
     public List<(Entity Entity, ulong NetworkId, NpcActorProfile Profile, Vector2 Position)> Monsters()

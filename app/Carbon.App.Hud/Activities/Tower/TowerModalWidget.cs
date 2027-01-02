@@ -12,8 +12,7 @@ using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Hud.ItemCells.Cards;
-using Carbon.App.VectorArt.Interface;
-using Carbon.App.VectorArt.Compiled;
+using Carbon.App.Hud.ItemCells.Stage;
 using Carbon.App.Ui.Controls.Layout;
 using Carbon.App.Ui.Controls.Text;
 using Carbon.App.Ui.Skin;
@@ -22,7 +21,6 @@ using Carbon.App.Ui.Skin.Panels;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
@@ -44,6 +42,12 @@ internal sealed class TowerModalWidget
     private const int FloorsAbove = 8;
     private const int HighestRow = 5;
 
+    // A bag on a tall stage and on the short one; both fill it, so the stage draws the rarity bar at the foot.
+    private const float BagSize = 160f;
+    private const float SmallBagSize = 88f;
+
+    private readonly ThingStage[] _stages = [new(), new()];
+    private readonly uint[] _staged = new uint[MostBags];
     private readonly ITowerSession _tower;
     private readonly IWorldInventoryView _inventory;
     private readonly IWorldCombatView _combat;
@@ -239,12 +243,20 @@ internal sealed class TowerModalWidget
         UiSurface.DrawCard(spriteBatch, skin, in chest);
         RectangleF badge = TowerWindowLayout.Difficulty(in panel);
         ColorRgba strength = this.Strength(out _);
-        skin.DrawFill(spriteBatch, in badge, new ColorRgba(strength.R, strength.G, strength.B, 56));
+        skin.DrawFill(spriteBatch, in badge, new ColorRgba(strength.R, strength.G, strength.B, 40));
         skin.DrawEdge(spriteBatch, in badge, UiSide.Left, 3f, strength);
+        for (int i = 0; i < _bagCount; i++)
+        {
+            RectangleF stage = _cells[i].Rect;
+            ThingStage.DrawWell(spriteBatch, skin, in stage);
+        }
+
+        this.DrawMarksToBag(spriteBatch, skin, in view, in panel);
         if (!this.IsTaken(in view))
         {
-            skin.DrawFill(spriteBatch, new RectangleF(chest.X + UiMetrics.CardInset, chest.Bottom - 36f, chest.Width - (UiMetrics.CardInset * 2f), 1f), UiPalette.BorderSubtle);
+            skin.DrawFill(spriteBatch, new RectangleF(chest.X + UiMetrics.CardInset, chest.Bottom - 34f, chest.Width - (UiMetrics.CardInset * 2f), 1f), UiPalette.BorderSubtle);
         }
+
         RectangleF up = TowerWindowLayout.Up(in panel);
         UiButton.Draw(spriteBatch, skin, in up, UiButtonKind.Secondary, UiButton.Resolve(in up, f.Mouse, pointerDown));
         RectangleF down = TowerWindowLayout.Down(in panel);
@@ -292,18 +304,7 @@ internal sealed class TowerModalWidget
         TowerPillar.DrawArrow(f.Geometry, up.Center, up: true, UiPalette.TextPrimary);
         RectangleF down = TowerWindowLayout.Down(in panel);
         TowerPillar.DrawArrow(f.Geometry, down.Center, up: false, this.Chosen > 1 ? UiPalette.TextPrimary : UiPalette.TextDisabled);
-        this.DrawMarksToBag(f.Geometry, in view, in panel);
-        for (int i = 0; i < _bagCount; i++)
-        {
-            RectangleF picture = _cells[i].Rect;
-            TowerBagStand.Draw(f.Geometry, in picture, ItemRarityColors.GetTitle(this.Rarity(i)));
-            RectangleF now = TowerBagStand.Breathing(in picture, time, i);
-            if (f.Art is not null && f.Art.TryGetItem(_cells[i].Id, out CompiledItemVectorArt? bag))
-            {
-                InterfaceArt.Gear(f.Geometry, bag, now.Center, now.Width, 0, default, time, f.Quality);
-            }
-        }
-
+        this.DrawBags(in f);
         for (int i = _bagCount; i < _cellCount; i++)
         {
             RectangleF cell = _cells[i].Rect;
@@ -311,8 +312,27 @@ internal sealed class TowerModalWidget
         }
     }
 
-    // Five marks for the five floors up to the next bag: passed ones filled, the chosen one ringed, the bag's own larger.
-    private void DrawMarksToBag(GeometryBatch batch, in TowerView view, in RectangleF panel)
+    private void DrawBags(in WindowFrame f)
+    {
+        // A bag that takes the place of another swells as it arrives; the flare is kept dim.
+        ThingStageStyle style = new(f.Quality, f.Quality, f.ReduceMotion, ReduceFlashes: true);
+        for (int i = 0; i < _bagCount; i++)
+        {
+            if (_staged[i] != _cells[i].Id)
+            {
+                _staged[i] = _cells[i].Id;
+                _stages[i].Arrive(f.AnimTime);
+            }
+
+            RectangleF stage = _cells[i].Rect;
+            float size = stage.Height > BagSize ? BagSize : SmallBagSize;
+            ItemCellState bag = this.State(i);
+            _stages[i].DrawThing(f.Geometry, f.Art, in bag, in stage, stage.Center, size, f.AnimTime, in style);
+        }
+    }
+
+    // Five marks for the five floors up to the next bag: passed ones filled, the chosen one ringed.
+    private void DrawMarksToBag(SpriteBatch spriteBatch, NineSliceUiSkin skin, in TowerView view, in RectangleF panel)
     {
         RectangleF chest = TowerWindowLayout.Chest(in panel, view.HasWaiting);
         int first = (this.Chosen - 1) / TowerWindowLayout.Marks * TowerWindowLayout.Marks;
@@ -320,22 +340,12 @@ internal sealed class TowerModalWidget
         {
             int floor = first + i + 1;
             RectangleF mark = TowerWindowLayout.Mark(in chest, i);
-            Vector2 middle = mark.Center;
-            float reach = mark.Width * (i == TowerWindowLayout.Marks - 1 ? 0.75f : 0.5f);
+            skin.DrawFill(spriteBatch, in mark, floor <= view.HighestFloor ? UiPalette.Ember : UiPalette.BorderSubtle);
             if (floor == this.Chosen)
             {
-                Diamond(batch, middle, reach + 3f, UiPalette.TextWarm);
+                skin.DrawRing(spriteBatch, new RectangleF(mark.X - 3f, mark.Y - 3f, mark.Width + 6f, mark.Height + 6f), ItemCell.RingWidth, UiPalette.TextWarm);
             }
-
-            Diamond(batch, middle, reach + 1f, UiPalette.TextOutline);
-            Diamond(batch, middle, reach - 1f, floor <= view.HighestFloor ? UiPalette.Ember : UiPalette.BorderSubtle);
         }
-    }
-
-    private static void Diamond(GeometryBatch batch, Vector2 middle, float reach, ColorRgba color)
-    {
-        batch.FillTriangle(middle + new Vector2(-reach, 0f), middle + new Vector2(0f, -reach), middle + new Vector2(reach, 0f), color);
-        batch.FillTriangle(middle + new Vector2(-reach, 0f), middle + new Vector2(reach, 0f), middle + new Vector2(0f, reach), color);
     }
 
     private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerFloorPay pay, bool pointerDown)

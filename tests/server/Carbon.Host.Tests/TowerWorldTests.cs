@@ -380,6 +380,39 @@ public sealed class TowerWorldTests
         (await f.ClaimAsync(hero)).Error.Should().Be(TowerError.NothingWaiting);
     }
 
+    // The climber is told only after what did not fit is written back, so a stop right after the news loses nothing.
+    [Fact]
+    public async Task APayThatDoesNotFit_IsToldOnlyAfterItWaitsInTheStore()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.PassedAsync(hero, 4);
+        await f.EnterAsync(hero, 1);
+        for (int floor = 1; floor <= 4; floor++)
+        {
+            f.ClimbOneFloor();
+        }
+
+        PlayerState state = f.State(hero);
+        PaymentPicture.LeaveFree(state, 0);
+        long before = state.Wallet.Gold;
+        f.ClearWave();
+        for (int tick = 0; tick < 500 && state.Wallet.Gold == before; tick++)
+        {
+            f.Tower.StepFixedTick();
+            await Task.Delay(2);
+        }
+
+        // The tick that handed the gold over: the bag that did not fit is not back in the store yet, so no word of it.
+        state.Wallet.Gold.Should().BeGreaterThan(before);
+        f.Pays(hero).Should().BeEmpty();
+
+        TowerStatusSnapshot paid = await f.PaidAsync(hero, 5);
+
+        paid.IsHeld.Should().BeTrue();
+        (await f.Store.LoadAsync(hero.Record.Id)).WaitingItems.Should().NotBeEmpty();
+    }
+
     [Theory]
     [InlineData("free", "None slots[5:260x1] gold 1600 diamonds 0 wallet 1 bag marked")]
     [InlineData("full", "InventoryFull slots[] gold 1600 diamonds 0 wallet 1 bag unmarked")]
