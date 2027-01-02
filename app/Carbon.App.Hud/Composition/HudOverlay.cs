@@ -83,7 +83,8 @@ public sealed class HudOverlay : IDisposable
             () => this.Settings.Display.ReduceMotion,
             _surface.Cards.Card());
         this.Stepper = new FrameStepper(
-            _surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal, new BagOpeningWatch(this.Reveal, session, session));
+            _surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal, new BagOpeningWatch(
+                this.Reveal, session, session, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions));
         this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper, this.Reveal);
         this.Toasts = toasts;
     }

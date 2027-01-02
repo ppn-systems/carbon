@@ -55,6 +55,8 @@ internal sealed class SlotReactions
     private readonly int[] _gained = new int[HotbarSlots];
     private readonly uint[] _itemIds = new uint[HotbarSlots];
     private readonly int[] _counts = new int[HotbarSlots];
+    // Items whose next gain is another picture's to tell.
+    private readonly uint[] _quiet = new uint[HotbarSlots];
     private readonly ushort[] _skillIds = new ushort[HotbarSlots];
     private readonly bool[] _coolingDown = new bool[HotbarSlots];
     private float _time = float.NaN;
@@ -90,6 +92,27 @@ internal sealed class SlotReactions
         if ((uint)slot < SlotCount)
         {
             _press[slot] = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the gain of <paramref name="itemId"/> off the bar, whether it is rising already or comes with the next look:
+    /// something else is about to show it.
+    /// </summary>
+    internal void Quiet(uint itemId)
+    {
+        for (int i = 0; i < HotbarSlots; i++)
+        {
+            if (_itemIds[i] == itemId)
+            {
+                _gain[i] = Old;
+            }
+        }
+
+        int free = Array.IndexOf(_quiet, 0U);
+        if (free >= 0)
+        {
+            _quiet[free] = itemId;
         }
     }
 
@@ -139,7 +162,7 @@ internal sealed class SlotReactions
             int rise = id == _itemIds[i] ? counts[i] - _counts[i] : counts[i];
             int total = Total(itemIds, counts, id) - Total(_itemIds, _counts, id);
             int gained = Math.Min(rise, total);
-            if (gained > 0)
+            if (gained > 0 && Array.IndexOf(_quiet, id) < 0)
             {
                 _gained[i] = gained;
                 _gain[i] = 0f;
@@ -161,6 +184,7 @@ internal sealed class SlotReactions
         itemIds[..HotbarSlots].CopyTo(_itemIds);
         counts[..HotbarSlots].CopyTo(_counts);
         _selected = selected;
+        Array.Clear(_quiet);
     }
 
     /// <summary>

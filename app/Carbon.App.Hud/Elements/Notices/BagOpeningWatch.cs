@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Reveal;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -16,17 +18,22 @@ internal sealed class BagOpeningWatch : IRevealRepeat
 {
     private readonly HudReveal _reveal;
     private readonly IWorldInventoryView _inventory;
-    private readonly IWorldReadModel _world;
+    private readonly IBagOpenings _openings;
+    private readonly Func<Vector2> _at;
     private readonly IHeroRequests _hero;
+    private readonly SlotReactions _hotbar;
     private uint _told;
     private ushort _bagItemId;
 
-    internal BagOpeningWatch(HudReveal reveal, IWorldReadModel world, IHeroRequests hero)
+    internal BagOpeningWatch(
+        HudReveal reveal, IBagOpenings openings, IWorldInventoryView inventory, IHeroRequests hero, Func<Vector2> at, SlotReactions hotbar)
     {
         _reveal = reveal ?? throw new ArgumentNullException(nameof(reveal));
-        _world = world ?? throw new ArgumentNullException(nameof(world));
-        _inventory = world;
+        _openings = openings ?? throw new ArgumentNullException(nameof(openings));
+        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _at = at ?? throw new ArgumentNullException(nameof(at));
         _hero = hero ?? throw new ArgumentNullException(nameof(hero));
+        _hotbar = hotbar ?? throw new ArgumentNullException(nameof(hotbar));
     }
 
     public bool CanRepeat
@@ -53,11 +60,11 @@ internal sealed class BagOpeningWatch : IRevealRepeat
     }
 
     // A bag is used from the hand, as a press of the world uses it; where it is aimed does not matter to a bag.
-    public void Repeat() => _ = _hero.TryTriggerPrimaryAction(_world.LocalPlayerInterpolatedPosition);
+    public void Repeat() => _ = _hero.TryTriggerPrimaryAction(_at());
 
     public void Step()
     {
-        if (_inventory.BagOpening is not { } opening || opening.Serial == _told)
+        if (_openings.BagOpening is not { } opening || opening.Serial == _told)
         {
             return;
         }
@@ -68,6 +75,7 @@ internal sealed class BagOpeningWatch : IRevealRepeat
         for (int i = 0; i < prizes.Length; i++)
         {
             prizes[i] = new RevealPrize(opening.Drops[i].ItemId, opening.Drops[i].Count);
+            _hotbar.Quiet(prizes[i].ItemId);
         }
 
         if (!prizes.IsEmpty)

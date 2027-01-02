@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.App.Abstractions.Catalogs;
-using Carbon.App.Abstractions.World.Views;
 using Carbon.Items.Containers;
 
 namespace Carbon.App.Abstractions.World.Ports;
@@ -29,9 +28,6 @@ public interface IWorldInventoryView
 
     /// <summary>Gets a number that changes whenever <see cref="CountInStorage"/> may answer differently.</summary>
     int StorageRevision => 0;
-
-    /// <summary>Gets the last bag the server told the player they opened, or <see langword="null"/> before the first.</summary>
-    BagOpeningView? BagOpening => null;
 
     /// <summary>Gets whether the whole bag has arrived from the server since the last sync began.</summary>
     bool IsInventoryLoaded => true;

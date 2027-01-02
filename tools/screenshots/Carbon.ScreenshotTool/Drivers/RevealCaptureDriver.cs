@@ -6,30 +6,61 @@ using Carbon.App.Hud.Reveal;
 namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
-/// The reveal with a made-up draw (<c>CARBON_CAPTURE_REVEAL=common|rarest</c>): nothing is asked of the server. The shot
-/// is taken as the reveal starts, so <c>CARBON_CAPTURE_FRAMES</c> films it at 15 frames a second.
+/// The reveal with a made-up draw (<c>CARBON_CAPTURE_REVEAL=common|rarest</c>), which asks nothing of the server, or a
+/// real opening (<c>open</c>) of the tower bag held in the hotbar. The shot is taken as the reveal starts, so
+/// <c>CARBON_CAPTURE_FRAMES</c> films it at 15 frames a second.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
 internal sealed class RevealCaptureDriver(CaptureSetup setup) : CaptureDriver
 {
     private const int OpenFrame = 45;
+    private const int PressAgain = 30;
+    private const int HotbarSlots = 9;
 
     private readonly string? _draw = setup.Words.Reveal;
 
     public override void AfterRender(in CaptureFrame view)
     {
-        if (_draw is not null && view.Frame == OpenFrame)
+        if (_draw is null || view.Frame < OpenFrame)
+        {
+            return;
+        }
+
+        if (string.Equals(_draw, "open", StringComparison.Ordinal))
+        {
+            if (!setup.Hud.Reveal.Show.IsOpen && (view.Frame - OpenFrame) % PressAgain == 0)
+            {
+                this.UseBag();
+            }
+        }
+        else if (view.Frame == OpenFrame)
         {
             this.Open();
         }
     }
 
-    public override bool IsCaptureWaiting(in CaptureFrame view) => _draw is not null && view.Frame < OpenFrame;
+    public override bool IsCaptureWaiting(in CaptureFrame view) =>
+        _draw is not null && (view.Frame < OpenFrame || !setup.Hud.Reveal.Show.IsOpen);
+
+    // As the player does it: the bag in hand, and the use key.
+    private void UseBag()
+    {
+        ushort bag = this.Id("tower_bag_6");
+        for (byte slot = 0; slot < HotbarSlots; slot++)
+        {
+            if (setup.Session.GetInventorySlot(slot).ItemId == bag)
+            {
+                setup.Session.Bag.SelectHotbarSlot(slot);
+                _ = setup.Session.TryTriggerPrimaryAction(setup.Session.LocalPlayerInterpolatedPosition);
+                return;
+            }
+        }
+    }
 
     private void Open()
     {
         bool rarest = string.Equals(_draw, "rarest", StringComparison.Ordinal);
-        ushort source = this.Id("ancient_treasure_map");
+        ushort source = this.Id("tower_bag_6");
         ReadOnlySpan<RevealPrize> prizes = rarest
             ?
             [

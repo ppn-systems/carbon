@@ -41,8 +41,8 @@ internal readonly record struct RevealTimeline(int Count, bool Still)
     private static readonly float[] s_shakeStart = [0.26f, 0.54f, 0.86f];
     private static readonly float[] s_shakeLength = [0.2f, 0.24f, 0.26f];
 
-    // How far it shakes, in units, and how much it swells, each harder than the last.
-    private static readonly float[] s_shakeReach = [4f, 8f, 13f];
+    // How far aside it shakes on screen, and how much it swells, each harder than the last.
+    private static readonly float[] s_shakeAside = [4f, 8f, 13f];
     private static readonly float[] s_shakeSwell = [0.04f, 0.09f, 0.16f];
 
     /// <summary>Gets when the last reel stands; from then on everything is shown.</summary>
@@ -115,7 +115,7 @@ internal readonly record struct RevealTimeline(int Count, bool Still)
             if (age < s_shakeLength[i])
             {
                 float rest = 1f - (age / s_shakeLength[i]);
-                aside = MathF.Sin(age * 62f) * s_shakeReach[i] * rest;
+                aside = MathF.Sin(age * 62f) * s_shakeAside[i] * rest;
                 swell = MathF.Sin(age / s_shakeLength[i] * MathF.PI) * s_shakeSwell[i];
             }
         }
