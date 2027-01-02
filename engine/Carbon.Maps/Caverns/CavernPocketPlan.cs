@@ -33,13 +33,11 @@ internal sealed class CavernPocketPlan
         CavernPocketProps props,
         GrandHallSites? hall,
         (int TileX, int TileY)[] caches,
-        MotherlodeSite? motherlode,
-        (int TileX, int TileY)? deepShaft,
-        HiddenChamberSite? chamber)
+        in CavernPocketFinds finds)
     {
-        this.DeepShaft = deepShaft;
-        this.HiddenChamber = chamber;
-        this.Motherlode = motherlode;
+        this.DeepShaft = finds.DeepShaft;
+        this.HiddenChamber = finds.Chamber;
+        this.Motherlode = finds.Motherlode;
         _site = site;
         _tiles = tiles;
         _props = props;
@@ -164,9 +162,7 @@ internal sealed class CavernPocketPlan
             props,
             hall,
             ToWorld(in site, caches),
-            motherlode,
-            deepShaft,
-            chamber);
+            new CavernPocketFinds(motherlode, deepShaft, chamber));
     }
 
     // What a hidden chamber keeps away from: the caches, the motherlode, the warden and his chest.
