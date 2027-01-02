@@ -14,7 +14,7 @@ internal static class ForgeEligibility
 {
     /// <summary>
     /// Fills <paramref name="eligible"/> with the slots <paramref name="tab"/> works on: worn armor (accessories too when
-    /// enchanting), then the hotbar and bag; the gem tab also lists what can be cut or combined, after the gear.
+    /// enchanting), then the hotbar and bag.
     /// </summary>
     public static void Collect(ItemRules rules, ReadOnlySpan<ItemSlot> slots, ForgeTab tab, List<ushort> eligible)
     {
@@ -37,15 +37,6 @@ internal static class ForgeEligibility
                 eligible.Add((ushort)s);
             }
         }
-
-        for (int s = 0; tab == ForgeTab.Gems && s < PlayerInventoryLayout.BagLimit && s < slots.Length; s++)
-        {
-            Gem gem = rules.Gems.GemOf(slots[s].ItemId);
-            if (!slots[s].IsEmpty && (slots[s].ItemId == rules.Gems.RoughGemItemId || (gem.IsValid && gem.Level < Gem.Levels)))
-            {
-                eligible.Add((ushort)s);
-            }
-        }
     }
 
     private static bool IsGear(ItemRules rules, in ItemSlot slot, ForgeTab tab) => !slot.IsEmpty && tab switch
@@ -53,6 +44,6 @@ internal static class ForgeEligibility
         ForgeTab.Gems => rules.Gems.GetSocketCount(slot.ItemId) > 0,
         ForgeTab.Enchant => rules.Items.TryGet(slot.ItemId, out ItemArchetype? item) && EnchantmentCatalog.GetTargetKind(item) != EnchantTargets.None,
         ForgeTab.Enhance => ItemEnhancementRules.IsEnhanceable(rules, slot.ItemId),
-        _ => false,
+        ForgeTab.Combine or _ => false,
     };
 }

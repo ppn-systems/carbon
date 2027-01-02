@@ -11,7 +11,7 @@ using Carbon.Items.Containers;
 namespace Carbon.App.Hud.Crafting.Gems;
 
 /// <summary>
-/// The rules of the gem tab (ADR-093): which of the four actions the chosen piece or gem offers, what it costs and why
+/// The rules of the gem tab (ADR-093): what the chosen piece offers, what it costs and why
 /// it cannot run. Nothing is drawn here; the server does the work.
 /// </summary>
 internal static class GemPlanner
@@ -29,12 +29,12 @@ internal static class GemPlanner
         ArgumentNullException.ThrowIfNull(economy);
         if (target.IsEmpty)
         {
-            return new GemPlan(target, 0, 0, default, 0, "forge.socket.none", -1, 0, 0, default);
+            return new GemPlan(target, 0, 0, default, 0, "forge.socket.none", -1);
         }
 
         GemPlan plan = rules.Gems.GetSocketCount(target.ItemId) > 0
             ? PlanSocket(rules, slots, in target, socket, gem, economy.LocalPlayerGold)
-            : PlanLoose(rules, slots, in target);
+            : new GemPlan(target, 0, 0, default, 0, "forge.socket.none", -1);
         return economy.IsNearForgeStation() ? plan : plan with { Reason = "forge.station_missing" };
     }
 
@@ -70,12 +70,23 @@ internal static class GemPlanner
         return Gem.Of(kind, 1);
     }
 
-    /// <summary>Gets the gem the shelf shows: the picked one, else the best of the first kind the bag holds.</summary>
+    /// <summary>
+    /// Gets the gem the shelf shows: the picked one while the bag holds it, else the best of its kind, else the best of the
+    /// first kind the bag holds.
+    /// </summary>
     public static Gem Shown(ItemRules rules, ReadOnlySpan<ItemSlot> slots, Gem picked)
     {
         if (picked.IsValid)
         {
-            return picked;
+            if (Carried(slots, rules.Gems.ItemOf(picked)) > 0)
+            {
+                return picked;
+            }
+
+            if (CarriedOfKind(rules, slots, picked.Kind) > 0)
+            {
+                return Best(rules, slots, picked.Kind);
+            }
         }
 
         for (int kind = 0; kind < Gem.Kinds; kind++)
@@ -101,13 +112,13 @@ internal static class GemPlanner
         if (target.Sockets[picked].IsValid)
         {
             long remove = rules.Gems.GetRemoveGold(tier);
-            return new GemPlan(target, sockets, picked, SocketAction.Remove, remove, gold >= remove ? null : "forge.not_enough_gold", -1, 0, 0, default);
+            return new GemPlan(target, sockets, picked, SocketAction.Remove, remove, gold >= remove ? null : "forge.not_enough_gold", -1);
         }
 
         long insert = rules.Gems.GetInsertGold(tier);
         int gemSlot = gem.IsValid ? FindInBag(slots, rules.Gems.ItemOf(gem)) : -1;
         string? reason = gold < insert ? "forge.not_enough_gold" : gemSlot < 0 ? "forge.socket.pick_gem" : null;
-        return new GemPlan(target, sockets, picked, SocketAction.Insert, insert, reason, gemSlot, 0, 0, default);
+        return new GemPlan(target, sockets, picked, SocketAction.Insert, insert, reason, gemSlot);
     }
 
     /// <summary>Gets the socket a piece shows first: an open and empty one, else the next to drill.</summary>
@@ -134,29 +145,10 @@ internal static class GemPlanner
         int bits = Carried(slots, rules.Gems.Drill.BitItemId);
         int payable = SocketDrill.Payable(gold, bits, price);
         string? reason = payable > 0 ? null : bits == 0 ? "forge.socket.no_bit" : "forge.not_enough_gold";
-        return new GemPlan(target, sockets, next, default, price, reason, -1, 0, 0, default)
+        return new GemPlan(target, sockets, next, default, price, reason, -1)
         {
             Drill = new DrillQuote(true, rules.Gems.Drill.ChanceOf(next), bits, payable),
         };
-    }
-
-    private static GemPlan PlanLoose(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target)
-    {
-        Gem loose = rules.Gems.GemOf(target.ItemId);
-        int held = Carried(slots, target.ItemId);
-        if (!loose.IsValid)
-        {
-            return new GemPlan(target, 0, 0, SocketAction.Cut, 0, null, -1, held, 0, default);
-        }
-
-        // A gem of the last level goes no higher: the server refuses to combine it.
-        if (loose.Level >= Gem.Levels)
-        {
-            return new GemPlan(target, 0, 0, SocketAction.Combine, 0, "forge.socket.none", -1, held, 0, loose);
-        }
-
-        int need = rules.Gems.CombineCount;
-        return new GemPlan(target, 0, 0, SocketAction.Combine, 0, held >= need ? null : "forge.socket.need_gems", -1, held, need, loose);
     }
 
     private static int FindInBag(ReadOnlySpan<ItemSlot> slots, uint itemId)

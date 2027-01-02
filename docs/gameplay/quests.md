@@ -6,7 +6,7 @@ One chain of quests, in chapters, that leads a new player from the first night t
 
 - The first quest is taken on entering the game. Every later one is taken and turned in from the quest book.
 - The book opens with `GameAction.Quests` (rebindable), or by talking to the Elder in Skyhaven. It lists the finished quests and the current one by chapter; a finished quest can be read again.
-- A letter shows what its quest asks for. When a quest is handed in, its letter stays for a moment, stamped as completed, before the next one takes its place; a skipped quest has no such moment.
+- A letter shows what its quest asks for, who tells it and the level it is meant for; the words change as the quest goes from offered to open to ready to hand in. When a quest is handed in, its letter stays for a moment, stamped as completed, before the next one takes its place; a skipped quest has no such moment.
 - One line under the right-hand HUD column shows the goal and its count. The book turns it off and on.
 - A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark an NPC that stands at a fixed place; the Tower Keeper is not marked.
 - Other goals that have a place are marked too; see [Where to go](#where-to-go).
@@ -18,6 +18,40 @@ One chain of quests, in chapters, that leads a new player from the first night t
 Each quest in `quests.json` names its `speaker` (an NPC code, checked at server start), its `recommendedLevel` (1 or more, never lower than the quest before it; it stops nobody) and, where it has them, a `scene` (a lower_snake id) and a `choice`.
 
 A `choice` is one of `first_ember`, `confession`, `embers` and `root_fire`, each with the options 1 and 2 and each asked by one quest. A quest with a choice can never be skipped. Its hand-in carries the answer: the server refuses a missing or unknown one, and one sent where none is asked, and then pays nothing and moves nothing. The answer is saved in the character's row together with the reward, never changes, and is told to that player alone. The reward is the same whatever the answer. No shipped quest asks for a choice yet.
+
+## The story in the book
+
+A letter has parts, as locale keys under `quest.<id>.`:
+
+| Key | Read |
+| :--- | :--- |
+| `text` | When the quest is offered, and where a later part is missing. |
+| `waiting` | While the goal is open. Optional. |
+| `done` | When it can be handed in, and when a finished quest is read. Optional. |
+| `hint` | Keys and places, set apart from the words, until the goal can be handed in. Optional. |
+
+A scene is the pages `scene.<id>.<n>.text` with `scene.<id>.<n>.speaker` (an NPC code), from 1 until a number has no words.
+
+- `awakening` opens the story when the character has finished nothing and opens the book for the first time in a visit.
+- A quest's `scene` plays when its met goal is handed in, before anything is sent. After the last page, or when passed over, comes the question of the quest's choice, if it has one, and then the hand-in. Ended early by moving, a hit or closing the window, it sends nothing and plays again at the next hand-in.
+- When the chain is over the book opens with `ending`.
+- A finished quest's scene can be read again from its letter.
+
+Which scenes were seen follows from the count of finished quests; nothing else is saved.
+
+The question of a choice is `quest.choice.<choice>.ask`, with the options `quest.choice.<choice>.1` and `.2` and what each leads to under `.1.leads` and `.2.leads`. A pick is asked once more before it is sent, and closing chooses nothing. A finished quest with a choice says what was answered.
+
+Any of these keys may have a form for an answer already given, by the suffix `.<choice>_1` or `.<choice>_2`. `QuestText` takes the form that fits the character's answers, the latest choice first, and the plain key otherwise. A page may exist only in the two forms of one choice, where that answer is always given by then.
+
+### Pictures
+
+The words of the scene and the choice are the screenshot tool's own: the shipped story has none yet.
+
+| State | 960×540, English | 960×540, Vietnamese | 1920×1080, English | 1920×1080, Vietnamese |
+| :--- | :--- | :--- | :--- | :--- |
+| Letter | ![letter, small window, en](../screenshots/447-a-window-that-tells/letter-small-en.png) | ![letter, small window, vi](../screenshots/447-a-window-that-tells/letter-small-vi.png) | ![letter, usual window, en](../screenshots/447-a-window-that-tells/letter-usual-en.png) | ![letter, usual window, vi](../screenshots/447-a-window-that-tells/letter-usual-vi.png) |
+| Scene | ![scene, small window, en](../screenshots/447-a-window-that-tells/scene-small-en.png) | ![scene, small window, vi](../screenshots/447-a-window-that-tells/scene-small-vi.png) | ![scene, usual window, en](../screenshots/447-a-window-that-tells/scene-usual-en.png) | ![scene, usual window, vi](../screenshots/447-a-window-that-tells/scene-usual-vi.png) |
+| Choice | ![choice, small window, en](../screenshots/447-a-window-that-tells/choice-small-en.png) | ![choice, small window, vi](../screenshots/447-a-window-that-tells/choice-small-vi.png) | ![choice, usual window, en](../screenshots/447-a-window-that-tells/choice-usual-en.png) | ![choice, usual window, vi](../screenshots/447-a-window-that-tells/choice-usual-vi.png) |
 
 ## Words
 

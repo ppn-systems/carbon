@@ -2,10 +2,12 @@
 
 namespace Carbon.App.Hud.Crafting.Forge;
 
-/// <summary>The work the forge window does: enhancing (ADR-024), enchanting (ADR-052) or gems (ADR-093).</summary>
+/// <summary>The work the forge window does: enhancing (ADR-024), enchanting (ADR-052), sockets (ADR-093) or combining
+/// and cutting gems (ADR-226).</summary>
 internal enum ForgeTab
 {
     Enhance,
     Enchant,
     Gems,
+    Combine,
 }

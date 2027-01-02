@@ -77,10 +77,18 @@ public sealed class TargetKindTextTests
         string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory(TestMachine.Resources)!)!;
         using JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "art", "catalog.cvg.json")));
         List<(EntityKind, ushort, string, string)> targets = [];
+        // A rig may be drawn before its monster ships (prompt #463): nothing can be targeted, and it has no texts yet.
+        using JsonDocument config = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "config", "monsters.json")));
+        HashSet<ushort> shipped = [.. config.RootElement.GetProperty("monsters").EnumerateArray()
+            .Select(static m => m.GetProperty("archetypeId").GetUInt16())];
         foreach (JsonElement entry in art.RootElement.GetProperty("monsters").EnumerateArray())
         {
             string id = entry.GetProperty("id").GetString()!;
-            targets.Add((EntityKind.Monster, entry.GetProperty("archetypeId").GetUInt16(), id, $"monster.{id}.kind"));
+            ushort archetypeId = entry.GetProperty("archetypeId").GetUInt16();
+            if (shipped.Contains(archetypeId))
+            {
+                targets.Add((EntityKind.Monster, archetypeId, id, $"monster.{id}.kind"));
+            }
         }
 
         HashSet<ushort> seen = [];

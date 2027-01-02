@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 
 namespace Carbon.App.Abstractions.Localization.Text;
 
@@ -14,7 +14,7 @@ public sealed class DerivedTextCache
     private readonly string _prefix;
     private readonly string _suffix;
     private readonly ILocalizer? _localizer;
-    private readonly Dictionary<string, string> _keys = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _keys = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="DerivedTextCache"/> class.</summary>
     /// <param name="prefix">Key prefix including the trailing dot, e.g. <c>skill.</c>.</param>
@@ -36,12 +36,7 @@ public sealed class DerivedTextCache
     public string Text(string id, string fallback)
     {
         ArgumentNullException.ThrowIfNull(id);
-        if (!_keys.TryGetValue(id, out string? key))
-        {
-            key = string.Concat(_prefix, id, _suffix);
-            _keys[id] = key;
-        }
-
+        string key = _keys.GetOrAdd(id, static (added, cache) => string.Concat(cache._prefix, added, cache._suffix), this);
         return (_localizer ?? GameText.Current).TryGet(key, out string text) ? text : fallback;
     }
 }

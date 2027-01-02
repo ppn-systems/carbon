@@ -10,17 +10,17 @@ using Carbon.Items.Containers;
 namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
-/// <c>gems.bmp</c>: every gem kind (a column) at its three levels, at the size of a bag cell and enlarged, on the cell background.
+/// <c>gems.bmp</c>: every gem kind (a column) at its five levels, at the size of a bag cell and enlarged, on the cell background.
 /// </summary>
 internal sealed class GemSheet : IShowcaseSheet
 {
     private const float ColumnWidth = 104f;
     private const float Left = 20f;
-    private const float EnlargedScale = 2f;
-    private const float EnlargedTop = 60f;
-    private const float EnlargedStep = 100f;
-    private const float ActualTop = 400f;
-    private const float ActualStep = 56f;
+    private const float EnlargedScale = 1.5f;
+    private const float EnlargedTop = 52f;
+    private const float EnlargedStep = 72f;
+    private const float ActualTop = 430f;
+    private const float ActualStep = 52f;
 
     public void Draw(SheetSurface surface)
     {
