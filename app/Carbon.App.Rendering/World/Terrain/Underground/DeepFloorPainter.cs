@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.App.Rendering.Cells;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Terrain.Shores.Edges;
 using Carbon.App.Rendering.World.Terrain.Baking;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
@@ -17,29 +19,30 @@ internal static class DeepFloorPainter
 {
     private const float Patch = 8f;
     private const float Field = 128f;
+    private const float Shake = 18f;
     private const uint ToneSalt = 83u;
     private const uint MarkSalt = 89u;
 
-    private static readonly ColorRgba s_mossDark = new(0x08, 0x1E, 0x20, 0x58);
-    private static readonly ColorRgba s_mossPale = new(0x2C, 0x66, 0x54, 0x30);
+    private static readonly ColorRgba s_mossDark = new(0x08, 0x1E, 0x20, 0x34);
+    private static readonly ColorRgba s_mossPale = new(0x2C, 0x66, 0x54, 0x1E);
     private static readonly ColorRgba s_moss = new(0x2E, 0x72, 0x5A, 0xE0);
     private static readonly ColorRgba s_mossLit = new(0x4E, 0x9E, 0x72, 0xE0);
     private static readonly ColorRgba s_speck = new(0x9C, 0xFF, 0xE0, 0xE8);
 
-    private static readonly ColorRgba s_wetDark = new(0x0C, 0x10, 0x1A, 0x60);
-    private static readonly ColorRgba s_sandPale = new(0xA8, 0xA8, 0x9C, 0x24);
+    private static readonly ColorRgba s_wetDark = new(0x0C, 0x10, 0x1A, 0x38);
+    private static readonly ColorRgba s_sandPale = new(0xA8, 0xA8, 0x9C, 0x16);
     private static readonly ColorRgba s_ripple = new(0xC0, 0xC4, 0xBC, 0x40);
     private static readonly ColorRgba s_rippleShade = new(0x08, 0x0A, 0x12, 0x60);
     private static readonly ColorRgba s_shell = new(0xD8, 0xD4, 0xC4, 0xE0);
 
-    private static readonly ColorRgba s_glassDark = new(0x14, 0x0C, 0x2C, 0x48);
-    private static readonly ColorRgba s_glassPale = new(0x74, 0x5C, 0xB8, 0x24);
+    private static readonly ColorRgba s_glassDark = new(0x14, 0x0C, 0x2C, 0x2C);
+    private static readonly ColorRgba s_glassPale = new(0x74, 0x5C, 0xB8, 0x16);
     private static readonly ColorRgba s_facet = new(0x84, 0x6C, 0xD0, 0xC0);
     private static readonly ColorRgba s_facetLit = new(0xD4, 0xC4, 0xFF, 0xE0);
     private static readonly ColorRgba s_vein = new(0x6C, 0x50, 0xB4, 0x80);
 
-    private static readonly ColorRgba s_soot = new(0x04, 0x02, 0x03, 0x60);
-    private static readonly ColorRgba s_ashPale = new(0x50, 0x3E, 0x3E, 0x18);
+    private static readonly ColorRgba s_soot = new(0x04, 0x02, 0x03, 0x38);
+    private static readonly ColorRgba s_ashPale = new(0x50, 0x3E, 0x3E, 0x10);
     private static readonly ColorRgba s_joint = new(0x02, 0x01, 0x01, 0xB0);
     private static readonly ColorRgba s_jointLit = new(0x44, 0x30, 0x32, 0x80);
 
@@ -125,6 +128,11 @@ internal static class DeepFloorPainter
 
     private static int ToneAt(float x, float y)
     {
+        // The edges of a tone are shaken, so that none runs straight along the patches it is laid in.
+        int pixelX = (int)MathF.Floor(x / ArtPixels.Size);
+        int pixelY = (int)MathF.Floor(y / ArtPixels.Size);
+        x += (Shake * ShoreLine.Noise(pixelX, pixelY, 16, 0xDEE5u)) + (Shake * 0.5f * ShoreLine.Noise(pixelX, pixelY, 6, 0xDEE6u));
+        y += (Shake * ShoreLine.Noise(pixelX, pixelY, 16, 0xDEE7u)) + (Shake * 0.5f * ShoreLine.Noise(pixelX, pixelY, 6, 0xDEE8u));
         float noise = (Value(x / Field, y / Field) * 0.75f) + (Value(x / (Field * 0.3f), y / (Field * 0.3f)) * 0.25f);
         return noise < 0.38f ? -1 : noise > 0.62f ? 1 : 0;
     }

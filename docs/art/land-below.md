@@ -42,10 +42,11 @@ Each land has its own floor (three tones and marks of its own), rock, water and 
 | Glowcap Forest | moss and specks | bright at the rim | spores, drips | grass, `amb_swamp` |
 | Sunless Shore | ripples and shells | black, dark sand, no foam | mist, drips | sand, `amb_cave` |
 | Crystal Forest | facets and veins | clear over crystal | glimmers, drips | snow, `amb_sky` |
-| Sea of Fire | basalt joints | lava: dark crust, glowing seams | ash | stone, `amb_volcanic` |
+| Sea of Fire | basalt joints | lava | ash | stone, `amb_volcanic` |
 
-- Where two lands meet, the ground colour is a mean of the places round a corner, and each tile takes its marks and rock from a place a few tiles off.
+- Where two lands meet, the ground colour is a mean of the places round a corner, and tones and lines are read point by point along a ragged border; the single marks and the rock are taken from a place a few tiles off.
 - What glows lights the ground and the hero. The nearest 24 lights are kept, and the farthest of them fade over 96 world units, so none pops (`NearestLights`). In software GL the frame cost rose little up to 16 lights and clearly at 28.
+- The land below stays dark: the floor is not lifted. A thin pale line in the colour of the land lies where rock meets floor and round the head of a standing thing that blocks the way, so that both are told from the floor where no light reaches.
 - Rock far from any floor shows faint shapes of the caves beyond.
 - The shaft draws the air down. For a moment after a climb, grit falls in the beam of the ascent, or cold breath rises from the shaft.
 - Low leaves out bubbles, specks and glints and gives less light at the banks; the glows of clustered props still read as a soft haze there. Reduce Motion holds everything still.
@@ -74,3 +75,7 @@ Five frames of each region, one row each:
 The water of each land has a curved shore with a bank in the land's own colours, and two lands meet in ragged patches, not along the sides of tiles (top row Glowcap Forest and Sunless Shore, below Crystal Forest and the seam of Sunless Shore and Glowcap Forest).
 
 ![Three shores and one seam of the underworld](../screenshots/460-the-look-of-the-deep/shores.jpg)
+
+Without a torch, before and after the edges (Glowcap Forest, Sunless Shore, Crystal Forest, Sea of Fire):
+
+![The four lands without a torch, before and after the edges](../screenshots/460-the-look-of-the-deep/dark.jpg)

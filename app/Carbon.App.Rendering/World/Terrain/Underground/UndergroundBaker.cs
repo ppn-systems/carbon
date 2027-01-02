@@ -74,10 +74,11 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
                 WallStyle rock = DeepLooks.Of(land).Wall;
                 RockPainter.Paint(in canvas, in around, in rock);
                 FarRockPainter.Paint(in canvas, in around, land);
+                DeepRimPainter.Paint(in canvas, in around, DeepLooks.Of(land).Rim);
             }
             else
             {
-                LavaPainter.Paint(in canvas, in around);
+                LavaPainter.Paint(in canvas);
             }
 
             return;

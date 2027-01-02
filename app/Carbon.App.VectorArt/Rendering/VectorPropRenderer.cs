@@ -6,6 +6,7 @@ using Carbon.App.VectorArt.Compiled;
 using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.App.VectorArt.Painting;
 using Carbon.App.VectorArt.Rendering.Props;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Data;
 
@@ -17,6 +18,12 @@ namespace Carbon.App.VectorArt.Rendering;
 /// </summary>
 internal static class VectorPropRenderer
 {
+    // How far the edge of DrawRim stands out, in world units: one art pixel.
+    private const float RimWidth = 1.5f;
+
+    // A shape narrower than this both ways is a detail inside the body.
+    private const float FineBelow = 7f;
+
     public static void DrawGround(
         GeometryBatch batch,
         in MapProp prop,
@@ -87,6 +94,48 @@ internal static class VectorPropRenderer
         {
             PropDamage.DrawShine(batch, in marks, shine);
         }
+    }
+
+    /// <summary>
+    /// Draws the body of a standing prop in one colour, a little up and to each side, to be laid under the prop itself: a
+    /// thin edge round its head by which it is seen where no light reaches.
+    /// </summary>
+    public static void DrawRim(GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, Vector2 shakeOffset, ColorRgba colour)
+    {
+        if (art is null || !prop.IsFullStage || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
+        {
+            return;
+        }
+
+        PropStance stance = PropStance.Of(in prop, propArt);
+        BonePose pose = BonePose.Identity;
+        pose.RotRad = (VectorArtHash.Hash01(stance.Seed, 1) - 0.5f) * 0.08f;
+        pose.TiltRadians = stance.Lean;
+        Vector2 origin = stance.AboutFoot(prop.WorldPosition, stance.Lean, 1f) + shakeOffset;
+        // The shadow under it gets no edge.
+        int first = stance.Body.FirstSolid;
+        ShapeColouring colouring = new(0f, byte.MaxValue) { Flat = colour };
+        CompiledVectorShape[] shapes = stance.Body.Shapes;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            ShapePlacement at = new(Vector2.Zero, in pose, origin + new Vector2(side * RimWidth, -RimWidth), stance.ScaleX, stance.Scale);
+            for (int i = first; i < shapes.Length; i++)
+            {
+                // Glows and fine details add nothing to the edge of a body.
+                if (MakesEdge(in shapes[i]))
+                {
+                    ShapeListPainter.Draw(batch, shapes.AsSpan(i, 1), in at, in colouring);
+                }
+            }
+        }
+    }
+
+    private static bool MakesEdge(in CompiledVectorShape shape)
+    {
+        Vector2 min = new(float.MaxValue);
+        Vector2 max = new(float.MinValue);
+        shape.Grow(ref min, ref max);
+        return shape.Color.A >= ShapeColouring.SolidFrom && MathF.Max(max.X - min.X, max.Y - min.Y) >= FineBelow;
     }
 
     /// <summary>

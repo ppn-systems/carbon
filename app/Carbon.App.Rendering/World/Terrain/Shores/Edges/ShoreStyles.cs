@@ -105,7 +105,7 @@ internal static class ShoreStyles
             new(5, 11, 0x81u, Rgb(0x2C303A), Beyond: 1),
             new(2, 5, 0x82u, Rgb(0x14161E)),
         ],
-        Water: [new(1, 1, 0x83u, Rgb(0x3A4660), Cover: 0.6f)],
+        Water: [new(1, 1, 0x83u, Rgb(0x7C8CAC), Cover: 0.85f)],
         ShoreDecor.Stones,
         ShoreFoam.None);
 
