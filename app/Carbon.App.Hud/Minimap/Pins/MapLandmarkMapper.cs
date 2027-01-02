@@ -34,6 +34,12 @@ internal static class MapLandmarkMapper
         PlaceKind.HotSpring => MapLandmarkKind.HotSpring,
         PlaceKind.Shipwreck => MapLandmarkKind.Shipwreck,
         PlaceKind.SunkenTemple => MapLandmarkKind.SunkenTemple,
+
+        // The ruins below are not marked on the map.
+        PlaceKind.LeftHome => MapLandmarkKind.LeftHome,
+        PlaceKind.MinersCamp => MapLandmarkKind.MinersCamp,
+        PlaceKind.RootTemple => MapLandmarkKind.RootTemple,
+        PlaceKind.GreatTemple => MapLandmarkKind.GreatTemple,
         _ => MapLandmarkKind.None,
     };
 
