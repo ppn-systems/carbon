@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Carbon.App.Abstractions.Configuration.Input;
 
@@ -9,6 +10,7 @@ namespace Carbon.App.Abstractions.Localization;
 /// <summary>
 /// Default <see cref="ILocalizer"/> over a <see cref="LocaleCatalog"/>. Every value is precompiled into a
 /// <see cref="TextTemplate"/> when its language is activated, so lookups and placeholder-free values never allocate.
+/// Words may be asked for from any thread, also words no language file has.
 /// </summary>
 public sealed class Localizer : ILocalizer, IOverlayLocalizer
 {
@@ -16,21 +18,24 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
     public const string KeyPlaceholder = "{key_";
 
     private readonly LocaleCatalog _catalog;
-    private readonly HashSet<string> _reportedMissing = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, TextTemplate> _missingKeys = new(StringComparer.Ordinal);
+    // The two that a lookup writes; every other table is whole before a reader can see it.
+    private readonly ConcurrentDictionary<string, bool> _reportedMissing = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, TextTemplate> _missingKeys = new(StringComparer.Ordinal);
     private readonly Action<string> _reportMissing;
     private readonly KeyBindings _keys = new();
-    private readonly string?[] _keyNames = new string?[KeyBindings.ActionCount];
     private readonly string[] _compactKeyNames = new string[KeyBindings.ActionCount];
-    private Dictionary<string, TextTemplate> _fallback = null!; // Rebuild fills both in the constructor.
+    private Dictionary<string, TextTemplate> _fallback = null!; // Rebuild fills these three in the constructor.
     private Dictionary<string, TextTemplate> _active = null!;
+    private string?[] _keyNames = null!;
     private LocaleInfo _locale;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Localizer"/> class with the catalog's default locale active.
     /// </summary>
     /// <param name="catalog">Loaded locale files.</param>
-    /// <param name="reportMissing">Receives one message per missing key and language (defaults to standard error).</param>
+    /// <param name="reportMissing">
+    /// Receives one message per missing key and language, on the thread that asked (defaults to standard error).
+    /// </param>
     public Localizer(LocaleCatalog catalog, Action<string>? reportMissing = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
@@ -129,7 +134,12 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
     internal KeyBindings Keys => _keys;
 
     /// <summary>Gets the name of the key of <paramref name="action"/>; allocation-free.</summary>
-    public string KeyName(GameAction action) => _keyNames[(int)action] ??= KeyNames.Of(_keys[action], this.Text);
+    public string KeyName(GameAction action)
+    {
+        // Held once, so a name read before a rebuild is not kept in the names made after it.
+        string?[] names = _keyNames;
+        return names[(int)action] ??= KeyNames.Of(_keys[action], this.Text);
+    }
 
     /// <summary>Gets the short name of the key of <paramref name="action"/> for a slot corner; allocation-free.</summary>
     public string CompactKeyName(GameAction action) => _compactKeyNames[(int)action];
@@ -215,7 +225,7 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
 
         if (!ReferenceEquals(_active, _fallback) && _fallback.TryGetValue(key, out template))
         {
-            if (_reportedMissing.Add(key))
+            if (this.IsFirstMiss(key))
             {
                 _reportMissing($"[i18n] Missing '{key}' in '{_locale.Code}', using '{LocaleCatalog.FallbackLocale}'.");
             }
@@ -228,19 +238,16 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
 
     private TextTemplate Missing(string key)
     {
-        if (_reportedMissing.Add(key))
+        if (this.IsFirstMiss(key))
         {
             _reportMissing($"[i18n] Missing key '{key}' in '{_locale.Code}' and '{LocaleCatalog.FallbackLocale}'.");
         }
 
-        if (!_missingKeys.TryGetValue(key, out TextTemplate? literal))
-        {
-            literal = TextTemplate.Literal(key);
-            _missingKeys[key] = literal;
-        }
-
-        return literal;
+        return _missingKeys.GetOrAdd(key, static missing => TextTemplate.Literal(missing));
     }
+
+    // TryAdd takes a lock even for a key it holds, so a known key is only read.
+    private bool IsFirstMiss(string key) => !_reportedMissing.ContainsKey(key) && _reportedMissing.TryAdd(key, true);
 
     private LocaleInfo? FindLocale(string code)
     {
@@ -264,9 +271,9 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
             ? _fallback
             : this.Compile(_catalog.GetTable(_locale.Code));
 
-        for (int i = 0; i < _keyNames.Length; i++)
+        _keyNames = new string?[KeyBindings.ActionCount]; // named when first asked for, so a catalog without the labels reports nothing
+        for (int i = 0; i < _compactKeyNames.Length; i++)
         {
-            _keyNames[i] = null; // named when first asked for, so a catalog without the labels reports nothing
             _compactKeyNames[i] = KeyNames.Compact(_keys[(GameAction)i]);
         }
     }
