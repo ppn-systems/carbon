@@ -34,7 +34,7 @@ internal sealed class UnderworldGround
     private readonly FractalNoise2D _terrace;
     private readonly FractalNoise2D _ragged;
 
-    public UnderworldGround(ulong seed, UnderworldCellResolver cells)
+    public UnderworldGround(ulong seed, UnderworldCellResolver cells, UnderworldLairs lairs)
     {
         _cells = cells ?? throw new ArgumentNullException(nameof(cells));
         this.Regions = new UnderworldRegions(seed);
@@ -42,12 +42,19 @@ internal sealed class UnderworldGround
         _rock = new FractalNoise2D(seed ^ Salt);
         _terrace = new FractalNoise2D(seed ^ Salt ^ 0x9E3779B97F4A7C15UL);
         _ragged = new FractalNoise2D(seed ^ Salt ^ 0x94D049BB133111EBUL);
-        UnderworldRuinSites homes = new(seed, PlaceKind.LeftHome, cells, _lakes, this.Regions, others: null);
-        this.Ruins = [homes, new UnderworldRuinSites(seed, PlaceKind.MinersCamp, cells, _lakes, this.Regions, homes)];
+        this.GreatTemples = new GreatTempleSites(seed, lairs, cells);
+        UnderworldRuinSites homes = new(seed, PlaceKind.LeftHome, cells, _lakes, this.Regions, this.GreatTemples);
+        UnderworldRuinSites camps = new(seed, PlaceKind.MinersCamp, cells, _lakes, this.Regions, this.GreatTemples, homes);
+        UnderworldRuinSites temples =
+            new(seed, PlaceKind.RootTemple, cells, _lakes, this.Regions, this.GreatTemples, homes, camps);
+        this.Ruins = [homes, camps, temples, this.GreatTemples];
     }
 
     /// <summary>Gets the ruins, whose yards are level bare floor.</summary>
-    public UnderworldRuinSites[] Ruins { get; }
+    public UnderworldYardSites[] Ruins { get; }
+
+    /// <summary>Gets the great temples round the lairs, which alone may stand on a way.</summary>
+    public GreatTempleSites GreatTemples { get; }
 
     public UnderworldRegions Regions { get; }
 
@@ -88,7 +95,7 @@ internal sealed class UnderworldGround
 
     private bool IsYard(int tileX, int tileY)
     {
-        foreach (UnderworldRuinSites ruins in this.Ruins)
+        foreach (UnderworldYardSites ruins in this.Ruins)
         {
             if (ruins.IsYard(tileX, tileY))
             {

@@ -263,7 +263,7 @@ internal sealed class ExploredChunks
         }
     }
 
-    // Every kind of lone place is marked the same way, once the chunk it stands in is seen.
+    // Every kind of lone place that has a mark is marked the same way, once the chunk it stands in is seen.
     private void RecordPlaces(Chunk2D chunk, ChunkWorld2D world)
     {
         if (world.Generator is not IPlaceWorld { Places: { } places })
@@ -278,7 +278,11 @@ internal sealed class ExploredChunks
             if (sites.TryPeekCell(cellX, cellY, out PlaceSite site) &&
                 Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
             {
-                _ = _map.AddPoi(site.TileX, site.TileY, MapLandmarkMapper.FromPlace(sites.Kind));
+                MapLandmarkKind mark = MapLandmarkMapper.FromPlace(sites.Kind);
+                if (mark != MapLandmarkKind.None)
+                {
+                    _ = _map.AddPoi(site.TileX, site.TileY, mark);
+                }
             }
         }
     }

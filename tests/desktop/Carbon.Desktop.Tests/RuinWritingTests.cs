@@ -17,6 +17,8 @@ public sealed class RuinWritingTests
     [Theory]
     [InlineData(PlaceKind.LeftHome, "ruin_words.home_")]
     [InlineData(PlaceKind.MinersCamp, "ruin_words.camp_")]
+    [InlineData(PlaceKind.RootTemple, "ruin_words.temple_")]
+    [InlineData(PlaceKind.GreatTemple, "ruin_words.temple_")]
     public void KeyAt_OnTheStoneOfARuin_IsAWritingOfItsKindThatHasWords(PlaceKind kind, string prefix)
     {
         UnderworldWorldGenerator world = new(1337UL);

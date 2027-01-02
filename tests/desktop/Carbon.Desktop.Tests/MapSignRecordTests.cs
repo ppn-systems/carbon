@@ -207,12 +207,15 @@ public sealed class MapSignRecordTests : IDisposable
             "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11");
     }
 
+    // The ruins of the underworld are found by walking and are not marked (ADR-227 D12).
     [Fact]
-    public void EveryPlaceKind_HasItsMark()
+    public void EveryPlaceKind_HasItsMark_ButARuinBelow()
     {
         foreach (PlaceKind kind in Enum.GetValues<PlaceKind>())
         {
-            MapLandmarkMapper.FromPlace(kind).ToString().Should().Be(kind.ToString());
+            bool ruin = kind is PlaceKind.LeftHome or PlaceKind.MinersCamp or PlaceKind.RootTemple or PlaceKind.GreatTemple;
+
+            MapLandmarkMapper.FromPlace(kind).ToString().Should().Be(ruin ? nameof(MapLandmarkKind.None) : kind.ToString());
         }
     }
 

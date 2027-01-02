@@ -28,4 +28,10 @@ public enum PlaceKind : byte
 
     /// <summary>A camp of miners in the underworld, with a fire and a cache (ADR-227 D12).</summary>
     MinersCamp = 6,
+
+    /// <summary>A small temple of the Root Fire beside a way of the underworld (ADR-227 D12).</summary>
+    RootTemple = 7,
+
+    /// <summary>The great temple of the Root Fire round a lair of its keeper (ADR-227 D10, D12).</summary>
+    GreatTemple = 8,
 }

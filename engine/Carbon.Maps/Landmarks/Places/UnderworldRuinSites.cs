@@ -16,7 +16,7 @@ namespace Carbon.Maps.Landmarks.Places;
 /// walks in; nothing of it stands on a way, and it keeps off the lakes, the pools of lava and the floor round a hub. Four of its cells make one cell of the
 /// underworld, whose small record is all it is placed by.
 /// </summary>
-public sealed class UnderworldRuinSites : PlaceSites
+public sealed class UnderworldRuinSites : UnderworldYardSites
 {
     /// <summary>Edge of a ruin's cell in tiles.</summary>
     public const int Cell = CaveEntranceResolver.CellSize / 2;
@@ -25,19 +25,20 @@ public sealed class UnderworldRuinSites : PlaceSites
     private const int HubClear = UnderworldGround.LandingTiles + 2;
     private const ulong HomeSalt = 0x484F4D45534C4654UL; // "HOMESLFT"
     private const ulong CampSalt = 0x43414D50464952UL; // "CAMPFIR"
+    private const ulong TempleSalt = 0x524F4F5446495245UL; // "ROOTFIRE"
 
     private readonly UnderworldCellResolver _cells;
     private readonly UnderworldLakes _lakes;
     private readonly UnderworldRegions _regions;
     private readonly ulong _seed;
-    private readonly UnderworldRuinSites? _others;
+    private readonly UnderworldYardSites[] _others;
 
     internal UnderworldRuinSites(
         ulong seed, PlaceKind kind, UnderworldCellResolver cells, UnderworldLakes lakes, UnderworldRegions regions,
-        UnderworldRuinSites? others)
-        : base(seed, kind, Cell, Margin, WidestReach, kind == PlaceKind.LeftHome ? HomeSalt : CampSalt)
+        params UnderworldYardSites[] others)
+        : base(seed, kind, Cell, Margin, WidestReach, SaltOf(kind))
     {
-        _seed = seed ^ (kind == PlaceKind.LeftHome ? HomeSalt : CampSalt);
+        _seed = seed ^ SaltOf(kind);
         _cells = cells;
         _lakes = lakes;
         _regions = regions;
@@ -46,18 +47,7 @@ public sealed class UnderworldRuinSites : PlaceSites
 
     private const int WidestReach = 5;
 
-    /// <inheritdoc/>
-    public override bool Covers(in PlaceSite site, int tileX, int tileY)
-    {
-        if (!site.Exists)
-        {
-            return false;
-        }
-
-        RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
-        return Math.Abs(tileX - site.TileX) <= layout.HalfWidth + RuinLayouts.Yard &&
-            Math.Abs(tileY - site.TileY) <= layout.HalfHeight + RuinLayouts.Yard;
-    }
+    private protected override int Yard => RuinLayouts.Yard;
 
     /// <inheritdoc/>
     public override void Expand(in PlaceSite site, List<VillagePlacement> output)
@@ -71,21 +61,14 @@ public sealed class UnderworldRuinSites : PlaceSites
         }
     }
 
-    /// <summary>Gets whether the yard of a ruin of this kind covers the tile.</summary>
-    internal bool IsYard(int tileX, int tileY)
-    {
-        (int cellX, int cellY) = this.Grid.CellOfTile(tileX, tileY);
-        PlaceSite site = this.GetCell(cellX, cellY);
-        return this.Covers(in site, tileX, tileY);
-    }
-
     private protected override int Candidates => 48;
 
-    // A share of the cells have none: homes are the commoner of the two.
+    // A share of the cells have none: homes are the commonest, temples the rarest.
     private protected override bool Fits(int tileX, int tileY, int pass)
     {
         (int cellX, int cellY) = this.Grid.CellOfTile(tileX, tileY);
-        return SpatialHash.Hash(_seed, cellX, cellY) % 100UL < (this.Kind == PlaceKind.LeftHome ? 60UL : 35UL);
+        ulong share = this.Kind == PlaceKind.LeftHome ? 60UL : this.Kind == PlaceKind.MinersCamp ? 35UL : 20UL;
+        return SpatialHash.Hash(_seed, cellX, cellY) % 100UL < share;
     }
 
     private protected override bool TryFit(ref int tileX, ref int tileY, ref byte variant, int pass)
@@ -121,7 +104,7 @@ public sealed class UnderworldRuinSites : PlaceSites
             (Math.Abs(x - cell.HubX) <= halfX + HubClear && Math.Abs(y - cell.HubY) <= halfY + HubClear) ||
             !ReachesAWay(in cell, x, y, halfX, halfY) ||
             !LeavesTheWaysOpen(in cell, layout, x, y) ||
-            this.MeetsAnother(ownX, ownY, x, y, halfX, halfY) ||
+            this.MeetsAnother(x, y, halfX, halfY) ||
             this.LiesInALake(x, y, halfX, halfY))
         {
             return false;
@@ -162,24 +145,31 @@ public sealed class UnderworldRuinSites : PlaceSites
         return true;
     }
 
-    // A ruin lies wholly in its own cell, so only the other kind's in the same cell can touch it.
-    private bool MeetsAnother(int cellX, int cellY, int x, int y, int halfX, int halfY)
+    // A ruin lies wholly in its own cell, and each kind's cells hold whole ones of it: only the site of the cell the ruin
+    // lies in can touch it.
+    private bool MeetsAnother(int x, int y, int halfX, int halfY)
     {
-        if (_others is null)
+        foreach (UnderworldYardSites others in _others)
         {
-            return false;
+            (int cellX, int cellY) = others.Grid.CellOfTile(x, y);
+            PlaceSite other = others.GetCell(cellX, cellY);
+            if (!other.Exists)
+            {
+                continue;
+            }
+
+            (int otherX, int otherY) = others.HalfExtent(in other);
+            if (Math.Abs(x - other.TileX) <= halfX + otherX && Math.Abs(y - other.TileY) <= halfY + otherY)
+            {
+                return true;
+            }
         }
 
-        PlaceSite other = _others.GetCell(cellX, cellY);
-        if (!other.Exists)
-        {
-            return false;
-        }
-
-        RuinLayout layout = RuinLayouts.Of(_others.Kind, other.Variant);
-        return Math.Abs(x - other.TileX) <= halfX + layout.HalfWidth + RuinLayouts.Yard &&
-            Math.Abs(y - other.TileY) <= halfY + layout.HalfHeight + RuinLayouts.Yard;
+        return false;
     }
+
+    private static ulong SaltOf(PlaceKind kind) =>
+        kind == PlaceKind.LeftHome ? HomeSalt : kind == PlaceKind.MinersCamp ? CampSalt : TempleSalt;
 
     private bool LiesInALake(int x, int y, int halfX, int halfY)
     {

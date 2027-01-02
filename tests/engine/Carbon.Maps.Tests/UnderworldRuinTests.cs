@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Places;
@@ -12,10 +13,14 @@ using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-/// <summary>The homes and camps of the underworld (ADR-227 D12): there are some, each is walked into, and none stands on a way, a lake or lava.</summary>
+/// <summary>
+/// The ruins of the underworld (ADR-227 D12): there are some, each is walked into, and none stands on a way, a lake or lava,
+/// but for the great temple of a lair, whose gates leave the ways through it open.
+/// </summary>
 public sealed class UnderworldRuinTests
 {
-    private const int Cell = UnderworldRuinSites.Cell;
+    // Wide enough to hold any ruin and ways past it.
+    private const int Window = 48;
 
     [Theory]
     [InlineData(1337UL)]
@@ -24,7 +29,7 @@ public sealed class UnderworldRuinTests
     public void Ruins_OverManyCells_AreOfBothKindsInEveryLayout(ulong seed)
     {
         UnderworldRig rig = new(seed);
-        foreach (UnderworldRuinSites kind in rig.Ground.Ruins)
+        foreach (UnderworldRuinSites kind in rig.Ground.Ruins.OfType<UnderworldRuinSites>())
         {
             HashSet<int> layouts = [];
             int found = 0;
@@ -47,9 +52,9 @@ public sealed class UnderworldRuinTests
     public void EveryChestAndWriting_IsReachedOnFootFromAWay(ulong seed)
     {
         UnderworldRig rig = new(seed);
-        foreach (UnderworldRuinSites kind in rig.Ground.Ruins)
+        foreach (UnderworldYardSites kind in rig.Ground.Ruins)
         {
-            foreach (PlaceSite site in SitesOf(kind, 4))
+            foreach (PlaceSite site in SitesOf(kind, CellsFor(kind, 4)))
             {
                 List<VillagePlacement> pieces = [];
                 kind.Expand(in site, pieces);
@@ -64,9 +69,9 @@ public sealed class UnderworldRuinTests
     public void NothingOfARuin_StandsOnAWayOrALanding(ulong seed)
     {
         UnderworldRig rig = new(seed);
-        foreach (UnderworldRuinSites kind in rig.Ground.Ruins)
+        foreach (UnderworldYardSites kind in rig.Ground.Ruins)
         {
-            foreach (PlaceSite site in SitesOf(kind, 6))
+            foreach (PlaceSite site in SitesOf(kind, CellsFor(kind, 6)))
             {
                 List<VillagePlacement> pieces = [];
                 kind.Expand(in site, pieces);
@@ -91,7 +96,7 @@ public sealed class UnderworldRuinTests
     {
         UnderworldRig rig = new(seed);
         UnderworldLakes lakes = new(seed, rig.Ground.Regions);
-        foreach (UnderworldRuinSites kind in rig.Ground.Ruins)
+        foreach (UnderworldRuinSites kind in rig.Ground.Ruins.OfType<UnderworldRuinSites>())
         {
             foreach (PlaceSite site in SitesOf(kind, 6))
             {
@@ -115,23 +120,83 @@ public sealed class UnderworldRuinTests
 
     [Theory]
     [InlineData(1337UL)]
-    public void RuinsOfTheTwoKinds_NeverShareATile(ulong seed)
+    [InlineData(987654321UL)]
+    public void Ruins_OfDifferentKinds_NeverShareATile(ulong seed)
     {
         UnderworldRig rig = new(seed);
-        UnderworldRuinSites homes = rig.Ground.Ruins[0];
-        UnderworldRuinSites camps = rig.Ground.Ruins[1];
-        foreach (PlaceSite site in SitesOf(camps, 8))
+        foreach (UnderworldYardSites kind in rig.Ground.Ruins)
         {
-            List<VillagePlacement> pieces = [];
-            camps.Expand(in site, pieces);
-            foreach (VillagePlacement piece in pieces)
+            foreach (PlaceSite site in SitesOf(kind, CellsFor(kind, 8)))
             {
-                homes.IsYard(piece.X, piece.Y).Should().BeFalse();
+                List<VillagePlacement> pieces = [];
+                kind.Expand(in site, pieces);
+                foreach (VillagePlacement piece in pieces)
+                {
+                    rig.Ground.Ruins.Where(other => other != kind).Should().NotContain(
+                        other => other.IsYard(piece.X, piece.Y), "the {0} at {1},{2} is alone", kind.Kind, site.TileX, site.TileY);
+                }
             }
         }
     }
 
-    private static IEnumerable<PlaceSite> SitesOf(UnderworldRuinSites kind, int cells)
+    [Theory]
+    [InlineData(1337UL)]
+    [InlineData(4242UL)]
+    public void AGreatTemple_StandsRoundEveryLair_AndLeavesTheKeeperAndTheWalkRoundItFree(ulong seed)
+    {
+        UnderworldRig rig = new(seed);
+        GreatTempleSites temples = rig.Ground.GreatTemples;
+        HashSet<int> layouts = [];
+        for (int cellY = -2; cellY < 2; cellY++)
+        {
+            for (int cellX = -2; cellX < 2; cellX++)
+            {
+                bool lair = rig.Lairs.TryGet(cellX, cellY, out (int TileX, int TileY) tile);
+                PlaceSite site = temples.GetCell(cellX, cellY);
+                site.Exists.Should().Be(lair);
+                if (!lair)
+                {
+                    continue;
+                }
+
+                (site.TileX, site.TileY).Should().Be(tile);
+                _ = layouts.Add(site.Variant % RuinLayouts.CountOf(PlaceKind.GreatTemple));
+                List<VillagePlacement> pieces = [];
+                temples.Expand(in site, pieces);
+                pieces.Should().Contain(p => p.Type == StructureKind.OldChest).And.Contain(p => p.Type == StructureKind.RunedStone);
+                pieces.Count(p => p.Type == StructureKind.RuinedWall).Should().BeGreaterThan(30, "it is a large one");
+                pieces.Should().OnlyContain(p => Apart(p, site) > UnderworldGround.LandingTiles, "the middle is the keeper's");
+                pieces.Should().OnlyContain(p => Apart(p, site) <= 11);
+                AssertTheWalkRoundIsLevel(rig, in site);
+            }
+        }
+
+        layouts.Should().HaveCount(RuinLayouts.CountOf(PlaceKind.GreatTemple));
+    }
+
+    private static void AssertTheWalkRoundIsLevel(UnderworldRig rig, in PlaceSite site)
+    {
+        int reach = 11 + RuinLayouts.GreatYard;
+        for (int dy = -reach; dy <= reach; dy++)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) > 11)
+                {
+                    UnderworldTile ground = rig.Ground.SampleTile(site.TileX + dx, site.TileY + dy);
+                    (ground.IsSolid || ground.HeightLevel != 0).Should().BeFalse("the walk round is level floor");
+                }
+            }
+        }
+    }
+
+    private static int Apart(VillagePlacement piece, PlaceSite site) =>
+        Math.Max(Math.Abs(piece.X - site.TileX), Math.Abs(piece.Y - site.TileY));
+
+    // A lair cell is as wide as eight ruin cells, and costs the plans of several mines.
+    private static int CellsFor(UnderworldYardSites kind, int cells) => kind is GreatTempleSites ? 2 : cells;
+
+    private static IEnumerable<PlaceSite> SitesOf(UnderworldYardSites kind, int cells)
     {
         for (int y = -cells; y < cells; y++)
         {
@@ -147,17 +212,16 @@ public sealed class UnderworldRuinTests
         }
     }
 
-    private static bool Reached(UnderworldRig rig, UnderworldRuinSites kind, in PlaceSite site, List<VillagePlacement> pieces)
+    private static bool Reached(UnderworldRig rig, UnderworldYardSites kind, in PlaceSite site, List<VillagePlacement> pieces)
     {
-        (int cellX, int cellY) = kind.Grid.CellOfTile(site.TileX, site.TileY);
-        int left = cellX * Cell;
-        int top = cellY * Cell;
+        int left = site.TileX - Window;
+        int top = site.TileY - Window;
         HashSet<(int, int)> closed = [];
         List<(int X, int Y)> targets = [];
         foreach (VillagePlacement piece in pieces)
         {
             if (piece.Type is StructureKind.RuinedWall or StructureKind.OldChest or StructureKind.MinerCache or
-                StructureKind.RunedStone or StructureKind.SupplyCrates)
+                StructureKind.RunedStone or StructureKind.SupplyCrates or StructureKind.RoofPillar or StructureKind.AltarSlab)
             {
                 _ = closed.Add((piece.X, piece.Y));
             }
@@ -170,12 +234,12 @@ public sealed class UnderworldRuinTests
 
         targets.Should().NotBeEmpty();
 
-        // From the way tiles of the cell that lie outside every yard.
+        // From the way tiles that lie outside every yard.
         Queue<(int X, int Y)> open = new();
         HashSet<(int, int)> seen = [];
-        for (int y = top; y < top + Cell; y++)
+        for (int y = top; y <= top + (2 * Window); y++)
         {
-            for (int x = left; x < left + Cell; x++)
+            for (int x = left; x <= left + (2 * Window); x++)
             {
                 if (rig.Ground.SampleTile(x, y).Soil == UnderworldSoil.Way && !kind.Covers(in site, x, y) && !closed.Contains((x, y)))
                 {
@@ -190,14 +254,20 @@ public sealed class UnderworldRuinTests
             foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
             {
                 (int X, int Y) next = (at.X + dx, at.Y + dy);
-                if (next.X < left || next.X >= left + Cell || next.Y < top || next.Y >= top + Cell || closed.Contains(next) ||
-                    rig.Ground.SampleTile(next.X, next.Y).IsSolid || !seen.Add(next))
+                if (Math.Abs(next.X - left - Window) > Window || Math.Abs(next.Y - top - Window) > Window ||
+                    closed.Contains(next) || rig.Ground.SampleTile(next.X, next.Y).IsSolid || !seen.Add(next))
                 {
                     continue;
                 }
 
                 open.Enqueue(next);
             }
+        }
+
+        // The keeper's place of a great temple is walked to as well.
+        if (kind is GreatTempleSites && !seen.Contains((site.TileX, site.TileY)))
+        {
+            return false;
         }
 
         return targets.TrueForAll(t => seen.Contains((t.X + 1, t.Y)) || seen.Contains((t.X - 1, t.Y)) ||

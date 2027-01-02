@@ -10,7 +10,7 @@ using Carbon.Primitives.Hashing;
 
 namespace Carbon.App.Hud.Elements.Notices;
 
-/// <summary>What is carved on a stone of a home or a miners' camp below (ADR-227 D12).</summary>
+/// <summary>What is carved on a stone of a ruin below: a home, a miners' camp or a temple (ADR-227 D12).</summary>
 internal sealed class RuinWritingElement(HudSurface surface, IWorldTerrainView terrain) : CaptionElement(surface, terrain)
 {
     /// <summary>How many writings each kind of ruin has.</summary>
@@ -21,6 +21,9 @@ internal sealed class RuinWritingElement(HudSurface surface, IWorldTerrainView t
 
     private static readonly string[] s_camps =
         ["ruin_words.camp_1", "ruin_words.camp_2", "ruin_words.camp_3", "ruin_words.camp_4"];
+
+    private static readonly string[] s_temples =
+        ["ruin_words.temple_1", "ruin_words.temple_2", "ruin_words.temple_3", "ruin_words.temple_4"];
 
     private readonly IWorldTerrainView _terrain = terrain;
 
@@ -37,7 +40,7 @@ internal sealed class RuinWritingElement(HudSurface surface, IWorldTerrainView t
     {
         foreach (PlaceSites sites in places.Places)
         {
-            if (sites.Kind is not (PlaceKind.LeftHome or PlaceKind.MinersCamp))
+            if (sites is not UnderworldYardSites)
             {
                 continue;
             }
@@ -47,7 +50,9 @@ internal sealed class RuinWritingElement(HudSurface surface, IWorldTerrainView t
                 PlaceSite site = sites.GetCell(cellX, cellY);
                 if (sites.Covers(in site, tileX, tileY))
                 {
-                    string[] writings = sites.Kind == PlaceKind.LeftHome ? s_homes : s_camps;
+                    string[] writings = sites.Kind == PlaceKind.LeftHome ? s_homes
+                        : sites.Kind == PlaceKind.MinersCamp ? s_camps
+                        : s_temples;
                     return writings[(int)(SpatialHash.Hash(seed, site.TileX, site.TileY) % Writings)];
                 }
             }

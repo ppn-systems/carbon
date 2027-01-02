@@ -35,6 +35,8 @@ public sealed class RuinChestTests
     [Theory]
     [InlineData(PlaceKind.LeftHome)]
     [InlineData(PlaceKind.MinersCamp)]
+    [InlineData(PlaceKind.RootTemple)]
+    [InlineData(PlaceKind.GreatTemple)]
     public async Task ARuin_SomeoneComesTo_HasItsChestFilledOnceItStands(PlaceKind kind)
     {
         string treasure = await File.ReadAllTextAsync(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "treasure.json")).ConfigureAwait(true);

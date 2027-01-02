@@ -20,14 +20,14 @@ internal sealed class RuinChests(ChunkWorld2D chunkWorld, ChestContents chests, 
 
     public void OnPlaceRaised(PlaceKind kind, PlaceSite site)
     {
-        if (kind is not (PlaceKind.LeftHome or PlaceKind.MinersCamp) || chunkWorld.Generator is not IPlaceWorld { Places: { } places })
+        if (chunkWorld.Generator is not IPlaceWorld { Places: { } places })
         {
             return;
         }
 
         foreach (PlaceSites sites in places)
         {
-            if (sites.Kind != kind)
+            if (sites.Kind != kind || sites is not UnderworldYardSites)
             {
                 continue;
             }

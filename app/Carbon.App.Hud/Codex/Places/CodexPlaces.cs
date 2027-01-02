@@ -56,6 +56,9 @@ internal static class CodexPlaces
         new("miners_camp", new(
             BiomeKind.CrystalForest, CodexStamp.Of(StructureKind.Campfire, 1.4f, 0.4f), CodexStamp.Of(StructureKind.MinerCache, 0f, 0.6f),
             CodexStamp.Of(StructureKind.SupplyCrates, 2.8f, 0.8f))),
+        new("root_temple", new(
+            BiomeKind.SeaOfFire, CodexStamp.Of(StructureKind.StandingTorch, 0f, 0.4f), CodexStamp.Of(StructureKind.AltarSlab, 1.4f, 0.8f),
+            CodexStamp.Of(StructureKind.StandingTorch, 2.8f, 0.4f))),
         new("challenge_tower", new(
             BiomeKind.SkyAbyss, CodexStamp.Of(StructureKind.StoneWall, 0f, 0f), CodexStamp.Of(StructureKind.StoneWall, 2f, 0f),
             CodexStamp.Person(TowerKeeper, 1.5f, 1.8f)))

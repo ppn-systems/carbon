@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Maps.Underworld;
 
@@ -13,7 +14,7 @@ namespace Carbon.Maps.Underworld;
 /// mine, which the tick must not pay. Jobs take no world lock and stop with the server. Asking for cells that are all known
 /// allocates nothing.
 /// </summary>
-internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells) : IThreadPoolWorkItem
+internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, GreatTempleSites temples) : IThreadPoolWorkItem
 {
     /// <summary>Tiles beyond what loads within which a cell is wanted.</summary>
     public const int AheadTiles = 160;
@@ -24,6 +25,7 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells) : IThrea
     private readonly Dictionary<ulong, GridRect> _wanted = [];
     private readonly Queue<(int X, int Y)> _queue = new();
     private readonly HashSet<(int X, int Y)> _queued = [];
+    private readonly HashSet<(int X, int Y)> _askedLairs = [];
     private readonly Queue<Action> _others = new();
     private int _running;
     private bool _stopped;
@@ -68,6 +70,7 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells) : IThrea
                 }
             }
 
+            this.AskForLairsLocked(x0, y0, x1, y1);
             while (_running < MaxWorkers && _running < _queue.Count)
             {
                 this.StartWorkerLocked();
@@ -148,6 +151,33 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells) : IThrea
             {
                 // Whoever asks for the same cell or chunk on the tick builds it there and meets the error.
             }
+        }
+    }
+
+    // A lair cell may cost the plans of several mines, and the ground of every tile asks for its own.
+    private void AskForLairsLocked(int x0, int y0, int x1, int y1)
+    {
+        (int left, int top) = UnderworldLairs.CellOfTile(x0, y0);
+        (int right, int bottom) = UnderworldLairs.CellOfTile(x1, y1);
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                if (!temples.HasCell(x, y) && _askedLairs.Add((x, y)))
+                {
+                    this.AskForLairLocked(x, y);
+                }
+            }
+        }
+    }
+
+    // Apart from the loop so that its closure is allocated only for a cell not asked before.
+    private void AskForLairLocked(int cellX, int cellY)
+    {
+        _others.Enqueue(() => temples.GetCell(cellX, cellY));
+        if (_running < MaxWorkers)
+        {
+            this.StartWorkerLocked();
         }
     }
 

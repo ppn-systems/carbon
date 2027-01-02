@@ -51,6 +51,8 @@ internal sealed class RuinLayout
         'r' => StructureKind.RugSmall,
         'v' => StructureKind.FlowerVase,
         'p' => StructureKind.RoofPillar,
+        'A' => StructureKind.AltarSlab,
+        'T' => StructureKind.StandingTorch,
         _ => throw new ArgumentException($"Unknown ruin sign '{sign}'.", nameof(sign)),
     };
 }

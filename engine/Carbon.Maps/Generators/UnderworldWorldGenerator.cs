@@ -58,8 +58,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
             _caves = surface.Caves;
         }
 
-        (_shafts, _cells, _ground, _prewarmer) = Below(settings, _caves);
-        this.Lairs = new UnderworldLairs(settings.Seed, _caves, _shafts, _cells);
+        (_shafts, _cells, this.Lairs, _ground, _prewarmer) = Below(settings, _caves);
         _spawnTile = this.LazySpawnTile();
     }
 
@@ -74,19 +73,20 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
         this.Structures = surface.Structures;
         _surface = surface;
         _caves = surface.Caves;
-        (_shafts, _cells, _ground, _prewarmer) = Below(surface.Settings, _caves);
-        this.Lairs = new UnderworldLairs(this.Settings.Seed, _caves, _shafts, _cells);
+        (_shafts, _cells, this.Lairs, _ground, _prewarmer) = Below(surface.Settings, _caves);
         _spawnTile = this.LazySpawnTile();
     }
 
-    private static (DeepShaftResolver, UnderworldCellResolver, UnderworldGround, UnderworldPrewarmer) Below(
+    private static (DeepShaftResolver, UnderworldCellResolver, UnderworldLairs, UnderworldGround, UnderworldPrewarmer) Below(
         WorldGenerationConfig settings, CaveEntranceResolver caves)
     {
         ulong seed = settings.Seed;
         float tileSize = settings.TileSize;
         DeepShaftResolver shafts = new(caves, site => DeepShaftSurvey.Of(seed, in site, tileSize, MineCatalog.Shipped));
         UnderworldCellResolver cells = new(seed, shafts);
-        return (shafts, cells, new UnderworldGround(seed, cells), new UnderworldPrewarmer(cells));
+        UnderworldLairs lairs = new(seed, caves, shafts, cells);
+        UnderworldGround ground = new(seed, cells, lairs);
+        return (shafts, cells, lairs, ground, new UnderworldPrewarmer(cells, ground.GreatTemples));
     }
 
     /// <summary>Gets where the keeper of the Root Fire lairs.</summary>
