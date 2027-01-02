@@ -7,6 +7,7 @@ using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.Water;
 using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Mounts;
@@ -21,6 +22,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -151,7 +153,25 @@ internal readonly record struct ActorFooting(
     private static WadingRenderer.Wade? InLava(IWorldTerrainView terrain, Vector2 position, float height, float radius, bool carried)
     {
         float depth = carried ? 0f : LavaWading.DepthAt(terrain.ChunkWorld, position);
-        return depth > 0f ? WadingRenderer.Molten(depth, height, radius) : null;
+        if (depth <= 0f)
+        {
+            return null;
+        }
+
+        WadingRenderer.Wade wade = WadingRenderer.Molten(depth, height, radius, 0);
+
+        // A quarter of a ring is drawn where its widest reach is still lava.
+        Vector2 widest = BodyRings.Radii(wade.HalfWidth, 1f);
+        int arcs = 0;
+        for (int arc = 0; arc < BodyRings.Arcs; arc++)
+        {
+            (float from, float sweep) = BodyRings.Arc(arc);
+            float middle = from + (sweep * 0.5f);
+            Vector2 at = position + new Vector2(MathF.Cos(middle) * widest.X, MathF.Sin(middle) * widest.Y);
+            arcs |= LavaShore.IsInLava(terrain.ChunkWorld, at) ? 1 << arc : 0;
+        }
+
+        return wade with { RingArcs = arcs };
     }
 
     // A hot spring is no water of the terrain (ADR-213): only the picture stands a body in it to the waist.

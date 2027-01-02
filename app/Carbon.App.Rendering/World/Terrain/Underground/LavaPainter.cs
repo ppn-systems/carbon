@@ -38,12 +38,12 @@ internal static class LavaPainter
 
     private static readonly ColorRgba s_bright = new(0xFF, 0xEA, 0x80, 255);
     private static readonly ColorRgba s_hot = new(0xFF, 0xB4, 0x28, 255);
-    private static readonly ColorRgba s_seam = new(0xFF, 0x82, 0x12, 255);
-    private static readonly ColorRgba s_bed = new(0xEE, 0x50, 0x0C, 255);
-    private static readonly ColorRgba s_plate = new(0xB4, 0x30, 0x0E, 255);
-    private static readonly ColorRgba s_plateDark = new(0x90, 0x24, 0x0C, 255);
-    private static readonly ColorRgba s_cool = new(0x70, 0x18, 0x0A, 255);
-    private static readonly ColorRgba s_coolCrack = new(0xD4, 0x44, 0x0C, 255);
+    private static readonly ColorRgba s_seam = new(0xE8, 0x70, 0x0E, 255);
+    private static readonly ColorRgba s_bed = new(0x8A, 0x22, 0x0A, 255);
+    private static readonly ColorRgba s_plate = new(0x4C, 0x14, 0x0A, 255);
+    private static readonly ColorRgba s_plateDark = new(0x38, 0x0E, 0x08, 255);
+    private static readonly ColorRgba s_cool = new(0x2E, 0x0C, 0x08, 255);
+    private static readonly ColorRgba s_coolCrack = new(0x8A, 0x2A, 0x0A, 255);
     private static readonly ColorRgba s_flake = new(0x34, 0x10, 0x0A, 255);
 
     /// <summary>Paints the lava tile of <paramref name="canvas"/> in <paramref name="land"/>.</summary>
@@ -216,9 +216,9 @@ internal static class LavaPainter
 
         // One or two open pools in a view.
         float open = ShoreLine.Noise(px, py, 61, SkinSalt) + (0.25f * ShoreLine.Noise(px, py, 9, SkinSalt));
-        if (open > 0.62f)
+        if (open > 0.7f)
         {
-            return open > 0.74f ? s_hot : s_seam;
+            return open > 0.8f ? s_hot : s_seam;
         }
 
         float gap = Crack(bentX, bentY, 46f, out int plate);
@@ -227,7 +227,7 @@ internal static class LavaPainter
             return ShoreLine.Noise(px, py, 37, HotSalt) > 0.35f ? s_hot : s_seam;
         }
 
-        if (gap < 5f || open > 0.5f)
+        if (gap < 4f || open > 0.62f)
         {
             return s_bed;
         }
