@@ -1,7 +1,7 @@
 # ADR-224: A bounty worth its rank
 
 - **Date**: 2027-01-02
-- **Status**: Proposed
+- **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md) (what a contract pays), [ADR-195](ADR-195-bounty-ticket-stage-gate.md) (D1 to D3: the stage gate of the ticket goes)
 - **Scope**: `contracts/`, `engine/Carbon.Economy`, `server/`, `app/`, `resources/config/economy.json`
 
