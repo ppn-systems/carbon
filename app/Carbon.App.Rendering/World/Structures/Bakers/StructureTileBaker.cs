@@ -37,6 +37,7 @@ internal static class StructureTileBaker
         float tileSize)
     {
         OutpostGroundBaker.Bake(builder, wtx, wty, x, y, world, tileSize);
+        RuinFloorBaker.Bake(builder, wtx, wty, world, tileSize);
         if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
         {
             return StructureKind.None;
@@ -181,6 +182,20 @@ internal static class StructureTileBaker
         {
             // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
             // any floor beneath it is already baked in BakeFloors via record.FloorBeneath.
+            return;
+        }
+
+        // Below, the walls and carved stones of a ruin are built by code; the broken tower and the altar of the surface keep
+        // their pictures.
+        if (structure.Type == StructureKind.RuinedWall && !structure.IsDestroyed && RuinSpot.TryFind(world, wtx, wty, out RuinSpot ruin))
+        {
+            RuinWallBaker.Bake(builder, wtx, wty, x, y, world, ruin.Stones, s);
+            return;
+        }
+
+        if (structure.Type == StructureKind.RunedStone && !structure.IsDestroyed && RuinSpot.TryFind(world, wtx, wty, out RuinSpot carved))
+        {
+            RuinStoneBaker.Bake(builder, wtx, wty, x, y, carved.Stones, s);
             return;
         }
 

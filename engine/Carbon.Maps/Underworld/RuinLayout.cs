@@ -11,6 +11,7 @@ internal sealed class RuinLayout
 {
     private readonly RuinPiece[] _pieces;
     private readonly RuinPiece[] _mirrored;
+    private readonly bool[] _floor;
 
     public RuinLayout(params string[] rows)
     {
@@ -22,7 +23,7 @@ internal sealed class RuinLayout
             for (int x = 0; x < rows[y].Length; x++)
             {
                 char sign = rows[y][x];
-                if (sign == '.')
+                if (sign is '.' or ' ')
                 {
                     continue;
                 }
@@ -35,6 +36,8 @@ internal sealed class RuinLayout
 
         _pieces = [.. pieces];
         this.Opening = (0, this.HalfHeight);
+        _floor = FloorOf(rows);
+        this.Focus = FocusOf(rows, this.HalfWidth, this.HalfHeight);
 
         // Positions are mirrored, pictures never: the anchor of a wide piece becomes what was its other end.
         _mirrored = new RuinPiece[_pieces.Length];
@@ -61,6 +64,44 @@ internal sealed class RuinLayout
     public RuinSide Fallen { get; init; } = RuinSide.East;
 
     public ReadOnlySpan<RuinPiece> Pieces(bool mirrored) => mirrored ? _mirrored : _pieces;
+
+    /// <summary>Gets whether the tile, from the middle, lies within the plan's walls; a blank in the rows is outside.</summary>
+    public bool HasFloor(int x, int y, bool mirrored)
+    {
+        int column = (mirrored ? -x : x) + this.HalfWidth;
+        int row = y + this.HalfHeight;
+        int width = (2 * this.HalfWidth) + 1;
+        return column >= 0 && column < width && row >= 0 && row < (2 * this.HalfHeight) + 1 && _floor[(row * width) + column];
+    }
+
+    // Every sign lies on the floor but a blank, which is outside the walls.
+    private static bool[] FloorOf(string[] rows)
+    {
+        int width = rows[0].Length;
+        bool[] floor = new bool[width * rows.Length];
+        for (int i = 0; i < floor.Length; i++)
+        {
+            floor[i] = rows[i / width][i % width] != ' ';
+        }
+
+        return floor;
+    }
+
+    // The fire: the middle of the hearth or of the bowl, else the campfire, else the middle of the plan.
+    private static (int X, int Y) FocusOf(string[] rows, int halfWidth, int halfHeight)
+    {
+        for (int y = 0; y < rows.Length; y++)
+        {
+            int wide = rows[y].IndexOfAny(['G', 'B']);
+            int fire = wide >= 0 ? wide + 1 : rows[y].IndexOf('c', StringComparison.Ordinal);
+            if (fire >= 0)
+            {
+                return (fire - halfWidth, y - halfHeight);
+            }
+        }
+
+        return default;
+    }
 
     /// <summary>Gets how many tiles wide a piece of this kind is.</summary>
     public static int WidthOf(StructureKind kind) =>

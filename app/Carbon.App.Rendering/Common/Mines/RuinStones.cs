@@ -16,25 +16,26 @@ namespace Carbon.App.Rendering.Common.Mines;
 /// <param name="Seam">Between the blocks.</param>
 /// <param name="Band">The dark band that runs at one height through every wall.</param>
 /// <param name="Outline">The line round a piece.</param>
-/// <param name="Growth">Moss, silt, crystal or soot.</param>
+/// <param name="Grows">What grows on it.</param>
+/// <param name="Growth">The colour of it.</param>
 /// <param name="GrowthLit">The lit cell of it: on the Sea of Fire an ember crack.</param>
 internal sealed record RuinStones(
     ColorRgba Crest, ColorRgba Lit, ColorRgba Face, ColorRgba Shade, ColorRgba Seam, ColorRgba Band, ColorRgba Outline,
-    ColorRgba Growth, ColorRgba GrowthLit)
+    RuinGrowth Grows, ColorRgba Growth, ColorRgba GrowthLit)
 {
     private static readonly ColorRgba s_ash = new(0x92, 0x90, 0x94);
 
     private static readonly RuinStones s_glowcap = Of(
-        BiomeKind.GlowcapForest, new ColorRgba(0x3F, 0x7A, 0x46), new ColorRgba(0x7E, 0xB8, 0x5A));
+        BiomeKind.GlowcapForest, RuinGrowth.Moss, new ColorRgba(0x3F, 0x7A, 0x46), new ColorRgba(0x7E, 0xB8, 0x5A));
 
     private static readonly RuinStones s_shore = Of(
-        BiomeKind.SunlessShore, new ColorRgba(0x8A, 0x7E, 0x6A), new ColorRgba(0xB6, 0xA8, 0x8C));
+        BiomeKind.SunlessShore, RuinGrowth.Silt, new ColorRgba(0x8A, 0x7E, 0x6A), new ColorRgba(0xB6, 0xA8, 0x8C));
 
     private static readonly RuinStones s_crystal = Of(
-        BiomeKind.CrystalForest, new ColorRgba(0x7C, 0x6C, 0xD0), new ColorRgba(0xD6, 0xC8, 0xFF));
+        BiomeKind.CrystalForest, RuinGrowth.Crystal, new ColorRgba(0x7C, 0x6C, 0xD0), new ColorRgba(0xD6, 0xC8, 0xFF));
 
     private static readonly RuinStones s_fire = Of(
-        BiomeKind.SeaOfFire, new ColorRgba(0x1C, 0x14, 0x16), new ColorRgba(0xE0, 0x6A, 0x2C));
+        BiomeKind.SeaOfFire, RuinGrowth.Soot, new ColorRgba(0x1C, 0x14, 0x16), new ColorRgba(0xE0, 0x6A, 0x2C));
 
     /// <summary>Gets the stones of a region; the glowcap forest's for a land that is none of the four.</summary>
     public static RuinStones Of(BiomeKind region) =>
@@ -43,17 +44,21 @@ internal sealed record RuinStones(
         : region == BiomeKind.SeaOfFire ? s_fire
         : s_glowcap;
 
-    private static RuinStones Of(BiomeKind region, ColorRgba growth, ColorRgba growthLit)
+    private static RuinStones Of(BiomeKind region, RuinGrowth grows, ColorRgba growth, ColorRgba growthLit)
     {
         WallStyle rock = DeepLooks.Of(region).Wall;
         ColorRgba face = Ashen(rock.Block);
         return new RuinStones(
-            Ashen(rock.Crest), Ashen(rock.BlockLit), face, Ashen(rock.BlockDeep), Ashen(rock.Seam) with { A = 255 },
-            Darker(face), new ColorRgba(0x14, 0x12, 0x1A), growth, growthLit);
+            Paler(Ashen(rock.Crest)), Paler(Ashen(rock.BlockLit)), face, Ashen(rock.BlockDeep), Ashen(rock.Seam) with { A = 255 },
+            Darker(face), new ColorRgba(0x14, 0x12, 0x1A), grows, growth, growthLit);
     }
 
     private static ColorRgba Ashen(ColorRgba rock) => new(
         (byte)(((2 * rock.R) + s_ash.R) / 3), (byte)(((2 * rock.G) + s_ash.G) / 3), (byte)(((2 * rock.B) + s_ash.B) / 3), 255);
+
+    // The crest is read in the dark by its tone, never by a light.
+    private static ColorRgba Paler(ColorRgba stone) => new(
+        (byte)(stone.R + ((255 - stone.R) / 4)), (byte)(stone.G + ((255 - stone.G) / 4)), (byte)(stone.B + ((250 - stone.B) / 4)), 255);
 
     // Toward the blue-violet of every shade.
     private static ColorRgba Darker(ColorRgba face) => new(
