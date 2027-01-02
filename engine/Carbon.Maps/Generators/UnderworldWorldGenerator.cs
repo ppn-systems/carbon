@@ -24,6 +24,9 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
     private const float DeepDepth = 0.12f;
 
     private readonly CaveEntranceResolver _caves;
+
+    // The kept surface of a client, whose rivers its entrances are judged over; none where another world prepares them.
+    private readonly ProceduralWorldGenerator? _surface;
     private readonly DeepShaftResolver _shafts;
     private readonly UnderworldCellResolver _cells;
     private readonly UnderworldGround _ground;
@@ -53,11 +56,33 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
             _caves = surface.Caves;
         }
 
-        _shafts = new DeepShaftResolver(_caves, site => DeepShaftSurvey.Of(seed, in site, tileSize, MineCatalog.Shipped));
-        _cells = new UnderworldCellResolver(seed, _shafts);
-        _ground = new UnderworldGround(seed, _cells);
-        _prewarmer = new UnderworldPrewarmer(_cells);
+        (_shafts, _cells, _ground, _prewarmer) = Below(settings, _caves);
         _spawnTile = this.LazySpawnTile();
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UnderworldWorldGenerator"/> class under a surface its owner keeps, with
+    /// that surface's settings and entrances, so that no second surface is built.
+    /// </summary>
+    public UnderworldWorldGenerator(ProceduralWorldGenerator surface)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        this.Settings = surface.Settings;
+        this.Structures = surface.Structures;
+        _surface = surface;
+        _caves = surface.Caves;
+        (_shafts, _cells, _ground, _prewarmer) = Below(surface.Settings, _caves);
+        _spawnTile = this.LazySpawnTile();
+    }
+
+    private static (DeepShaftResolver, UnderworldCellResolver, UnderworldGround, UnderworldPrewarmer) Below(
+        WorldGenerationConfig settings, CaveEntranceResolver caves)
+    {
+        ulong seed = settings.Seed;
+        float tileSize = settings.TileSize;
+        DeepShaftResolver shafts = new(caves, site => DeepShaftSurvey.Of(seed, in site, tileSize, MineCatalog.Shipped));
+        UnderworldCellResolver cells = new(seed, shafts);
+        return (shafts, cells, new UnderworldGround(seed, cells), new UnderworldPrewarmer(cells));
     }
 
     /// <inheritdoc/>
@@ -139,13 +164,15 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
     }
 
     /// <inheritdoc/>
-    public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0)
-    {
-        // No river runs under the ground.
-    }
+    public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>
+        _surface?.PrewarmHydrology(worldTileX, worldTileY, radiusTiles, stream);
 
     /// <inheritdoc/>
-    public void ReleaseStream(ulong stream) => _prewarmer.Release(stream);
+    public void ReleaseStream(ulong stream)
+    {
+        _prewarmer.Release(stream);
+        _surface?.ReleaseStream(stream);
+    }
 
     void IAheadGenerator.PrewarmSites(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream) =>
         _prewarmer.Request(centerChunkX, centerChunkY, chunkRadius, stream);
