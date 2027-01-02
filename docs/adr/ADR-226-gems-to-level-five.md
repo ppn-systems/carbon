@@ -1,7 +1,7 @@
 # ADR-226: Gems to level five
 
 - **Date**: 2027-01-02
-- **Status**: Proposed
+- **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-093](ADR-093-gem-sockets.md) (D2, D5), [ADR-198](ADR-198-more-gems.md) (D1, D5, D6)
 - **Scope**: `engine/Carbon.Items`, `engine/Carbon.Economy`, `app/`, `resources/`
 
