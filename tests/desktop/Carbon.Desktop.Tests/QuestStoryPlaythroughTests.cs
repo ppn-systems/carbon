@@ -57,4 +57,13 @@ public sealed class QuestStoryPlaythroughTests
             $"scene.ending.2.text.first_ember_{answer} scene.ending.3.text.confession_{answer} " +
             $"scene.ending.4.text.embers_{answer} scene.ending.5.text.root_fire_{answer} scene.ending.6.text");
     }
+
+    [Fact]
+    public void MasteryGemLetter_OfAHeroWithNoSavedAnswer_IsThePlainOne()
+    {
+        QuestCatalog chain = QuestCatalog.Embedded;
+
+        QuestLetter.Keys(chain[chain.IndexOf("mastery_gem")], QuestLetterPart.Text, current: true, namesHorn: false, default)
+            .Words.Should().Be("quest.mastery_gem.text");
+    }
 }
