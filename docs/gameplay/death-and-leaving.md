@@ -8,6 +8,11 @@ The underworld's lava can be walked into (ADR-227 D8). It takes `LavaBurn.Health
 
 One is in it as in water (`LavaWading`): a figure sinks a little at the shore and to the waist further in, by the distance from the shore, and is slowed by the water's own speeds (`water.json`), down to that of swimming. A jump clears the surface. Creatures of the fire are not slowed.
 
+The shore of a lake is drawn as a water shore is (`docs/art/look.md`, shores): a flowing line with rounded corners (`ShoreLine`), singed ground, a bank of the land's own things (`LavaShoreStyle`), a broken hot line and darker melt. Walking and the harm follow the tiles, so the picture differs from them by a few art pixels.
+
+![The four shores before (left) and after](../screenshots/471-lava-that-burns/shore_before_after.jpg)
+![A lake of each land from far off](../screenshots/471-lava-that-burns/lakes.jpg)
+![A small pool](../screenshots/471-lava-that-burns/pool.jpg)
 ![Lava in the Sea of Fire](../screenshots/471-lava-that-burns/firesea.jpg)
 ![A pool in the Glowcap Forest](../screenshots/471-lava-that-burns/glowcap.jpg)
 ![A pool on the Sunless Shore](../screenshots/471-lava-that-burns/sunless.jpg)
