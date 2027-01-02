@@ -86,7 +86,8 @@ internal sealed class SessionHero
         this.Movement = new MovementSession(
             world, avatar, carried.Action, this.Replay,
             new PaceForecast(local, core.StatusEffects, this.Stamina, this.Riding, this.Body, bag, data),
-            new MovementInput(core.Commands, () => core.Connection.IsConnected));
+            new MovementInput(core.Commands, () => core.Connection.IsConnected),
+            this.Body);
         this.Stats = new LocalStatsSession(
             world, avatar, local, data.Items, bag,
             stamina =>
@@ -99,7 +100,7 @@ internal sealed class SessionHero
         AimedAttack attack = new(world, avatar, world.Entities.Target, core.Commands);
         this.Hand = new HandAction(
             outbox,
-            () => services.Fishing.IsFighting || this.Riding.IsAboardNow() || this.Riding.IsRidingNow(),
+            () => this.Body.IsDown || services.Fishing.IsFighting || this.Riding.IsAboardNow() || this.Riding.IsRidingNow(),
             this.Stamina,
             held,
             aim => world.ChunkWorld is { } water && services.Fishing.TryAct(aim, water),

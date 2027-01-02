@@ -89,6 +89,7 @@ public sealed partial class WorldGameplaySceneInputTests
         }
 
         _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.IsDown.Returns(true);
         scene.Update(_context, 1.0 / 60.0);
 
         audio.Count("player_death").Should().Be(1);

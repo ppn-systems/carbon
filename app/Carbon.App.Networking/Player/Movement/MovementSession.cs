@@ -20,9 +20,11 @@ internal sealed class MovementSession
     private readonly CorrectionReplay _replay;
     private readonly PaceForecast _forecast;
     private readonly MovementInput _input;
+    private readonly FlightBody _body;
 
     private uint _clientTick;
     private bool _pendingJumpThisTick;
+    private bool _wasDown;
 
     /// <summary>Initializes a player at tick zero.</summary>
     /// <param name="world">The replicated world.</param>
@@ -31,13 +33,15 @@ internal sealed class MovementSession
     /// <param name="replay">The ticks the server has not acknowledged and its corrections.</param>
     /// <param name="forecast">What the next tick takes.</param>
     /// <param name="input">What the server hears of it.</param>
+    /// <param name="body">Whether the hero is down.</param>
     public MovementSession(
         ReplicatedWorld world,
         LocalAvatar avatar,
         LocalActionState action,
         CorrectionReplay replay,
         PaceForecast forecast,
-        MovementInput input)
+        MovementInput input,
+        FlightBody body)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -45,6 +49,7 @@ internal sealed class MovementSession
         _replay = replay ?? throw new ArgumentNullException(nameof(replay));
         _forecast = forecast ?? throw new ArgumentNullException(nameof(forecast));
         _input = input ?? throw new ArgumentNullException(nameof(input));
+        _body = body ?? throw new ArgumentNullException(nameof(body));
     }
 
     /// <summary>Holds a jump pressed this frame until the next simulation tick.</summary>
@@ -64,6 +69,7 @@ internal sealed class MovementSession
     {
         _replay.Clear();
         _pendingJumpThisTick = false;
+        _wasDown = false;
         _input.Halt();
     }
 
@@ -75,6 +81,7 @@ internal sealed class MovementSession
     {
         float fdt = (float)dt;
         _input.Elapse(fdt);
+        this.NoticeFallLocked();
         _replay.ReplayLocked(fdt);
         Pace pace = _forecast.StepLocked(fdt, moveDir, sprint);
 
@@ -110,6 +117,20 @@ internal sealed class MovementSession
 
         this.Record(ticks, moveDir, in pace, jumpThisTick, preJump, preMask);
         _input.Offer(_clientTick, moveDir, pace.IsSprinting, jumpThisTick, pace.IsMoving);
+    }
+
+    // At the moment of the fall, what was pressed and predicted goes: the act, the jump and the steps.
+    private void NoticeFallLocked()
+    {
+        bool down = _body.IsDown;
+        if (down && !_wasDown)
+        {
+            _pendingJumpThisTick = false;
+            _action.DropAct();
+            _replay.DiscardStepsLocked();
+        }
+
+        _wasDown = down;
     }
 
     private void Face(Vector2 moveDir, bool isMoving)
