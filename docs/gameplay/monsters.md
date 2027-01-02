@@ -48,7 +48,7 @@ enough to step out of; its spells leave the ground burning for some seconds, wid
 strikes harder still. It keeps to its yard, which reaches 10
 tiles from the middle of the lair (21 across): whoever passes along a way at the edge of it does not wake the keeper, and
 it follows nobody out. Your map marks the lair once you have seen the keeper, and the codex has a page for the keeper and
-one for the lair. When the keeper falls its fire goes out, and one last ember with it.
+one for the lair. When the keeper falls its fire goes out, and one last ember with it. No torch is counted on at a lair: the keeper's own fire lights it, and runs into the ground a blow will reach.
 
 ![The keeper's sweep, slam and ring of fire beside a hero](../screenshots/473-the-keeper-of-the-root-fire/keeper_attacks_1.png)
 ![The wider fire of the second phase and the slam in rage](../screenshots/473-the-keeper-of-the-root-fire/keeper_attacks_2.png)

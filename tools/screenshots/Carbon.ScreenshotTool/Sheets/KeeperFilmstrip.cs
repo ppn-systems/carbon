@@ -1,6 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Graphics.OpenGL.States;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Maps.Biomes;
+using Carbon.App.Abstractions.Configuration.Settings;
+using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.App.Rendering.PostProcessing;
+using Carbon.App.Rendering.Composition;
+using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.Atmospherics.Biomes;
+using Carbon.App.Rendering.Atmospherics;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -29,7 +41,8 @@ namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The keeper of the Root Fire beside the hero at its lair under the ground (<c>keeper_attacks_N.bmp</c> and
-/// <c>keeper_death.bmp</c>): each of its blows as the server announces it, then its fall.
+/// <c>keeper_death.bmp</c>): each of its blows as the server announces it, then its fall. <c>keeper_dark.bmp</c> is the blows
+/// about to land as the game lights them with no torch near: by the hero's own lantern alone.
 /// </summary>
 internal sealed class KeeperFilmstrip : IShowcaseSheet
 {
@@ -93,6 +106,74 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
         stage.Death(0);
         Label(surface, "FALL", 0, [.. s_deathAges.Select(static a => string.Create(CultureInfo.InvariantCulture, $"{a:0.00} S"))]);
         surface.Save("keeper_death.bmp");
+
+        Dark(surface, generator, stage, [.. rows.Select(r => (r.Name, keeper.Attacks[r.Attack], r.Overlay))]);
+    }
+
+    // The blows through the game's own light pass: the dark of the deep region, and the lantern an empty-handed hero has.
+    private static void Dark(
+        SheetSurface surface, UnderworldWorldGenerator generator, Stage stage,
+        (string Name, AttackProfileDefinition Blow, RigOverlay Overlay)[] blows)
+    {
+        const int columns = 3;
+        const float cellHeight = 330f;
+        PostPassPlan plan = PostPassPlan.For(GraphicsQuality.High);
+        BiomeKind region = generator.SampleTile((int)(stage.Lair.X / TileSize), (int)(stage.Lair.Y / TileSize)).Biome;
+        BiomeMoodField field = new();
+        field.Observe(region);
+        BiomeMood mood = field.Current(12f, 1f);
+        SkyLight sky = SkyLightRule.For(new SkyConditions(
+            WorldKind.Dungeon, 12f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 0f, false, 0f, false, Region: region));
+        Vector3 ambient = sky.Ambient * mood.AmbientTint;
+
+        using WorldPostPipeline post = new(surface.Device);
+        using Texture2D glows = WorldLightingPass.CreateGlowTexture(surface.Device);
+        List<PointLight> lights = new(blows.Length * 3);
+        Vector4 clear = new(0f, 0f, 0f, 1f);
+        post.BeginScene(in plan, surface.Width, surface.Height, 1, in clear);
+        for (int i = 0; i < blows.Length; i++)
+        {
+            Cell cell = new(
+                i % columns * (surface.Width / columns), 24 + (i / columns * (int)cellHeight),
+                (surface.Width / columns) - 4, (int)cellHeight - 28);
+            GeometryBatch batch = stage.Begin(cell, out RectangleF view);
+            (Vector2 heroFoot, Vector2 foot, AttackPhaseView attack) =
+                stage.Blow(batch, blows[i].Blow, blows[i].Overlay, AttackPhase.Windup, 0.92f, 0f, 2);
+            batch.End();
+            int first = lights.Count;
+            KeeperFireLight.Add(lights, foot, in attack);
+            for (int at = first; at < lights.Count; at++)
+            {
+                Vector2 panel = new(cell.X, cell.Y);
+                lights[at] = lights[at] with
+                {
+                    Position = panel + ((lights[at].Position - new Vector2(view.X, view.Y)) * Zoom),
+                    Radius = lights[at].Radius * Zoom,
+                };
+            }
+
+            Vector2 held = heroFoot + new Vector2(0f, -14f) - new Vector2(view.X, view.Y);
+            lights.Add(new PointLight(new Vector2(cell.X, cell.Y) + (held * Zoom), 130f * Zoom, new ColorRgba(255, 206, 150), 0.6f));
+        }
+
+        surface.Device.SetViewport(0, 0, (uint)surface.Width, (uint)surface.Height);
+        post.BeginLightMap(ambient);
+        surface.Sprites.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: surface.Screen);
+        LampQuads.DrawLightMap(surface.Sprites, glows, lights, sky.Night);
+        surface.Sprites.End();
+        post.Composite(
+            in plan, mood.Apply(TimeOfDayGrading.For(underground: true, 12f, 0f, 1f, 0f, 0f)), ambient,
+            surface.Width, surface.Height, 1);
+
+        surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        for (int i = 0; i < blows.Length; i++)
+        {
+            Vector2 at = new((i % columns * (surface.Width / columns)) + 8f, 8f + (i / columns * cellHeight));
+            surface.Label(blows[i].Name, at, SheetColours.Gold, 0.75f);
+        }
+
+        surface.Sprites.End();
+        surface.Save("keeper_dark.bmp");
     }
 
     private static void Label(SheetSurface surface, string name, int row, string[] columns)
@@ -131,53 +212,60 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
     {
         public void Blows(int row, AttackProfileDefinition blow, RigOverlay overlay)
         {
-            AttackProfile profile = this.Profile(blow);
-            AttackPhaseChangedEvent said = AnnouncedBlow.Of(in profile);
-            float reach = said.AreaRadius;
             for (int col = 0; col < s_moments.Length; col++)
             {
                 (_, AttackPhase phase, float progress, float struck) = s_moments[col];
-                Vector2 foot = this.Lair - new Vector2(44f, 0f);
-                Vector2 heroFoot = this.Lair + new Vector2(52f, 6f);
-                Vector2 target = said.Kind == AttackKind.Spell ? heroFoot : foot + new Vector2(reach * 0.5f, 0f);
-                AttackPhaseView view = new(
-                    said.Kind, phase, progress, target, Vector2.UnitX, reach, said.HalfAngleRadians, said.Shape, blow.VisualVfxId,
-                    PhaseSeconds: 0.6f, StrikeSeconds: phase is AttackPhase.Windup ? null : struck);
                 GeometryBatch batch = this.Begin(row, col, s_moments.Length);
-
-                if (blow.LingerTicks > 0 && phase != AttackPhase.Windup)
-                {
-                    BurningGroundMarks marks = new();
-                    marks.Update([Seen(foot, view)], this.Catalog, 0f);
-                    marks.Draw(batch, col * 0.37f, reduceMotion: false);
-                }
-
-                if (phase != AttackPhase.None)
-                {
-                    AttackTelegraphRenderer.Draw(batch, foot, view, 0.2f + (col * 0.37f));
-                    StrikeBurstRenderer.DrawGround(batch, foot, view, reduceMotion: false, RootFireKeeper.ArchetypeId);
-                }
-
-                Shadow(batch, foot, 24f);
-                Shadow(batch, heroFoot, 10f);
-                VectorRigRenderer.DrawEntityRig(batch, this.Hero, heroFoot, Direction8.West, "idle", 0.2f, isNormalized: true);
-                if (phase == AttackPhase.None)
-                {
-                    VectorRigRenderer.DrawEntityRig(batch, this.Keeper, foot, Direction8.East, "idle", 0.3f, isNormalized: true, overlays: overlay);
-                }
-                else
-                {
-                    string clip = MonsterAttackAnimator.ResolveClip(this.Keeper, view.Way);
-                    AttackPhaseMarks phaseMarks = this.Keeper.TryGetAnimation(clip, out CompiledVectorAnimation? animation)
-                        ? animation.PhaseMarks
-                        : AttackPhaseMarks.Default;
-                    VectorRigRenderer.DrawEntityRig(batch, this.Keeper, foot, Direction8.East, clip,
-                        MonsterAttackAnimator.ToClipTime(phase, progress, in phaseMarks), isNormalized: true, overlays: overlay);
-                    StrikeBurstRenderer.DrawHands(batch, foot, this.Keeper.WorldHeight, view, drawsBow: false, reduceMotion: false);
-                }
-
+                _ = this.Blow(batch, blow, overlay, phase, progress, struck, col);
                 batch.End();
             }
+        }
+
+        /// <summary>One moment of a blow on an open batch; returns who stands where and what was announced.</summary>
+        public (Vector2 Hero, Vector2 Keeper, AttackPhaseView Attack) Blow(
+            GeometryBatch batch, AttackProfileDefinition blow, RigOverlay overlay, AttackPhase phase, float progress, float struck, int col)
+        {
+            AttackProfile profile = this.Profile(blow);
+            AttackPhaseChangedEvent said = AnnouncedBlow.Of(in profile);
+            float reach = said.AreaRadius;
+            Vector2 foot = this.Lair - new Vector2(44f, 0f);
+            Vector2 heroFoot = this.Lair + new Vector2(52f, 6f);
+            Vector2 target = said.Kind == AttackKind.Spell ? heroFoot : foot + new Vector2(reach * 0.5f, 0f);
+            AttackPhaseView view = new(
+                said.Kind, phase, progress, target, Vector2.UnitX, reach, said.HalfAngleRadians, said.Shape, blow.VisualVfxId,
+                PhaseSeconds: 0.6f, StrikeSeconds: phase is AttackPhase.Windup ? null : struck);
+            if (blow.LingerTicks > 0 && phase != AttackPhase.Windup)
+            {
+                BurningGroundMarks marks = new();
+                marks.Update([Seen(foot, view)], this.Catalog, 0f);
+                marks.Draw(batch, col * 0.37f, reduceMotion: false);
+            }
+
+            if (phase != AttackPhase.None)
+            {
+                AttackTelegraphRenderer.Draw(batch, foot, view, 0.2f + (col * 0.37f));
+                StrikeBurstRenderer.DrawGround(batch, foot, view, reduceMotion: false, RootFireKeeper.ArchetypeId);
+            }
+
+            Shadow(batch, foot, 24f);
+            Shadow(batch, heroFoot, 10f);
+            VectorRigRenderer.DrawEntityRig(batch, this.Hero, heroFoot, Direction8.West, "idle", 0.2f, isNormalized: true);
+            if (phase == AttackPhase.None)
+            {
+                VectorRigRenderer.DrawEntityRig(batch, this.Keeper, foot, Direction8.East, "idle", 0.3f, isNormalized: true, overlays: overlay);
+            }
+            else
+            {
+                string clip = MonsterAttackAnimator.ResolveClip(this.Keeper, view.Way);
+                AttackPhaseMarks phaseMarks = this.Keeper.TryGetAnimation(clip, out CompiledVectorAnimation? animation)
+                    ? animation.PhaseMarks
+                    : AttackPhaseMarks.Default;
+                VectorRigRenderer.DrawEntityRig(batch, this.Keeper, foot, Direction8.East, clip,
+                    MonsterAttackAnimator.ToClipTime(phase, progress, in phaseMarks), isNormalized: true, overlays: overlay);
+                StrikeBurstRenderer.DrawHands(batch, foot, this.Keeper.WorldHeight, view, drawsBow: false, reduceMotion: false);
+            }
+
+            return (heroFoot, foot, view);
         }
 
         public void Death(int row)
@@ -229,15 +317,21 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
         private GeometryBatch Begin(int row, int col, int columns)
         {
             int width = this.Surface.Width / columns;
-            int top = (int)(Top + (row * RowHeight)) + 20;
-            int height = (int)RowHeight - 44;
-            this.Surface.Device.SetViewport(col * width, this.Surface.Height - top - height, (uint)(width - 4), (uint)height);
-            Vector2 size = new Vector2(width - 4, height) / Zoom;
-            RectangleF view = new(this.Lair.X - (size.X * 0.5f), this.Lair.Y - (size.Y * 0.74f), size.X, size.Y);
+            return this.Begin(new Cell(col * width, (int)(Top + (row * RowHeight)) + 20, width - 4, (int)RowHeight - 44), out _);
+        }
+
+        public GeometryBatch Begin(Cell cell, out RectangleF view)
+        {
+            this.Surface.Device.SetViewport(cell.X, this.Surface.Height - cell.Y - cell.Height, (uint)cell.Width, (uint)cell.Height);
+            Vector2 size = new Vector2(cell.Width, cell.Height) / Zoom;
+            view = new RectangleF(this.Lair.X - (size.X * 0.5f), this.Lair.Y - (size.Y * 0.74f), size.X, size.Y);
             UndergroundSheet.Render(this.Terrain, this.World, in view);
             GeometryBatch batch = this.Surface.Geometry;
             batch.Begin(Matrix4x4.CreateOrthographicOffCenter(view.X, view.X + view.Width, view.Y + view.Height, view.Y, -1f, 1f));
             return batch;
         }
     }
+
+    // A panel of a page, in screen pixels from the top left.
+    private readonly record struct Cell(int X, int Y, int Width, int Height);
 }

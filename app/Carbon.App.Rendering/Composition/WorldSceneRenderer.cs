@@ -17,6 +17,7 @@ using Carbon.App.Rendering.Feedback;
 using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.App.Rendering.Overlays;
 using Carbon.App.Rendering.PostProcessing;
+using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.Rendering.World.Actors;
 using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.Rendering.World.Arenas;
@@ -378,6 +379,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _groundEffects.Draw(in frame, _geometryBatch, _lights, in views, in own);
         _charges.DrawGround(in frame, _geometryBatch, _lights);
         _figures.HandLightsTo(_lights);
+        KeeperFireLight.Collect(_lights, world.RemoteEntities);
         _ground.DrawWakes(in frame, _geometryBatch);
         RectangleF hero = HeroOutline.LocalBox(views, own, _art.Library);
         _houses.Draw(in frame, _geometryBatch, _lights, _order, hero);
