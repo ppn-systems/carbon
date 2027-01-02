@@ -10,6 +10,7 @@ using Carbon.App.Hud.Banners;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Reveal;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.World.Flight;
 using Carbon.App.Ui.Fonts;
@@ -36,12 +37,15 @@ public sealed class FramePainter
     private readonly FrameStepper _stepper;
     private readonly ModalLayerRenderer _modalLayer;
     private readonly DamageVignetteWidget _vignette = new();
+    private readonly HudReveal _reveal;
 
     // Where actors stand on the canvas this frame, for the dark edge to keep off them.
     private readonly RectangleF[] _actors = new RectangleF[MostActors];
 
-    internal FramePainter(HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, FrameStepper stepper)
+    internal FramePainter(
+        HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, FrameStepper stepper, HudReveal reveal)
     {
+        _reveal = reveal;
         _surface = surface;
         _elements = elements;
         _input = input;
@@ -127,6 +131,12 @@ public sealed class FramePainter
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
         _modalLayer.Render(in windowFrame);
+
+        // Over every window, under the death screen and the link's banner.
+        if (_reveal.IsOpen)
+        {
+            _reveal.Draw(windowFrame with { Mouse = mouseScreenPos });
+        }
 
         // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open
         // window instead: the window stays on top and takes the clicks.

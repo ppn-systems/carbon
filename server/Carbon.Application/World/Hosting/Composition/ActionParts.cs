@@ -61,7 +61,8 @@ internal sealed class ActionParts
                         built.Dependencies.TickRate),
                     blasts.SetDown),
                 new BagUse(
-                    built.Dependencies.Economy?.Bags, built.Ground.Tables.ItemRules, built.Ground.RewardDelivery, held, built.Ground.Entropy,
+                    built.Dependencies.Economy?.Bags, built.Ground.Tables.ItemRules, built.Ground.RewardDelivery, built.Ground.BagReplicator, held,
+                    built.Ground.Entropy,
                     new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate))),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),

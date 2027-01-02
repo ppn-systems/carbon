@@ -4,6 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots.Player;
+using Carbon.Contracts.Items.Bags;
+using Carbon.Contracts.Items.Bags.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Entities.Death.S2C;
@@ -128,6 +130,33 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchItemDurabilityAlertEventAsync(conn, kind, itemId, upgradeLevel, _sender);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendItemBagOpenedEvent(ulong connectionId, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchItemBagOpenedEventAsync(conn, bagItemId, drops, passing, _sender);
+        }
+    }
+
+    private static async Task DispatchItemBagOpenedEventAsync(
+        IConnection connection, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<ItemBagOpenedEvent> lease = PacketFactory<ItemBagOpenedEvent>.Acquire();
+            ItemBagOpenedEvent packet = lease.Value;
+            packet.BagItemId = bagItemId;
+            packet.Drops = drops;
+            packet.Passing = passing;
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(ItemBagOpenedEvent), ex);
         }
     }
 

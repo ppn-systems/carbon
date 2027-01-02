@@ -11,13 +11,16 @@ using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Notices;
 using Carbon.App.Hud.Settings;
 using Carbon.App.Hud.Windows;
 using Carbon.App.Hud.Windows.Menus;
 using Carbon.App.Hud.Windows.PlayerTabs;
 using Carbon.App.Hud.Windows.Stations;
 using Carbon.App.Hud.Windows.Storage;
+using Carbon.App.Hud.Reveal;
 using Carbon.App.Ui.Fonts;
+using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 
@@ -70,13 +73,22 @@ public sealed class HudOverlay : IDisposable
         ToastFeedWidget toasts = new();
         this.Map = new LandMap(_surface, stores.MapsDirectory, toasts, session);
         UnderworldSense underworld = new();
+        this.Reveal = new HudReveal(
+            id => session.Items.GetDisplayName(id),
+            id => (byte)ItemRarities.Of(session.Items.Rules, id),
+            () => this.Settings.Display.ReduceMotion,
+            _surface.Cards.Card());
+        RevealVeil veil = new(session, this.Reveal);
+        _surface.Veil = veil;
         this.Elements = new ElementCatalog(_surface, this.Map, toasts, session, underworld);
         _windows = new WindowCatalog(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
         this.Input = new InputRouting(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
         this.Typing = new TypingRouting(_surface, this.State.Windows, this.Input);
         this.Flight = new TownFlight();
-        this.Stepper = new FrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight, underworld);
-        this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper);
+        this.Stepper = new FrameStepper(
+            _surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal, new BagOpeningWatch(
+                this.Reveal, session, veil, session, () => session.LocalPlayerInterpolatedPosition, this.State.Reactions), underworld);
+        this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper, this.Reveal);
         this.Toasts = toasts;
     }
 
@@ -94,6 +106,9 @@ public sealed class HudOverlay : IDisposable
 
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public InputRouting Input { get; }
+
+    /// <summary>Gets the screen that shows what was drawn for the hero, over everything else of the HUD.</summary>
+    public HudReveal Reveal { get; }
 
     /// <summary>Gets the flight that covers the world on the way into or out of the sky.</summary>
     internal TownFlight Flight { get; }

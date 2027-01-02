@@ -5,6 +5,7 @@ using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using Carbon.Contracts.Items.Bags;
 using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Abstractions.World.Snapshots.Entities;
@@ -105,6 +106,9 @@ internal sealed class TranscriptSink : TestSinks
 
     public override void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
         this.Record(nameof(SendItemDurabilityAlertEvent), connectionId, kind, itemId, upgradeLevel);
+
+    public override void SendItemBagOpenedEvent(ulong connectionId, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing) =>
+        this.Record(nameof(SendItemBagOpenedEvent), connectionId, bagItemId, drops, passing);
 
     public override void SendDefenceChangedEvent(ulong connectionId, in DefenceSnapshot status) =>
         this.Record(nameof(SendDefenceChangedEvent), connectionId, status);

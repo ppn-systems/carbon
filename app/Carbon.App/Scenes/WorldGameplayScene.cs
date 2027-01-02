@@ -61,6 +61,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlay? _hudOverlay;
     private readonly WindowKeyboard _windowKeyboard = new();
+    private readonly RevealPresses _revealPresses = new();
     private HudState _hudState = new(); // the HUD's window state; the HUD only reads it (audit OOP-3)
     private readonly PressOwners _presses = new();
     private PointerOverHud? _pointer;
@@ -306,6 +307,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
+        input = RevealPresses.ApplyKeys(in input, _hudOverlay, _hudState);
         input = _windowKeyboard.Apply(in input, _session.Death, _hudOverlay, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.
@@ -338,6 +340,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             input = LookingOnInput.Of(in input, _hudState.Windows.HasOpen);
         }
 
+        input = _revealPresses.Apply(in input, _hudOverlay, context.WindowWidth, context.WindowHeight);
         _accountPassword!.Update(in input);
         bool wasSettingsOpen = _hudOverlay.SettingsWindow.IsOpen;
         _hotkeys!.RouteEscape(in input);
@@ -513,6 +516,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ChargeAim charge = _worldInput!.ChargeAimAt(_mouseScreenPosition, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition, charge);
         LuckyWheelSounds.Play(_hudOverlay.LuckyWheelWindow, _flow.Stage.Audio);
+        RevealCueSounds.Play(_hudOverlay.Reveal, _flow.Stage.Audio);
 
         base.Render(context, spriteBatch, dt);
         this.DrawOverlay(context, spriteBatch, dt);

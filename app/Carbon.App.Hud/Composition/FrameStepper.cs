@@ -12,8 +12,10 @@ using Carbon.App.Hud.Chat;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Notices;
 using Carbon.App.Hud.Elements.Trackers;
 using Carbon.App.Hud.Minimap;
+using Carbon.App.Hud.Reveal;
 using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.App.Hud.Social.GuildWars;
 using Carbon.App.Hud.Status.Clock;
@@ -31,10 +33,16 @@ public sealed class FrameStepper
     private readonly ElementCatalog _elements;
     private readonly ForgeWindow _forge;
     private readonly TownFlight _flight;
+    private readonly HudReveal _reveal;
+    private readonly BagOpeningWatch _openings;
 
-    internal FrameStepper(HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, UnderworldSense underworld)
+    internal FrameStepper(
+        HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, HudReveal reveal, BagOpeningWatch openings,
+        UnderworldSense underworld)
     {
         this.Underworld = underworld;
+        _reveal = reveal;
+        _openings = openings;
         _surface = surface;
         _elements = elements;
         _forge = forge;
@@ -88,6 +96,7 @@ public sealed class FrameStepper
         _flight.Watch(world, state.IsVisible);
         _elements.Toasts.Age(frameDt);
         this.Underworld.Step(world, state.DreadPreview ?? state.Dread, frameDt, _surface.Settings.Display);
+        this.StepReveal(world, frameDt);
         if (!state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
@@ -125,6 +134,26 @@ public sealed class FrameStepper
         ElementPasses.Prepare(composition.LayoutOrder, in layout);
         this.ArrangeTopStack(world, viewportWidth, frameDt);
         this.ArrangeLeftColumn(world, viewportWidth);
+    }
+
+    // A reveal only pictures what is done: a hidden screen, a death and a lost link take it down.
+    private void StepReveal(IWorldReadModel world, float frameDt)
+    {
+        HudState state = _surface.State;
+        _openings.Step();
+        if (!_reveal.IsOpen)
+        {
+            return;
+        }
+
+        if (!state.IsVisible || !world.IsReady || world.Death.View is not null || state.DeathPreview is not null
+            || (state.LinkPreview ?? world.LinkState) != SessionLinkState.Online)
+        {
+            _reveal.Clear();
+            return;
+        }
+
+        _reveal.Show.Step(frameDt, world.LocalPlayerInterpolatedPosition);
     }
 
     // The war card is not drawn behind a window, so it holds no place there.
