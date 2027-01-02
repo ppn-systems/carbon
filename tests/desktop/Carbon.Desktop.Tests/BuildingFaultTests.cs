@@ -42,7 +42,7 @@ public sealed class BuildingFaultTests : IAsyncDisposable
             playerNetworkId: 9UL,
             worldId: "overworld",
             worldKind: WorldKind.Overworld,
-            generatorKind: "overworld",
+            generatorKind: "procedural",
             worldSeed: Seed,
             frequency: ProceduralWorldGenerator.DefaultFrequency,
             position: At(16, 16)));
@@ -98,7 +98,7 @@ public sealed class BuildingFaultTests : IAsyncDisposable
         this.MarkASiteAndADeconstruction();
 
         this.Sink.RebuildWorldForRejoin(WorldInboxEvent.ForRejoin(
-            At(16, 16), Seed, ProceduralWorldGenerator.DefaultFrequency, "overworld", WorldKind.Overworld, "overworld"));
+            At(16, 16), Seed, ProceduralWorldGenerator.DefaultFrequency, "overworld", WorldKind.Overworld, "procedural"));
 
         this.Markers().Should().Equal("site 20 16");
     }

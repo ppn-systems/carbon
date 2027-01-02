@@ -83,7 +83,7 @@ public sealed class BountyPools
                 continue;
             }
 
-            _ = (PrefersBiome(def.PreferredBiomes, BiomeKind.Cavern) ? cavern : overworld).Add(def.ArchetypeId);
+            _ = (LivesUnderground(def.PreferredBiomes) ? cavern : overworld).Add(def.ArchetypeId);
             for (int tier = 0; tier < ranks.Length; tier++)
             {
                 if (Admits((BountyTier)tier, def.MinLevel))
@@ -162,11 +162,11 @@ public sealed class BountyPools
         return false;
     }
 
-    private static bool PrefersBiome(IReadOnlyList<BiomeKind> biomes, BiomeKind target)
+    private static bool LivesUnderground(IReadOnlyList<BiomeKind> biomes)
     {
         for (int i = 0; i < biomes.Count; i++)
         {
-            if (biomes[i] == target)
+            if (BiomeLand.IsUnderground(biomes[i]))
             {
                 return true;
             }

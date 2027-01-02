@@ -1,0 +1,34 @@
+# The land below the mines
+
+The art of the underworld of ADR-227: four regions and the ways between them. Its numbers are listed in `catalog.cvg.json`; the game does not name them yet, and `LandBelowArtTests` holds them by number.
+
+## Numbers
+
+| Region | Ground | Props, the first of each far taller than a hero, the last gathered |
+| :--- | :--- | :--- |
+| Glowcap Forest | 16 `glowcap_forest` | 47 to 51: `giant_glowcap`, `mossy_boulder`, `spore_pods`, `dripstone_cluster`, `glowcap_bed` |
+| Sunless Shore | 17 `sunless_shore` | 52 to 56: `drowned_pillar`, `light_reeds`, `wave_worn_rock`, `shell_heap`, `pearl_clam` |
+| Crystal Forest | 18 `crystal_forest` | 57 to 61: `crystal_spire`, `crystal_fan`, `geode_boulder`, `singing_shards`, `resonant_vein` |
+| Sea of Fire | 19 `sea_of_fire` | 62 to 66: `cinder_chimney`, `obsidian_blades`, `cooled_flow`, `ember_geode`, `slagheart_vein` |
+
+The ways are structures 88 `deep_shaft` and 89 `deep_ascent`.
+
+## Rules
+
+- It is a land of stone and ore. Only the caps, the pods and the reeds grow.
+- The ore veins of the mines stand here too, so no ground takes their colours.
+- The files are written by `python3 -I tools/assets/underworld_art.py` from `tools/assets/underworld/`. Change the drawing there. The script makes every polygon convex.
+
+## Pictures
+
+Dark on the left, with a torch on the right, the hero for scale. They are composed for review, not captured from play.
+
+![Glowcap Forest](../screenshots/464-the-land-below-drawn/last_glowcap.jpg)
+
+![Sunless Shore](../screenshots/464-the-land-below-drawn/last_shore.jpg)
+
+![Crystal Forest](../screenshots/464-the-land-below-drawn/last_crystal.jpg)
+
+![Sea of Fire](../screenshots/464-the-land-below-drawn/last_fire.jpg)
+
+![The shaft and the ascent on the four grounds and in a mine](../screenshots/464-the-land-below-drawn/last_ways.jpg)

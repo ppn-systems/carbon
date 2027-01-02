@@ -107,7 +107,7 @@ internal sealed class MoonPools
     {
         ArgumentNullException.ThrowIfNull(world);
         float half = radius * 0.5f;
-        return WildGrid.BiomeAt(world, world.TileSize, home) != BiomeKind.Cavern &&
+        return !BiomeLand.IsUnderground(WildGrid.BiomeAt(world, world.TileSize, home)) &&
             IsDry(world, home) &&
             IsDry(world, home + new Vector2(half, 0f)) &&
             IsDry(world, home - new Vector2(half, 0f)) &&

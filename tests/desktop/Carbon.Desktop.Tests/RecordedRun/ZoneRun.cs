@@ -158,7 +158,7 @@ internal sealed class ZoneRun : IAsyncDisposable
             PlayerNetworkId = JoinRunPushes.Own,
             WorldId = world,
             WorldKind = WorldKind.Overworld,
-            GeneratorKind = "overworld",
+            GeneratorKind = "procedural",
             WorldSeed = Seed,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
             PositionX = 16f,
@@ -350,6 +350,6 @@ internal sealed class ZoneRun : IAsyncDisposable
         enter.MaxHealth = 120f;
         enter.WorldId = _world;
         enter.WorldKind = WorldKind.Overworld;
-        enter.GeneratorKind = "overworld";
+        enter.GeneratorKind = "procedural";
     }
 }

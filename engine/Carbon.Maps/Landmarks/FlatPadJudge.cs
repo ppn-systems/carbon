@@ -23,8 +23,7 @@ internal sealed class FlatPadJudge(ITileSource tiles, int padReach)
     }
 
     private static bool IsDryGround(in MapTile tile) =>
-        !tile.IsSolid &&
-        tile.Biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern);
+        !tile.IsSolid && BiomeLand.IsOpenSurface(tile.Biome);
 
     private bool IsFlat(int tileX, int tileY, byte level)
     {

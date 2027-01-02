@@ -678,8 +678,8 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets whether this world is the guild war battlefield.</summary>
     public bool IsWarWorld => _parts.Traits.IsWar;
 
-    /// <summary>Gets whether this world is caverns.</summary>
-    internal bool IsCavern => _parts.Traits.IsCavern;
+    /// <summary>Gets whether this world lies under the ground of another.</summary>
+    internal bool IsUnderground => _parts.Traits.IsUnderground;
 
     internal void CollectConnections(List<ulong> into)
     {

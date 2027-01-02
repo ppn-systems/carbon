@@ -21,7 +21,7 @@ namespace Carbon.Maps.Generators;
 /// Synthesizes continuous multi-layered coherent noise fields (Elevation, Temperature, Moisture, Hydrology)
 /// with domain warping to produce massive macro-continental 10-biome landscapes.
 /// </summary>
-public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSites, IOutpostSites, IPlaceWorld
+public sealed class ProceduralWorldGenerator : IAheadGenerator, IWildBalloonSites, IOutpostSites, IPlaceWorld
 {
     /// <summary>
     /// Version of the generation algorithm, sent to clients in <c>SelectCharacterReply.GeneratorVersion</c>.
@@ -269,6 +269,11 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
     /// <summary>Runs work that only samples this world on the background workers of ADR-114. Dropped once they are stopped.</summary>
     /// <param name="work">The work. It takes no world lock.</param>
     internal void RunAhead(Action work) => _sites.Run(work);
+
+    void IAheadGenerator.PrewarmSites(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream) =>
+        this.PrewarmSites(centerChunkX, centerChunkY, chunkRadius, stream);
+
+    void IAheadGenerator.RunAhead(Action work) => this.RunAhead(work);
 
     /// <summary>Releases what <paramref name="stream"/> kept cached or wanted planned (the player left).</summary>
     /// <param name="stream">The stream passed to <see cref="PrewarmHydrology"/>.</param>

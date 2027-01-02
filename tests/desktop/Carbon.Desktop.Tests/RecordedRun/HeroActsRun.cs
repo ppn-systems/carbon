@@ -103,7 +103,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
             playerNetworkId: 9UL,
             worldId: "overworld",
             worldKind: WorldKind.Overworld,
-            generatorKind: "overworld",
+            generatorKind: "procedural",
             worldSeed: Seed,
             frequency: ProceduralWorldGenerator.DefaultFrequency,
             position: position));
