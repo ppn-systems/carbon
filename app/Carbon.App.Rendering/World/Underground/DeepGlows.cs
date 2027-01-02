@@ -37,6 +37,9 @@ internal sealed class DeepGlows
     private static readonly ColorRgba s_capSpeck = new(0xB4, 0xFF, 0xEC);
     private static readonly ColorRgba s_crystalLight = new(0xA8, 0x90, 0xFF);
     private static readonly ColorRgba s_glint = new(0xEE, 0xE6, 0xFF);
+    // Without the richer light the banks stack into a haze over the hero, so they give less.
+    private const float LowBank = 0.4f;
+
     private static readonly ColorRgba s_ring = new(0x60, 0x70, 0x90);
 
     private readonly Dictionary<(int X, int Y), DeepGlowSquare> _squares = new(Most);
@@ -82,7 +85,7 @@ internal sealed class DeepGlows
                 float phase = CellHash.Unit(sx, sy, PickSalt) * MathF.Tau;
                 if (collectLights)
                 {
-                    Light(lights, in square, clock, phase);
+                    Light(lights, in square, clock, phase, rich ? 1f : LowBank);
                 }
 
                 if (rich)
@@ -93,7 +96,7 @@ internal sealed class DeepGlows
         }
     }
 
-    private static void Light(List<PointLight> lights, in DeepGlowSquare square, float time, float phase)
+    private static void Light(List<PointLight> lights, in DeepGlowSquare square, float time, float phase, float bank)
     {
         float breath = 0.9f + (0.1f * MathF.Sin((time * 1.1f) + phase));
         if (square.Lava > 0)
@@ -110,11 +113,11 @@ internal sealed class DeepGlows
 
         if (square.Region == BiomeKind.GlowcapForest)
         {
-            lights.Add(new PointLight(square.BankMiddle, 88f, s_capLight, 0.34f * breath, Unnaming: true));
+            lights.Add(new PointLight(square.BankMiddle, 88f, s_capLight, 0.34f * bank * breath, Unnaming: true));
         }
         else if (square.Region == BiomeKind.CrystalForest)
         {
-            lights.Add(new PointLight(square.BankMiddle, 88f, s_crystalLight, 0.32f * breath, Unnaming: true));
+            lights.Add(new PointLight(square.BankMiddle, 88f, s_crystalLight, 0.32f * bank * breath, Unnaming: true));
         }
     }
 

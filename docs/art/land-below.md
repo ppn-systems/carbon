@@ -48,7 +48,7 @@ Each land has its own floor (three tones and marks of its own), rock, water and 
 - What glows lights the ground and the hero. The nearest 24 lights are kept, and the farthest of them fade over 96 world units, so none pops (`NearestLights`). In software GL the frame cost rose little up to 16 lights and clearly at 28.
 - Rock far from any floor shows faint shapes of the caves beyond.
 - The shaft draws the air down. For a moment after a climb, grit falls in the beam of the ascent, or cold breath rises from the shaft.
-- Low keeps the light and leaves out bubbles, specks and glints. Reduce Motion holds everything still.
+- Low leaves out bubbles, specks and glints and gives less light at the banks; the glows of clustered props still read as a soft haze there. Reduce Motion holds everything still.
 - The brightest frame (Glowcap Forest, High) is about 210 000 vertices in 17 draws; `smoke_deep` holds it to 260 000 and 21. That is under the budget of the heaviest surface scene and over that of the night scene.
 
 The scenes `deep_*` of `tools/screenshots/scenarios.txt` take these pictures.
