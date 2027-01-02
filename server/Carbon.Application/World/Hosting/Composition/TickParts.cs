@@ -39,9 +39,11 @@ internal sealed class TickParts
             new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.CombatAnnouncer, built.Conflict.Death, built.Ground.Clock),
             new MineStrength(built.Ground.ChunkWorld));
         LavaBurn lava = new(
-            built.Ground.Traits, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.ChunkWorld, built.Ground.Simulation,
-            built.Defence.Duels, built.Environment.Interruption, built.Character.StatusEffects, built.Character.CombatAnnouncer,
-            built.Conflict.Death);
+            new LavaGround(built.Ground.Traits, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.ChunkWorld),
+            built.Ground.Simulation,
+            new LavaStrike(
+                built.Defence.Duels, built.Environment.Interruption, built.Character.StatusEffects, built.Character.CombatAnnouncer,
+                built.Conflict.Death));
         this.Pickups = new(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation, built.Gate, built.Ground.Players);
         this.Preparation = new(
             built.Ground.Players, built.Hand.Protection, built.Hand.Gear,
@@ -52,7 +54,7 @@ internal sealed class TickParts
                 built.Character.StatusEffects,
                 new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize),
                 built.Environment.Meals),
-            cavernHazards, lava, this.Pickups);
+            new GroundHazards(cavernHazards, lava), this.Pickups);
     }
 
     internal ArenaDispatch ArenaDispatch { get; }

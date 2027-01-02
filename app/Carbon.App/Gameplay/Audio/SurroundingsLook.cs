@@ -32,7 +32,7 @@ internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionSta
             night,
             new Rainfall(rain, RainPlaceAt(buildings, tile.X, tile.Y, ground)),
             tileSize,
-            FiresAround(buildings, tile, tileSize, ground),
+            this.FiresAround(buildings, tile, tileSize, ground),
             _doors.Look(buildings, tile.X, tile.Y, tileSize, terrain.WorldId),
             lightning.Count,
             lightning.Where,

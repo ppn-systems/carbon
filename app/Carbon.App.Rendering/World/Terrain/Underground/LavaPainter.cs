@@ -16,8 +16,8 @@ internal static class LavaPainter
     private const float Cell = 2f;
     private const int Cells = (int)(TileCanvas.Side / Cell);
     private const float PlateSpan = 26f;
-    private const float CrackReach = 1.4f;
-    private const float HeatReach = 5f;
+    private const float CrackWidth = 1.4f;
+    private const float HeatWidth = 5f;
     private const float OpenShare = 0.16f;
     private const uint PlaceXSalt = 53u;
     private const uint PlaceYSalt = 54u;
@@ -97,13 +97,13 @@ internal static class LavaPainter
         }
 
         float gap = second - nearest;
-        if (gap < CrackReach)
+        if (gap < CrackWidth)
         {
             return s_seam;
         }
 
         float skin = AmbientAnimator.Hash01(SkinSalt, plate);
-        if (gap < HeatReach)
+        if (gap < HeatWidth)
         {
             return s_heat;
         }

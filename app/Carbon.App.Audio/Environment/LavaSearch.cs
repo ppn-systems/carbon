@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.App.Audio.Environment;

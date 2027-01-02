@@ -223,7 +223,8 @@ internal static class WorldSoundCues
         {
             BiomeKind.DuneDesert or BiomeKind.RedMesa or BiomeKind.BeachSand => night ? AudioCueIds.MusicAridNight : AudioCueIds.MusicAridDay,
             BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => night ? AudioCueIds.MusicColdNight : AudioCueIds.MusicColdDay,
-            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern => AudioCueIds.MusicVolcanic,
+            BiomeKind.VolcanicAshland or BiomeKind.SkyAbyss or BiomeKind.Cavern or BiomeKind.GlowcapForest or BiomeKind.SunlessShore or
+                BiomeKind.CrystalForest or BiomeKind.SeaOfFire => AudioCueIds.MusicVolcanic,
             BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.MistySwamp or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods or _ => night ? AudioCueIds.MusicTemperateNight : AudioCueIds.MusicTemperateDay,
         };
     }

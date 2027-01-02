@@ -8,7 +8,7 @@ namespace Carbon.Application.World.Players.Steps;
 
 /// <summary>
 /// Readies every player for the simulation step, in this order: protection runs out, stats and look follow the gear,
-/// the queued move, recovery (mana, mending, needs), the cavern hazard, lava and a queued pickup. Call under the world lock.
+/// the queued move, recovery (mana, mending, needs), the hazards of the ground and a queued pickup. Call under the world lock.
 /// </summary>
 internal sealed class PlayerPreparationStep(
     PlayerRegistry players,
@@ -16,8 +16,7 @@ internal sealed class PlayerPreparationStep(
     WornGear gear,
     PlayerMovementStep movement,
     PlayerRecovery recovery,
-    ICavernHazards cavernHazards,
-    ILavaBurns lava,
+    ICavernHazards hazards,
     IQueuedPickups pickups)
 {
     /// <summary>Readies the players one by one.</summary>
@@ -30,8 +29,7 @@ internal sealed class PlayerPreparationStep(
             gear.SyncLocked(state);
             bool isSprinting = movement.StepLocked(state, dt);
             recovery.StepLocked(state, dt, isSprinting);
-            cavernHazards.StepLocked(state);
-            lava.StepLocked(state);
+            hazards.StepLocked(state);
             pickups.StepLocked(state);
         }
 
