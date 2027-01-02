@@ -107,7 +107,7 @@ internal sealed class SessionHero
             carried.Acts,
             attack);
         this.SkillCast = new SkillCast(
-            outbox, this.Body, this.Riding, this.Stamina, new SkillCastRules(world, local, core.StatusEffects, data.Skills, feedback), carried.Acts, attack, feedback);
+            outbox, this.Riding, this.Stamina, new SkillCastRules(world, local, core.StatusEffects, this.Body, data.Skills, feedback), carried.Acts, attack, feedback);
         this.Gathering = new Gathering(
             outbox,
             this.Riding,

@@ -15,7 +15,6 @@ namespace Carbon.App.Networking.Player.Combat;
 internal sealed class SkillCast
 {
     private readonly PacketOutbox _outbox;
-    private readonly FlightBody _body;
     private readonly Riding _riding;
     private readonly StaminaSession _stamina;
     private readonly SkillCastRules _rules;
@@ -26,7 +25,6 @@ internal sealed class SkillCast
     /// <summary>Initializes the cast.</summary>
     public SkillCast(
         PacketOutbox outbox,
-        FlightBody body,
         Riding riding,
         StaminaSession stamina,
         SkillCastRules rules,
@@ -35,7 +33,6 @@ internal sealed class SkillCast
         SessionFeedback feedback)
     {
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
-        _body = body ?? throw new ArgumentNullException(nameof(body));
         _riding = riding ?? throw new ArgumentNullException(nameof(riding));
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
@@ -47,8 +44,7 @@ internal sealed class SkillCast
     /// <inheritdoc cref="Abstractions.World.Ports.IHeroRequests.TryCastSkill"/>
     public bool TryCast(ushort skillId, Vector2 aimWorldPosition)
     {
-        // The server refuses a cast while a war holds the hero: nothing is paid and no wait begins.
-        if (!_outbox.CanSend || _body.IsHeldByWar || !_rules.TryFind(skillId, out byte abilityCode, out SkillDefinition skill))
+        if (!_outbox.CanSend || !_rules.TryFind(skillId, out byte abilityCode, out SkillDefinition skill))
         {
             return false;
         }
