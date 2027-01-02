@@ -228,6 +228,9 @@ internal sealed class CodexEffectsPage(IWorldCombatView combat, IWorldInventoryV
         }
     }
 
+    public bool TryFollowFocus(in RectangleF focused, bool backwards, in CodexModalLayout modal, CodexModalState state, out RectangleF next) =>
+        this.Rebuild(modal, state).Wall(state.EffectScroll).TryFollow(in focused, backwards, _shown.Count, out next);
+
     bool IFocusSlider.TakeKey(int index, EditingKey key)
     {
         if (_textScroll is not { } scroll)

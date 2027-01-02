@@ -39,7 +39,7 @@ internal sealed class CodexEffectWriter(IWorldCombatView combat, IWorldInventory
     private readonly CachedText _value = new();
     private readonly CachedText _interval = new();
     private readonly CachedText _duration = new();
-    private readonly List<string> _values = new(8);
+    private readonly List<(string Kind, string Text)> _values = new(8);
 
     private CodexProse _prose = null!; // Write sets the three before anything is added.
     private BitmapFont _font = null!;
@@ -76,20 +76,21 @@ internal sealed class CodexEffectWriter(IWorldCombatView combat, IWorldInventory
         this.Values(def, 1);
         if (def.MaxLevel > 1)
         {
-            string[] first = [.. _values];
+            (string Kind, string Text)[] first = [.. _values];
             this.Values(def, def.MaxLevel);
-            for (int i = 0; i < _values.Count; i++)
+            foreach ((string kind, string last) in _values)
             {
-                this.Line(i < first.Length && first[i] != _values[i]
+                string? before = Array.Find(first, value => value.Kind == kind).Text;
+                this.Line(before is not null && before != last
                     ? GameText.Format(
-                        "codex_effect.range", new TextArg("first", first[i]), new TextArg("level", _numerals.Numeral(def.MaxLevel)),
-                        new TextArg("last", _values[i]))
-                    : _values[i]);
+                        "codex_effect.range", new TextArg("first", before), new TextArg("level", _numerals.Numeral(def.MaxLevel)),
+                        new TextArg("last", last))
+                    : last);
             }
         }
         else
         {
-            foreach (string value in _values)
+            foreach ((_, string value) in _values)
             {
                 this.Line(value);
             }
@@ -138,17 +139,17 @@ internal sealed class CodexEffectWriter(IWorldCombatView combat, IWorldInventory
         _values.Clear();
         if (def.Stun)
         {
-            _values.Add(GameText.Get(StatusEffectValueText.StunKey));
+            _values.Add((StatusEffectValueText.StunKey, GameText.Get(StatusEffectValueText.StunKey)));
         }
 
         if (def.Root)
         {
-            _values.Add(GameText.Get(StatusEffectValueText.RootKey));
+            _values.Add((StatusEffectValueText.RootKey, GameText.Get(StatusEffectValueText.RootKey)));
         }
 
         if (def.MagnitudeAt(level) > 0f && def.TickIntervalSeconds > 0f)
         {
-            _values.Add(StatusEffectValueText.Damage(_value, _interval, def, def.MagnitudeAt(level)));
+            _values.Add(("damage", StatusEffectValueText.Damage(_value, _interval, def, def.MagnitudeAt(level))));
         }
 
         this.Multiplier(StatusEffectValueText.SpeedKey, def.MoveSpeedMultiplierAt(level));
@@ -163,7 +164,7 @@ internal sealed class CodexEffectWriter(IWorldCombatView combat, IWorldInventory
     {
         if (MathF.Abs(value - 1f) > 0.001f)
         {
-            _values.Add(StatusEffectValueText.Multiplier(_value, key, value));
+            _values.Add((key, StatusEffectValueText.Multiplier(_value, key, value)));
         }
     }
 

@@ -8,6 +8,7 @@ using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.App.Hud.Windows.Menus;
 
@@ -71,6 +72,9 @@ public sealed class CodexWindow : InGameWindow
         this.State.ResetScrolls();
         this.Registry.Open(this);
     }
+
+    internal bool TryFollowFocus(in RectangleF focused, bool backwards, int width, int height, out RectangleF next) =>
+        _widget.TryFollowFocus(in focused, backwards, this.State, width, height, out next);
 
     internal override void CollectFocus(FocusTargets targets, int width, int height) =>
         _widget.CollectFocus(targets, this.State, width, height);

@@ -174,6 +174,9 @@ internal sealed class CodexPlacesPage : ICodexPage, IFocusSlider
         }
     }
 
+    public bool TryFollowFocus(in RectangleF focused, bool backwards, in CodexModalLayout modal, CodexModalState state, out RectangleF next) =>
+        new CodexPlacesLayout(modal).Wall(state.PlaceScroll).TryFollow(in focused, backwards, CodexPlaces.All.Length, out next);
+
     bool IFocusSlider.TakeKey(int index, EditingKey key)
     {
         if (_textScroll is not { } scroll)

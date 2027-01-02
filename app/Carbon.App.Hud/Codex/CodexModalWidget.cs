@@ -148,6 +148,13 @@ internal sealed class CodexModalWidget
         targets.Add(layout.CloseButton);
     }
 
+    /// <summary>Scrolls a wall along with the keyboard: where the next stop stands when a row had to come into view.</summary>
+    public bool TryFollowFocus(in RectangleF focused, bool backwards, CodexModalState state, int viewportWidth, int viewportHeight, out RectangleF next)
+    {
+        CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
+        return this.Page(state).TryFollowFocus(in focused, backwards, in layout, state, out next);
+    }
+
     private ICodexPage Page(CodexModalState state) => _pages[Math.Clamp((int)state.ActiveTab, 0, _pages.Length - 1)];
 
     private void DrawHeader(SpriteBatch spriteBatch, in CodexFrame frame)
