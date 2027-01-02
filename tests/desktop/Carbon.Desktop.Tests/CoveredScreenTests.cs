@@ -111,9 +111,9 @@ public sealed class CoveredScreenTests : IDisposable
         this.Draw();
     }
 
-    private HudUiState Hud => _scene.HudState;
+    private HudState Hud => _scene.HudState;
 
-    private HudOverlayRenderer Renderer => _scene.HudRenderer!;
+    private HudOverlay Overlay => _scene.HudOverlay!;
 
     public void Dispose()
     {
@@ -141,11 +141,11 @@ public sealed class CoveredScreenTests : IDisposable
 
         this.Press((Key)_scene.Settings.Keys.Bindings[action].Key);
         this.Draw();
-        this.Renderer.State.Windows.HasOpen.Should().BeTrue();
+        this.Overlay.State.Windows.HasOpen.Should().BeTrue();
         this.Press(Key.Escape);
         this.Draw();
 
-        this.Renderer.State.Windows.HasOpen.Should().BeFalse("one Escape closes the window");
+        this.Overlay.State.Windows.HasOpen.Should().BeFalse("one Escape closes the window");
         this.Hud.Chat.Menu.IsOpen.Should().BeFalse("nothing returns behind it");
     }
 
@@ -159,15 +159,15 @@ public sealed class CoveredScreenTests : IDisposable
 
         if (kind == nameof(RepairWindow))
         {
-            this.Renderer.RepairWindow.Open(RepairVenue.Blacksmith);
+            this.Overlay.RepairWindow.Open(RepairVenue.Blacksmith);
         }
         else if (kind == nameof(SocialWindow))
         {
-            this.Renderer.State.Windows.Open(this.Renderer.SocialWindow);
+            this.Overlay.State.Windows.Open(this.Overlay.SocialWindow);
         }
         else
         {
-            this.Renderer.OpenSettings();
+            this.Overlay.OpenSettings();
         }
 
         this.Draw();
@@ -204,9 +204,9 @@ public sealed class CoveredScreenTests : IDisposable
         this.Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f)));
         this.Press(Key.Number3);
         this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
-        this.Renderer.State.Windows.HasOpen.Should().BeFalse("a window key opens nothing");
+        this.Overlay.State.Windows.HasOpen.Should().BeFalse("a window key opens nothing");
         this.Press(Key.Escape);
-        this.Renderer.State.Windows.HasOpen.Should().BeFalse("Escape opens no menu");
+        this.Overlay.State.Windows.HasOpen.Should().BeFalse("Escape opens no menu");
 
         _session.Bag.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
@@ -270,28 +270,28 @@ public sealed class CoveredScreenTests : IDisposable
     [Fact]
     public void ANotice_ThatRanOutWhileTheHudWasHidden_DoesNotShow_AndOneThatDidNotHasItsRest()
     {
-        this.Renderer.Toasts.Push("short");
-        float whole = this.Renderer.Toasts.RemainingSeconds(0);
+        this.Overlay.Toasts.Push("short");
+        float whole = this.Overlay.Toasts.RemainingSeconds(0);
         this.Press(Key.F1);
         this.Draw(whole - 1f);
-        this.Renderer.Toasts.RemainingSeconds(0).Should().BeApproximately(1f, 0.001f);
+        this.Overlay.Toasts.RemainingSeconds(0).Should().BeApproximately(1f, 0.001f);
 
         this.Draw(2f);
         this.Press(Key.F1);
         this.Draw();
 
-        this.Renderer.Toasts.Count.Should().Be(0);
+        this.Overlay.Toasts.Count.Should().Be(0);
     }
 
     [Fact]
     public void ANotice_WithTheHudShown_AgesOnceAFrame()
     {
-        this.Renderer.Toasts.Push("short");
-        float whole = this.Renderer.Toasts.RemainingSeconds(0);
+        this.Overlay.Toasts.Push("short");
+        float whole = this.Overlay.Toasts.RemainingSeconds(0);
 
         this.Draw(0.5f);
 
-        this.Renderer.Toasts.RemainingSeconds(0).Should().BeApproximately(whole - 0.5f, 0.001f);
+        this.Overlay.Toasts.RemainingSeconds(0).Should().BeApproximately(whole - 0.5f, 0.001f);
     }
 
     [Fact]
@@ -304,12 +304,12 @@ public sealed class CoveredScreenTests : IDisposable
 
         pets.View.Returns(PetView.Empty with { Serial = 1, Result = PetResult.Fed });
         this.Draw();
-        this.Renderer.Toasts.Count.Should().Be(1);
+        this.Overlay.Toasts.Count.Should().Be(1);
         this.Draw(30f);
         this.Press(Key.F1);
         this.Draw();
 
-        this.Renderer.Toasts.Count.Should().Be(0);
+        this.Overlay.Toasts.Count.Should().Be(0);
     }
 
     private void GoToTown()
@@ -335,8 +335,8 @@ public sealed class CoveredScreenTests : IDisposable
     // The HUD's part of a drawn frame, which is where the flight runs.
     private void Draw(float dt = 1f / 60f)
     {
-        this.Renderer.Stepper.Update(_shown, Width, Height, dt);
-        this.Renderer.Painter.Render(_shown, _batch, Width, Height, dt);
+        this.Overlay.Stepper.Update(_shown, Width, Height, dt);
+        this.Overlay.Painter.Render(_shown, _batch, Width, Height, dt);
     }
 
     private void Frame()

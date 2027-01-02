@@ -12,4 +12,4 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// <param name="Automation">What the client does by itself.</param>
 /// <param name="Paths">Where the client finds files.</param>
 /// <param name="Words">The tool's own words.</param>
-internal sealed record CaptureSetup(IWorldSession Session, HudOverlayRenderer Hud, AutomationOptions Automation, PathOptions Paths, ToolWords Words);
+internal sealed record CaptureSetup(IWorldSession Session, HudOverlay Hud, AutomationOptions Automation, PathOptions Paths, ToolWords Words);

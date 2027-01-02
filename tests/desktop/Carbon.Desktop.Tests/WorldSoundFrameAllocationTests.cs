@@ -62,7 +62,7 @@ public sealed class WorldSoundFrameAllocationTests
                 audio.Engine.LoadClips();
                 WorldSoundDirector director = new(audio);
                 WorldSoundProbe probe = new(session);
-                HudUiState hud = new();
+                HudState hud = new();
                 RemoteEntityView[][] crowds = [Crowd(striking: false, firstArrow: 0), Crowd(striking: true, firstArrow: Passing)];
 
                 AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, i =>

@@ -59,7 +59,7 @@ internal sealed class ItemCardPopup(IWorldCombatView combat, IWorldInventoryView
     }
 
     /// <summary>Draws the card of an item that sits in no slot: whole, at full durability.</summary>
-    public void RenderUnowned(in HudWindowFrame frame, uint itemId, int quantity, in RectangleF anchor)
+    public void RenderUnowned(in WindowFrame frame, uint itemId, int quantity, in RectangleF anchor)
     {
         float durability = inventory.Items.Rules.Items.TryGet(itemId, out ItemArchetype? definition) ? definition.MaxDurability : 0f;
         ItemSlot item = new(itemId, quantity, Durability: durability);

@@ -16,13 +16,13 @@ internal static class InvitationLayout
     private const float GlyphSize = 24f;
 
     /// <summary>How far one card pushes the column down.</summary>
-    public const float Step = Height + HudColumnLayout.Gap;
+    public const float Step = Height + RightColumnLayout.Gap;
 
     /// <summary>Gets the card at place <paramref name="index"/>, counted from the top.</summary>
     public static RectangleF Card(int viewportWidth, int index) => new(
-        viewportWidth - HudColumnLayout.EdgeMargin - HudColumnLayout.ColumnWidth,
-        HudColumnLayout.TopMargin + (index * Step),
-        HudColumnLayout.ColumnWidth,
+        viewportWidth - RightColumnLayout.EdgeMargin - RightColumnLayout.ColumnWidth,
+        RightColumnLayout.TopMargin + (index * Step),
+        RightColumnLayout.ColumnWidth,
         Height);
 
     public static RectangleF Glyph(in RectangleF card) =>

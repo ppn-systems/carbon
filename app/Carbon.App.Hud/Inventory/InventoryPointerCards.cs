@@ -38,7 +38,7 @@ internal sealed class InventoryPointerCards
     }
 
     /// <summary>Draws the one that applies, on top of the window.</summary>
-    public void Draw(in HudWindowFrame frame, in InventoryPage page, int hoveredSlot)
+    public void Draw(in WindowFrame frame, in InventoryPage page, int hoveredSlot)
     {
         PlayerModalLayout layout = page.Layout;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];

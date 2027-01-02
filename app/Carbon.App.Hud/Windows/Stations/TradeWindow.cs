@@ -22,7 +22,7 @@ using Carbon.Items.Containers;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The trader window (ADR-025).</summary>
-public sealed class TradeWindow : HudServerWindow<TraderView>
+public sealed class TradeWindow : ServerWindow<TraderView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card;
@@ -99,7 +99,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
     }
 
     // The close button and a click outside close it; Repair and Enhance hand over to their windows (ADR-025 D17).
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.Content is not TraderView trader)
         {
@@ -164,9 +164,9 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         }
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         if (this.Displayed is TraderView trader)
         {
             _widget.Render(in f, trader, this.Basket, this.DragSlot, this.StockScrollOffset, state.PointerDown);
@@ -212,7 +212,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         return taken;
     }
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         if (this.Content is { } trader)
         {
@@ -231,7 +231,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (this.Content is not { } trader)
         {
@@ -271,7 +271,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         targets.Add(layout.Close);
     }
 
-    private static void CollectGoodsFocus(HudFocusTargets targets, in TradeModalLayout layout, TraderView trader, TradeBasket basket, long balance)
+    private static void CollectGoodsFocus(FocusTargets targets, in TradeModalLayout layout, TraderView trader, TradeBasket basket, long balance)
     {
         for (int i = 0; i < layout.StockRows; i++)
         {
@@ -301,7 +301,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         CollectFooterFocus(targets, layout.ClearBuy, layout.Buy, basket.Cart.Lines.Count, basket.Cart.IsPending, isBuy: true, basket.Cart.Total, balance);
     }
 
-    private static void CollectSaleFocus(HudFocusTargets targets, in TradeModalLayout layout, TradeBasket basket, long balance)
+    private static void CollectSaleFocus(FocusTargets targets, in TradeModalLayout layout, TradeBasket basket, long balance)
     {
         if (TradeWindowRules.CanAddMaterials(basket))
         {
@@ -326,7 +326,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         CollectFooterFocus(targets, layout.ClearSale, layout.Sell, basket.Sale.Lines.Count, basket.Sale.IsPending, isBuy: false, basket.Sale.Total, balance);
     }
 
-    private static void CollectFooterFocus(HudFocusTargets targets, RectangleF clear, RectangleF action, int lines, bool isPending, bool isBuy, long total, long balance)
+    private static void CollectFooterFocus(FocusTargets targets, RectangleF clear, RectangleF action, int lines, bool isPending, bool isBuy, long total, long balance)
     {
         if (TradeWindowRules.CanClear(lines))
         {

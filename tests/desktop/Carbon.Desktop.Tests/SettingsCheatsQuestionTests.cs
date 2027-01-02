@@ -22,11 +22,11 @@ public sealed class SettingsCheatsQuestionTests : IDisposable
     private const int Height = 720;
 
     private readonly SubstituteWorldSession _fake = new();
-    private readonly HudUiState _state = new() { IsOwnWorld = true };
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new() { IsOwnWorld = true };
+    private readonly HudOverlay _hud;
 
     public SettingsCheatsQuestionTests() =>
-        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose()
     {

@@ -13,7 +13,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The death screen panel: title, killer, gold lost and the Respawn button (ADR-031).</summary>
-public sealed class DeathScreenElement : HudElementView
+public sealed class DeathScreenElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldCombatView _combat;
@@ -35,13 +35,13 @@ public sealed class DeathScreenElement : HudElementView
     /// <summary>Gets whether the window stands, and so takes the confirm key.</summary>
     public bool TakesConfirm => _surface.Death.IsWindowStanding;
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         _surface.Death.ReduceMotion = _surface.Settings.Display.ReduceMotion;
         _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, _combat.Death, _economy.Rift).IsDown);
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (f.Death is { IsFinal: true })
         {
@@ -49,7 +49,7 @@ public sealed class DeathScreenElement : HudElementView
         }
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         DeathMotion motion = _surface.Death;
         if (!motion.IsWindowShown)
@@ -72,7 +72,7 @@ public sealed class DeathScreenElement : HudElementView
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         DeathMotion motion = _surface.Death;
         // The title of a life's end comes with the veil, ahead of the window.
@@ -109,7 +109,7 @@ public sealed class DeathScreenElement : HudElementView
     public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
         this.MapCanvasRectToWindow(DeathWindowLayout.ReviveHere, viewportWidth, viewportHeight);
 
-    internal void CollectFocus(HudFocusTargets targets, IDeathSession deathFeature, int width, int height)
+    internal void CollectFocus(FocusTargets targets, IDeathSession deathFeature, int width, int height)
     {
         targets.Add(DeathWindowLayout.Respawn(width, height));
         if (deathFeature.View is DeathView death && (death.IsFinal || death.AffordsRevival(_economy.LocalPlayerDiamonds)))

@@ -76,7 +76,7 @@ public sealed partial class WorldGameplaySceneInputTests
         PlayerTradeView open = TradeOf(1U);
         trade.Active.Returns(open);
         trade.TryCancel(default!).ReturnsForAnyArgs(true);
-        _scene.HudRenderer!.PlayerTradeWindow.Show(open);
+        _scene.HudOverlay!.PlayerTradeWindow.Show(open);
 
         this.Die();
         for (int frame = 0; frame < 10; frame++)
@@ -103,7 +103,7 @@ public sealed partial class WorldGameplaySceneInputTests
     // The server holds a view of the window open until it is closed; returns how to show it and how to check the close.
     private (Action Open, Action ClosedOnce) ServeView(ServerWindow window)
     {
-        HudOverlayRenderer hud = _scene.HudRenderer!;
+        HudOverlay hud = _scene.HudOverlay!;
         bool closed = false;
         switch (window)
         {

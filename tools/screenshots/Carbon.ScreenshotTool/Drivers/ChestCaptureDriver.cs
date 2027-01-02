@@ -21,7 +21,7 @@ internal sealed class ChestCaptureDriver(CaptureSetup setup) : StagedWindowDrive
     private static readonly (int X, int Y)[] s_around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (2, 0), (0, 2)];
 
     private readonly IWorldSession _session = setup.Session;
-    private readonly HudOverlayRenderer _hud = setup.Hud;
+    private readonly HudOverlay _hud = setup.Hud;
     private readonly bool _double = setup.Automation.CaptureModal == "chest_double";
     private readonly List<(int X, int Y)> _chests = [];
     private int _done;

@@ -39,8 +39,11 @@ internal sealed class QuestChoices(
         }
     }
 
-    /// <summary>Turns the accepted quest in; a talk quest beside its NPC (<paramref name="npcNetworkId"/>).</summary>
-    public OpStatus TryTurnIn(ulong connectionId, ulong npcNetworkId)
+    /// <summary>
+    /// Turns the accepted quest in; a talk quest beside its NPC (<paramref name="npcNetworkId"/>), a quest with a choice with
+    /// its <paramref name="answer"/>.
+    /// </summary>
+    public OpStatus TryTurnIn(ulong connectionId, ulong npcNetworkId, byte answer = 0)
     {
         lock (gate)
         {
@@ -50,7 +53,7 @@ internal sealed class QuestChoices(
                 return OpStatus.Forbidden;
             }
 
-            return handIn.TryHandInLocked(state, npcNetworkId);
+            return handIn.TryHandInLocked(state, npcNetworkId, answer);
         }
     }
 

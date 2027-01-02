@@ -16,7 +16,7 @@ public enum PlayerDeed : byte
     /// <summary>A structure was finished; the target is its <c>StructureKind</c>.</summary>
     Build,
 
-    /// <summary>The player lay down in a bed; no target.</summary>
+    /// <summary>The player lay down in a bed; the target is <see cref="QuestGoalRules.InnBed"/> for a bed of an inn, else 0.</summary>
     Sleep,
 
     /// <summary>The player stands on a new tile; the target is its <c>BiomeKind</c>.</summary>
@@ -45,4 +45,16 @@ public enum PlayerDeed : byte
 
     /// <summary>A monster was tamed; no target.</summary>
     Tame,
+
+    /// <summary>The player was told of the fall of an outpost they fought for; no target.</summary>
+    Outpost,
+
+    /// <summary>A buried treasure was won; no target.</summary>
+    Treasure,
+
+    /// <summary>A bounty contract was paid; no target.</summary>
+    Bounty,
+
+    /// <summary>A sea chest filled by the fall of its guards was opened for the first time since; no target.</summary>
+    SeaChest,
 }

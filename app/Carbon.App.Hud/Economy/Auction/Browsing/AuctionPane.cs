@@ -28,7 +28,7 @@ internal sealed class AuctionPane(IHudDisplay surface, IWorldInventoryView inven
     private int _version;
     private string _name = string.Empty;
 
-    public void Read(in HudWindowFrame f, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
+    public void Read(in WindowFrame f, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
     {
         bool search = view.Tab == AuctionTab.Search;
         AuctionDone done = view.Done;
@@ -60,7 +60,7 @@ internal sealed class AuctionPane(IHudDisplay surface, IWorldInventoryView inven
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
     {
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.Pane);
         AuctionStage.DrawSkin(in f, in layout);
@@ -82,9 +82,9 @@ internal sealed class AuctionPane(IHudDisplay surface, IWorldInventoryView inven
         }
     }
 
-    public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout) => _stage.DrawIcons(in f, in layout);
+    public void DrawIcons(in WindowFrame f, in AuctionLayout layout) => _stage.DrawIcons(in f, in layout);
 
-    public void DrawText(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
+    public void DrawText(in WindowFrame f, in AuctionLayout layout, AuctionViewState view, bool pointerDown)
     {
         _stage.DrawText(in f, in layout);
         if (_done)

@@ -11,7 +11,7 @@ using Carbon.App.Hud.Elements;
 namespace Carbon.App.Hud.Windows.Menus;
 
 /// <summary>The Codex &amp; Cosmetic Wardrobe window (ADR-079).</summary>
-public sealed class CodexWindow : HudWindow
+public sealed class CodexWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly CodexModalWidget _widget;
@@ -29,7 +29,7 @@ public sealed class CodexWindow : HudWindow
 
     internal override int FocusPage => (int)this.State.ActiveTab;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         // A held scroll bar follows the pointer while the button stays down.
         if (f.Mouse is { } held)
@@ -45,7 +45,7 @@ public sealed class CodexWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => CodexModalLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         if (!_widget.HandleClick(p.Mouse, this.State, p.ViewportWidth, p.ViewportHeight))
         {
@@ -56,7 +56,7 @@ public sealed class CodexWindow : HudWindow
         return true;
     }
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         _widget.HandleScroll(notches, p.Mouse, this.State, p.ViewportWidth, p.ViewportHeight);
         return true;
@@ -70,6 +70,6 @@ public sealed class CodexWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+    internal override void CollectFocus(FocusTargets targets, int width, int height) =>
         _widget.CollectFocus(targets, this.State, width, height);
 }

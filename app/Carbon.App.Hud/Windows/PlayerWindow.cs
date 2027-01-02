@@ -13,9 +13,9 @@ using Carbon.Progression.Skills;
 namespace Carbon.App.Hud.Windows;
 
 /// <summary>The unified tabbed player window.</summary>
-public sealed class PlayerWindow : HudWindow
+public sealed class PlayerWindow : InGameWindow
 {
-    private readonly HudPlayerTab[] _tabs; // indexed by PlayerModalTab
+    private readonly PlayerTab[] _tabs; // indexed by PlayerModalTab
     private readonly InventoryTab _inventory;
     private readonly CraftingTab _crafting;
     private readonly CharacterTab _character;
@@ -31,7 +31,7 @@ public sealed class PlayerWindow : HudWindow
         _crafting = crafting;
         _character = character;
         _tabs = [inventory, character, crafting, skills];
-        foreach (HudPlayerTab tab in _tabs)
+        foreach (PlayerTab tab in _tabs)
         {
             tab.Window = this;
         }
@@ -58,7 +58,7 @@ public sealed class PlayerWindow : HudWindow
     public void PutDown() => _inventory.PutDown();
 
     // The bag's page takes its own frame: a drag, a question, the catalog. The other pages hear it as any window does.
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (this.ActiveTab == PlayerModalTab.Inventory)
         {
@@ -117,7 +117,7 @@ public sealed class PlayerWindow : HudWindow
 
     internal override int FocusPage => ((int)this.ActiveTab << 4) | this.Active.FocusPage;
 
-    private HudPlayerTab Active => _tabs[(int)this.ActiveTab];
+    private PlayerTab Active => _tabs[(int)this.ActiveTab];
 
     /// <summary>Returns whether the character currently has at least one accessible class skill.</summary>
     public bool HasAccessibleClassSkills() => PlayerModalTabs.HasClassSkills(_combat, _skillScratch);
@@ -194,7 +194,7 @@ public sealed class PlayerWindow : HudWindow
         this.PutDown();
     }
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(138);
         this.Active.Render(in f);
@@ -206,16 +206,16 @@ public sealed class PlayerWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.Active.TextField;
 
-    internal override bool HandlePointer(in HudWindowInput p) => this.Active.HandlePointer(in p);
+    internal override bool HandlePointer(in WindowInput p) => this.Active.HandlePointer(in p);
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches) => this.Active.HandleWheel(in p, notches);
+    internal override bool HandleWheel(in WindowInput p, int notches) => this.Active.HandleWheel(in p, notches);
 
-    internal override void HandleDrag(in HudWindowInput p) => this.Active.HandleDrag(in p);
+    internal override void HandleDrag(in WindowInput p) => this.Active.HandleDrag(in p);
 
-    internal override void HandleConfirm(in HudWindowInput p) => this.Active.HandleConfirm(in p);
+    internal override void HandleConfirm(in WindowInput p) => this.Active.HandleConfirm(in p);
 
     internal override void CycleTextFields() => this.Active.CycleTextFields();
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+    internal override void CollectFocus(FocusTargets targets, int width, int height) =>
         this.Active.CollectFocus(targets, width, height);
 }

@@ -51,7 +51,7 @@ internal sealed class QuestLetter
     public static int Portrayed(int speaker, QuestSubject subject) =>
         subject.Kind == QuestPictureKind.Npc && subject.Id == (uint)speaker ? 0 : speaker;
 
-    public void DrawSkin(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    public void DrawSkin(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         long progress = page.Progress(_quests);
         RectangleF gauge = QuestWindowLayout.Gauge(in panel);
@@ -65,7 +65,7 @@ internal sealed class QuestLetter
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    public void DrawGeometry(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         if (page.Speaker == 0 || f.Art is not { } art || !art.TryGetNpc((ushort)page.Speaker, out CompiledVectorRig? rig))
         {
@@ -76,7 +76,7 @@ internal sealed class QuestLetter
         InterfaceArt.Portrait(f.Geometry, _head.Of(rig), portrait.Center + new Vector2(0f, 2f), QuestWindowLayout.PortraitSide, art, f.AnimTime);
     }
 
-    public void DrawText(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    public void DrawText(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         BitmapFont font = f.Font;
         ColorRgba outline = UiPalette.TextOutline;
@@ -93,7 +93,7 @@ internal sealed class QuestLetter
         this.DrawGoal(in f, in page, in panel);
     }
 
-    private void DrawGoal(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    private void DrawGoal(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         QuestDefinition quest = page.Quest;
         long progress = page.Progress(_quests);

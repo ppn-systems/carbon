@@ -10,10 +10,10 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The pinned recipes, under the quest card.</summary>
-internal sealed class PinnedTrackerElement : HudElementView
+internal sealed class PinnedTrackerElement : ElementView
 {
     private readonly HudSurface _surface;
-    private readonly HudColumn _column;
+    private readonly RightColumn _column;
     private readonly ToastFeedWidget _feed;
     private readonly PinnedCards _cards;
     private readonly IWorldEconomyView _economy;
@@ -21,7 +21,7 @@ internal sealed class PinnedTrackerElement : HudElementView
     private readonly IWorldTerrainView _terrain;
     private readonly PinnedTrackerWidget _widget;
 
-    public PinnedTrackerElement(HudSurface surface, HudColumn column, ToastFeedWidget feed, IWorldEconomyView economy, IWorldInventoryView inventory, IWorldTerrainView terrain)
+    public PinnedTrackerElement(HudSurface surface, RightColumn column, ToastFeedWidget feed, IWorldEconomyView economy, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
         _economy = economy;
         _inventory = inventory;
@@ -33,7 +33,7 @@ internal sealed class PinnedTrackerElement : HudElementView
         _widget = new PinnedTrackerWidget(_cards);
     }
 
-    internal override void Step(in HudStep step)
+    internal override void Step(in ElementStep step)
     {
         _cards.Fade(step.FrameDt);
         _cards.Step(_economy, _inventory, _feed);
@@ -46,16 +46,16 @@ internal sealed class PinnedTrackerElement : HudElementView
         _column.Fit.SetPins(heights[.._cards.Count]);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) =>
         _widget.DrawSkin(spriteBatch, f.Skin, f.Font, _column.Arrange(_terrain.Treasure, _terrain.WorldBoss, f.ViewportWidth, f.ViewportHeight),
             f.BackgroundMouse, f.ViewportWidth, _column.PinnedTrackerTop(_terrain.Treasure, _terrain.WorldBoss, f.ViewportWidth),
                 _surface.Settings.Display.ReduceFlashes);
 
-    internal override void DrawGeometry(in HudFrame f) =>
+    internal override void DrawGeometry(in ElementFrame f) =>
         _widget.DrawGeometry(f.Geometry, f.Art, _column.Arrange(_terrain.Treasure, _terrain.WorldBoss, f.ViewportWidth, f.ViewportHeight),
             f.ViewportWidth, _column.PinnedTrackerTop(_terrain.Treasure, _terrain.WorldBoss, f.ViewportWidth), f.AnimTime, _surface.QualityInUse);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         _widget.DrawText(spriteBatch, f.Font, _column.Arrange(_terrain.Treasure, _terrain.WorldBoss, f.ViewportWidth, f.ViewportHeight),
             f.ViewportWidth, _column.PinnedTrackerTop(_terrain.Treasure, _terrain.WorldBoss, f.ViewportWidth));
 }

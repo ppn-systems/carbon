@@ -13,7 +13,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Trackers;
 
 /// <summary>The challenge tower run display at the top centre (ADR-095).</summary>
-public sealed class TowerRunElement : HudElementView
+public sealed class TowerRunElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldTerrainView _terrain;
@@ -29,13 +29,13 @@ public sealed class TowerRunElement : HudElementView
     private readonly TowerRunWidget _widget = new();
     private readonly LeaveConfirm _leave = new();
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
         TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);

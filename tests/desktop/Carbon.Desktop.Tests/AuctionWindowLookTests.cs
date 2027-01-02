@@ -33,13 +33,13 @@ public sealed class AuctionWindowLookTests : IDisposable
 
     private readonly SubstituteWorldSession _session = new();
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public AuctionWindowLookTests()
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState(), time: _clock);
         ItemSlot wood = new(4U, 3);
         this.Window.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 2,
@@ -138,7 +138,7 @@ public sealed class AuctionWindowLookTests : IDisposable
         this.Click(Layout.Tier);
         this.Window.TakesText.Should().BeTrue("the arrows go to the list");
         this.Window.PressTextKey(new(Carbon.Graphics.Windowing.Input.EditingKey.Right));
-        this.Window.HandleInput(new HudWindowInput(default, Width, Height, Confirm: true));
+        this.Window.HandleInput(new WindowInput(default, Width, Height, Confirm: true));
 
         this.Window.View.Tier.Should().Be(0);
         this.Window.View.Open.Should().Be(AuctionFilter.None);
@@ -185,6 +185,6 @@ public sealed class AuctionWindowLookTests : IDisposable
     private void Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new WindowInput(drawn.Center, Width, Height, LeftPressed: true));
     }
 }

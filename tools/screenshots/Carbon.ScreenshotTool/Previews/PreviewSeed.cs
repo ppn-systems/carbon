@@ -11,4 +11,4 @@ namespace Carbon.ScreenshotTool.Previews;
 /// <param name="Words">The tool's own words.</param>
 /// <param name="Name">The scenario's whole value.</param>
 /// <param name="Argument">What follows the entry's prefix; empty for an entry without one.</param>
-internal sealed record PreviewSeed(IWorldSession Session, HudOverlayRenderer Hud, ToolWords Words, string Name, string Argument);
+internal sealed record PreviewSeed(IWorldSession Session, HudOverlay Hud, ToolWords Words, string Name, string Argument);

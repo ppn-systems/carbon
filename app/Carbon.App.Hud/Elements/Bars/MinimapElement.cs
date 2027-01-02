@@ -12,7 +12,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>The radar minimap (when enabled in the settings) with the navigation banner and overlay.</summary>
-public sealed class MinimapElement : HudElementView
+public sealed class MinimapElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly MinimapRadarWidget _minimap;
@@ -36,7 +36,7 @@ public sealed class MinimapElement : HudElementView
         _quests = quests;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         MinimapNavigationBanner.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, _exploration.Map.Way, _surface.TopStack.SideTop);
         if (_surface.Settings.Display.ShowMinimap)
@@ -45,7 +45,7 @@ public sealed class MinimapElement : HudElementView
         }
     }
 
-    internal override void DrawGeometry(in HudFrame f)
+    internal override void DrawGeometry(in ElementFrame f)
     {
         if (_surface.Settings.Display.ShowMinimap)
         {
@@ -57,7 +57,7 @@ public sealed class MinimapElement : HudElementView
         MinimapNavigationBanner.DrawGeometry(f.Geometry, _terrain, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         if (_surface.Settings.Display.ShowMinimap)
         {

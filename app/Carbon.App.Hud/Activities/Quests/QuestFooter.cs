@@ -35,7 +35,7 @@ internal sealed class QuestFooter
 
     private readonly QuestReward _reward;
 
-    public void DrawSkin(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    public void DrawSkin(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
         _reward.Fill(page.Quest, in line);
@@ -64,13 +64,13 @@ internal sealed class QuestFooter
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f, in QuestPage page)
+    public void DrawGeometry(in WindowFrame f, in QuestPage page)
     {
         ThingSwell? swell = page.FinishedSince is { } since ? new ThingSwell(since, page.Style) : null;
         _reward.Cells.DrawGeometry(in f, swell);
     }
 
-    public void DrawText(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    public void DrawText(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         RectangleF caption = QuestWindowLayout.RewardCaption(in panel);
         UiText.DrawTruncatedOutlinedString(
@@ -93,7 +93,7 @@ internal sealed class QuestFooter
         _reward.Cells.DrawText(in f);
     }
 
-    public void DrawCard(in HudWindowFrame f)
+    public void DrawCard(in WindowFrame f)
     {
         if (!_reward.Cells.DrawCard(in f))
         {
@@ -101,7 +101,7 @@ internal sealed class QuestFooter
         }
     }
 
-    private void DrawActions(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    private void DrawActions(in WindowFrame f, in QuestPage page, in RectangleF panel)
     {
         QuestView view = _quests.View;
         bool canSkip = QuestOffer.CanSkip(_quests);

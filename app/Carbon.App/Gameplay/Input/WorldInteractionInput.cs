@@ -18,7 +18,7 @@ namespace Carbon.App.Gameplay.Input;
 internal sealed class WorldInteractionInput
 {
     private readonly IWorldSession _session;
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
     private readonly InteractionKeys _keys;
     private readonly PointerOverHud _pointer;
     private readonly BuildGesture _building;
@@ -28,16 +28,18 @@ internal sealed class WorldInteractionInput
     private readonly PressList _left;
     private readonly PressList _right;
     private readonly PressList _middle;
+    private readonly PressList _downLeft;
+    private readonly PressList _downMiddle;
     private bool _hadTheFrame;
     private bool _attackHeld;
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
     /// <param name="session">World session.</param>
-    /// <param name="hud">HUD renderer (hit tests).</param>
+    /// <param name="hud">The HUD (hit tests).</param>
     /// <param name="interaction">Interact and door keys.</param>
     /// <param name="traders">Trader clicks.</param>
     /// <param name="windows">Opens the window an NPC or a structure offers.</param>
-    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InteractionController interaction, TraderSearch traders, IWindowOpener windows)
+    public WorldInteractionInput(IWorldSession session, HudOverlay hud, InteractionController interaction, TraderSearch traders, IWindowOpener windows)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -53,6 +55,8 @@ internal sealed class WorldInteractionInput
         _left = PressOrder.Left(session, hud, _pointer, traders, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);
         _middle = PressOrder.Middle(session, hud, _pointer);
+        _downLeft = PressOrder.LeftWhileDown(session, hud, _pointer);
+        _downMiddle = PressOrder.MiddleWhileDown(session, hud);
     }
 
     /// <summary>Remembers the last walking direction, which the skill bar aims along.</summary>
@@ -95,6 +99,11 @@ internal sealed class WorldInteractionInput
         _hud.PlayerWindow.PutDown();
         float tileSize = _session.ChunkWorld.TileSize;
         WorldPress press = new(input, cursor, (int)MathF.Floor(cursor.X / tileSize), (int)MathF.Floor(cursor.Y / tileSize), width, height, _hud.State.IsVisible);
+        if (_session.Death.IsDown)
+        {
+            this.HandleWhileDown(in press);
+            return;
+        }
 
         _building.Rotate(input.RotateBlueprintPressed);
         _building.EndDrag(in press);
@@ -122,6 +131,24 @@ internal sealed class WorldInteractionInput
 
         _keys.Handle(in input, cursor);
         this.HandleButtons(in press);
+    }
+
+    // A fall lets go of what was held, so it does not go on by itself when the hero stands up.
+    private void HandleWhileDown(in WorldPress press)
+    {
+        _attackHeld = false;
+        _striking.LetGo();
+        _building.Cancel();
+        _keys.LetGo();
+        if (press.Input.LeftClickPressed)
+        {
+            _ = _downLeft.Offer(in press);
+        }
+
+        if (press.Input.MiddleClickPressed || press.Input.PingPressed)
+        {
+            _ = _downMiddle.Offer(in press);
+        }
     }
 
     private void HandleButtons(in WorldPress press)

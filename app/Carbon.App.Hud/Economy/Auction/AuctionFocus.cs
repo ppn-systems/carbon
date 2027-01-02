@@ -18,7 +18,7 @@ namespace Carbon.App.Hud.Economy.Auction;
 internal static class AuctionFocus
 {
     public static void Collect(
-        HudFocusTargets targets, IWorldEconomyView economy, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view,
+        FocusTargets targets, IWorldEconomyView economy, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view,
             in AuctionLayout layout)
     {
         if (view.Open != AuctionFilter.None)
@@ -59,7 +59,7 @@ internal static class AuctionFocus
 
     // No Buy without the gold for it, no pager for one page.
     private static void Search(
-        HudFocusTargets targets, IWorldEconomyView economy, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        FocusTargets targets, IWorldEconomyView economy, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         targets.Add(layout.Name);
         targets.Add(layout.Category);
@@ -84,7 +84,7 @@ internal static class AuctionFocus
 
     // A press on a bag slot only chooses what to sell, so the slots that hold something take focus.
     private static void Mine(
-        HudFocusTargets targets, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        FocusTargets targets, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
         {

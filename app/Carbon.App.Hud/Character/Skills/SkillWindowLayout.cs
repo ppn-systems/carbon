@@ -128,7 +128,7 @@ internal readonly struct SkillWindowLayout
         RectangleF strip = this.Strip;
         float size = SkillGlyphRenderer.SlotPixels(SlotSize, this.Scale);
         float gap = this.Units(UiMetrics.Space1);
-        float left = strip.Right - this.Units(UiMetrics.Space2) - ((HudBarLayout.SkillBarSlotCount * (size + gap)) - gap);
+        float left = strip.Right - this.Units(UiMetrics.Space2) - ((BottomBarLayout.SkillBarSlotCount * (size + gap)) - gap);
         return new RectangleF(left + (slot * (size + gap)), strip.Y + MathF.Round((strip.Height - size) * 0.5f), size, size);
     }
 

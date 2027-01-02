@@ -45,9 +45,9 @@ internal static class ChatPanelLayout
     /// <returns>The cluster bounds.</returns>
     internal static RectangleF GetBottomClusterRect(int viewportWidth, int viewportHeight)
     {
-        float left = HudBarLayout.GetVitalsStartX(viewportWidth) - HotbarFrameMargin;
-        float top = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight).Y;
-        return new RectangleF(left, top, HudBarLayout.VitalsClusterWidth + (HotbarFrameMargin * 2f), viewportHeight - top);
+        float left = BottomBarLayout.GetVitalsStartX(viewportWidth) - HotbarFrameMargin;
+        float top = BottomBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight).Y;
+        return new RectangleF(left, top, BottomBarLayout.VitalsClusterWidth + (HotbarFrameMargin * 2f), viewportHeight - top);
     }
 
     /// <summary>Gets the panel rectangle.</summary>
@@ -57,18 +57,18 @@ internal static class ChatPanelLayout
     internal static RectangleF GetPanelRect(int viewportWidth, int viewportHeight)
     {
         RectangleF cluster = GetBottomClusterRect(viewportWidth, viewportHeight);
-        float besideWidth = cluster.X - HotbarGap - HudColumnLayout.EdgeMargin;
+        float besideWidth = cluster.X - HotbarGap - RightColumnLayout.EdgeMargin;
         if (besideWidth >= MinWidth)
         {
             float width = MathF.Min(MaxWidth, besideWidth);
-            return new RectangleF(HudColumnLayout.EdgeMargin, viewportHeight - HudColumnLayout.EdgeMargin - Height, width, Height);
+            return new RectangleF(RightColumnLayout.EdgeMargin, viewportHeight - RightColumnLayout.EdgeMargin - Height, width, Height);
         }
 
         // Narrow canvas: stack above the cluster instead of beside it.
-        float stackedWidth = MathF.Max(0f, MathF.Min(MaxWidth, viewportWidth - (HudColumnLayout.EdgeMargin * 2f)));
+        float stackedWidth = MathF.Max(0f, MathF.Min(MaxWidth, viewportWidth - (RightColumnLayout.EdgeMargin * 2f)));
         float bottom = cluster.Y - HotbarGap;
-        float height = MathF.Min(Height, MathF.Max(0f, bottom - HudColumnLayout.TopMargin));
-        return new RectangleF(HudColumnLayout.EdgeMargin, bottom - height, stackedWidth, height);
+        float height = MathF.Min(Height, MathF.Max(0f, bottom - RightColumnLayout.TopMargin));
+        return new RectangleF(RightColumnLayout.EdgeMargin, bottom - height, stackedWidth, height);
     }
 
     /// <summary>Lowest box: the tabs, one line and the input row.</summary>

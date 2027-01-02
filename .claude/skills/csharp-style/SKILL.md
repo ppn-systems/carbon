@@ -40,6 +40,6 @@ Warnings are errors. Fix the cause; if a rule is wrong for one line, suppress it
 ## Projects
 
 - A new layer edge, project or package needs an ADR, not an allowlist edit.
-- Package versions are central; the Nalix packages move together.
+- Package versions are central; each group of Nalix packages in `Directory.Packages.props` (core, database, extensions) moves together.
 - A new project is added to its layer solution, the main solution and the architecture tests.
 - `library/` and generated files are read-only.

@@ -20,7 +20,7 @@ internal sealed class Striking(
     IWorldTerrainView terrain,
     IWorldCombatView combat,
     IHeroRequests hero,
-    HudOverlayRenderer hud,
+    HudOverlay hud,
     PointerOverHud pointer) : IPressHandler
 {
     private bool _pressIsTheWorlds;
@@ -35,6 +35,9 @@ internal sealed class Striking(
             _pressIsTheWorlds = false;
         }
     }
+
+    /// <summary>Takes a held press away from the world: it strikes no more until it is pressed again.</summary>
+    public void LetGo() => _pressIsTheWorlds = false;
 
     public bool TryHandle(in WorldPress press)
     {

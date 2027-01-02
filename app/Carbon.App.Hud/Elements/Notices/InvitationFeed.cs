@@ -13,7 +13,7 @@ namespace Carbon.App.Hud.Elements.Notices;
 internal static class InvitationFeed
 {
     /// <summary>Offers every invitation that still runs at <paramref name="now"/>.</summary>
-    public static void Offer(HudUiState state, DateTimeOffset now, InvitationStack stack)
+    public static void Offer(HudState state, DateTimeOffset now, InvitationStack stack)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(stack);
@@ -27,7 +27,7 @@ internal static class InvitationFeed
         OfferParties(state, now, stack);
     }
 
-    private static void OfferTrades(HudUiState state, DateTimeOffset now, InvitationStack stack)
+    private static void OfferTrades(HudState state, DateTimeOffset now, InvitationStack stack)
     {
         for (int i = 0; i < state.TradeInvites.Count; i++)
         {
@@ -45,7 +45,7 @@ internal static class InvitationFeed
         }
     }
 
-    private static void OfferDuel(HudUiState state, DateTimeOffset now, InvitationStack stack)
+    private static void OfferDuel(HudState state, DateTimeOffset now, InvitationStack stack)
     {
         if (state.Duel is { Phase: DuelPhase.Invited } duel && duel.EndsAt > now)
         {
@@ -55,7 +55,7 @@ internal static class InvitationFeed
     }
 
     // A party invitation is the open offer of its chat line, whose buttons answer by the notice id.
-    private static void OfferParties(HudUiState state, DateTimeOffset now, InvitationStack stack)
+    private static void OfferParties(HudState state, DateTimeOffset now, InvitationStack stack)
     {
         ChatLog log = state.Chat.Log;
         for (int i = 0; i < log.Count; i++)

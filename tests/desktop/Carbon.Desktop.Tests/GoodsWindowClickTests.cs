@@ -49,14 +49,14 @@ public sealed class GoodsWindowClickTests : IDisposable
     private const uint Wood = 4U;
 
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudState _state = new();
+    private readonly HudOverlay _hud;
 
     public GoodsWindowClickTests()
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.UiScale.Resize(Width, Height);
         _hud.UiScale.CanvasWidth.Should().BeLessThan(Width, "the test means nothing where canvas and window are the same");
     }
@@ -183,7 +183,7 @@ public sealed class GoodsWindowClickTests : IDisposable
 
     private void Click(RectangleF drawn)
     {
-        HudWindowInput press = new(this.OnScreen(drawn), Width, Height, LeftPressed: true);
+        WindowInput press = new(this.OnScreen(drawn), Width, Height, LeftPressed: true);
         _hud.Input.DeliverInput(in press);
     }
 

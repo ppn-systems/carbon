@@ -63,14 +63,43 @@ public sealed partial class WorldGameplaySceneInputTests
     }
 
     [Fact]
+    public void HeldBlow_AFallLetsGoOfIt_AndItDoesNotResumeWhenTheHeroStands()
+    {
+        this.Hold(s_ground, wasDown: false);
+        this.Hold(s_ground);
+        this.Strikes().Should().Be(2);
+        _session.ClearReceivedCalls();
+
+        _session.Death.IsDown.Returns(true);
+        this.Hold(s_ground);
+        this.Hold(s_ground);
+        _session.Death.IsDown.Returns(false);
+        this.Hold(s_ground);
+
+        this.Strikes().Should().Be(0);
+    }
+
+    [Fact]
+    public void Down_ANewPressAndTheWorldKeys_DoNothing()
+    {
+        _session.Death.IsDown.Returns(true);
+
+        this.Hold(s_ground, wasDown: false);
+        this.Hold(s_ground, key: Key.F);
+
+        this.Strikes().Should().Be(0);
+        _session.DidNotReceiveWithAnyArgs().TryHarvestNearbyProp();
+    }
+
+    [Fact]
     public void HeldPress_FromTheWorld_GoesOnAfterAWindowOpenedAndClosed()
     {
         this.Hold(s_ground, wasDown: false);
         this.Hold(s_ground, key: Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeTrue();
         this.Hold(s_ground);
         this.Hold(s_ground, key: Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
         _session.Building.ClearReceivedCalls();
@@ -94,7 +123,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.E);
         this.Hold(s_ground, wasDown: false);
         this.Hold(s_ground, key: Key.E);
-        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
+        _scene.HudOverlay!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
         _session.Building.ClearReceivedCalls();
@@ -163,9 +192,9 @@ public sealed partial class WorldGameplaySceneInputTests
                 return s_ground;
             case PressedOn.WindowCross:
                 this.Press(Key.E);
-                return this.FindPoint(p => _scene.HudRenderer!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
+                return this.FindPoint(p => _scene.HudOverlay!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
             case PressedOn.HudButton:
-                return this.FindPoint(p => _scene.HudRenderer!.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => _scene.HudOverlay!.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressedOn.ChatTab:
                 // The closed chat takes no click; the pointer over it brings its box and tabs.
                 RectangleF full = ChatPanelLayout.GetPanelRect(1280, 720);

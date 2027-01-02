@@ -22,7 +22,7 @@ internal sealed class MailInboxPage
     private const float TextX = 46f;
     private const float BarWidth = 3f;
 
-    public void DrawSkin(in HudWindowFrame f, in MailLayout layout, MailContents contents, MailViewState view, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in MailLayout layout, MailContents contents, MailViewState view, bool pointerDown)
     {
         for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
         {
@@ -40,7 +40,7 @@ internal sealed class MailInboxPage
         }
     }
 
-    public void DrawIcons(in HudWindowFrame f, in MailLayout layout, MailContents contents)
+    public void DrawIcons(in WindowFrame f, in MailLayout layout, MailContents contents)
     {
         for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
         {
@@ -52,7 +52,7 @@ internal sealed class MailInboxPage
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in MailLayout layout, MailContents contents, MailViewState view)
+    public void DrawText(in WindowFrame f, in MailLayout layout, MailContents contents, MailViewState view)
     {
         MailRow[] rows = view.Labels.Rows;
         for (int i = 0; i < rows.Length && i < contents.Letters.Count; i++)

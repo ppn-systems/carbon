@@ -14,6 +14,6 @@ namespace Carbon.App.Hud.ItemCells.Stage;
 internal readonly record struct ThingStageStyle(GraphicsQuality Light, GraphicsQuality Sheen, bool ReduceMotion, bool ReduceFlashes)
 {
     /// <summary>The style of a window's stage under the player's settings.</summary>
-    public static ThingStageStyle Of(in HudWindowFrame f, DisplaySettings display, GraphicsQuality inUse) =>
+    public static ThingStageStyle Of(in WindowFrame f, DisplaySettings display, GraphicsQuality inUse) =>
         new(f.Quality, ForgeSheen.QualityFor(display, inUse), f.ReduceMotion, display.ReduceFlashes);
 }

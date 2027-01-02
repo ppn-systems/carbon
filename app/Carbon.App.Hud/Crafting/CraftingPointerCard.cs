@@ -34,7 +34,7 @@ internal sealed class CraftingPointerCard
     public void Hide() => _card.Hide();
 
     /// <summary>Draws the card under <paramref name="mouse"/> on top of the window.</summary>
-    public void Draw(in HudWindowFrame frame, in PlayerModalLayout layout, Vector2 mouse)
+    public void Draw(in WindowFrame frame, in PlayerModalLayout layout, Vector2 mouse)
     {
         ItemRules rules = _inventory.Items.Rules;
         if (!_rows.TryGetHovered(mouse, in layout, rules, out uint itemId, out int quantity, out RectangleF anchor) &&

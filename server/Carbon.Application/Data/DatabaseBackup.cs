@@ -12,7 +12,8 @@ namespace Carbon.Application.Data;
 
 /// <summary>
 /// Writes an online LZ4-compressed checkpoint snapshot of the running <see cref="CarbonDatabase"/> into a UTC-stamped
-/// <c>.snap</c> file and prunes older backups beyond the configured retention count (ADR-218 D4).
+/// <c>.snap</c> file and prunes older backups beyond the configured retention count (ADR-218 D4). The name ends in the
+/// snapshot's sequence number: a restored copy must be called <c>snap_&lt;number&gt;.dat</c>, or it is not read.
 /// </summary>
 public sealed partial class DatabaseBackup
 {
@@ -64,7 +65,8 @@ public sealed partial class DatabaseBackup
         }
 
         string stamp = _time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture);
-        string path = Path.Combine(this.Directory, Prefix + stamp + Extension);
+        string name = string.Format(CultureInfo.InvariantCulture, "{0}{1}-{2:D20}{3}", Prefix, stamp, lsn.Value, Extension);
+        string path = Path.Combine(this.Directory, name);
         string partial = path + PartialExtension;
 
         try
@@ -86,7 +88,8 @@ public sealed partial class DatabaseBackup
         return Task.FromResult(path);
     }
 
-    [GeneratedRegex(@"^carbon-backup-\d{8}T\d{9}Z\.snap$")]
+    // A name without the number is one an earlier build wrote; it still counts towards what is kept.
+    [GeneratedRegex(@"^carbon-backup-\d{8}T\d{9}Z(-\d{20})?\.snap$")]
     private static partial Regex NamePattern();
 
     private void Prune()

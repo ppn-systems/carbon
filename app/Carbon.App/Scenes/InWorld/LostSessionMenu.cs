@@ -7,7 +7,7 @@ using Carbon.App.Hud.Settings;
 namespace Carbon.App.Scenes.InWorld;
 
 /// <summary>Opens the menu once when the session cannot recover, so that Back to Title Screen is offered.</summary>
-internal sealed class LostSessionMenu(HudOverlayRenderer hud)
+internal sealed class LostSessionMenu(HudOverlay hud)
 {
     private bool _opened;
 

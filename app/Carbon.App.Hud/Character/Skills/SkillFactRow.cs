@@ -16,7 +16,7 @@ internal static class SkillFactRow
 {
     private const float ArrowRoom = 16f;
 
-    public static void Draw(in HudWindowFrame f, in RectangleF row, in SkillFact fact, UiGlyphQueue signs)
+    public static void Draw(in WindowFrame f, in RectangleF row, in SkillFact fact, UiGlyphQueue signs)
     {
         string label = GameText.Get(fact.Label);
         float scale = Width(in f, label, UiMetrics.BodyScale) + Needed(in f, in fact, UiMetrics.BodyScale) + UiMetrics.Space2 <= row.Width
@@ -43,8 +43,8 @@ internal static class SkillFactRow
     }
 
     /// <summary>Gets the width the values of <paramref name="fact"/> take.</summary>
-    internal static float Needed(in HudWindowFrame f, in SkillFact fact, float scale) =>
+    internal static float Needed(in WindowFrame f, in SkillFact fact, float scale) =>
         Width(in f, fact.Now, scale) + (fact.Next.Length > 0 ? ArrowRoom + Width(in f, fact.Next, scale) : 0f);
 
-    private static float Width(in HudWindowFrame f, string text, float scale) => f.Font.MeasureString(text, scale: scale).Width;
+    private static float Width(in WindowFrame f, string text, float scale) => f.Font.MeasureString(text, scale: scale).Width;
 }

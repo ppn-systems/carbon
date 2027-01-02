@@ -58,7 +58,7 @@ internal sealed class WorldSoundProbe
     /// <param name="still">Whether motion is reduced, so that a cast has no flight to wait for.</param>
     /// <param name="dt">Seconds since the last frame.</param>
     /// <returns>The snapshot.</returns>
-    public WorldSoundFrame Read(HudUiState hud, Vector2 listener, bool night, float rain, bool still = false, float dt = 0f)
+    public WorldSoundFrame Read(HudState hud, Vector2 listener, bool night, float rain, bool still = false, float dt = 0f)
     {
         ArgumentNullException.ThrowIfNull(hud);
         Vector2 player = _terrain.LocalPlayerInterpolatedPosition;
@@ -68,7 +68,7 @@ internal sealed class WorldSoundProbe
         int pty = (int)MathF.Floor(player.Y / tileSize);
         BuildingGrid buildings = world.Buildings;
         ReadOnlySpan<ItemSlot> bag = _goods.Look(dt);
-        HudWindow? window = hud.Windows.Current;
+        InGameWindow? window = hud.Windows.Current;
         FishingView line = _terrain.Fishing.View;
         (uint Count, Vector2 Where) lightning = _terrain.Lightning.Landed();
         int shots = _surroundings.CopySky();
@@ -77,7 +77,7 @@ internal sealed class WorldSoundProbe
         {
             Listener = listener,
             Stance = HeroLook.Stance(in _figure, in _own, _economy, player, buildings, (ptx, pty), ground),
-            Health = new HeroHealth(_combat.LocalPlayerHealth, _combat.LocalPlayerMaxHealth, _combat.Death.View is not null),
+            Health = new HeroHealth(_combat.LocalPlayerHealth, _combat.LocalPlayerMaxHealth, _combat.Death.IsDown),
             Purse = PurseLook.Of(_terrain, _combat, _economy, bag),
             Results = _results.Of(window),
             Around = _surroundings.Around(buildings, (ptx, pty), night, rain, ground, lightning),

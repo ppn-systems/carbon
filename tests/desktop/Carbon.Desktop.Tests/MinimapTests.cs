@@ -377,7 +377,7 @@ public sealed class MinimapTests
     }
 
     [Fact]
-    public void HudComposition_MainHud_DrawsTheClockAndMinimap() =>
+    public void ElementOrder_MainHud_DrawsTheClockAndMinimap() =>
         HudLists.Of(c => c.MainHud).Should().Contain([typeof(ClockElement), typeof(MinimapElement)]);
 
     [Theory]

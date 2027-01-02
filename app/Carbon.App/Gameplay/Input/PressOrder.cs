@@ -17,7 +17,7 @@ namespace Carbon.App.Gameplay.Input;
 internal static class PressOrder
 {
     /// <summary>The left button: a contest on the line first, then the HUD, then what is in hand, then what is under the cursor, then the strike.</summary>
-    public static PressList Left(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, TraderSearch traders, IWindowOpener windows, SkillCasting skills, Striking striking)
+    public static PressList Left(IWorldSession session, HudOverlay hud, PointerOverHud pointer, TraderSearch traders, IWindowOpener windows, SkillCasting skills, Striking striking)
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
@@ -40,8 +40,21 @@ internal static class PressOrder
             striking);
     }
 
+    /// <summary>The left button while the hero is down: only what looks at the HUD, and the ping that calls the party.</summary>
+    public static PressList LeftWhileDown(IWorldSession session, HudOverlay hud, PointerOverHud pointer) =>
+        new(
+            new NavigationBannerPress(hud),
+            new MinimapPress(hud),
+            new StatusStripPress(session, hud),
+            new HudTakesPress(pointer),
+            new PartyPingPress(session.Parties));
+
+    /// <summary>The middle button while the hero is down: the pings alone.</summary>
+    public static PressList MiddleWhileDown(IWorldSession session, HudOverlay hud) =>
+        new(new RadarPingPress(session.Parties, hud), new BoundPingPress(session.Parties));
+
     /// <summary>The right button.</summary>
-    public static PressList Right(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, DemolishPress demolish)
+    public static PressList Right(IWorldSession session, HudOverlay hud, PointerOverHud pointer, DemolishPress demolish)
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
@@ -53,7 +66,7 @@ internal static class PressOrder
     }
 
     /// <summary>The middle button, and a ping bound to a mouse button.</summary>
-    public static PressList Middle(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer) =>
+    public static PressList Middle(IWorldSession session, HudOverlay hud, PointerOverHud pointer) =>
         new(
             new RadarPingPress(session.Parties, hud),          // on the radar the ping is for the tile shown, not the one behind it
             new BoundPingPress(session.Parties),               // the ping needs no click, so the HUD does not take it

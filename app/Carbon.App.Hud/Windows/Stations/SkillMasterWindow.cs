@@ -15,7 +15,7 @@ using Carbon.Progression.Characters;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The Skill Master's timed training window (ADR-080).</summary>
-public sealed class SkillMasterWindow : HudWindow
+public sealed class SkillMasterWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly SkillMasterModalWidget _widget;
@@ -57,7 +57,7 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal override bool TakesPointerOnly => true;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         // The alpha only falls while the window closes, or when it opens again: the question is not kept past that.
         if (f.TransitionAlpha < _lastAlpha)
@@ -68,7 +68,7 @@ public sealed class SkillMasterWindow : HudWindow
         _lastAlpha = f.TransitionAlpha;
         f.DrawScrim(138);
         Vector2? mouse = _confirm.IsOpen ? null : f.Mouse;
-        HudWindowFrame behind = f with { Mouse = mouse };
+        WindowFrame behind = f with { Mouse = mouse };
         SkillMomentStyle style = SkillMomentStyle.Of(_surface, f.ReduceMotion);
         _widget.Render(in behind, _surface.State.PointerDown, in style);
         _confirm.Draw(in f, _surface.State.PointerDown);
@@ -94,7 +94,7 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => SkillMasterModalWidget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         if (_confirm.IsOpen)
         {
@@ -139,7 +139,7 @@ public sealed class SkillMasterWindow : HudWindow
         }
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (_confirm.IsOpen)
         {

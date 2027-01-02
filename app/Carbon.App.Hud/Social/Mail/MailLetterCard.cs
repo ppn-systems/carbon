@@ -38,7 +38,7 @@ internal sealed class MailLetterCard
     private long _gold;
 
     /// <summary>Reads the parcel: what the letter holds, or what it held while that rises away.</summary>
-    public void Read(in HudWindowFrame f, in MailLayout layout, MailEntry? opened, MailMoments moments)
+    public void Read(in WindowFrame f, in MailLayout layout, MailEntry? opened, MailMoments moments)
     {
         bool taken = opened is { HasContents: false } && moments.Claimed == opened.Id;
         _rising = taken ? moments.Rising(f.AnimTime) : 1f;
@@ -55,7 +55,7 @@ internal sealed class MailLetterCard
         }
     }
 
-    public void DrawSkin(in HudWindowFrame f, in MailLayout layout, MailEntry opened, bool pointerDown)
+    public void DrawSkin(in WindowFrame f, in MailLayout layout, MailEntry opened, bool pointerDown)
     {
         RectangleF shelf = layout.Shelf;
         f.Skin.DrawFill(f.SpriteBatch, in shelf, s_shelf);
@@ -82,7 +82,7 @@ internal sealed class MailLetterCard
         }
     }
 
-    public void DrawIcons(in HudWindowFrame f, in MailLayout layout)
+    public void DrawIcons(in WindowFrame f, in MailLayout layout)
     {
         // The things rise with their cells and are gone at the end of the moment.
         if (_rising < 1f)
@@ -95,7 +95,7 @@ internal sealed class MailLetterCard
         }
     }
 
-    public void DrawText(in HudWindowFrame f, in MailLayout layout, MailViewState view, MailEntry opened, bool pointerDown)
+    public void DrawText(in WindowFrame f, in MailLayout layout, MailViewState view, MailEntry opened, bool pointerDown)
     {
         RectangleF card = layout.Detail;
         float x = card.X + UiMetrics.CardInset;
@@ -141,7 +141,7 @@ internal sealed class MailLetterCard
     public static RectangleF Action(in MailLayout layout, MailEntry opened) => opened.HasContents ? layout.Claim : layout.Delete;
 
     // A cell has no opacity of its own, so the card is laid back over what leaves, a little more each frame.
-    private void Veil(in HudWindowFrame f, in MailLayout layout)
+    private void Veil(in WindowFrame f, in MailLayout layout)
     {
         ColorRgba veil = s_shelfSeen.WithAlpha((byte)(255f * _rising));
         CellGrid grid = this.Lifted(in layout, f.ReduceMotion);

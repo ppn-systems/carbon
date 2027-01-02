@@ -16,7 +16,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The repair window (ADR-028).</summary>
-public sealed class RepairWindow : HudWindow
+public sealed class RepairWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly RepairModalWidget _widget;
@@ -71,7 +71,7 @@ public sealed class RepairWindow : HudWindow
     internal override void Sync(float dt) => this.State.Update(dt, _repair);
 
     // A press selects one item or sends its repair, a held one drags the list; the server validates and spends everything.
-    internal override void HandleInput(in HudWindowInput input)
+    internal override void HandleInput(in WindowInput input)
     {
         if (!input.LeftPressed)
         {
@@ -121,9 +121,9 @@ public sealed class RepairWindow : HudWindow
 
     internal override void OnClosed() => _closing.CopyDisplayFrom(this.State);
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
-        HudUiState state = _surface.State;
+        HudState state = _surface.State;
         RepairWindowState repair = this.IsOpen ? this.State : _closing;
         if (repair.Venue != RepairVenue.None)
         {
@@ -143,13 +143,13 @@ public sealed class RepairWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RepairModalWidget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandleWheel(in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in WindowInput p, int notches)
     {
         this.State.Scroll(notches);
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         (float ox, float oy) = RepairLayout.Origin(width, height);
         RepairWindowState repair = this.State;

@@ -38,7 +38,7 @@ internal sealed class VillageBannerWidget
     private float _remaining;
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.TopMargin;
+    public float Top { get; set; } = TopCardStack.TopMargin;
 
     /// <summary>Gets or sets the ReduceMotion setting: the words only fade.</summary>
     public bool ReduceMotion { get; set; }

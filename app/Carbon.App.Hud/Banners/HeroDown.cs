@@ -19,6 +19,6 @@ internal readonly record struct HeroDown(DeathView? Death, int RiftWait)
     public static HeroDown Of(DeathView? preview, IDeathSession deathPort, IRiftSession rift)
     {
         DeathView? death = preview ?? deathPort.View;
-        return new HeroDown(death, death is null && rift.View.IsRunning ? rift.View.RespawnSeconds : 0);
+        return new HeroDown(death, death is null && deathPort.IsDown && rift.View.IsRunning ? rift.View.RespawnSeconds : 0);
     }
 }

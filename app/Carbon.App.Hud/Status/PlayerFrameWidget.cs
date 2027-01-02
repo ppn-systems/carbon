@@ -33,7 +33,7 @@ internal sealed class PlayerFrameWidget
     /// <summary>Top of the frame, the head of the left column.</summary>
     public const float Top = 8f;
 
-    public const float Width = HudColumnLayout.ColumnWidth;
+    public const float Width = RightColumnLayout.ColumnWidth;
     public const float Height = 52f;
 
     /// <summary>How long a hit washes the portrait.</summary>
@@ -65,7 +65,7 @@ internal sealed class PlayerFrameWidget
     private float _hurtLeft;
 
     /// <summary>Gets the frame.</summary>
-    public static RectangleF Rect => new(HudColumnLayout.EdgeMargin, Top, Width, Height);
+    public static RectangleF Rect => new(RightColumnLayout.EdgeMargin, Top, Width, Height);
 
     /// <summary>Gets the share of the way to the next realm, 0 to 1.</summary>
     internal float Progress { get; private set; }
@@ -102,9 +102,9 @@ internal sealed class PlayerFrameWidget
         ArgumentNullException.ThrowIfNull(skin);
         RectangleF frame = Rect;
         HudPlate.Draw(spriteBatch, skin, in frame);
-        skin.DrawFill(spriteBatch, Well(), HudCardColors.HeroWell);
+        skin.DrawFill(spriteBatch, Well(), CardColors.HeroWell);
         RectangleF track = Gauge();
-        skin.DrawFill(spriteBatch, in track, HudCardColors.Track);
+        skin.DrawFill(spriteBatch, in track, CardColors.Track);
         skin.DrawFill(spriteBatch, track with { Width = MathF.Round(track.Width * this.Progress) }, s_gauge);
         for (int i = 1; i < Notches; i++)
         {
@@ -171,10 +171,10 @@ internal sealed class PlayerFrameWidget
         return name.Length > NameLetters ? width + font.MeasureString("..", scale: UiMetrics.BodyScale).Width : width;
     }
 
-    private static RectangleF Well() => new(HudColumnLayout.EdgeMargin + WellInset, Top + WellInset, WellSize, WellSize);
+    private static RectangleF Well() => new(RightColumnLayout.EdgeMargin + WellInset, Top + WellInset, WellSize, WellSize);
 
     private static RectangleF Gauge() => new(
-        HudColumnLayout.EdgeMargin + TextX,
+        RightColumnLayout.EdgeMargin + TextX,
         Top + Height - GaugeHeight - 6f,
         Width - TextX - RightPadding,
         GaugeHeight);

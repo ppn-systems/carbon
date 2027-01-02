@@ -58,7 +58,7 @@ internal sealed class PaceForecast
         }
 
         float statusScale = _statusEffects.MoveScale();
-        bool held = statusScale <= 0f;
+        bool held = statusScale <= 0f || _body.IsDown; // the server drops the input of one who is down
         bool moving = !held && moveDir.LengthSquared() > 0.001f;
         float hullSpeed = _riding.HullSpeed();
         bool aboard = _riding.IsAboardLocked();

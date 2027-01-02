@@ -52,7 +52,7 @@ internal sealed class StationSwitch
     }
 
     /// <summary>Gives the buttons to the keyboard and gamepad focus.</summary>
-    public static void CollectFocus(HudFocusTargets targets, in RectangleF window, in StationOffer offer)
+    public static void CollectFocus(FocusTargets targets, in RectangleF window, in StationOffer offer)
     {
         ArgumentNullException.ThrowIfNull(targets);
         for (int i = 0; offer.IsSwitch && i < offer.Count; i++)
@@ -100,7 +100,7 @@ internal sealed class StationSwitch
     }
 
     /// <summary>Draws the name and key of the button under the pointer, in passes of its own, over the window.</summary>
-    public void DrawTip(in HudWindowFrame frame, in RectangleF window, in StationOffer offer)
+    public void DrawTip(in WindowFrame frame, in RectangleF window, in StationOffer offer)
     {
         if (frame.Mouse is not { } mouse || !TryHit(mouse, in window, in offer, out StationScreen screen))
         {

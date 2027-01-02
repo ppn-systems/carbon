@@ -39,11 +39,11 @@ public sealed class ChatPanelLayoutTests
         (int w, int h) = Canvas(windowWidth, windowHeight);
         RectangleF panel = ChatPanelLayout.GetPanelRect(w, h);
 
-        float startX = HudBarLayout.GetVitalsStartX(w);
-        RectangleF hotbarFrame = new(startX - 7f, h - 54f - 16f - 7f, HudBarLayout.VitalsClusterWidth + 14f, 54f + 14f);
-        RectangleF vitals = new(startX, HudBarLayout.GetVitalsTop(h), HudBarLayout.VitalsClusterWidth, h - HudBarLayout.GetVitalsTop(h));
-        RectangleF skillBar = HudBarLayout.GetSkillBarFrameRect(w, h);
-        RectangleF oxygen = HudBarLayout.GetOxygenBarRect(w, h);
+        float startX = BottomBarLayout.GetVitalsStartX(w);
+        RectangleF hotbarFrame = new(startX - 7f, h - 54f - 16f - 7f, BottomBarLayout.VitalsClusterWidth + 14f, 54f + 14f);
+        RectangleF vitals = new(startX, BottomBarLayout.GetVitalsTop(h), BottomBarLayout.VitalsClusterWidth, h - BottomBarLayout.GetVitalsTop(h));
+        RectangleF skillBar = BottomBarLayout.GetSkillBarFrameRect(w, h);
+        RectangleF oxygen = BottomBarLayout.GetOxygenBarRect(w, h);
 
         panel.Width.Should().BeGreaterThanOrEqualTo(ChatPanelLayout.MinWidth - 20f, "the panel stays readable");
         panel.Height.Should().BeGreaterThan(100f);
@@ -64,8 +64,8 @@ public sealed class ChatPanelLayoutTests
         (int w, int h) = Canvas(windowWidth, windowHeight);
         RectangleF panel = ChatPanelLayout.GetPanelRect(w, h);
 
-        panel.Intersects(HudColumnLayout.GetMinimapFrameRect(w)).Should().BeFalse();
-        panel.Intersects(HudColumnLayout.GetClockRect(w, showMinimap: true)).Should().BeFalse();
+        panel.Intersects(RightColumnLayout.GetMinimapFrameRect(w)).Should().BeFalse();
+        panel.Intersects(RightColumnLayout.GetClockRect(w, showMinimap: true)).Should().BeFalse();
     }
 
     [Fact]
@@ -73,8 +73,8 @@ public sealed class ChatPanelLayoutTests
     {
         RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
 
-        panel.X.Should().Be(HudColumnLayout.EdgeMargin);
-        panel.Bottom.Should().Be(720 - HudColumnLayout.EdgeMargin);
+        panel.X.Should().Be(RightColumnLayout.EdgeMargin);
+        panel.Bottom.Should().Be(720 - RightColumnLayout.EdgeMargin);
         panel.Width.Should().BeLessThanOrEqualTo(ChatPanelLayout.MaxWidth);
     }
 

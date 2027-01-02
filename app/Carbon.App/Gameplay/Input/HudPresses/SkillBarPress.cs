@@ -7,7 +7,7 @@ using Carbon.App.Gameplay.Input.WorldPresses;
 namespace Carbon.App.Gameplay.Input.HudPresses;
 
 /// <summary>A click on a skill slot casts its skill at the best target.</summary>
-internal sealed class SkillBarPress(IWorldCombatView combat, HudOverlayRenderer hud, SkillCasting skills) : IPressHandler
+internal sealed class SkillBarPress(IWorldCombatView combat, HudOverlay hud, SkillCasting skills) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {

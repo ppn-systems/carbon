@@ -76,7 +76,7 @@ internal sealed class InventoryQuestion
     }
 
     /// <summary>Draws the dialog over the window in its own passes; it keeps what it asked while it leaves.</summary>
-    public void Render(in HudWindowFrame frame, bool pointerDown)
+    public void Render(in WindowFrame frame, bool pointerDown)
     {
         if (this.State.IsOpen)
         {

@@ -16,7 +16,7 @@ using Carbon.Progression.Config;
 namespace Carbon.App.Hud.Windows.PlayerTabs;
 
 /// <summary>The player window's Character tab.</summary>
-public sealed class CharacterTab : HudPlayerTab
+public sealed class CharacterTab : PlayerTab
 {
     private readonly HudSurface _surface;
     private readonly CharacterSheetModalWidget _widget;
@@ -46,11 +46,11 @@ public sealed class CharacterTab : HudPlayerTab
 
     internal override PlayerModalTab Tab => PlayerModalTab.Character;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         bool pointerDown = _surface.State.PointerDown;
         bool asking = _respec.IsOpen || _attribute.Attribute is not null;
-        HudWindowFrame behind = asking ? f with { Mouse = null } : f;
+        WindowFrame behind = asking ? f with { Mouse = null } : f;
         _widget.Render(in behind, pointerDown);
         _attribute.Draw(in f, pointerDown);
         _respec.Draw(in f, pointerDown);
@@ -79,9 +79,9 @@ public sealed class CharacterTab : HudPlayerTab
     /// <summary>Gets whether the question about a reset of the attributes is open.</summary>
     public bool IsCharacterRespecPopupOpen => _respec.IsOpen;
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
-        if (p.Button != HudMouseButton.Left)
+        if (p.Button != ClickButton.Left)
         {
             return false;
         }
@@ -152,7 +152,7 @@ public sealed class CharacterTab : HudPlayerTab
         }
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         if (_respec.IsOpen)
         {

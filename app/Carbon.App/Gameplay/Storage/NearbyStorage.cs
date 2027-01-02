@@ -15,7 +15,7 @@ namespace Carbon.App.Gameplay.Storage;
 /// </summary>
 /// <param name="storage">The chests.</param>
 /// <param name="hud">HUD that says the answers.</param>
-internal sealed class NearbyStorage(IChestSession storage, HudOverlayRenderer hud)
+internal sealed class NearbyStorage(IChestSession storage, HudOverlay hud)
 {
     /// <summary>Takes the frame's step, before the chest window follows the server.</summary>
     public void Sync()

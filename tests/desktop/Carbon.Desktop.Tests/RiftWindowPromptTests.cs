@@ -18,10 +18,10 @@ namespace Carbon.Desktop.Tests;
 public sealed class RiftWindowPromptTests : IDisposable
 {
     private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public RiftWindowPromptTests() =>
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudState());
 
     public void Dispose()
     {

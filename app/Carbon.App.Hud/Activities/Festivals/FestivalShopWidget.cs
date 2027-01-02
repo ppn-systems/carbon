@@ -67,7 +67,7 @@ internal sealed class FestivalShopWidget
         return 0U;
     }
 
-    public void Render(in HudWindowFrame f, bool pointerDown, int visit)
+    public void Render(in WindowFrame f, bool pointerDown, int visit)
     {
         SeasonView season = _season.View;
         Festival? festival = _season.Festivals.Get(season.Season);
@@ -132,7 +132,7 @@ internal sealed class FestivalShopWidget
     }
 
     private void DrawText(
-        in HudWindowFrame f,
+        in WindowFrame f,
         SeasonView season,
         string? answer,
         Festival? festival,

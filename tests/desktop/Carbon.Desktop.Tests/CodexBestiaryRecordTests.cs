@@ -128,7 +128,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
     private List<Vector2> Stops(CodexModalTab tab)
     {
         CodexModalState state = this.Fresh(tab);
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         _codex.CollectFocus(targets, state, Width, Height);
         return [.. Enumerable.Range(0, targets.Count).Select(i => WindowRecordStage.Middle(targets[i]))];
     }

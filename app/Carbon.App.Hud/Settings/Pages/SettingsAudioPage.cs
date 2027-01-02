@@ -52,7 +52,7 @@ internal sealed class SettingsAudioPage : SettingsPageView
 
     public override bool IsSliderStop(int index) => index is >= 0 and < SliderCount;
 
-    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
+    public override void CollectStops(FocusTargets targets, float ox, float oy)
     {
         for (int i = 0; i < _rows.Length; i++)
         {

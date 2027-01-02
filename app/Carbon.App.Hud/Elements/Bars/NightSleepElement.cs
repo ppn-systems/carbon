@@ -10,7 +10,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.App.Hud.Elements.Bars;
 
 /// <summary>Sleeping the night through, on the glass while the player lies in bed (ADR-200 D5).</summary>
-public sealed class NightSleepElement : HudElementView
+public sealed class NightSleepElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldCombatView _combat;
@@ -22,12 +22,12 @@ public sealed class NightSleepElement : HudElementView
         _combat = combat;
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f) =>
         _widget.DrawSkin(
             spriteBatch, f.Skin, f.Font, _combat.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight,
             f.BackgroundMouse, _surface.State.PointerDown);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
+    internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f) =>
         _widget.DrawText(spriteBatch, f.Fonts.Ui, _combat.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight);
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>

@@ -29,7 +29,7 @@ internal sealed class AuctionTooltip
     private readonly ItemCardPopup _card;
 
     /// <summary>Draws the card of the hovered row or bag stack, when it holds an item.</summary>
-    public void Render(in HudWindowFrame frame, AuctionContents contents, AuctionViewState view)
+    public void Render(in WindowFrame frame, AuctionContents contents, AuctionViewState view)
     {
         ArgumentNullException.ThrowIfNull(contents);
         if (frame.Mouse is not Vector2 at ||

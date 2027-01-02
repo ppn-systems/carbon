@@ -16,7 +16,7 @@ using Carbon.Items.Tower;
 namespace Carbon.App.Hud.Windows.Stations;
 
 /// <summary>The Tower Keeper's challenge tower window (ADR-095).</summary>
-public sealed class TowerWindow : HudWindow
+public sealed class TowerWindow : InGameWindow
 {
     private readonly HudSurface _surface;
     private readonly TowerModalWidget _widget;
@@ -35,7 +35,7 @@ public sealed class TowerWindow : HudWindow
 
     internal override bool TakesPointerOnly => true;
 
-    internal override void Render(in HudWindowFrame f)
+    internal override void Render(in WindowFrame f)
     {
         f.DrawScrim(138);
         _widget.Render(in f, _surface.State.PointerDown);
@@ -51,7 +51,7 @@ public sealed class TowerWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => TowerWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudWindowInput p)
+    internal override bool HandlePointer(in WindowInput p)
     {
         RectangleF panel = TowerWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || TowerWindowLayout.Close(in panel).Contains(p.Mouse))
@@ -96,7 +96,7 @@ public sealed class TowerWindow : HudWindow
         _ = tower.TryView(npcNetworkId);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
+    internal override void CollectFocus(FocusTargets targets, int width, int height)
     {
         TowerView view = _tower.View;
         RectangleF panel = TowerWindowLayout.Panel(width, height);

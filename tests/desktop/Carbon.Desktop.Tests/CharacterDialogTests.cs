@@ -37,9 +37,9 @@ public sealed class CharacterDialogTests : IDisposable
     private readonly ProgressionConfig _config = ProgressionConfig.LoadShippedDefaults();
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new();
+    private readonly HudState _state = new();
     private readonly ManualClock _clock = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlay _hud;
 
     public CharacterDialogTests()
     {
@@ -48,7 +48,7 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.Progression.Returns(_progression);
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
         _session.Inner.LocalPlayerPotential.Returns(10_000_000UL);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlay(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _state.Windows.Open(_hud.PlayerWindow);
         _hud.CharacterTab.Time = _clock;
     }
@@ -163,7 +163,7 @@ public sealed class CharacterDialogTests : IDisposable
     {
         _session.Inner.Growth.GetAttributePoints(Attack).Returns(4U);
         this.Press(respec ? CharacterSheetLayout.For(Width, Height).RespecButton : Plus(Attack));
-        HudFocusTargets targets = new();
+        FocusTargets targets = new();
         UiDialogLayout dialog = Dialog(stepper: !respec);
 
         _hud.CharacterTab.CollectFocus(targets, Width, Height);
@@ -200,7 +200,7 @@ public sealed class CharacterDialogTests : IDisposable
     private void Press(RectangleF button)
     {
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
-        HudWindowInput pointer = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height);
+        WindowInput pointer = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height);
         _ = _hud.CharacterTab.HandlePointer(in pointer);
     }
 }
