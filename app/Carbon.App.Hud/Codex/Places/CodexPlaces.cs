@@ -81,7 +81,7 @@ internal static class CodexPlaces
         new(id, new CodexScene(
             ground, CodexStamp.Of(StructureKind.CaveEntrance, 1f, 0f), CodexStamp.Of(left, 0.4f, 1.8f), CodexStamp.Of(right, 2.8f, 1.8f)))
         {
-            Marks = [MapLandmarkKind.CaveEntrance, MapLandmarkKind.CaveExit],
+            Marks = [MapLandmarkKind.CaveEntrance, MapLandmarkKind.CaveExit, MapLandmarkKind.DeepShaft, MapLandmarkKind.DeepAscent],
             Mine = kind,
         };
 

@@ -6,7 +6,6 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Tests;
 

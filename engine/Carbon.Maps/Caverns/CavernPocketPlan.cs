@@ -6,7 +6,6 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Noise;
-using Carbon.Maps.Underworld;
 using Carbon.Primitives.Hashing;
 
 namespace Carbon.Maps.Caverns;

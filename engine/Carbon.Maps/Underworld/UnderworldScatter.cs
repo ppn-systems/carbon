@@ -93,8 +93,8 @@ internal static class UnderworldScatter
 
             float scale = 0.85f + ((hash >> 20) % 31UL * 0.01f);
             Vector2 at = new(
-                ((tileX + 0.5f) * tileSize) + ((int)((hash >> 32) % 9UL) - 4),
-                ((tileY + 0.5f) * tileSize) + ((int)((hash >> 44) % 9UL) - 4));
+                TileSpace.Middle(tileX, tileSize) + ((int)((hash >> 32) % 9UL) - 4),
+                TileSpace.Middle(tileY, tileSize) + ((int)((hash >> 44) % 9UL) - 4));
             prop = CavernPropLook.Of(share.Kind).Put(tileX, tileY, share.Kind, at.X, at.Y, scale, share.IsSolid).Prop;
             return true;
         }

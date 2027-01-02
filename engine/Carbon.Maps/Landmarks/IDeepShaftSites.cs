@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Underworld;
+namespace Carbon.Maps.Landmarks;
 
 /// <summary>A world in which a shaft, or the ascent above it, stands at a tile of a cell (ADR-227 D2).</summary>
 public interface IDeepShaftSites
