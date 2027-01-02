@@ -219,7 +219,7 @@ public sealed class QuestStoryTests : IDisposable
     }
 
     [Fact]
-    public void Opening_ShowsOnceAVisit_AndEndingEveryTimeTheChainIsOver()
+    public void Opening_ShowsOnceAVisit_AndAFinishedChainOpensQuietly()
     {
         this.Draw();
         this.Window.Story.Page.TextKey.Should().Be("scene.awakening.1.text");
@@ -233,8 +233,23 @@ public sealed class QuestStoryTests : IDisposable
         {
             this.Open();
             this.Draw();
-            this.Window.Story.Page.TextKey.Should().Be("scene.ending.1.text");
+            this.Window.Story.Running.Should().BeFalse("the ending opens only after the last hand-in");
         }
+    }
+
+    [Fact]
+    public void LastQuest_ReadsTheEndingAgain_AndSendsNothing()
+    {
+        _view = new QuestView(true, 2, false, 0L, false, new QuestAnswers(1, 0, 0, 0));
+        this.Open();
+        this.Draw();
+
+        this.Choose(QuestWindowLayout.Replay(Panel));
+        this.Window.Story.Page.TextKey.Should().Be("scene.ending.1.text");
+        this.PressEnter();
+
+        this.Window.Story.Running.Should().BeFalse();
+        _sent.Should().BeEmpty();
     }
 
     [Fact]
@@ -244,6 +259,19 @@ public sealed class QuestStoryTests : IDisposable
 
         letter.TextKey.Should().Be("scene.ending.1.text");
         letter.More.Should().Be("scene.ending.2.text.first_ember_2 scene.ending.3.text");
+    }
+
+    [Fact]
+    public void Letter_RunsDownToTheButton_AndAPageOfASceneStaysAboveItsNumber()
+    {
+        RectangleF panel = Panel;
+        QuestScenePage page = new("scene.s.1.text", 1);
+        QuestScenePage letter = page with { More = "scene.s.2.text" };
+
+        QuestStoryView.SceneBody(in panel, in page).Should().Be(QuestWindowLayout.Body(in panel, speaker: true));
+        QuestStoryView.SceneBody(in panel, in letter).Bottom
+            .Should().BeGreaterThan(QuestWindowLayout.Goal(in panel).Y)
+            .And.BeLessThan(QuestWindowLayout.Primary(in panel).Y);
     }
 
     [Fact]
@@ -262,6 +290,10 @@ public sealed class QuestStoryTests : IDisposable
         this.Press(QuestWindowLayout.Primary(Panel));
         this.PassTheMoment();
         this.Window.Story.Running.Should().BeFalse("it is told once");
+
+        this.Open();
+        this.Draw();
+        this.Window.Story.Running.Should().BeFalse("a second visit is quiet");
     }
 
     [Fact]

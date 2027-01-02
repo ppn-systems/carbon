@@ -59,6 +59,23 @@ public sealed class QuestStoryPlaythroughTests
     }
 
     [Fact]
+    public void Ending_ReadsEveryRoadOfTheFourChoices()
+    {
+        for (int road = 0; road < 16; road++)
+        {
+            byte ember = Answer(road, 0), confession = Answer(road, 1), embers = Answer(road, 2), root = Answer(road, 3);
+
+            QuestScenePage ending = QuestScenes.Read(QuestScenes.Ending, new QuestAnswers(ember, confession, embers, root)).Single();
+
+            ending.More.Should().Be(
+                $"scene.ending.2.text.first_ember_{ember} scene.ending.3.text.confession_{confession} " +
+                $"scene.ending.4.text.embers_{embers} scene.ending.5.text.root_fire_{root} scene.ending.6.text");
+        }
+
+        static byte Answer(int road, int choice) => (byte)(((road >> choice) & 1) + 1);
+    }
+
+    [Fact]
     public void MasteryGemLetter_OfAHeroWithNoSavedAnswer_IsThePlainOne()
     {
         QuestCatalog chain = QuestCatalog.Embedded;

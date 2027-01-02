@@ -158,10 +158,6 @@ public sealed class QuestWindow : InGameWindow
         {
             _openingSeen = this.Read(QuestScenes.Opening, null, 0);
         }
-        else if (QuestChainRules.IsOver(_quests.Catalog, view.Completed))
-        {
-            _ = this.Read(QuestScenes.Ending, null, view.Completed);
-        }
     }
 
     // Right after the last hand-in (ADR-223 D6): once the server has counted it and its stamped letter has had its moment.
@@ -209,10 +205,18 @@ public sealed class QuestWindow : InGameWindow
 
     private int HeroLevel() => _combat.Progression?.Current?.StagePower.GetEquivalentStage(_combat.LocalPlayerPower) ?? 0;
 
-    // Whether a finished quest's scene has words, found again only when what picks them changes.
+    // What a finished quest has to read again: its scene, and from the last of the chain the ending (ADR-223 D6).
+    private string ReplaySceneOf(QuestDefinition quest)
+    {
+        QuestCatalog quests = _quests.Catalog;
+        return quest.Id == quests[^1].Id ? QuestScenes.Ending : quest.Scene;
+    }
+
+    // Whether that has words, found again only when what picks them changes.
     private bool CanReplay(QuestDefinition quest)
     {
-        if (quest.Scene.Length == 0 || this.HandIn.Shown is not null)
+        string scene = this.ReplaySceneOf(quest);
+        if (scene.Length == 0 || this.HandIn.Shown is not null)
         {
             return false;
         }
@@ -221,7 +225,7 @@ public sealed class QuestWindow : InGameWindow
         if (_replayOf != of)
         {
             _replayOf = of;
-            _replayable = QuestScenes.Read(quest.Scene, _quests.View.Answers).Count > 0;
+            _replayable = QuestScenes.Read(scene, _quests.View.Answers).Count > 0;
         }
 
         return _replayable;
@@ -315,12 +319,12 @@ public sealed class QuestWindow : InGameWindow
             return true;
         }
 
-        // A finished quest is only read, and its scene again.
+        // A finished quest is only read, and what it has to read again.
         if (!this.ReadsCurrent(_quests))
         {
             if (this.ReplayedQuest() is { } replayed && QuestWindowLayout.Replay(in panel).Contains(p.Mouse))
             {
-                _ = this.Read(replayed.Scene, replayed, this.Log.Chosen);
+                _ = this.Read(this.ReplaySceneOf(replayed), replayed, this.Log.Chosen);
             }
 
             return true;
@@ -494,8 +498,8 @@ public sealed class QuestWindow : InGameWindow
 
         if (this.Story.Step == QuestStoryStep.Scene)
         {
-            bool spoken = this.Story.Page.Speaker != 0;
-            return QuestWindowLayout.Body(in panel, spoken, byline: spoken);
+            QuestScenePage page = this.Story.Page;
+            return QuestStoryView.SceneBody(in panel, in page);
         }
 
         int chosen = this.Log.Chosen;
