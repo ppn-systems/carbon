@@ -3481,6 +3481,12 @@
       "file": "props/basalt_pillar.cvg.json"
     },
     {
+      "propType": 67,
+      "id": "great_rock",
+      "displayName": "Great Rock",
+      "file": "props/great_rock.cvg.json"
+    },
+    {
       "propType": 19,
       "id": "ancient_shrine",
       "displayName": "Ancient Shrine",

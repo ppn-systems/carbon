@@ -334,6 +334,8 @@ internal sealed class WorldFeatures
     /// <summary>Gets the packs the motherlodes call.</summary>
     public required MotherlodePacks MotherlodePacks { get; init; }
 
+    public required GreatRocks GreatRocks { get; init; }
+
     /// <summary>Gets the coming back of the motherlodes.</summary>
     public required MotherlodeRegrowth MotherlodeRegrowth { get; init; }
 

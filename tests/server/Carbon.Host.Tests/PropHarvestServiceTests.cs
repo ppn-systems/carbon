@@ -195,6 +195,20 @@ public sealed class PropHarvestServiceTests
         h.ExperienceGrants.Should().BeEmpty("nobody broke it");
     }
 
+    [Theory]
+    [InlineData(MapPropKind.GreatRock, 1)]
+    [InlineData(MapPropKind.Boulder, 0)]
+    public void Broke_OpensAGreatRockAndNoOtherProp(MapPropKind kind, int opened)
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp mineral) = h.FindDestructibleProp(category: PropCategory.Mineral);
+        MapProp before = mineral with { Type = kind };
+
+        _ = h.Breaking.Broke(h.Player, tx, ty, in before, before with { Destructibility = before.Destructibility.ApplyDamage(float.MaxValue) });
+
+        h.GreatRocks.Opened.Should().HaveCount(opened);
+    }
+
     private sealed class Harness
     {
         private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
@@ -211,7 +225,8 @@ public sealed class PropHarvestServiceTests
                 damage,
                 _tables,
                 new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
-                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f));
+                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f),
+                this.GreatRocks);
             this.Strikes = new PropStrikeService(
                 damage,
                 _tables,
@@ -234,6 +249,8 @@ public sealed class PropHarvestServiceTests
         public ItemRules Rules => _tables.ItemRules;
 
         public RecordingMotherlodeBlows Motherlodes { get; } = new();
+
+        public RecordingGreatRocks GreatRocks { get; } = new();
 
         public PropHarvestTable Harvest
         {

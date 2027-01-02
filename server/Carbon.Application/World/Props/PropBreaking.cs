@@ -19,14 +19,17 @@ internal sealed class PropBreaking
     private readonly WorldTables _tables;
     private readonly PropHarvestReward _reward;
     private readonly PropYieldOnGround _yield;
+    private readonly IGreatRocks _greatRocks;
 
     /// <summary>Initializes a new instance of the <see cref="PropBreaking"/> class.</summary>
     /// <param name="damage">Leaves what stands of a felled tree.</param>
     /// <param name="tables">The tables as they are when read.</param>
     /// <param name="reward">What breaking brings the one who did it.</param>
     /// <param name="yield">Drops what the prop yields.</param>
-    public PropBreaking(PropDamage damage, WorldTables tables, PropHarvestReward reward, PropYieldOnGround yield)
+    /// <param name="greatRocks">What a great rock holds besides.</param>
+    public PropBreaking(PropDamage damage, WorldTables tables, PropHarvestReward reward, PropYieldOnGround yield, IGreatRocks greatRocks)
     {
+        _greatRocks = greatRocks ?? throw new ArgumentNullException(nameof(greatRocks));
         _damage = damage ?? throw new ArgumentNullException(nameof(damage));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _reward = reward ?? throw new ArgumentNullException(nameof(reward));
@@ -55,6 +58,11 @@ internal sealed class PropBreaking
         if (breaker is not null)
         {
             _reward.Earn(breaker, yield.Experience);
+        }
+
+        if (before.Type == MapPropKind.GreatRock)
+        {
+            _greatRocks.Opened(breaker, tileX, tileY);
         }
 
         return standing;
