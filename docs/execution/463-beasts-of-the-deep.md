@@ -18,7 +18,7 @@ ADR-227 (accepted; on branch `refactor/458-ground-for-a-second-depth` until 458 
 - Verified: a rig is a file in `resources/art/monsters/` and a row in `catalog.cvg.json`; `ResourceTests` refuses a file without a row. A row may name an archetype that `monsters.json` does not have.
 - Verified: `resources/art/README.md` holds the rules of rigs: builds, clips by way of attack, gestures, `deathStyle`, `phasePalettes`, markers.
 - Verified: `RigDetailTests` counts 45 rigs and keeps a baseline of bones and clips; `MonsterAttackAnimationTests` and `CreatureRedrawTests` ask more of monsters and bosses.
-- Verified: [380](../archive) and 381 redrew bosses and beasts to be read from every side. Theirs is the standard.
+- Verified: 380 and 381 redrew bosses and beasts to be read from every side. Theirs is the standard.
 
 ## Tasks
 
