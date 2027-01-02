@@ -41,6 +41,9 @@ internal static class PlayerSends
         sinks.Players.SendInventorySlotChangedEvent(m.ConnectionId, in row);
     }
 
+    public static void BagOpened(in OutboundBagOpened m, OutboundBatch _, WorldSinks sinks) =>
+        sinks.Players.SendItemBagOpenedEvent(m.ConnectionId, m.BagItemId, m.Drops, m.Passing);
+
     public static void Quest(in OutboundQuestStatus m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Quests.SendQuestChangedEvent(m.ConnectionId, m.Quest);
 

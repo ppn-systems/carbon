@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Items.Bags;
 using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Abstractions.World.Snapshots.Entities;
@@ -239,6 +240,11 @@ internal sealed class RecordingSink : TestSinks
 
     public override void SendItemDurabilityAlertEvent(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
         this.DurabilityAlerts.Add((connectionId, kind, itemId, upgradeLevel));
+
+    public List<(ulong ConnectionId, ushort BagItemId, ItemBagDropWire[] Drops, ushort[] Passing)> BagOpenings { get; } = [];
+
+    public override void SendItemBagOpenedEvent(ulong connectionId, ushort bagItemId, ItemBagDropWire[] drops, ushort[] passing) =>
+        this.BagOpenings.Add((connectionId, bagItemId, drops, passing));
 
     public List<(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId)> FishingStatuses { get; } = [];
 

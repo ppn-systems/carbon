@@ -12,6 +12,7 @@ using Carbon.App.Hud.Chat;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Notices;
 using Carbon.App.Hud.Elements.Trackers;
 using Carbon.App.Hud.Minimap;
 using Carbon.App.Hud.Reveal;
@@ -33,10 +34,12 @@ public sealed class FrameStepper
     private readonly ForgeWindow _forge;
     private readonly TownFlight _flight;
     private readonly HudReveal _reveal;
+    private readonly BagOpeningWatch _openings;
 
-    internal FrameStepper(HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, HudReveal reveal)
+    internal FrameStepper(HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, HudReveal reveal, BagOpeningWatch openings)
     {
         _reveal = reveal;
+        _openings = openings;
         _surface = surface;
         _elements = elements;
         _forge = forge;
@@ -130,6 +133,7 @@ public sealed class FrameStepper
     private void StepReveal(IWorldReadModel world, float frameDt)
     {
         HudState state = _surface.State;
+        _openings.Step();
         if (!_reveal.IsOpen)
         {
             return;

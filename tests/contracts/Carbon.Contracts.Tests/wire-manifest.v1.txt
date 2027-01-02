@@ -162,6 +162,7 @@
 0x5900 Carbon.Contracts.Items.Auctions.S2C.OwnAuctionsReply 0:FeePercent:Byte 1:TaxPercent:Byte 2:MinFee:Int64 3:MinPrice:Int64 4:MaxPrice:Int64 5:MaxListings:Byte 6:Listings:Carbon.Contracts.Items.Auctions.OwnListingWire[] 7:Claims:Carbon.Contracts.Items.Auctions.AuctionClaimWire[]
 0x5901 Carbon.Contracts.Items.Auctions.S2C.AuctionOutcomeReply 0:Request:Carbon.Contracts.Items.Auctions.AuctionRequestKind 1:Result:Carbon.Contracts.Items.Auctions.AuctionResultCode
 0x5920 Carbon.Contracts.Items.Mail.S2C.MailNoticeEvent 0:Request:Carbon.Contracts.Items.Mail.MailRequestKind 1:Result:Carbon.Contracts.Items.Mail.MailResultCode 2:Unread:UInt16
+0x5940 Carbon.Contracts.Items.Bags.S2C.ItemBagOpenedEvent 0:BagItemId:UInt16 1:Drops:Carbon.Contracts.Items.Bags.ItemBagDropWire[] 2:Passing:UInt16[]
 0x6002 Carbon.Contracts.Adventures.Bounties.C2S.ListBounties
 0x6004 Carbon.Contracts.Adventures.Bounties.C2S.AcceptBounty 0:SlotIndex:Byte 1:TileX:Int32 2:TileY:Int32
 0x6006 Carbon.Contracts.Adventures.Bounties.C2S.ClaimBounty 0:SlotIndex:Byte 1:TileX:Int32 2:TileY:Int32

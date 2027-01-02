@@ -2,11 +2,10 @@
 
 using System;
 using System.Linq;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
-using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.Bags;
 using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Abstractions.Configuration;
@@ -44,6 +43,25 @@ public sealed class ItemBagWorldTests
     }
 
     [Fact]
+    public void AnOpening_TellsItsContentsOnce_AfterTheyAreInTheBag()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        PlayerState state = Holding(f, hero, "tower_bag_4", count: 2);
+        f.Town.StepFixedTick();
+
+        Press(f, hero);
+        f.Town.StepFixedTick();
+        f.Town.StepFixedTick();
+
+        (ulong connection, ushort bag, ItemBagDropWire[] drops, ushort[] passing) = f.Sink.BagOpenings.Should().ContainSingle().Subject;
+        connection.Should().Be(hero.Connection);
+        bag.Should().Be((ushort)Id("tower_bag_4"));
+        drops.Should().NotBeEmpty().And.OnlyContain(drop => Count(state, drop.ItemId) >= drop.Count);
+        passing.Should().HaveCountLessThanOrEqualTo(8).And.OnlyHaveUniqueItems().And.NotIntersectWith(drops.Select(static d => d.ItemId));
+    }
+
+    [Fact]
     public void TwoPressesInOneTick_OpenOne()
     {
         using TowerWorldFixture f = new();
@@ -74,6 +92,7 @@ public sealed class ItemBagWorldTests
         f.Town.StepFixedTick();
 
         Count(state, "tower_bag_4").Should().Be(opened == 0 ? left : 0);
+        f.Sink.BagOpenings.Should().HaveCount(opened);
         if (opened == 0)
         {
             Things(state).Should().Be(before);
@@ -156,9 +175,8 @@ public sealed class ItemBagWorldTests
 
     private static int Things(PlayerState state) => state.Inventory.Slots.ToArray().Sum(static s => s.IsEmpty ? 0 : s.Quantity);
 
-    private static int Count(PlayerState state, string code)
-    {
-        uint id = Id(code);
-        return state.Inventory.Slots.ToArray().Sum(s => s.ItemId == id ? s.Quantity : 0);
-    }
+    private static int Count(PlayerState state, string code) => Count(state, Id(code));
+
+    private static int Count(PlayerState state, uint id) =>
+        state.Inventory.Slots.ToArray().Sum(s => s.ItemId == id ? s.Quantity : 0);
 }

@@ -201,6 +201,7 @@ public sealed partial class SinkBytesTests
             FreshnessSeconds = 30f,
         }));
         pin("ItemDurabilityAlertEvent", () => sink.SendItemDurabilityAlertEvent(Connection, (DurabilityAlertKind)1, 7U, 2));
+        pin("ItemBagOpenedEvent", () => sink.SendItemBagOpenedEvent(Connection, 7, [new() { ItemId = 1, Count = 3 }], [2, 4]));
         pin("PlayerStatsChangedEvent", () => sink.SendPlayerStatsChangedEvent(
             Connection,
             new PlayerStatsSnapshot(

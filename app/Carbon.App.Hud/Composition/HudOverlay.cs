@@ -11,6 +11,7 @@ using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Elements;
+using Carbon.App.Hud.Elements.Notices;
 using Carbon.App.Hud.Settings;
 using Carbon.App.Hud.Windows;
 using Carbon.App.Hud.Windows.Menus;
@@ -81,7 +82,8 @@ public sealed class HudOverlay : IDisposable
             id => (byte)ItemRarities.Of(session.Items.Rules, id),
             () => this.Settings.Display.ReduceMotion,
             _surface.Cards.Card());
-        this.Stepper = new FrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal);
+        this.Stepper = new FrameStepper(
+            _surface, this.Elements, this.ForgeWindow, this.Flight, this.Reveal, new BagOpeningWatch(this.Reveal, session, session));
         this.Painter = new FramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper, this.Reveal);
         this.Toasts = toasts;
     }
