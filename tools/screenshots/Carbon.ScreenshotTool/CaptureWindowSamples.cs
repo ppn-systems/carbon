@@ -33,7 +33,7 @@ namespace Carbon.ScreenshotTool;
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
 /// <c>tower</c>, <c>tower_new</c>, <c>tower_high</c>, <c>tower_chosen</c>, <c>tower_fight</c>, <c>tower_last</c>, <c>tower_rest</c>,
-/// <c>tower_chest</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_own</c>, <c>waystone_near</c>, <c>gems</c>, <c>combine</c> and <c>skill_master</c>.
+/// <c>tower_chest</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_ruins</c>, <c>map_own</c>, <c>waystone_near</c>, <c>gems</c>, <c>combine</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -98,6 +98,9 @@ internal static class CaptureWindowSamples
                 hud.Input.OpenWorldMapModal();
                 hud.WorldMapWindow.Map.ShowLegend = true;
                 return true;
+            case "map_ruins":
+                ShowMapWithRuins(hud, world);
+                return true;
             case "map_own":
                 hud.Input.OpenWorldMapModal();
                 _ = TellOwnPlaces(world);
@@ -130,6 +133,21 @@ internal static class CaptureWindowSamples
             default:
                 return CaptureCompletenessSamples.TryOpen(hud, world, modal);
         }
+    }
+
+    // One mark of each ruin round the player, with the card that names them; the marks are the tool's own, since no spot
+    // of the world has all four within one view.
+    private static void ShowMapWithRuins(HudOverlay hud, IWorldReadModel world)
+    {
+        ExploredChunks explored = hud.Map.Exploration.Map.Chunks;
+        int x = (int)MathF.Floor(world.LocalPlayerInterpolatedPosition.X / world.ChunkWorld.TileSize);
+        int y = (int)MathF.Floor(world.LocalPlayerInterpolatedPosition.Y / world.ChunkWorld.TileSize);
+        _ = explored.Mark(x - 14, y - 7, MapLandmarkKind.LeftHome);
+        _ = explored.Mark(x + 13, y - 8, MapLandmarkKind.MinersCamp);
+        _ = explored.Mark(x - 12, y + 8, MapLandmarkKind.RootTemple);
+        _ = explored.Mark(x + 14, y + 7, MapLandmarkKind.GreatTemple);
+        hud.Input.OpenWorldMapModal();
+        hud.WorldMapWindow.Map.ShowLegend = true;
     }
 
     private static readonly int[] s_boardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000];
