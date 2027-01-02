@@ -2092,6 +2092,23 @@
       "maxDistance": 480
     },
     {
+      "id": "lava_bubble",
+      "files": [
+        "sfx/world/lava_loop.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.6,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 30,
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 480
+    },
+    {
       "id": "rain_loop",
       "files": [
         "sfx/world/rain_loop.ogg"
@@ -2636,6 +2653,66 @@
       "stream": true
     },
     {
+      "id": "amb_glowcap",
+      "files": [
+        "ambience/glowcap.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "amb_sunless",
+      "files": [
+        "ambience/sunless.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "amb_crystal",
+      "files": [
+        "ambience/crystal.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "amb_firesea",
+      "files": [
+        "ambience/firesea.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.7,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
       "id": "music_arid_day",
       "files": [
         "music/arid_day.ogg"
@@ -2669,6 +2746,21 @@
       "id": "music_boss",
       "files": [
         "music/boss.ogg"
+      ],
+      "bus": "music",
+      "volume": 1.0,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 50,
+      "stream": true
+    },
+    {
+      "id": "music_underworld",
+      "files": [
+        "music/underworld.ogg"
       ],
       "bus": "music",
       "volume": 1.0,

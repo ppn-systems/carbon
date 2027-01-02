@@ -32,7 +32,7 @@ internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionSta
             night,
             new Rainfall(rain, RainPlaceAt(buildings, tile.X, tile.Y, ground)),
             tileSize,
-            FireSearch.Around(buildings, tile.X, tile.Y, tileSize),
+            FiresAround(buildings, tile, tileSize, ground),
             _doors.Look(buildings, tile.X, tile.Y, tileSize, terrain.WorldId),
             lightning.Count,
             lightning.Where,
@@ -52,6 +52,13 @@ internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionSta
 
     /// <summary>The fireworks of the last copy.</summary>
     public ReadOnlyMemory<FireworkView> Sky(int shots) => _sky.AsMemory(0, shots);
+
+    // Lava lies only in the underworld, so nowhere else is it looked for.
+    private NearbyFires FiresAround(BuildingGrid buildings, (int X, int Y) tile, float tileSize, BiomeKind ground)
+    {
+        NearbyFires fires = FireSearch.Around(buildings, tile.X, tile.Y, tileSize);
+        return BiomeLand.IsUnderworld(ground) ? fires with { Lava = LavaSearch.Nearest(terrain.ChunkWorld, tile.X, tile.Y) } : fires;
+    }
 
     // A land of snow shows snow and no rain, roof or not.
     private static RainPlace RainPlaceAt(BuildingGrid buildings, int tileX, int tileY, BiomeKind ground) =>
