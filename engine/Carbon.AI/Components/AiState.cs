@@ -32,5 +32,11 @@ public enum AiState : byte
     /// Lies hidden where it was born (ADR-227 D10) until someone comes near or strikes it, then shows itself for
     /// <see cref="AiTacticsComponent.EmergeTicks"/> ticks before it does anything else.
     /// </summary>
-    Hidden = 7
+    Hidden = 7,
+
+    /// <summary>
+    /// Follows one player from beyond the light and waits (ADR-231). A <see cref="StalkComponent"/> says how near it may
+    /// come; who gets a follower, and when it strikes, is decided outside the mind.
+    /// </summary>
+    Stalk = 8
 }

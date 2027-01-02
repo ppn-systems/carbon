@@ -34,6 +34,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     private readonly IAiBody _body;
     private readonly ITileWalkabilityGrid? _walkabilityGrid;
     private readonly AiStateMachine _stateMachine;
+    private readonly StalkState _stalking;
     private readonly AiThinkingRate _rate = new();
 
     /// <summary>
@@ -50,16 +51,17 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tileSize);
         _body = body;
         _walkabilityGrid = walkabilityGrid;
-        _stateMachine = Compose(body, tileSize, separationLayerMask);
+        _stateMachine = Compose(body, tileSize, separationLayerMask, out _stalking);
     }
 
-    private static AiStateMachine Compose(IAiBody body, float tileSize, uint separationLayerMask)
+    private static AiStateMachine Compose(IAiBody body, float tileSize, uint separationLayerMask, out StalkState stalking)
     {
         PathFollower paths = new(tileSize);
         AiLocomotion locomotion = new(new CliffJump(tileSize));
         AiTargetSelector targets = new();
         Lookout lookout = new(targets, locomotion);
         FleeOnset flee = new(body);
+        stalking = new StalkState(new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion);
         return new AiStateMachine(
         [
             (AiState.Idle, new IdleState(lookout)),
@@ -70,6 +72,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
             (AiState.ReturnHome, new ReturnHomeState(paths, locomotion)),
             (AiState.Arriving, new ArrivingState()),
             (AiState.Hidden, new HiddenState(targets)),
+            (AiState.Stalk, stalking),
         ]);
     }
 
@@ -90,6 +93,13 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     /// <summary>Gets the number of A* searches postponed by the per-tick budget during the last tick.</summary>
     public int PathSearchesDeferredLastTick { get; private set; }
+
+    /// <summary>Gets or sets the light that actors which stalk keep out of (ADR-231 D4).</summary>
+    public IStalkLight? StalkLight
+    {
+        get => _stalking.Light;
+        set => _stalking.Light = value;
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether it is night. The host sets it from its authoritative clock; at night

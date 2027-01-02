@@ -51,6 +51,11 @@ public static class BlowResponse
                 brain = brain.Chasing(attacker);
                 break;
 
+            // One that stalked turns and fights where it was struck: that spot is what it is tied to now.
+            case AiState.Stalk:
+                brain = brain.Chasing(attacker) with { HomePosition = position };
+                break;
+
             case AiState.ReturnHome:
                 float reach = brain.LeashRadius * TurnBackLeashShare;
                 if (Vector2.DistanceSquared(position, brain.HomePosition) <= reach * reach)

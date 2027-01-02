@@ -50,9 +50,20 @@ internal static class PlayerLightResolver
         uint hotbarItemId = inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
             ? inventory.GetInventorySlot(inventory.SelectedHotbarSlot).ItemId
             : 0u;
-        TrySelectStrongerLight(inventory, hotbarItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-        TrySelectStrongerLight(inventory, inventory.GetInventorySlot(PlayerInventoryLayout.Accessory1Slot).ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
-        TrySelectStrongerLight(inventory, inventory.GetInventorySlot(PlayerInventoryLayout.Accessory2Slot).ItemId, ref radius, ref color, ref intensity, ref flicker, ref hasEquippedLight);
+        // The one rule the server judges a carried light by (ADR-231 D4).
+        ItemLightSpec carried = CarriedLight.Of(
+            inventory.Items.Rules.Items,
+            hotbarItemId,
+            inventory.GetInventorySlot(PlayerInventoryLayout.Accessory1Slot).ItemId,
+            inventory.GetInventorySlot(PlayerInventoryLayout.Accessory2Slot).ItemId);
+        if (carried.Radius > radius)
+        {
+            radius = carried.Radius;
+            color = new ColorRgba(carried.R, carried.G, carried.B, 255);
+            intensity = carried.Intensity;
+            flicker = carried.Flicker;
+            hasEquippedLight = true;
+        }
 
         bool hasNightVision = false;
         IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;
@@ -111,29 +122,5 @@ internal static class PlayerLightResolver
         intensity = light.Intensity;
         flicker = light.Flicker;
         return true;
-    }
-
-    private static void TrySelectStrongerLight(
-        IWorldInventoryView inventory,
-        uint itemId,
-        ref float bestRadius,
-        ref ColorRgba bestColor,
-        ref float bestIntensity,
-        ref bool bestFlicker,
-        ref bool hasEquippedLight)
-    {
-        if (!TryGetItemLightSpec(inventory, itemId, out float radius, out ColorRgba color, out float intensity, out bool flicker))
-        {
-            return;
-        }
-
-        if (radius > bestRadius)
-        {
-            bestRadius = radius;
-            bestColor = color;
-            bestIntensity = intensity;
-            bestFlicker = flicker;
-            hasEquippedLight = true;
-        }
     }
 }
