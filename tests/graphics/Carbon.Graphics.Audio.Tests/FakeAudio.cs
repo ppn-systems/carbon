@@ -7,10 +7,13 @@ using Carbon.Graphics.Audio.Decoding;
 
 namespace Carbon.Graphics.Audio.Tests;
 
-/// <summary>Recording backend: voices "play" until stopped, streams always accept one buffer.</summary>
+/// <summary>Recording backend: voices "play" until stopped, streams hold four buffers that <see cref="Advance"/> plays.</summary>
 internal sealed class FakeAudioBackend : IAudioBackend
 {
+    private const int BuffersPerStream = 4;
+
     private readonly bool[] _playing = new bool[64];
+    private readonly Stream[] _streams = [new(), new(), new(), new()];
 
     public bool IsAvailable => true;
 
@@ -62,20 +65,77 @@ internal sealed class FakeAudioBackend : IAudioBackend
 
     public void Finish(int voice) => _playing[voice] = false;
 
+    /// <summary>Gets how often a playing stream ran out of queued audio.</summary>
+    public int Underruns { get; private set; }
+
     public void StartStream(int stream, int channels, int sampleRate)
     {
+        _streams[stream].Clear();
+        _streams[stream].SamplesPerSecond = channels * sampleRate;
     }
 
-    public int FreeStreamBuffers(int stream) => 1;
+    public int FreeStreamBuffers(int stream) => BuffersPerStream - _streams[stream].Count;
 
-    public void QueueStream(int stream, ReadOnlySpan<short> pcm) => this.QueuedChunks++;
+    public void QueueStream(int stream, ReadOnlySpan<short> pcm)
+    {
+        Stream queue = _streams[stream];
+        if (queue.Count == BuffersPerStream)
+        {
+            return;
+        }
+
+        queue.Seconds[(queue.Head + queue.Count) % BuffersPerStream] = (double)pcm.Length / queue.SamplesPerSecond;
+        queue.Count++;
+        this.QueuedChunks++;
+    }
+
+    /// <summary>Plays every stream for <paramref name="seconds"/> of device time.</summary>
+    public void Advance(double seconds)
+    {
+        foreach (Stream queue in _streams)
+        {
+            double left = seconds;
+            while (queue.Count > 0 && left >= queue.Seconds[queue.Head])
+            {
+                left -= queue.Seconds[queue.Head];
+                queue.Head = (queue.Head + 1) % BuffersPerStream;
+                queue.Count--;
+                if (queue.Count == 0)
+                {
+                    this.Underruns++;
+                }
+            }
+
+            if (queue.Count > 0)
+            {
+                queue.Seconds[queue.Head] -= left;
+            }
+        }
+    }
 
     public void SetStreamGain(int stream, float gain) => this.StreamGain[stream] = gain;
 
-    public void StopStream(int stream) => this.StreamGain[stream] = 0f;
+    public void StopStream(int stream) => _streams[stream].Clear();
 
     public void Dispose()
     {
+    }
+
+    private sealed class Stream
+    {
+        public double[] Seconds { get; } = new double[BuffersPerStream];
+
+        public int SamplesPerSecond { get; set; } = 1;
+
+        public int Head { get; set; }
+
+        public int Count { get; set; }
+
+        public void Clear()
+        {
+            this.Head = 0;
+            this.Count = 0;
+        }
     }
 }
 

@@ -25,6 +25,7 @@ using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Days.C2S;
 using Carbon.Contracts.Maps.Doors.C2S;
 using Carbon.Contracts.Maps.Harvesting.C2S;
+using Carbon.Contracts.Maps.Shrines.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
 using Carbon.Contracts.Social.Chat.C2S;
 using Carbon.Contracts.Social.Commands.C2S;
@@ -111,6 +112,7 @@ internal static class OneWayRequests
         LeaveRift.StaticOpCode,
         ViewTower.StaticOpCode,
         EnterTower.StaticOpCode,
+        StartNextTowerFloor.StaticOpCode,
         LeaveTower.StaticOpCode,
         ClaimTowerReward.StaticOpCode,
         OpenTrader.StaticOpCode,
@@ -147,6 +149,7 @@ internal static class OneWayRequests
         PlaceStructure.StaticOpCode,
         PlaceStructureBatch.StaticOpCode,
         UsePortal.StaticOpCode,
+        PrayAtShrine.StaticOpCode,
         ListWaystones.StaticOpCode,
         RenameWaystone.StaticOpCode,
         ToggleDoor.StaticOpCode,
