@@ -37,11 +37,10 @@ internal static class UnderworldVeins
     /// <param name="tile">Its ground.</param>
     /// <param name="ground">The ground around it.</param>
     /// <param name="tileSize">World units per tile.</param>
-    /// <param name="mines">The kinds of mine.</param>
     /// <param name="prop">The vein.</param>
     /// <returns><see langword="false"/> where there is none; never on a way.</returns>
     public static bool TryPlace(
-        ulong seed, int tileX, int tileY, in UnderworldTile tile, UnderworldGround ground, float tileSize, MineCatalog mines,
+        ulong seed, int tileX, int tileY, in UnderworldTile tile, UnderworldGround ground, float tileSize,
         out MapProp prop)
     {
         prop = default;
@@ -56,9 +55,9 @@ internal static class UnderworldVeins
             return false;
         }
 
-        MapPropKind kind = KindAt(seed, tileX, tileY, tile.Region, (hash >> 16) % 100UL, (hash >> 40) % 10000UL / 10000f, mines);
+        MapPropKind kind = KindAt(seed, tileX, tileY, tile.Region, (hash >> 16) % 100UL, (hash >> 40) % 10000UL / 10000f);
         float scale = 0.9f + ((hash >> 56) % 21UL * 0.01f);
-        Vector2 at = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 at = new(TileSpace.Middle(tileX, tileSize), TileSpace.Middle(tileY, tileSize));
         prop = CavernPropLook.Of(kind).Put(tileX, tileY, kind, at.X, at.Y, scale, IsSolid(kind)).Prop;
         return true;
     }
@@ -84,7 +83,7 @@ internal static class UnderworldVeins
     };
 
     private static MapPropKind KindAt(
-        ulong seed, int tileX, int tileY, UnderworldRegion region, ulong share, float pick, MineCatalog mines)
+        ulong seed, int tileX, int tileY, UnderworldRegion region, ulong share, float pick)
     {
         int tier = Math.Min((int)ZoneProgression.GetZoneTier(seed, tileX, tileY), MineCatalog.LastTier);
         int material = s_materialPercent[tier];
@@ -100,7 +99,7 @@ internal static class UnderworldVeins
 
         return BiomePropResolver.IsStarfallBand(tileX, tileY) && SpatialHash.Hash32(seed, tileX, tileY, 0x57A2UL) % StarfallOneIn == 0
             ? MapPropKind.StarfallVein
-            : mines[MineOf(region)].OresAt(tier).Pick(pick);
+            : MineCatalog.Shipped[MineOf(region)].OresAt(tier).Pick(pick);
     }
 
     // A bed of caps is walked through, as the mushrooms of a mine are.
