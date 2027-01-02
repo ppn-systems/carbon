@@ -251,21 +251,21 @@ Measured: the mix of veins the generator puts in each region, the yields of `pro
 | Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |
 | --- | ---: | ---: | ---: | ---: |
 | GlowcapForest | 18 | 172 | 162 | 1.06 |
-| SunlessShore | 18 | 171 | 162 | 1.06 |
-| CrystalForest | 18 | 161 | 162 | 1.00 |
+| SunlessShore | 18 | 172 | 162 | 1.06 |
+| CrystalForest | 18 | 162 | 162 | 1.00 |
 | SeaOfFire | 18 | 174 | 162 | 1.07 |
-| GlowcapForest | 34 | 198 | 204 | 0.97 |
-| SunlessShore | 34 | 191 | 204 | 0.93 |
+| GlowcapForest | 34 | 199 | 204 | 0.97 |
+| SunlessShore | 34 | 192 | 204 | 0.94 |
 | CrystalForest | 34 | 224 | 204 | 1.10 |
 | SeaOfFire | 34 | 198 | 204 | 0.97 |
 | GlowcapForest | 56 | 212 | 208 | 1.02 |
 | SunlessShore | 56 | 193 | 208 | 0.93 |
-| CrystalForest | 56 | 221 | 208 | 1.06 |
+| CrystalForest | 56 | 222 | 208 | 1.07 |
 | SeaOfFire | 56 | 204 | 208 | 0.98 |
-| GlowcapForest | 76 | 254 | 262 | 0.97 |
+| GlowcapForest | 76 | 253 | 262 | 0.97 |
 | SunlessShore | 76 | 251 | 262 | 0.96 |
 | CrystalForest | 76 | 257 | 262 | 0.98 |
-| SeaOfFire | 76 | 248 | 262 | 0.95 |
+| SeaOfFire | 76 | 247 | 262 | 0.94 |
 
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 

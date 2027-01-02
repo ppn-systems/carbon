@@ -114,7 +114,7 @@ public static class ItemSources
         ["river_perch"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
         ["rootwarden_heart"] = [new(ItemSourceKind.Monster, "elder_rootwarden", "monster.elder_rootwarden.name")],
         ["rope"] = [new(ItemSourceKind.Monster, "skeleton_archer", "monster.skeleton_archer.name")],
-        ["rough_gem"] = [new(ItemSourceKind.Prop, "geodeBoulder", "found.prop.geodes"), new(ItemSourceKind.Monster, "slime_king", "monster.slime_king.name"), new(ItemSourceKind.Monster, "crimson_overlord", "monster.crimson_overlord.name"), new(ItemSourceKind.Monster, "glacial_titan", "monster.glacial_titan.name"), new(ItemSourceKind.Monster, "shard_stag", "monster.shard_stag.name")],
+        ["rough_gem"] = [new(ItemSourceKind.Prop, "geodeBoulder", "found.prop.geodes"), new(ItemSourceKind.Monster, "slime_king", "monster.slime_king.name"), new(ItemSourceKind.Monster, "crimson_overlord", "monster.crimson_overlord.name"), new(ItemSourceKind.Monster, "glacial_titan", "monster.glacial_titan.name")],
         ["salamander_scale"] = [new(ItemSourceKind.Monster, "cinder_salamander", "monster.cinder_salamander.name"), new(ItemSourceKind.Monster, "magma_tortoise", "monster.magma_tortoise.name")],
         ["scorpion_venom"] = [new(ItemSourceKind.Monster, "dune_scorpion", "monster.dune_scorpion.name"), new(ItemSourceKind.Monster, "sun_scarab_pharaoh", "monster.sun_scarab_pharaoh.name")],
         ["shade_pelt"] = [new(ItemSourceKind.Monster, "shade_panther", "monster.shade_panther.name"), new(ItemSourceKind.Monster, "blood_bat", "monster.blood_bat.name")],
