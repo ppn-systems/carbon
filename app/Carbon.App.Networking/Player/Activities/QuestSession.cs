@@ -171,15 +171,23 @@ internal sealed class QuestSession(
             fill(lease.Value);
             RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, reply, CancellationToken.None).ConfigureAwait(false);
-            string? key = RefusalKey(answer.Status, refused);
-            if (key is not null)
-            {
-                _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
-            }
+            this.Say(RefusalKey(answer.Status, refused));
         }
-        catch (Exception ex) when (ex is RequestRejectedException or TimeoutException or InvalidOperationException)
+        catch (RequestRejectedException ex)
         {
-            // Nothing changed, or the status push will say what did.
+            this.Say(RefusalKey(RequestRejections.StatusOf(ex, OpStatus.Invalid), refused));
+        }
+        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
+        {
+            // A lost reply or a closed link says nothing about the request; the status push does.
+        }
+    }
+
+    private void Say(string? key)
+    {
+        if (key is not null)
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
         }
     }
 
@@ -194,7 +202,8 @@ internal sealed class QuestSession(
         OpStatus.OutOfRange => "quest.talk_hint",
         OpStatus.Forbidden => "quest.error_forbidden",
         OpStatus.Invalid or OpStatus.Conflict or OpStatus.NotFound => refused,
-        OpStatus.Ok or OpStatus.RateLimited or OpStatus.EnhancementFailed or _ => null,
+        OpStatus.RateLimited => RequestRejections.TooFastKey,
+        OpStatus.Ok or OpStatus.EnhancementFailed or _ => null,
     };
 
     private sealed record Snapshot(QuestView View);
