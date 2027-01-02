@@ -13,6 +13,9 @@ namespace Carbon.Application.World.Deeds;
 /// <summary>Turns what players do into achievement progress (ADR-108 D2). Nothing done in a rift or in creative mode counts.</summary>
 internal sealed class AchievementRecorder : IStoryEnd
 {
+    // The gloam stalker (ADR-231), the one kill that is counted by itself beside every other.
+    private const uint GloamStalkerArchetype = 155U;
+
     private readonly bool _isRiftWorld;
     private readonly Late<AchievementLedger> _ledger;
 
@@ -64,6 +67,11 @@ internal sealed class AchievementRecorder : IStoryEnd
             AchievementDeed.OutpostFreed => null,
             _ => throw new ArgumentOutOfRangeException(nameof(deed), deed, null),
         };
+
+        if (deed == AchievementDeed.MonsterKilled && subject == GloamStalkerArchetype)
+        {
+            achievements.Add(state.SourceCharacter.Id, AchievementCounter.StalkersSlain, amount);
+        }
 
         if (counter is { } counted)
         {

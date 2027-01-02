@@ -61,7 +61,7 @@ internal sealed class FrameClocks
     public void Advance(IWorldReadModel world, ChunkWorld2D chunks, CameraRig2D rig, in FrameStep step, Vector2? aimed, ImpactFeelOptions feel)
     {
         this.Time += step.Dt;
-        this.HeroLight = PlayerLightResolver.Resolve(world, world, world.WorldKind == WorldKind.Dungeon);
+        this.HeroLight = PlayerLightResolver.Resolve(world, world, world.WorldKind == WorldKind.Dungeon, feel.ReduceFlashes);
         _sky.Enter(world.WorldKind);
         Vector2 hero = world.LocalPlayerInterpolatedPosition / chunks.TileSize;
         _sky.Arrival.Advance(UndergroundPlaces.At(chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y)), step.Dt);

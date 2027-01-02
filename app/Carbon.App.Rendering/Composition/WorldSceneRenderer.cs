@@ -17,6 +17,7 @@ using Carbon.App.Rendering.Feedback;
 using Carbon.App.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.App.Rendering.Overlays;
 using Carbon.App.Rendering.PostProcessing;
+using Carbon.App.Rendering.World.Actors.Badges;
 using Carbon.App.Rendering.World.Actors;
 using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.Rendering.World.Arenas;
@@ -386,6 +387,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in frame);
         _vfx.DrawOver(sprites, in frame);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
+        NightEyes.Draw(in frame, _geometryBatch, _art.Library, world.RemoteEntities); // what the dark does not hide
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);

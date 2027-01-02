@@ -14,7 +14,8 @@ namespace Carbon.App.Rendering.Atmospherics;
 
 /// <summary>
 /// Resolves the local player's <see cref="PlayerLightProfile"/> from equipped/held item light specs
-/// (<see cref="ItemArchetype.Light"/>) and active status effects (<c>night_vision</c>) using narrow ISP views.
+/// (<see cref="ItemArchetype.Light"/>) and active status effects (<c>night_vision</c>, <c>sinking_light</c>) using narrow ISP
+/// views.
 /// </summary>
 internal static class PlayerLightResolver
 {
@@ -27,6 +28,14 @@ internal static class PlayerLightResolver
     private const float NightVisionMinIntensity = 0.82f;
     private const string NightVisionEffectKey = "night_vision";
     private const string ShrineSightEffectKey = "shrine_sight";
+    private const string SinkingLightEffectKey = "sinking_light";
+
+    // What is left of the light at the bottom of its sinking, and how long it takes to go and to come back.
+    private const float SunkShare = 0.45f;
+    private const float SinkEaseSeconds = 0.5f;
+    private const float SteadySinkEaseSeconds = 1.5f;
+    private const float GutterShare = 0.08f;
+    private const float GutterRate = 23f;
 
     private static readonly ColorRgba s_defaultLanternColor = new(255, 206, 150);
     private static readonly ColorRgba s_nightVisionLightColor = new(210, 232, 255);
@@ -36,7 +45,12 @@ internal static class PlayerLightResolver
     /// accessory slots (<see cref="PlayerInventoryLayout.Accessory1Slot"/> and
     /// <see cref="PlayerInventoryLayout.Accessory2Slot"/>), and active <c>night_vision</c> status effect.
     /// </summary>
-    public static PlayerLightProfile Resolve(IWorldInventoryView inventory, IWorldCombatView combat, bool underground = false)
+    /// <remarks>
+    /// While <c>sinking_light</c> lasts the light draws back (ADR-231 D4); with <paramref name="steady"/>, for one who
+    /// asked for fewer flashes, it does so as an even fade and does not gutter.
+    /// </remarks>
+    public static PlayerLightProfile Resolve(
+        IWorldInventoryView inventory, IWorldCombatView combat, bool underground = false, bool steady = false)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(combat);
@@ -66,16 +80,23 @@ internal static class PlayerLightResolver
         }
 
         bool hasNightVision = false;
+        float kept = 1f;
         IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;
         for (int i = 0; i < effects.Count; i++)
         {
-            if (combat.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition? statusDef) &&
-                (string.Equals(statusDef.Key, NightVisionEffectKey, StringComparison.Ordinal) ||
-                 string.Equals(statusDef.Key, ShrineSightEffectKey, StringComparison.Ordinal)))
+            if (!combat.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition? statusDef))
             {
-                hasNightVision = true;
-                break;
+                continue;
             }
+
+            if (string.Equals(statusDef.Key, SinkingLightEffectKey, StringComparison.Ordinal))
+            {
+                kept = KeptWhileSinking(effects[i], steady);
+                flicker &= !steady;
+            }
+
+            hasNightVision |= string.Equals(statusDef.Key, NightVisionEffectKey, StringComparison.Ordinal) ||
+                string.Equals(statusDef.Key, ShrineSightEffectKey, StringComparison.Ordinal);
         }
 
         if (hasNightVision)
@@ -92,7 +113,17 @@ internal static class PlayerLightResolver
             intensity = MathF.Max(intensity, NightVisionMinIntensity);
         }
 
-        return new PlayerLightProfile(radius, color, intensity, flicker, hasNightVision);
+        return new PlayerLightProfile(radius * kept, color, intensity * kept, flicker, hasNightVision);
+    }
+
+    // The share of the light that is left: down at the start, low in the middle, back at the end.
+    private static float KeptWhileSinking(in LocalStatusEffect sinking, bool steady)
+    {
+        float ease = steady ? SteadySinkEaseSeconds : SinkEaseSeconds;
+        float edge = MathF.Min(sinking.DurationSeconds - sinking.RemainingSeconds, sinking.RemainingSeconds);
+        float sunk = Math.Clamp(edge / ease, 0f, 1f);
+        float gutter = steady ? 0f : GutterShare * sunk * MathF.Sin(sinking.RemainingSeconds * GutterRate);
+        return 1f - (sunk * (1f - SunkShare)) + gutter;
     }
 
     /// <summary>Reads <see cref="ItemArchetype.Light"/> for <paramref name="itemId"/> from <paramref name="inventory"/>.</summary>

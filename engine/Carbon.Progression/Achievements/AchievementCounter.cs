@@ -85,4 +85,7 @@ public enum AchievementCounter : byte
 
     /// <summary>The story ended with the fire given back to the land (ADR-223 D6).</summary>
     FireReturned = 24,
+
+    /// <summary>Times the one that follows was slain (ADR-231 D6).</summary>
+    StalkersSlain = 25,
 }
