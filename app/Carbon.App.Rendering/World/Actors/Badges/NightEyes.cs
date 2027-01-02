@@ -20,10 +20,10 @@ namespace Carbon.App.Rendering.World.Actors.Badges;
 /// </summary>
 internal static class NightEyes
 {
-    // Within this of the hero a hidden body is drawn whole; from the far end on, almost not at all.
+    // Within this of the hero a hidden body is drawn whole; from the far end on, only as a shade over the ground.
     private const float ShadeNear = 80f;
     private const float ShadeFar = 160f;
-    private const float ShadeLeast = 0.08f;
+    private const float ShadeLeast = 0.3f;
 
     /// <summary>
     /// Gets how much of the body of a hidden shade is drawn at <paramref name="distance"/> from the hero: in the dark

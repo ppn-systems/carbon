@@ -16,7 +16,7 @@ Struck, it fights like any creature, and flees when little of it is left.
 
 ## What it looks like
 
-Almost as dark as the ground: thin limbs, a bent back with spikes, a long smooth skull without a face. Until it is struck, beyond the hero's light only its two narrow eyes are seen; they close slowly now and then and open a little elsewhere. Standing, it does not breathe; only its head jerks. Before the leap it stands up to about twice the hero's height, arms to its knees, tilts its head and holds still, and its mouth opens only as it leaps. Killed, it folds, lies flat and sinks into the ground, its eyes going out last. Once struck it is seen whole.
+Almost as dark as the ground: thin limbs, a bent back with spikes, a long smooth skull without a face. Until it is struck, beyond the hero's light the body is only a shade over the ground and the two narrow eyes are what is seen; they close slowly now and then and open a little elsewhere. Standing, it does not breathe; only its head jerks. Before the leap it stands up to about twice the hero's height, arms to its knees, tilts its head and holds still, and its mouth opens only as it leaps. Killed, it folds, lies flat and sinks into the ground, its eyes going out last. Once struck it is seen whole.
 
 ![The gloam stalker in the four regions, unstruck and struck, beside a hero](../screenshots/479-the-one-that-follows/gloam_stalker.png)
 

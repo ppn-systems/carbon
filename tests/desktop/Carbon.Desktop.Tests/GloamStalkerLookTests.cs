@@ -13,10 +13,10 @@ namespace Carbon.Desktop.Tests;
 public sealed class GloamStalkerLookTests
 {
     [Fact]
-    public void BodyOpacity_BeyondTheLight_LeavesAlmostOnlyTheEyes()
+    public void BodyOpacity_BeyondTheLight_LeavesAShadeAndTheEyes()
     {
         NightEyes.BodyOpacity(60f, striking: false).Should().Be(1f);
-        NightEyes.BodyOpacity(170f, striking: false).Should().BeLessThan(0.1f);
+        NightEyes.BodyOpacity(170f, striking: false).Should().BeLessThan(0.35f);
         NightEyes.BodyOpacity(170f, striking: true).Should().Be(1f, "the sign has to be seen");
     }
 
