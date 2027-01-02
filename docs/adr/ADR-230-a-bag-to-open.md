@@ -1,7 +1,7 @@
 # ADR-230: A bag to open
 
 - **Date**: 2027-01-02
-- **Status**: Proposed
+- **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-225](ADR-225-a-tower-without-a-top.md) (D4, D5, D9)
 - **Scope**: `contracts/`, `engine/Carbon.Items`, `engine/Carbon.Economy`, `server/`, `app/`, `resources/config/`
 
