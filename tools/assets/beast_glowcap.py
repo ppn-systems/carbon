@@ -12,7 +12,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from rig_shapes import Rig, hull, key, loop, once, pivots, pose  # noqa: E402
+from rig_shapes import Rig, gestures, hull, key, loop, once, pivots, pose  # noqa: E402
 
 
 def brute():
@@ -178,7 +178,9 @@ def brute():
         s.poly("tail", [(tip - 1.8, -3), (tip + 1.4, -3), (tip + 1.4, 1)], "$barkDark", "$outline", 0.7)
     s.solid("tail", [(-10, -31), (-6, -35.5), (0, -34), (1, -30), (-5, -28)], "$moss", "$mossLight", width=0.7)
 
-    rig.clips = brute_clips()
+    rig.clips = brute_clips() | gestures(
+        ("roll_shoulders", "look_round"), ("body", "armFront", "armBack", "tail", "cape", "head", "headgear"),
+        head=("head", "headgear"), legs=("legLeft", "legRight"))
     return rig
 
 
@@ -363,7 +365,9 @@ def drifter():
     motes(s, [(-17, -17, 1.4), (13, -38, 1.2), (16, -17, 0.9), (-16, -41, 0.9)])
     cloud(s, 18, -27, 1.0)
 
-    rig.clips = drifter_clips()
+    rig.clips = drifter_clips() | gestures(
+        ("fold_wing", "look_round"), ("body", "armFront", "armBack", "tail", "legLeft", "legRight", "aura", "head",
+                                      "headgear"), head=("head", "headgear"))
     return rig
 
 

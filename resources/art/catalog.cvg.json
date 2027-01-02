@@ -430,6 +430,14 @@
       "level": 38,
       "accentColor": "#CBD5E1",
       "file": "monsters/gloom_snapper.cvg.json"
+    },
+    {
+      "archetypeId": 149,
+      "id": "pale_wader",
+      "title": "Pale Wader",
+      "level": 40,
+      "accentColor": "#E2E8F0",
+      "file": "monsters/pale_wader.cvg.json"
     }
   ],
   "npcs": [

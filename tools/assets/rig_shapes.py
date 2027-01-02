@@ -222,3 +222,48 @@ class Rig:
 
 def pivots(**bones):
     return {name: {"x": x, "y": y} for name, (x, y) in bones.items()}
+
+
+def gestures(acts, upper, head=(), legs=()):
+    """The build's shared gestures and small acts, written for a rig whose bones are not where the build expects them.
+
+    A rig's own clip of a gesture's name wins over the build's. These only slide the parts together, so that a neck, a
+    jaw or a limb borrowed from another bone stays on its body. `upper` are all bones above the feet, `head` those of
+    them that also bow and start back by themselves.
+    """
+    trunk, skull, feet = " ".join(b for b in upper if b not in head), " ".join(head), " ".join(legs)
+
+    def at(t, dx=0.0, dy=0.0, hx=0.0, hy=0.0, squat=None, tip=None, ease=None):
+        bones = {}
+        if trunk:
+            bones[trunk] = pose(dx, dy)
+        if skull:
+            bones[skull] = pose(dx + hx, dy + hy)
+        if feet:
+            bones[feet] = pose(dx * 0.3, sy=squat)
+        if tip is not None:
+            bones["root"] = pose(rot=tip)
+        return key(t, bones, ease)
+
+    def fall(sign):
+        return once(1.0, [
+            at(0, tip=0),
+            at(0.32, dy=2.0, hy=1.0, squat=0.82, tip=sign * 6, ease="in"),
+            at(0.66, dy=1.0, hy=1.0, squat=0.92, tip=sign * 48),
+            at(1, tip=sign * 90),
+        ])
+
+    out = {
+        "hurt_front": once(0.28, [at(0, dx=-3.2, dy=1.2, hx=-1.8, hy=0.6, squat=0.93), at(0.45, dx=-1.4, dy=0.4, hx=-0.6), at(1)]),
+        "hurt_back": once(0.28, [at(0, dx=3.2, dy=1.4, hx=1.8, hy=1.2, squat=0.93), at(0.45, dx=1.4, dy=0.4, hx=0.6), at(1)]),
+        "fallen_front": fall(-1),
+        "fallen_back": fall(1),
+        "notice": once(0.35, [at(0), at(0.3, dy=0.8, hy=0.4, squat=0.96), at(0.62, dy=-1.6, hy=-1.4), at(1)]),
+        "give_up": once(0.7, [at(0), at(0.38, dy=-0.6, hy=-0.8), at(1, dy=1.0, hy=2.6)]),
+        "weary": loop(1.6, [at(0, dy=1.2, hy=2.4), at(0.5, dy=2.0, hy=3.2, squat=0.97), at(1, dy=1.2, hy=2.4)]),
+        "glad": once(0.9, [at(0), at(0.27, dy=-3.5, hy=-1.0), at(0.45), at(0.63, dy=-2.5), at(1)]),
+    }
+    first, second = acts
+    out[first] = once(1.8, [at(0), at(0.3, hx=1.6, hy=-0.6), at(0.55, hx=1.6), at(0.8, hx=-1.4, hy=-0.4), at(1)])
+    out[second] = once(1.6, [at(0), at(0.3, dy=1.2, hy=0.8, squat=0.97), at(0.7, dy=1.2, hy=0.8, squat=0.97), at(1)])
+    return out

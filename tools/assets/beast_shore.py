@@ -6,13 +6,14 @@ pale wader is a tall, thin bird with no eyes and a beak like a lance. The script
 resources/art/monsters/gloom_snapper.cvg.json and pale_wader.cvg.json whole.
 """
 
+import math
 import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from rig_shapes import Rig, arc, hull, key, loop, once, pivots, pose  # noqa: E402
+from rig_shapes import Rig, arc, gestures, hull, key, loop, once, pivots, pose  # noqa: E402
 
 # The bones a hidden snapper puts away; the fin (`tail`) and the silt (`cape`) are all that it leaves.
 SNAPPER_BODY = ("root", "legLeft", "legRight", "body", "head", "headgear", "armBack", "armFront", "aura")
@@ -156,7 +157,9 @@ def snapper():
     s.line("armBack", 32.5, -11, 32, -6, 0.8, "$shell")
     s.solid("legRight", [(-16, -16), (-11, -18), (-9, -12), (-13, -8), (-17, -11)], *shell, width=0.9)
 
-    rig.clips = snapper_clips()
+    rig.clips = gestures(
+        ("sniff", "stretch"), ("body", "head", "headgear", "armBack", "armFront", "tail", "legLeft", "legRight"),
+        head=("head", "headgear", "armBack", "armFront")) | snapper_clips()
     return rig
 
 
@@ -223,8 +226,187 @@ def snapper_clips():
         frame(0.82, lift=1, sx=1.08, sy=0.92, gape=0.1, fin=(0, 0, 6), flip=-8, silt=0.7),
         frame(1),
     ], blend=0.0)
-    return {"idle": idle, "walk": walk, "attack": bite, "hidden": hidden, "emerge": emerge}
+    # A boulder does not topple: it slumps where it is, jaw slack and fin over.
+    def slump(sign):
+        return once(1.0, [
+            frame(0),
+            frame(0.32, lift=-1.5, gape=0.55, fin=(0, 0, sign * 12), flip=12, ease="in"),
+            frame(0.66, lift=2.0, sx=1.06, sy=0.86, gape=0.2, fin=(0, 2, sign * 34), flip=30),
+            frame(1, lift=2.6, sx=1.12, sy=0.76, gape=0.34, fin=(0, 4, sign * 52), flip=42),
+        ])
+
+    return {"idle": idle, "walk": walk, "attack": bite, "hidden": hidden, "emerge": emerge,
+            "fallen_front": slump(-1), "fallen_back": slump(1)}
+
+
+# The neck of the profile turns about its base; the head goes where the end of the neck goes.
+NECK_BASE = (4.0, -36.0)
+NECK_END = (8.0, -52.0)
+
+
+def wader():
+    rig = Rig(
+        "pale_wader", build="person", designHeight=56.0, worldHeight=60.0, impactMaterial="flesh", arrival="leap",
+        deathStyle="topple", headTopOffset=56.0, accentColor="#E2E8F0",
+        # Front and back: the neck on `head`, the head on `headgear`, both wings on `aura`. Profile: the neck on
+        # `armFront`, the head on `armBack`, the near wing on `cape`, so that a thrust goes forward there and down here.
+        bonePivots=pivots(root=(0, 0), legLeft=(-4, -28), legRight=(4, -28), body=(0, -32), head=(0, -38),
+                          headgear=(0, -50), armFront=NECK_BASE, armBack=NECK_END, cape=(3, -36), tail=(-6, -32),
+                          aura=(0, -36)),
+        sideBonePivots=pivots(legLeft=(-2, -28), legRight=(1, -28), tail=(-9, -34)),
+        palette={
+            "outline": "#232A40", "plume": "#D9DAE2", "plumeLight": "#FBFBF6", "plumeDark": "#9AA0BA",
+            "quill": "#5D6788", "leg": "#A7A3B8", "legDark": "#6D6A86", "beak": "#D8C3A0", "beakLight": "#F2E6CC",
+            "beakDark": "#9C7E66", "blood": "#8E2F3E", "skin": "#C9B9C4",
+        },
+        markers={"crown": {"x": 0, "y": -59}},
+    )
+    rig.shadow(11, 2.8)
+    plume = ("$plume", "$plumeLight", "$plumeDark")
+
+    def leg(view, bone, top, knee, foot, colour, toes):
+        view.bar(bone, top[0], top[1], knee[0], knee[1], 2.4, colour, "$outline", 0.8)
+        view.bar(bone, knee[0], knee[1], foot[0], foot[1], 1.8, colour, "$outline", 0.8)
+        view.oval(bone, knee[0], knee[1], 1.6, 1.8, colour, "$outline", 0.7)
+        for tx, ty in toes:
+            view.bar(bone, foot[0], foot[1], foot[0] + tx, foot[1] + ty, 1.1, colour, "$outline", 0.6)
+
+    def thigh(view, bone, x, y):
+        view.solid(bone, [(x - 2.6, y - 4), (x + 2.6, y - 4), (x + 1.2, y + 4), (x - 1.2, y + 4)], *plume, width=0.8)
+
+    # ---- front and back ----
+    for view, behind in ((rig.front, False), (rig.back, True)):
+        for s, bone in ((-1, "legLeft"), (1, "legRight")):
+            leg(view, bone, (s * 4, -28), (s * 6.5, -15), (s * 4.5, -0.8), "$leg",
+                ((s * 4.5, 0.6), (-s * 0.5, 1.4), (-s * 3, 0.4)))
+            thigh(view, bone, s * 4.2, -27)
+        # Trailing plumes behind.
+        for x, y in ((-3.5, -17), (0, -13), (3.5, -18)):
+            view.solid("tail", [(x - 1.8, -29), (x + 1.8, -29), (x * 1.4, y)], "$plumeDark", "$plume", width=0.7)
+        view.solid("body", [(-6, -40), (6, -40), (8, -33), (5, -26), (0, -24), (-5, -26), (-8, -33)], *plume,
+                   width=1.0)
+        # Wings folded along the flanks, long and dark at the tips.
+        for s in (-1, 1):
+            view.solid("aura", hull([(s * 4, -40), (s * 10.5, -41), (s * 13, -31), (s * 11, -23), (s * 6, -29)]), *plume,
+                       width=0.9)
+            view.poly("aura", hull([(s * 12.6, -30), (s * 8.5, -27), (s * 13.5, -15)]), "$quill", "$outline", 0.7)
+        if behind:
+            view.line("body", 0, -39, 0, -26, 0.9, "$plumeDark")
+            for y in (-35, -31):
+                view.line("body", -4, y, 0, y + 2, 0.8, "$plumeDark")
+                view.line("body", 4, y, 0, y + 2, 0.8, "$plumeDark")
+            view.solid("head", [(-2, -51), (2, -51), (2.8, -38), (-2.8, -38)], *plume, width=0.9)
+            for s in (-1, 1):
+                view.solid("headgear", hull([(s * 2, -55), (s * 9, -60), (s * 4, -51)]), "$quill", width=0.7)
+            view.solid("headgear", [(-4.6, -55), (0, -58), (4.6, -55), (5, -50), (0, -47), (-5, -50)], *plume,
+                       width=0.9)
+            view.solid("headgear", [(-1.4, -56), (1.4, -56), (0.4, -63)], "$quill", width=0.7)
+        else:
+            view.solid("body", [(-3.5, -38), (3.5, -38), (2, -29), (-2, -29)], "$plumeLight", outline=None)
+            view.solid("head", [(-2, -51), (2, -51), (2.8, -38), (-2.8, -38)], *plume, width=0.9)
+            for s in (-1, 1):
+                view.solid("headgear", hull([(s * 2, -56), (s * 9.5, -61), (s * 4.6, -52)]), "$quill", width=0.7)
+            view.solid("headgear", [(-4.6, -55.5), (0, -58.5), (4.6, -55.5), (5.6, -50.5), (2.6, -46), (-2.6, -46),
+                                    (-5.6, -50.5)], *plume, width=0.9)
+            # No eyes: two shallow hollows grown over.
+            for s in (-1, 1):
+                view.line("headgear", s * 1.2, -52.6, s * 3.6, -53.2, 1.1, "$skin")
+            # The beak, seen down its length.
+            view.solid("headgear", [(-2.9, -51), (2.9, -51), (0.9, -31), (-0.9, -31)], "$beak", "$beakLight",
+                       "$beakDark", width=0.9)
+            view.poly("headgear", [(-1.3, -36), (1.3, -36), (0, -27.5)], "$blood", "$outline", 0.6)
+
+    # ---- profile, facing east ----
+    s = rig.side
+    leg(s, "legLeft", (-2, -28), (-7, -16), (-4, -0.8), "$legDark", ((5, 0.8), (3.4, 1.4), (-3, 0.6)))
+    for x, y, x2, y2 in ((-9, -34, -19, -22), (-8, -31, -15, -16), (-10, -36, -20, -30)):
+        s.solid("tail", [(x, y - 2), (x + 2, y + 2), (x2, y2)], "$plumeDark", "$plume", width=0.7)
+    s.solid("body", [(-10, -35), (-4, -41), (5, -41), (9, -35), (6, -28), (-2, -26), (-9, -29)], *plume, width=1.0)
+    leg(s, "legRight", (1, -28), (-3, -15), (2, -0.8), "$leg", ((6, 0.8), (4, 1.4), (-3, 0.6)))
+    thigh(s, "legRight", 0.6, -27)
+    # The near wing, folded to a long point.
+    s.solid("cape", [(-6, -38.5), (2, -40), (6, -35), (1, -30), (-12, -30)], *plume, width=0.9)
+    s.poly("cape", [(-6, -33), (-1, -30.5), (-17, -23)], "$quill", "$outline", 0.7)
+    s.line("cape", -8, -34, 1, -35, 0.8, "$plumeDark")
+    # The neck, an S in two lengths.
+    s.bar("armFront", 4, -36.5, 10, -43, 4.6, "$plume", "$outline", 0.9)
+    s.bar("armFront", 10, -43, 8, -50.6, 3.8, "$plume", "$outline", 0.9)
+    s.oval("armFront", 10, -43, 2.1, 2.3, "$plume")
+    s.line("armFront", 5, -39, 9, -43, 1.0, "$plumeLight")
+    s.solid("armBack", [(8, -56), (-2, -61), (5, -53)], "$quill", width=0.7)
+    s.solid("armBack", [(5, -55), (9, -57), (12.5, -54.5), (12, -50.5), (7, -49.5), (4.5, -52)], *plume, width=0.9)
+    s.line("armBack", 8, -53.4, 11, -53.6, 1.1, "$skin")
+    s.solid("armBack", [(11.5, -54.6), (28, -47), (27.5, -45.8), (11, -50.6)], "$beak", "$beakLight", "$beakDark",
+            width=0.9)
+    s.poly("armBack", [(24, -48.9), (31, -44.4), (23.4, -46.4)], "$blood", "$outline", 0.6)
+
+    rig.clips = wader_clips() | gestures(
+        ("look_round", "shift_weight"), ("body", "head", "headgear", "armBack", "armFront", "cape", "aura", "tail"),
+        head=("headgear", "armBack"), legs=("legLeft", "legRight"))
+    return rig
+
+
+def wader_clips():
+    def frame(t, body=(0, 0, 0), neck=0.0, stretch=1.0, nod=0.0, front=(0, 0, 1.0), flare=1.0, legs=(0, 0),
+              lift=(0, 0), tail=0.0, ease=None):
+        # `neck` turns the neck of the profile, `stretch` lengthens it and `nod` turns the head on its end; `front` is the
+        # drop of neck and head and the growth of the beak as the front view sees a thrust.
+        dx, dy, rot = body
+        end = (NECK_END[0] - NECK_BASE[0], NECK_END[1] - NECK_BASE[1])
+        a = math.radians(neck)
+        moved = (end[0] * stretch * math.cos(a) - end[1] * stretch * math.sin(a),
+                 end[0] * stretch * math.sin(a) + end[1] * stretch * math.cos(a))
+        return key(t, {
+            "body": pose(dx, dy, rot),
+            "armFront": pose(dx, dy, neck, stretch, stretch),
+            "armBack": pose(dx + moved[0] - end[0], dy + moved[1] - end[1], nod),
+            "cape": pose(dx, dy, rot - (flare - 1) * 60, flare, 1),
+            # The front neck stretches or shortens so that it always reaches the head.
+            "head": pose(0, dy, 0, 1, max(0.15, 1 - front[1] / 12)),
+            "headgear": pose(0, dy + front[1], 0, front[2] * 1.0, front[2]),
+            "aura": pose(0, dy, 0, flare, 1),
+            "tail": pose(dx, dy, tail),
+            "legLeft": pose(0, lift[0], legs[0]),
+            "legRight": pose(0, lift[1], legs[1]),
+        }, ease)
+
+    idle = loop(3.0, [
+        frame(0),
+        frame(0.35, body=(0, 0.5, 0), neck=4, nod=5, front=(0.5, 0.9, 1.0), tail=4),
+        frame(0.55, body=(0, 0.6, 0), neck=8, nod=14, front=(1.2, 2.2, 1.02), tail=2),
+        frame(0.75, body=(0, 0.2, 0), neck=-2, nod=-4, tail=-3),
+        frame(1),
+    ])
+    # A slow high step, the head going out ahead of each.
+    def step(t, swing, up_l, up_r, bob, neck):
+        return frame(t, body=(0, bob, 0), neck=neck, nod=-neck * 0.6, front=(bob * 0.4, bob * 0.6, 1.0),
+                     legs=(swing, -swing), lift=(up_l, up_r), tail=swing * 0.3)
+
+    walk = loop(1.1, [
+        step(0, 13, 0, 0, 0.8, 10),
+        step(0.25, 1, 0, -5.5, -1.0, -4),
+        step(0.5, -13, 0, 0, 0.8, 10),
+        step(0.75, -1, -5.5, 0, -1.0, -4),
+        step(1, 13, 0, 0, 0.8, 10),
+    ], stride=36)
+    # The neck coils, and the beak goes out like a spear.
+    thrust = once(0.75, [
+        frame(0),
+        frame(0.24, body=(-1.5, 0.5, -3), neck=-18, stretch=0.92, nod=4, front=(-2, -4, 0.9), flare=1.12, tail=8),
+        frame(0.46, body=(-3, 1, -7), neck=-34, stretch=0.86, nod=10, front=(-4, -8, 0.82), flare=1.3, legs=(8, -6),
+              tail=16),
+        # Between the coil and the thrust the head rides the arc of the neck, not the straight line under it.
+        frame(0.515, body=(1, 2, 3.5), neck=20, stretch=1.1, nod=-4, front=(1, 3, 1.07), flare=1.2, legs=(-3, 5)),
+        frame(0.57, body=(5, 3, 14), neck=72, stretch=1.35, nod=-18, front=(6, 14, 1.32), flare=1.1, legs=(-12, 14),
+              tail=-14, ease="out"),
+        frame(0.72, body=(4, 2.6, 12), neck=66, stretch=1.3, nod=-16, front=(5.4, 12.5, 1.28), flare=1.05,
+              legs=(-9, 12), tail=-10),
+        frame(0.86, body=(2, 1.3, 6), neck=33, stretch=1.15, nod=-8, front=(2.7, 6.2, 1.14), tail=-5),
+        frame(1),
+    ], marks=(0.46, 0.57, 0.72))
+    return {"idle": idle, "walk": walk, "attack": thrust}
 
 
 if __name__ == "__main__":
     snapper().write()
+    wader().write()
