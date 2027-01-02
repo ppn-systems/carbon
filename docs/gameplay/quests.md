@@ -43,6 +43,16 @@ The question of a choice is `quest.choice.<choice>.ask`, with the options `quest
 
 Any of these keys may have a form for an answer already given, by the suffix `.<choice>_1` or `.<choice>_2`. `QuestText` takes the form that fits the character's answers, the latest choice first, and the plain key otherwise. A page may exist only in the two forms of one choice, where that answer is always given by then.
 
+### Pictures
+
+The words of the scene and the choice are the screenshot tool's own: the shipped story has none yet.
+
+| State | 960×540, English | 960×540, Vietnamese | 1920×1080, English | 1920×1080, Vietnamese |
+| :--- | :--- | :--- | :--- | :--- |
+| Letter | ![letter, small window, en](../screenshots/447-a-window-that-tells/letter-small-en.png) | ![letter, small window, vi](../screenshots/447-a-window-that-tells/letter-small-vi.png) | ![letter, usual window, en](../screenshots/447-a-window-that-tells/letter-usual-en.png) | ![letter, usual window, vi](../screenshots/447-a-window-that-tells/letter-usual-vi.png) |
+| Scene | ![scene, small window, en](../screenshots/447-a-window-that-tells/scene-small-en.png) | ![scene, small window, vi](../screenshots/447-a-window-that-tells/scene-small-vi.png) | ![scene, usual window, en](../screenshots/447-a-window-that-tells/scene-usual-en.png) | ![scene, usual window, vi](../screenshots/447-a-window-that-tells/scene-usual-vi.png) |
+| Choice | ![choice, small window, en](../screenshots/447-a-window-that-tells/choice-small-en.png) | ![choice, small window, vi](../screenshots/447-a-window-that-tells/choice-small-vi.png) | ![choice, usual window, en](../screenshots/447-a-window-that-tells/choice-usual-en.png) | ![choice, usual window, vi](../screenshots/447-a-window-that-tells/choice-usual-vi.png) |
+
 ## Words
 
 A thing is called what the game calls it: goals, texts, hints, notices and tips use the names of the item, monster, structure, biome and world lines, in both languages. Skyhaven is "Vân Thành" and the Overworld "Hạ Giới" in Vietnamese. A key is written as its `{key_…}` placeholder. `WordingTests` holds this.
