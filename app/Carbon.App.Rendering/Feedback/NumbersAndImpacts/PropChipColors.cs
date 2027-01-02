@@ -6,6 +6,7 @@ using Carbon.App.VectorArt;
 using Carbon.App.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 
 namespace Carbon.App.Rendering.Feedback.NumbersAndImpacts;
@@ -24,6 +25,15 @@ internal sealed class PropChipColors(IVectorArtLibrary? art)
 
     private readonly ColorRgba[] _colours = new ColorRgba[256 * Picks];
     private readonly bool[] _known = new bool[256];
+
+    private int _palette;
+
+    /// <summary>Gives the great rock's chips the colours of the kind of mine it stands in (ADR-228 D1).</summary>
+    public void UseMine(MineKind mine)
+    {
+        _palette = (int)mine;
+        _known[(byte)MapPropKind.GreatRock] = false;
+    }
 
     /// <summary>Takes the colours from <paramref name="art"/> from now on, as after the art was loaded again.</summary>
     public void UseArt(IVectorArtLibrary? art)
@@ -73,7 +83,8 @@ internal sealed class PropChipColors(IVectorArtLibrary? art)
         }
 
         Span<float> areas = stackalloc float[Picks];
-        Take(prop.GroundBodies[0][0], colours, areas);
+        CompiledVectorShape[][] bodies = prop.GroundBodies[0];
+        Take(bodies[kind == MapPropKind.GreatRock ? _palette % bodies.Length : 0], colours, areas);
         if (prop.HasCanopy && prop.CanopyCrowns.Length > 0)
         {
             Take(prop.CanopyCrowns[0][0], colours, areas);

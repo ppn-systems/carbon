@@ -627,6 +627,15 @@ def boat_wash(n):
     return dense(water, 1.5)
 
 
+def rock_split(n):
+    """A great rock splitting: a dry crack, the two halves groaning apart, then chips that patter down."""
+    crack = noise(n) * env(n, 0.001, 0.02) * 2.0 + clicks(n, 4, 900, 4000, 0.02, 0.12) * 1.5
+    thud = tone(glide(n, 120, 45)) * env(n, 0.004, 0.16) * 1.6
+    groan = muffled(n, 90, 420) * env(n, 0.03, 0.22) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t_of(n))) * 5
+    chips = clicks(n, 14, 700, 3200, 0.012, 0.75) * swell(n, 0.35)
+    return dense(crack + thud + groan + chips, 1.9)
+
+
 # Path under resources/audio -> (length in seconds, builder of the samples).
 ACTS = {}
 for name, takes, length, clip in (
@@ -638,6 +647,7 @@ for name, takes, length, clip in (
         ("world/charge_fuse", 1, 3.00, charge_fuse),
         ("world/charge_fuse_long", 1, 4.00, charge_fuse),
         ("world/charge_blast", 2, 1.90, charge_blast),
+        ("world/rock_split", 1, 0.90, rock_split),
         ("systems/craft_done", 1, 0.50, craft_done),
         ("systems/smelt_done", 1, 0.60, smelt_done),
         ("world/mount_call", 2, 0.60, mount_call),

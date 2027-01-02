@@ -13,7 +13,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Application.World.Blasts;
 
 /// <summary>
-/// What a charge does to stone (ADR-228 D6): the rock, ore and stalagmites in reach whose tier it has, each once, the
+/// What a charge does to stone (ADR-228 D6): the rock, ore, great rocks and stalagmites in reach whose tier it has, each once, the
 /// nearest first and at most <see cref="MostRocks"/> of them. A motherlode loses at most half a stage, and only to a
 /// thrower who is still there to join its crew. Nothing else that stands is touched. Call under the world lock.
 /// </summary>
@@ -39,7 +39,8 @@ internal sealed class BlastRocks(
     private static bool IsStone(MapPropKind kind) => kind is
         MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.StalagmiteSpire or MapPropKind.CopperVein or
         MapPropKind.IronVein or MapPropKind.SilverVein or MapPropKind.GoldVein or MapPropKind.CoalDeposit or
-        MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal or MapPropKind.EmberiteVein or MapPropKind.Motherlode;
+        MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal or MapPropKind.EmberiteVein or MapPropKind.Motherlode or
+        MapPropKind.GreatRock;
 
     // Keeps the nearest few in order; a motherlode covers the tiles round its own and is as near as the nearest of them.
     private int Find(PlayerState? thrower, Vector2 at, ItemChargeConfig charge, Span<Rock> found)

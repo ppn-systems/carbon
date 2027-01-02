@@ -212,6 +212,7 @@ sfx/world/loot_item_3.ogg | Juhani Junkala | https://opengameart.org/content/512
 sfx/world/mount_call_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/mount_call_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/rain_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+sfx/world/rock_split.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/splash_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/splash_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/step_grass_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized

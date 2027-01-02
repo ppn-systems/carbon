@@ -178,6 +178,7 @@ internal static class WorldFeaturesAssembly
         OutpostPlaces = built.Outpost.Places,
         SeaWatches = built.Sea.Watches,
         MotherlodePacks = built.Hand.Motherlodes.Packs,
+        GreatRocks = built.Hand.GreatRocks,
         MotherlodeRegrowth = built.Hand.Motherlodes.Regrowth,
         CryptRefill = built.Treasure.CryptRefill,
         Damage = built.Action.Damage,

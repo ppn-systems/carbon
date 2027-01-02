@@ -185,6 +185,18 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Great rocks: what one holds against two ore veins (ADR-228 D3)");
+        Line(md, $"");
+        Line(md, $"Sale value of what a rock holds besides its stone, a monster counted as the ore given when none can come. An ore vein is the mean of the band's veins in the kind of mine where that is least. A miner who seeks rocks out breaks {p.GreatRocksPerHour:0} an hour of mining; the rough gems from them stay under {GreatRockRewardModel.GemLimit:0} an hour.");
+        Line(md, $"");
+        Line(md, $"| From tier | Rock | Two ore veins | Rocks an hour | Rough gems an hour |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: |");
+        foreach (GreatRockRow g in data.GreatRocks)
+        {
+            Line(md, $"| {g.MinTier} | {g.TableWorth:0.0} | {g.TwoOreRolls:0.0} | {g.RocksPerHour:0} | {g.GemsPerHour:0.00} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)");
         Line(md, $"");
         Line(md, $"| Event | Tokens | Kills per hour | Hours |");

@@ -13,7 +13,8 @@
         "CopperVein": 28,
         "IronVein": 20,
         "CrystalCluster": 8,
-        "Boulder": 14
+        "Boulder": 10,
+        "GreatRock": 4
       }
     },
     {
@@ -25,7 +26,8 @@
         "SilverVein": 16,
         "GoldVein": 12,
         "CrystalCluster": 12,
-        "Boulder": 14
+        "Boulder": 10,
+        "GreatRock": 4
       }
     },
     {
@@ -37,7 +39,8 @@
         "EmberiteVein": 18,
         "CrystalCluster": 16,
         "BasaltPillar": 12,
-        "Boulder": 12
+        "Boulder": 8,
+        "GreatRock": 4
       }
     }
   ],

@@ -3,6 +3,8 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
@@ -12,6 +14,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -173,6 +176,40 @@ public sealed class ChargeWorldTests
             f.Broken(3, 0).Should().BeTrue();
             return f.H.World.GroundLootItemIds.Count();
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AGreatRock_PaysOnce_AndWhatItHoldsComes(bool twoCharges)
+    {
+        Fixture f = new("iron_charge", WithOneThingInEveryGreatRock);
+        f.Lay(MapPropKind.GreatRock, 3, 0);
+        PlayerState other = f.Join(new Vector2(0f, Tile));
+
+        f.ThrowAt(3, 0);
+        if (twoCharges)
+        {
+            f.ThrowAt(other, 3, 0);
+        }
+
+        f.H.Step(Burnt);
+
+        f.Broken(3, 0).Should().BeTrue();
+        f.Lying(f.H.Rules.ItemCatalog.ResolveId("mana_crystal")).Should().Be(9);
+    }
+
+    [Fact]
+    public void AGreatRockAboveItsTier_Stands()
+    {
+        Fixture f = new("small_charge", WithOneThingInEveryGreatRock);
+        f.Lay(MapPropKind.GreatRock, 3, 0);
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.Untouched(3, 0).Should().BeTrue();
+        f.Lying(f.H.Rules.ItemCatalog.ResolveId("mana_crystal")).Should().Be(0);
     }
 
     [Fact]
@@ -370,6 +407,18 @@ public sealed class ChargeWorldTests
         f.Left().Should().Be(5);
     }
 
+    private static AuthoritativeWorldDependencies WithOneThingInEveryGreatRock(AuthoritativeWorldDependencies dependencies)
+    {
+        JsonNode treasure = JsonNode.Parse(
+            ShippedDocuments.Read("treasure.json"), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip })!;
+        foreach (JsonNode? band in treasure["greatRocks"]!["bands"]!.AsArray())
+        {
+            band!["contents"] = JsonNode.Parse("""[{ "weight": 1, "item": "mana_crystal", "quantity": 9 }]""");
+        }
+
+        return dependencies with { Economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", treasure.ToJsonString()))) };
+    }
+
     private sealed class Fixture
     {
         private readonly ushort _item;
@@ -404,6 +453,8 @@ public sealed class ChargeWorldTests
             other.Inventory.SetSlot(0, new ItemSlot(_item, 5));
             return other;
         }
+
+        public int Lying(uint item) => this.H.World.LyingLoot.Entries.Where(e => e.Item.ItemId == item).Sum(e => e.Item.Quantity);
 
         public void ThrowAt(int tileX, int tileY) => this.ThrowAt(this.H.Player, tileX, tileY);
 
