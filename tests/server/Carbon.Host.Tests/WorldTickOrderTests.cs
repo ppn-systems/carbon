@@ -60,6 +60,7 @@ public sealed class WorldTickOrderTests
         "world-boss-claims",
         "world-boss-status",
         "motherlode-packs",
+        "great-rocks",
         "outposts",
         "sea-places",
         "spawned-monsters",
