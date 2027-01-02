@@ -81,6 +81,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public ILightningSession Lightning => _parts.Services.Lightning;
 
     /// <inheritdoc/>
+    public IChargeSession Charges => _parts.Services.Charges;
+
+    /// <inheritdoc/>
     public IWorldBossSession WorldBoss => _parts.Services.WorldBoss;
 
     /// <inheritdoc/>

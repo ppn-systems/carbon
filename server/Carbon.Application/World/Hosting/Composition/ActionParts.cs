@@ -48,9 +48,15 @@ internal sealed class ActionParts
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
             built.Ground.Tables, built.Character.DerivedStats, held, built.Character.CombatAnnouncer, built.Ground.Simulation, built.Ground.BagReplicator);
+        BlastParts blasts = new(built, toll, held);
+        this.Blasts = blasts.Step;
         ConsumableUseService consumables = new(
             built.Environment.Meals,
-            new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held, built.Dependencies.TickRate),
+            new ThrownItemUse(
+                new FireworkLaunch(
+                    built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held,
+                    built.Dependencies.TickRate),
+                blasts.Throw),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(
@@ -111,6 +117,8 @@ internal sealed class ActionParts
     }
 
     internal PrimaryAction Actions { get; }
+
+    internal Blasts.BlastStep Blasts { get; }
 
     internal Combat.Damage.PlayerDamage Damage { get; }
 

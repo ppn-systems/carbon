@@ -81,6 +81,9 @@ public interface IWorldTerrainView
     /// <summary>Gets the lightning feature.</summary>
     ILightningSession Lightning { get; }
 
+    /// <summary>Gets the charges that burn (ADR-228).</summary>
+    IChargeSession Charges { get; }
+
     /// <summary>Gets the world boss feature.</summary>
     IWorldBossSession WorldBoss { get; }
 }

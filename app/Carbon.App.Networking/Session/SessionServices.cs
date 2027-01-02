@@ -82,6 +82,8 @@ internal sealed class SessionServices
 
     public LightningSession Lightning { get; }
 
+    public ChargeSession Charges { get; }
+
     public SessionServices(SessionCore core, SessionCarried carried)
     {
         ArgumentNullException.ThrowIfNull(core);
@@ -148,5 +150,6 @@ internal sealed class SessionServices
         this.Rift = rift;
         this.Travel = new TravelSession(() => outbox.Ready, () => core.World.Id, feedback.Notify, ActAtTile);
         this.Lightning = new LightningSession(core.WorldTime, core.Clock);
+        this.Charges = new ChargeSession(core.WorldTime, core.Clock);
     }
 }

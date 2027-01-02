@@ -27,6 +27,7 @@ internal sealed class QuietFeatures :
     ITreasureSession,
     IDefenceSession,
     ILightningSession,
+    IChargeSession,
     IWorldBossSession,
     IDeathSession,
     ISeasonSession,
@@ -70,6 +71,8 @@ internal sealed class QuietFeatures :
     int ILightningSession.Copy(Span<LightningView> destination) => 0;
 
     (uint Count, Vector2 Position) ILightningSession.Landed() => default;
+
+    int IChargeSession.Copy(Span<ChargeView> destination) => 0;
 
     WorldBossView IWorldBossSession.View => default;
 

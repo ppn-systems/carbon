@@ -43,7 +43,7 @@ public static class ItemUseRules
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(foods);
         return itemId != 0U && items.Rules.Items.TryGet(itemId, out ItemArchetype? item) &&
-            item.Category == ItemCategory.Consumable && item.Firework == 0 && !foods.TryGet(items, itemId, out _);
+            item.Category == ItemCategory.Consumable && item.Firework == 0 && item.Charge is null && !foods.TryGet(items, itemId, out _);
     }
 
     /// <summary>Gets the seconds the next consumable waits after <paramref name="itemId"/> is used; 0 for none.</summary>

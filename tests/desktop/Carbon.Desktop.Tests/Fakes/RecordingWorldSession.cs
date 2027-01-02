@@ -181,6 +181,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public Carbon.App.Abstractions.World.Exploration.ILightningSession Lightning => QuietFeatures.Instance;
 
+    public Carbon.App.Abstractions.World.Exploration.IChargeSession Charges => QuietFeatures.Instance;
+
     public Carbon.App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
     public bool TryPlant(int tileX, int tileY) => this.Record($"Plant({tileX},{tileY})");

@@ -433,6 +433,8 @@ public sealed class ShotTests
 
         public App.Abstractions.World.Exploration.ILightningSession Lightning => null!;
 
+        public App.Abstractions.World.Exploration.IChargeSession Charges => null!;
+
         public App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => null!;
 
         public IReadOnlyList<RemoteEntityView> RemoteEntities => this.Count == 0 ? [] : shots;

@@ -179,6 +179,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.App.Abstractions.Sess
 
     public Carbon.App.Abstractions.World.Exploration.ILightningSession Lightning => QuietFeatures.Instance;
 
+    public Carbon.App.Abstractions.World.Exploration.IChargeSession Charges => QuietFeatures.Instance;
+
     public Carbon.App.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
     public Carbon.App.Abstractions.World.Activities.ISeasonSession Season => QuietFeatures.Instance;
