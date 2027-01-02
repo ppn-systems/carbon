@@ -1,7 +1,7 @@
 # ADR-231: The one that follows
 
 - **Date**: 2027-01-02
-- **Status**: Proposed
+- **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-227](ADR-227-a-world-under-the-mines.md) (D10: a ninth species)
 - **Scope**: `contracts/`, `engine/Carbon.AI`, `engine/Carbon.Creatures`, `engine/Carbon.Combat`, `server/`, `app/`, `resources/`
 

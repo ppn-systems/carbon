@@ -2,6 +2,7 @@
 
 - **Date**: 2027-01-02
 - **Status**: Accepted (by the owner on 2027-01-02)
+- **Amended by**: [ADR-231](ADR-231-the-one-that-follows.md) (D10)
 - **Amends**: [ADR-076](ADR-076-procedural-cave-entrances-and-underground-caverns.md) (D1, D2), [ADR-194](ADR-194-mines-worth-the-way-down.md) (D1: a mine gains a shaft), [ADR-214](ADR-214-land-made-ahead.md) (D1)
 - **Scope**: `contracts/`, `engine/`, `server/`, `app/`, `resources/`, `tools/`
 
