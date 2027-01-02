@@ -12,7 +12,7 @@ namespace Carbon.App.Rendering.Atmospherics.Dread;
 /// <summary>A ring that spreads on still water where nobody is, and a second after it.</summary>
 internal static class RippleSign
 {
-    private const int Dots = 28;
+    private const int Dots = 44;
     private const float RingSeconds = 2.2f;
 
     private static readonly ColorRgba s_ring = new(0xA8, 0xC4, 0xE0, 0xB0);
