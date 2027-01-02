@@ -14,7 +14,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// The challenge tower with sample contents where the server would send them: the keeper's window for a climber at a given
 /// floor, and the arena's display in a fight, in its last seconds, in a rest and with a chest just opened. The heights
-/// repeat the first three of <c>tower.json</c>.
+/// follow the first of <c>tower.json</c> and one as full as its fullest.
 /// </summary>
 internal static class CaptureTowerSample
 {
@@ -37,6 +37,9 @@ internal static class CaptureTowerSample
             Height(catalog, chest, 1, 2, 12, 1, s_firstGems, 1, ["iron_ingot", "rough_gem", "lucky_spin_ticket"]),
             Height(catalog, chest, 11, 16, 36, 2, s_secondGems, 1, ["enchant_scroll_minor", "steel_ingot", "rough_gem", "lucky_spin_ticket"]),
             Height(catalog, chest, 31, 30, 80, 2, s_thirdGems, 2, ["enchant_scroll_minor", "enchant_scroll_greater", "silverthorn_ingot", "rough_gem"]),
+            Height(
+                catalog, chest, 51, 42, 110, 3, s_firstGems, 3,
+                ["enchant_scroll_greater", "enchant_scroll_ancient", "emberite_ingot", "starfall_ingot", "rough_gem", "lucky_spin_ticket", "ruby_2", "topaz_2", "garnet_2"]),
         ];
         bool waits = highest >= 50;
         using TowerChangedEvent status = new()
@@ -100,6 +103,11 @@ internal static class CaptureTowerSample
         foreach (string code in others)
         {
             chest.Add(Stack(catalog, code, 1));
+        }
+
+        foreach (string kind in kinds)
+        {
+            chest.Add(Stack(catalog, $"{kind}_{level}", 1));
         }
 
         return new TowerHeightWire

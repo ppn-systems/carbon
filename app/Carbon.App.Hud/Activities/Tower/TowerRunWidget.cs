@@ -134,11 +134,14 @@ internal sealed class TowerRunWidget
                 : GameText.Format("tower.run.monsters", new TextArg("count", k.Value)));
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, state, new Vector2(panel.X + Pad, panel.Y + 44f), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
 
-        RectangleF bar = TimeBar(viewportWidth, top);
-        string time = _time.Get((view.SecondsLeft, version), static k => GameText.Format(
-            "tower.run.time", new TextArg("minutes", k.Seconds / 60), new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
-        RectangleF clock = new(bar.Right, bar.Center.Y - 9f, TimeW, 18f);
-        UiText.DrawCenteredText(spriteBatch, font, time, in clock, IsHurried(in view) ? UiPalette.DangerText : UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        if (!rest)
+        {
+            RectangleF bar = TimeBar(viewportWidth, top);
+            string time = _time.Get((view.SecondsLeft, version), static k => GameText.Format(
+                "tower.run.time", new TextArg("minutes", k.Seconds / 60), new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
+            RectangleF clock = new(bar.Right, bar.Center.Y - 9f, TimeW, 18f);
+            UiText.DrawCenteredText(spriteBatch, font, time, in clock, IsHurried(in view) ? UiPalette.DangerText : UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        }
 
         UiText.DrawCenteredTruncatedText(
             spriteBatch, font, GameText.Get(askingToLeave ? "tower.leave_confirm" : "tower.leave"), in leave, leave.Width - 12f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);

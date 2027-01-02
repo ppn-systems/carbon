@@ -180,6 +180,21 @@ internal sealed class TowerFloorBanner
     private void DrawGemLight(GeometryBatch batch, in RectangleF cell)
     {
         float breath = this.ReduceMotion ? 0.5f : (MathF.Sin(_age * 4f) * 0.5f) + 0.5f;
+        float turn = this.ReduceMotion ? 0.4f : _age * 0.8f;
+        Vector2 centre = cell.Center;
+        for (int ray = 0; ray < 8; ray++)
+        {
+            (float sin, float cos) = MathF.SinCos(turn + (ray * MathF.Tau / 8f));
+            for (int step = 0; step < 3; step++)
+            {
+                float reach = (cell.Width * 0.62f) + (step * 7f) + (breath * 3f);
+                float size = 5f - step;
+                batch.FillRectangle(
+                    new RectangleF(MathF.Round(centre.X + (cos * reach) - (size * 0.5f)), MathF.Round(centre.Y + (sin * reach) - (size * 0.5f)), size, size),
+                    s_gemLight.WithAlphaFactor(0.9f - (step * 0.25f)));
+            }
+        }
+
         for (int ring = 1; ring <= 3; ring++)
         {
             float grow = (ring * 2f) + (breath * 2f);

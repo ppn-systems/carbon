@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Tower;
@@ -101,6 +102,18 @@ internal static class TowerPillar
             batch.FillRectangle(new RectangleF(left, row.Bottom - 2f, right - left, 2f), ring);
             batch.FillRectangle(new RectangleF(left, row.Y + 2f, 2f, row.Height - 4f), ring);
             batch.FillRectangle(new RectangleF(right - 2f, row.Y + 2f, 2f, row.Height - 4f), ring);
+        }
+    }
+
+    /// <summary>Draws the arrow of a button that steps a floor, in square cells.</summary>
+    public static void DrawArrow(GeometryBatch batch, Vector2 centre, bool up, ColorRgba color)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        for (int line = 0; line < 4; line++)
+        {
+            float width = 4f + (line * 4f);
+            float y = up ? centre.Y - 8f + (line * 4f) : centre.Y + 4f - (line * 4f);
+            batch.FillRectangle(new RectangleF(MathF.Floor(centre.X - (width * 0.5f)), MathF.Floor(y), width, 4f), color);
         }
     }
 

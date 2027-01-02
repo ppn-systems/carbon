@@ -277,19 +277,20 @@ internal sealed class TowerKeeperService(
         {
             TowerHeight height = table.Heights[i];
             int first = items.Count;
-            List<uint> ids = [.. height.SureGems];
+            List<uint> drawn = [];
             foreach (TowerLoot loot in height.Chest)
             {
                 foreach (uint id in loot.Items)
                 {
-                    if (!ids.Contains(id))
+                    if (!drawn.Contains(id))
                     {
-                        ids.Add(id);
+                        drawn.Add(id);
                     }
                 }
             }
 
-            foreach (uint id in ids)
+            // A gem can be both the sure one and a drawn one, and the floors without a sure gem show only the drawn.
+            foreach (uint id in (IEnumerable<uint>)[.. height.SureGems, .. drawn])
             {
                 items.Add(new TowerItemWire { ItemId = (ushort)id });
             }

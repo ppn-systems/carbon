@@ -74,8 +74,8 @@ internal static class CaptureWindowSamples
                 return true;
             case "tower_chosen":
                 hud.TowerWindow.Show(0UL);
-                CaptureTowerSample.Window(world, 30);
-                hud.TowerWindow.Choose(40);
+                CaptureTowerSample.Window(world, 57);
+                hud.TowerWindow.Choose(60);
                 return true;
             case "tower_fight":
             case "tower_last":
