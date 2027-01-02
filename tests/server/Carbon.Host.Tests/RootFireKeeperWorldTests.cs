@@ -35,39 +35,9 @@ public sealed class RootFireKeeperWorldTests(ITestOutputHelper output)
     public async Task AHeroNearALair_MeetsTheKeeper_AndTheFightKeepsTheTickBudget()
     {
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        WorldDirectory directory = TestWorld.CreateDirectoryOfOne(new TestSinks().ToWorldSinks(), d => d with
-        {
-            WorldKind = WorldKind.Dungeon,
-            GeneratorKind = WorldGeneratorKinds.Underworld,
-            ChunkDeltaStore = db.ChunkDeltas,
-            CharacterStore = db.Characters,
-            Creatures = TestCreatures.WithoutWanderers(),
-            Entropy = TestGameplayEntropy.Create(473UL),
-        });
-        AuthoritativeWorld world = directory.DefaultWorld;
-        await world.InitializeFromStoreAsync();
-        (int tileX, int tileY) = FindLair((UnderworldWorldGenerator)world.Features.ChunkWorld.Generator);
-
-        Vector2 lair = new((tileX + 0.5f) * Tile, (tileY + 0.5f) * Tile);
-        DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
-        Guid account = Guid.NewGuid();
-        CharacterRecord hero = new(Guid.NewGuid(), account, "Delver", 1, default, lair.X + (2f * Tile), lair.Y, 100f, 100f, 0, [], createdAt);
-        _ = await db.Accounts.TryCreateAsync(new AccountRecord(account, "delver", "DELVER", new PasswordVerifier(string.Empty), createdAt, false));
-        _ = await db.Characters.TryCreateAsync(hero);
-        directory.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);
-
+        (AuthoritativeWorld world, Vector2 lair, Entity keeper) = await RaiseTheKeeperAsync(db);
         WorldSimulation simulation = world.Simulation;
-        Entity player = Entity.Null;
-        Entity keeper = Entity.Null;
-        for (int i = 0; i < 2000 && keeper == Entity.Null; i++)
-        {
-            world.StepFixedTick();
-            keeper = Keeper(world);
-            await Task.Delay(2);
-        }
-
-        keeper.Should().NotBe(Entity.Null, "the keeper rises at its lair once the workers have found it");
-        player = Hero(world);
+        Entity player = Hero(world);
 
         // The fight: the hero cannot fall, so the keeper goes on striking.
         bool struck = false;
@@ -87,6 +57,76 @@ public sealed class RootFireKeeperWorldTests(ITestOutputHelper output)
 
         struck.Should().BeTrue("the keeper has to attack for the fight to be measured");
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, window.ToString());
+    }
+
+    [Fact]
+    public async Task Keeper_LuredToEachSideOfItsYard_GoesHome()
+    {
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        (AuthoritativeWorld world, Vector2 lair, Entity keeper) = await RaiseTheKeeperAsync(db);
+        WorldSimulation simulation = world.Simulation;
+        Entity player = Hero(world);
+        const float Yard = RootFireKeeper.YardTiles * Tile;
+
+        foreach (Vector2 side in new[] { Vector2.UnitX, Vector2.UnitY, -Vector2.UnitX, -Vector2.UnitY })
+        {
+            // Lured: the hero stays a few steps ahead of it for half a minute, then is far off past the yard.
+            float farthest = 0f;
+            for (int i = 0; i < 1800; i++)
+            {
+                Vector2 at = simulation.Entities.GetTransform(keeper).Position;
+                float ahead = i < 900 ? MathF.Min(Vector2.Dot(at - lair, side) + (5f * Tile), 30f * Tile) : 30f * Tile;
+                Place(simulation, player, lair + (side * ahead));
+                Endure(simulation, player);
+                world.StepFixedTick();
+                farthest = MathF.Max(farthest, Vector2.Distance(simulation.Entities.GetTransform(keeper).Position, lair));
+            }
+
+            farthest.Should().BeGreaterThan(3f * Tile, "it has to be lured out for the walk home to mean anything, to the {0}", side);
+            farthest.Should().BeLessThanOrEqualTo(Yard + Tile, "the keeper follows nobody out of its yard, to the {0}", side);
+            Vector2.Distance(simulation.Entities.GetTransform(keeper).Position, lair)
+                .Should().BeLessThanOrEqualTo(3f * Tile, "it goes home again from the side {0}", side);
+        }
+    }
+
+    private static void Place(WorldSimulation simulation, Entity entity, Vector2 at) =>
+        simulation.Entities.SetTransform(entity, new Transform2D(at));
+
+    // A real underworld with a hero beside a lair, stepped until the keeper has risen there.
+    private static async Task<(AuthoritativeWorld World, Vector2 Lair, Entity Keeper)> RaiseTheKeeperAsync(CarbonDatabase db)
+    {
+        WorldDirectory directory = TestWorld.CreateDirectoryOfOne(new TestSinks().ToWorldSinks(), d => d with
+        {
+            WorldKind = WorldKind.Dungeon,
+            GeneratorKind = WorldGeneratorKinds.Underworld,
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            Creatures = TestCreatures.WithoutWanderers(),
+            Entropy = TestGameplayEntropy.Create(473UL),
+        });
+        AuthoritativeWorld world = directory.DefaultWorld;
+        await world.InitializeFromStoreAsync().ConfigureAwait(true);
+        (int tileX, int tileY) = FindLair((UnderworldWorldGenerator)world.Features.ChunkWorld.Generator);
+
+        Vector2 lair = new((tileX + 0.5f) * Tile, (tileY + 0.5f) * Tile);
+        DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        Guid account = Guid.NewGuid();
+        CharacterRecord hero = new(Guid.NewGuid(), account, "Delver", 1, default, lair.X + (2f * Tile), lair.Y, 100f, 100f, 0, [], createdAt);
+        _ = await db.Accounts.TryCreateAsync(new AccountRecord(account, "delver", "DELVER", new PasswordVerifier(string.Empty), createdAt, false)).ConfigureAwait(true);
+        _ = await db.Characters.TryCreateAsync(hero).ConfigureAwait(true);
+        directory.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);
+
+        WorldSimulation simulation = world.Simulation;
+        Entity keeper = Entity.Null;
+        for (int i = 0; i < 2000 && keeper == Entity.Null; i++)
+        {
+            world.StepFixedTick();
+            keeper = Keeper(world);
+            await Task.Delay(2).ConfigureAwait(true);
+        }
+
+        keeper.Should().NotBe(Entity.Null, "the keeper rises at its lair once the workers have found it");
+        return (world, lair, keeper);
     }
 
     private static (int X, int Y) FindLair(UnderworldWorldGenerator generator)

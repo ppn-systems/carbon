@@ -26,6 +26,7 @@ internal static class RigOverlayPainter
     internal static RigPhase PhaseOf(RigOverlay overlays) =>
         (overlays & RigOverlay.Rage) != 0 ? RigPhase.Rage
         : (overlays & RigOverlay.BossPhaseTwo) != 0 ? RigPhase.Second
+        : (overlays & RigOverlay.Fallen) != 0 ? RigPhase.Fallen
         : RigPhase.Calm;
 
     /// <summary>Paints what lies behind the whole figure: the night aura.</summary>
@@ -41,7 +42,7 @@ internal static class RigOverlayPainter
         byte alpha,
         RigOverlay overlays)
     {
-        if ((overlays & RigOverlay.NightGlow) != 0)
+        if ((overlays & RigOverlay.NightGlow) != 0 && !(PhaseOf(overlays) == RigPhase.Fallen && rig.FallenArt is not null))
         {
             DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
         }
@@ -61,7 +62,9 @@ internal static class RigOverlayPainter
         RigOverlay overlays)
     {
         ref readonly BonePose head = ref bones[(int)VectorBoneId.Head];
-        if ((overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
+        // A dead look has put its eyes out.
+        bool eyesOut = PhaseOf(overlays) == RigPhase.Fallen && rig.FallenArt is not null;
+        if (!eyesOut && (overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
         {
             DrawNightEyes(batch, rig, in head, origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
         }

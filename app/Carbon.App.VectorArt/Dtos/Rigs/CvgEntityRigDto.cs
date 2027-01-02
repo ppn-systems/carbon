@@ -29,7 +29,7 @@ internal sealed class CvgEntityRigDto
     public List<CvgShapeDto> Shapes { get; set; } = [];
 
     /// <summary>
-    /// Optional palette entries a phased boss swaps in (<c>phase2</c>, <c>rage</c>). The entry <c>eye</c> also colours the
+    /// Optional palette entries a phased boss swaps in (<c>phase2</c>, <c>rage</c>) and a dead monster does (<c>fallen</c>). The entry <c>eye</c> also colours the
     /// painted eye glow of that phase.
     /// </summary>
     public Dictionary<string, Dictionary<string, string>>? PhasePalettes { get; set; }

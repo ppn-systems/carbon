@@ -18,6 +18,7 @@ using Carbon.App.VectorArt.Characters;
 using Carbon.App.VectorArt.Compiled;
 using Carbon.App.VectorArt.Compiled.Rigs;
 using Carbon.App.VectorArt.Rendering;
+using Carbon.Creatures.Definitions;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -196,6 +197,11 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             // Alive until it lands: its eyes go out with it.
             bool lit = fallen.Seconds < fallen.Timeline.LandSeconds;
             RigOverlay overlays = RigRankLook.Lasting(monster.Rank, rig.IsElite, monster.CurrentHealth, monster.MaxHealth, fallen: fallen.Seconds >= 0f);
+            bool keeper = monster.ArchetypeId == RootFireKeeper.ArchetypeId;
+            if (keeper)
+            {
+                overlays = KeeperFall.Look(overlays, landed: !lit);
+            }
             if (lit)
             {
                 overlays |= RigOverlay.HostileEyes | (isNight ? RigOverlay.NightGlow : RigOverlay.None) | WorldActorRenderer.StillOverlay(_feel);
@@ -208,6 +214,11 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             Vector2 foot = footing.Foot + new Vector2(0f, inWater ? wade.Sink : 0f) - new Vector2(0f, footing.Jump);
             int bodyMark = WadingRenderer.BeginBody(batch, inWater);
             DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, fallen.Pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
+            if (keeper && !_feel.ReduceMotion)
+            {
+                KeeperFall.DrawEmber(batch, foot, height, fallen.Seconds - fallen.Timeline.LandSeconds);
+            }
+
             if (inWater)
             {
                 WadingRenderer.DrawFront(batch, bodyMark, art, terrain.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, DirectionExtensions.FromVector(ActorClipResolver.Facing(in monster), Direction8.South), animTime, seed, water);

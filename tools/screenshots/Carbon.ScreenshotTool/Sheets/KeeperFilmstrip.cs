@@ -48,7 +48,7 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
         ("AFTER", AttackPhase.None, 0f, 2.5f),
     ];
 
-    private static readonly float[] s_deathAges = [0f, 0.9f, 1.08f, 1.25f, 1.7f];
+    private static readonly float[] s_deathAges = [0f, 0.95f, 1.1f, 1.25f, 1.6f, 2.4f];
 
     public void Draw(SheetSurface surface)
     {
@@ -195,8 +195,12 @@ internal sealed class KeeperFilmstrip : IShowcaseSheet
                 {
                     DyingMonsterPresenter.DrawBody(batch, this.Keeper, this.Surface.Art, foot, Vector2.UnitX, Vector2.UnitX,
                         this.Keeper.WorldHeight, new FallenPose("idle", 0.3f, false), in frame,
-                        s_deathAges[col] < timeline.LandSeconds ? RigOverlay.HostileEyes : RigOverlay.Still);
+                        KeeperFall.Look(
+                            s_deathAges[col] < timeline.LandSeconds ? RigOverlay.Rage | RigOverlay.HostileEyes : RigOverlay.Still,
+                            landed: s_deathAges[col] >= timeline.LandSeconds));
                 }
+
+                KeeperFall.DrawEmber(batch, foot, this.Keeper.WorldHeight, s_deathAges[col] - timeline.LandSeconds);
 
                 batch.End();
             }

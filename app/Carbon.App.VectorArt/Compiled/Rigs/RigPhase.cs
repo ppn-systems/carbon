@@ -3,7 +3,7 @@
 
 namespace Carbon.App.VectorArt.Compiled.Rigs;
 
-/// <summary>What a phased boss looks like right now.</summary>
+/// <summary>Which of its looks a rig wears right now.</summary>
 public enum RigPhase : byte
 {
     /// <summary>The rig as drawn.</summary>
@@ -14,4 +14,7 @@ public enum RigPhase : byte
 
     /// <summary>Enraged: the <c>rage</c> palette, the <c>phase2</c> and <c>rage</c> tags.</summary>
     Rage = 2,
+
+    /// <summary>Dead: the <c>fallen</c> palette, so that what burned or glowed has gone out.</summary>
+    Fallen = 3,
 }
