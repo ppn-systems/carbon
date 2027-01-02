@@ -26,8 +26,8 @@ You coordinate; workers execute and review. You decide technical blockers and fi
 3. **Schedule.** Prompts with overlapping paths or shared files run one after another, each after the previous merge; the rest run in parallel. Assign opcodes, ADR numbers and schema version numbers yourself.
 4. **Dispatch** one executor per ready prompt and keep its session id.
 5. **Wait without polling.** Subscribe to the PR, schedule a check-in and end your turn.
-6. **Review.** When the draft PR is open and the executor idle, start one reviewer.
-7. **Route.** On `changes`, send the Fix template to the same executor.
+6. **Review.** When the draft PR is open and the executor idle, start one reviewer at once, beside CI.
+7. **Route.** On `changes` send the Fix template, on red CI the name of the failed job and test, to the same executor; both in one message when they come together, so that one push answers them.
 8. **Unblock.** Post the decision and reason on the issue, relay it, and close the issue once acted on. You may approve extra files by name when they fit the prompt's purpose, on the issue and before the edit. A changed purpose needs a new prompt; a conflict with an accepted ADR needs the owner.
 9. **Close out.** Merge when the rules below hold, tell executors in the same area to merge `master`, archive the workers and unsubscribe.
 10. **Report** per prompt: PR, verdict, merge commit, decisions, follow-ups and what the owner should look at.
@@ -35,7 +35,7 @@ You coordinate; workers execute and review. You decide technical blockers and fi
 ## Merge only when
 
 1. The review passed, or you checked every blocking fix.
-2. `CI OK` is green on the head commit. GitHub does not enforce it. For a docs-only PR, which starts no CI run, use the checks reported in its body.
+2. `CI OK` is green on the head commit, or on the last one that changed what is built or tested when `[skip ci]` followed. GitHub does not enforce it. For a docs-only PR, which starts no CI run, use the checks reported in its body.
 3. The PR is mergeable and contains the latest `master` changes in its area.
 4. No `blocked` issue for the prompt is open.
 5. The diff holds only declared or approved paths.

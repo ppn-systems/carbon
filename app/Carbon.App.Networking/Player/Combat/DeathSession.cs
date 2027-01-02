@@ -25,9 +25,12 @@ namespace Carbon.App.Networking.Player.Combat;
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
 /// <param name="canSend">Whether a request can be sent now.</param>
 /// <param name="clock">Counts down the dropped loot; the system clock when <see langword="null"/>.</param>
+/// <param name="isFelled">Whether the hero lies without having died: a fall the place settles, as in a rift.</param>
 internal sealed class DeathSession(
-    Func<RespawnMode, Task<OpStatus>> sendRespawnCharacter, Func<ushort, string?> resolveMonsterNameKey, Func<bool> canSend, TimeProvider? clock = null) : SessionFeature, IDeathSession
+    Func<RespawnMode, Task<OpStatus>> sendRespawnCharacter, Func<ushort, string?> resolveMonsterNameKey, Func<bool> canSend, TimeProvider? clock = null, Func<bool>? isFelled = null)
+    : SessionFeature, IDeathSession
 {
+    private readonly Func<bool>? _isFelled = isFelled;
     private readonly Func<bool> _canSend = canSend ?? throw new ArgumentNullException(nameof(canSend));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnCharacter ?? throw new ArgumentNullException(nameof(sendRespawnCharacter));
@@ -49,6 +52,9 @@ internal sealed class DeathSession(
             }
         }
     }
+
+    /// <inheritdoc/>
+    public bool IsDown => this.View is not null || _isFelled?.Invoke() == true;
 
     /// <summary>Raised on the thread that chose to look on, once the death screen is closed.</summary>
     public event Action? LookedOn;
