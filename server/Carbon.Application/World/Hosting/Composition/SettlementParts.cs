@@ -67,7 +67,9 @@ internal sealed class SettlementParts
         BountyPayment bountyPayment = new(
             built.Ground.RewardDelivery, built.Ground.Tables, bountyGoldCap, built.Character.Chat, built.Character.BagLocks,
             new BountyRewardDrop(built.Ground.Simulation, built.Creature.GroundLoot),
-            new BountyClaimAftermath(built.Character.Chat, built.Character.PlayerDeeds, built.Character.Changes));
+            new BountyClaimAftermath(
+                built.Character.Chat, built.Character.PlayerDeeds, built.Character.Changes, built.Character.SkillTraining,
+                built.Ground.Time));
         this.WorldBounties = new BountyBoardService(
             built.Gate, built.Ground.Players, bountyBook, bountyToday, bountyGoldCap, built.Ground.Commands, built.Ground.Logger);
         this.BountyCommands = new BountyCommands(

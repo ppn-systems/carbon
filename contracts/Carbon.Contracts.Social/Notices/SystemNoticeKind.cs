@@ -160,7 +160,8 @@ public enum SystemNoticeKind : byte
     /// <summary>A daily bounty contract's objective is complete and ready to claim. Args: slot index, target id.</summary>
     BountyReadyToClaim = 49,
 
-    /// <summary>A daily bounty contract reward was claimed. Args: slot index, gold reward, xp reward.</summary>
+    /// <summary>A daily bounty contract reward was claimed. Args: gold, Diamonds, tickets, and the minutes taken off a skill in
+    /// training or <c>done</c> when it ended.</summary>
     BountyClaimed = 50,
 
     /// <summary>Someone challenges the player to a duel; answer with Accept/Decline. Args: the challenger's name.</summary>

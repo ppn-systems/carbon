@@ -3,7 +3,8 @@
 namespace Carbon.Contracts.Adventures.Bounties;
 
 /// <summary>
-/// Immutable specification of a daily bounty rank's count range and mystery reward pool (Gold, Diamonds, or Lucky Spin Tickets) (ADR-077).
+/// Immutable specification of a daily bounty rank's count range and mystery rewards: Gold always, and by luck Diamonds, Lucky Spin Tickets and
+/// time off a skill in training (ADR-077, ADR-224).
 /// </summary>
 /// <param name="Tier">Bounty rank tier.</param>
 /// <param name="ObjectiveKind">Contract objective category.</param>
@@ -15,8 +16,11 @@ namespace Carbon.Contracts.Adventures.Bounties;
 /// <param name="MaxDiamonds">Maximum randomized diamond payout.</param>
 /// <param name="MinTickets">Minimum randomized Lucky Spin Ticket payout.</param>
 /// <param name="MaxTickets">Maximum randomized Lucky Spin Ticket payout.</param>
-/// <param name="DiamondChancePercent">Probability (0..99) of rolling Diamonds instead of Gold.</param>
-/// <param name="TicketChancePercent">Probability (0..99) of rolling Lucky Spin Tickets instead of Gold/Diamonds.</param>
+/// <param name="DiamondChancePercent">Probability (0..99) of Diamonds on top of the Gold.</param>
+/// <param name="TicketChancePercent">Probability (0..99) of Lucky Spin Tickets on top of the Gold.</param>
+/// <param name="TrainingChancePercent">Probability (0..99) of shortening a skill in training.</param>
+/// <param name="MinTrainingMinutes">Minimum minutes taken off the training.</param>
+/// <param name="MaxTrainingMinutes">Maximum minutes taken off the training.</param>
 public readonly record struct BountyTierSpec(
     BountyTier Tier,
     BountyObjectiveKind ObjectiveKind,
@@ -29,4 +33,7 @@ public readonly record struct BountyTierSpec(
     ushort MinTickets,
     ushort MaxTickets,
     byte DiamondChancePercent,
-    byte TicketChancePercent);
+    byte TicketChancePercent,
+    byte TrainingChancePercent,
+    ushort MinTrainingMinutes,
+    ushort MaxTrainingMinutes);

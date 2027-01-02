@@ -118,7 +118,10 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
 
     companion_split "$client_env"
     if [[ -n "$COMPANION_WORDS" ]]; then
-        run_companion "$name" "CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} $COMPANION_WORDS ${COMPANION_ENV:-}"
+        # A companion whose account is an owner signs in with the password the server made for it.
+        companion_password="$(owner_password "$name" "shots_${name}_b")"
+        run_companion "$name" "CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} $COMPANION_WORDS ${COMPANION_ENV:-}\
+${companion_password:+ CARBON_PASSWORD=$companion_password}"
         sleep "${COMPANION_HEAD_START:-6}"
     fi
 

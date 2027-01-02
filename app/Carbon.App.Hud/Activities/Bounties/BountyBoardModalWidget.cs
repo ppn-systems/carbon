@@ -103,7 +103,7 @@ internal sealed class BountyBoardModalWidget
         {
             RectangleF stage = BountyBoardLayout.Stage(in panel);
             _stage.DrawGeometry(in f, in page, c, in stage, in style, paidSince);
-            _reward.DrawGeometry(in f, c, BountyBoardLayout.Reward(in panel));
+            _reward.DrawGeometry(in f, c, in panel);
         }
 
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
@@ -122,7 +122,7 @@ internal sealed class BountyBoardModalWidget
         if (page.Contract is { } c)
         {
             _pane.DrawText(in f, in page, in panel, pointerDown);
-            _reward.DrawText(in f, c, BountyBoardLayout.RewardCaption(in panel), BountyBoardLayout.Reward(in panel));
+            _reward.DrawText(in f, c, in panel);
         }
 
         f.SpriteBatch.End();
