@@ -24,6 +24,7 @@ public sealed class PropHarvestCatalogTests
         MapPropKind.None, MapPropKind.AncientShrine, MapPropKind.SoulBrazier, MapPropKind.IcicleCluster, MapPropKind.FrozenBones,
         MapPropKind.BuriedPillar, MapPropKind.SandDrift, MapPropKind.CaveRoots, MapPropKind.GlowCaps, MapPropKind.EmberCrack,
         MapPropKind.BasaltShards,
+        // The scenery of the land below the mines (ADR-227).
         MapPropKind.GiantGlowcap, MapPropKind.MossyBoulder, MapPropKind.SporePods, MapPropKind.DripstoneCluster,
         MapPropKind.DrownedPillar, MapPropKind.LightReeds, MapPropKind.WaveWornRock, MapPropKind.ShellHeap, MapPropKind.CrystalSpire,
         MapPropKind.CrystalFan, MapPropKind.SingingShards, MapPropKind.CinderChimney, MapPropKind.ObsidianBlades,
@@ -46,6 +47,8 @@ public sealed class PropHarvestCatalogTests
         [MapPropKind.AcaciaTree] = "wood_log",
         [MapPropKind.CherryBlossomTree] = "wood_log",
         [MapPropKind.Boulder] = "stone_chunk",
+        [MapPropKind.GreatRock] = "stone_chunk",
+        [MapPropKind.CrackedWall] = "stone_chunk",
         [MapPropKind.BasaltPillar] = "stone_chunk",
         [MapPropKind.CopperVein] = "copper_ore",
         [MapPropKind.IronVein] = "iron_ore",

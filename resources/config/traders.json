@@ -101,7 +101,8 @@
         "ore",
         "stone",
         "crystal",
-        "fuel"
+        "fuel",
+        "charge"
       ],
       "entries": [
         {
@@ -408,7 +409,7 @@
         "water",
         "scroll",
         "enchanting",
-        "treasure_map"
+        "treasure_map", "bag"
       ],
       "excludeTags": [
         "ore",

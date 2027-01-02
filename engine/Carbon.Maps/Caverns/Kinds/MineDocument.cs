@@ -19,6 +19,8 @@ internal sealed class MineDocument
 
     public int MotherlodeChancePercent { get; init; }
 
+    public int ChamberCacheChancePercent { get; init; }
+
     public List<MineBandDocument>? Bands { get; init; }
 
     public List<MineTrapDocument>? Traps { get; init; }

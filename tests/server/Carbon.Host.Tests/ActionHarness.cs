@@ -8,6 +8,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Gear;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Replication;
@@ -41,13 +42,20 @@ internal sealed class ActionHarness
     private readonly AuthoritativeWorld _world;
     private readonly NetworkIds _ids = new(900_000UL);
 
-    public ActionHarness(DefinitionRegistry<ushort, SkillDefinition>? skills = null, Dictionary<string, float>? itemSwingCosts = null)
+    public ActionHarness(
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null,
+        Dictionary<string, float>? itemSwingCosts = null,
+        Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? world = null)
     {
-        _world = TestWorld.Create(new TestSinks(), d => d with
+        _world = TestWorld.Create(this.Sinks, d =>
         {
-            Entropy = TestGameplayEntropy.Create(1UL),
-            Skills = skills ?? d.Skills,
-            Stamina = StaminaTestConfig.Create(itemSwingCosts),
+            AuthoritativeWorldDependencies ready = d with
+            {
+                Entropy = TestGameplayEntropy.Create(1UL),
+                Skills = skills ?? d.Skills,
+                Stamina = StaminaTestConfig.Create(itemSwingCosts),
+            };
+            return world is null ? ready : world(ready);
         });
         for (int y = -10; y <= 10; y++)
         {
@@ -68,6 +76,10 @@ internal sealed class ActionHarness
         this.Player.ProtectedUntilTick = ulong.MaxValue;
         this.Wear = new EquipmentWearService(_world.Features.Tables, this.Outbound, new BagReplicator(this.Outbound), this.Host, this.Host);
     }
+
+    internal RecordingSink Sinks { get; } = new();
+
+    public AuthoritativeWorld World => _world;
 
     public ItemRules Rules => _world.Features.Tables.ItemRules;
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Progression;
@@ -9,31 +10,65 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>The tower progress table and store (ADR-095 D8).</summary>
+/// <summary>The tower progress table and store (ADR-225 D4, D5 and D8).</summary>
 public sealed class TowerStoreTests
 {
+    private static readonly Func<Guid, int, TowerProgressRecord> s_pay =
+        static (_, floor) => new TowerProgressRecord(0, floor, [new TowerHolding(7, 1), new TowerHolding((uint)floor, 2)]);
+
     [Fact]
-    public async Task Progress_KeepsTheHighestFloor_AndAClaimIsTakenOncePerWeek()
+    public async Task Pass_PaysEveryNewFloorOnce_AlsoAfterTheStoreIsOpenedAgain()
     {
         using TestDatabase database = TestDatabase.Create();
-        using CarbonDatabase stores = database.Open();
-        TowerStore store = stores.Tower;
         Guid character = Guid.NewGuid();
+        {
+            TowerStore store = database.Open().Tower;
+            (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(default(TowerProgressRecord));
+            IReadOnlyList<TowerPaidFloor> first = await store.PassAsync(character, 3, s_pay).ConfigureAwait(true);
+            first.Select(paid => paid.Floor).Should().Equal(1, 2, 3);
+            (await store.PassAsync(character, 3, s_pay).ConfigureAwait(true)).Should().BeEmpty("the same floor again, after a lost answer");
+            (await store.PassAsync(character, 2, s_pay).ConfigureAwait(true)).Should().BeEmpty();
+        }
 
-        (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(default(TowerProgressRecord));
-        await store.SaveHighestFloorAsync(character, 12).ConfigureAwait(true);
-        await store.SaveHighestFloorAsync(character, 3).ConfigureAwait(true);
-        (await store.LoadAsync(character).ConfigureAwait(true)).HighestFloor.Should().Be(12);
+        CarbonDatabase again = database.Reopen();
+        (await again.Tower.PassAsync(character, 3, s_pay).ConfigureAwait(true)).Should().BeEmpty("the server restarted");
+        TowerProgressRecord row = await again.Tower.LoadAsync(character).ConfigureAwait(true);
+        row.HighestFloor.Should().Be(3);
+        row.WaitingGold.Should().Be(6L);
+        row.WaitingItems.Should().BeEquivalentTo([new TowerHolding(7, 3), new TowerHolding(1, 2), new TowerHolding(2, 2), new TowerHolding(3, 2)]);
+    }
 
-        bool[] both = await Task.WhenAll(store.TryClaimAsync(character, 10, 1), store.TryClaimAsync(character, 10, 1)).ConfigureAwait(true);
-        both.Count(claimed => claimed).Should().Be(1);
-        (await store.TryClaimAsync(character, 10, 2).ConfigureAwait(true)).Should().BeTrue();
-        (await store.LoadAsync(character).ConfigureAwait(true)).ClaimedIn(10).Should().Be(3);
-        await store.ReleaseClaimAsync(character, 10, 1).ConfigureAwait(true);
-        (await store.LoadAsync(character).ConfigureAwait(true)).ClaimedIn(10).Should().Be(2);
-        (await store.TryClaimAsync(character, 11, 2).ConfigureAwait(true)).Should().BeTrue("a new week");
-        (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(new TowerProgressRecord(12, 11, 2));
-        (await store.TryClaimAsync(character, 10, 4).ConfigureAwait(true)).Should().BeFalse("the week only moves forward");
-        (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(new TowerProgressRecord(12, 11, 2));
+    [Fact]
+    public async Task Waiting_IsTakenByOneCallerOnly_AndComesBackWhenHeld()
+    {
+        using TestDatabase database = TestDatabase.Create();
+        TowerStore store = database.Open().Tower;
+        Guid character = Guid.NewGuid();
+        _ = await store.PassAsync(character, 2, s_pay).ConfigureAwait(true);
+
+        TowerProgressRecord[] both = await Task.WhenAll(store.TakeWaitingAsync(character), store.TakeWaitingAsync(character)).ConfigureAwait(true);
+
+        both.Should().ContainSingle(taken => taken.HasWaiting);
+        TowerProgressRecord taken = both.Single(t => t.HasWaiting);
+        taken.WaitingGold.Should().Be(3L);
+        await store.HoldAsync(character, new TowerProgressRecord(0, 1L, [new TowerHolding(7, 1)])).ConfigureAwait(true);
+        TowerProgressRecord row = await store.LoadAsync(character).ConfigureAwait(true);
+        row.Should().Match<TowerProgressRecord>(r => r.HighestFloor == 2 && r.WaitingGold == 1L);
+        row.WaitingItems.Should().Equal(new TowerHolding(7, 1));
+    }
+
+    [Fact]
+    public async Task Taking_NeverTakesMoreThanAsked()
+    {
+        using TestDatabase database = TestDatabase.Create();
+        TowerStore store = database.Open().Tower;
+        Guid character = Guid.NewGuid();
+        _ = await store.PassAsync(character, 2, s_pay).ConfigureAwait(true);
+
+        TowerProgressRecord taken = await store.TakeWaitingAsync(character, new TowerProgressRecord(0, 2L, [new TowerHolding(7, 1)])).ConfigureAwait(true);
+
+        taken.WaitingGold.Should().Be(2L);
+        taken.WaitingItems.Should().Equal(new TowerHolding(7, 1));
+        (await store.LoadAsync(character).ConfigureAwait(true)).WaitingGold.Should().Be(1L);
     }
 }

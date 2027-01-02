@@ -54,7 +54,7 @@ internal static class CodexPlaces
             BiomeKind.SkyAbyss, CodexStamp.Of(StructureKind.StoneWall, 0f, 0f), CodexStamp.Of(StructureKind.StoneWall, 2f, 0f),
             CodexStamp.Person(TowerKeeper, 1.5f, 1.8f)))
         {
-            Numbers = [new TextArg("floors", TowerRules.FloorCount), new TextArg("milestone", TowerRules.MilestoneFloors)],
+            Numbers = [new TextArg("milestone", TowerRules.ChestFloors)],
         },
         new("rift", new(
             BiomeKind.SkyAbyss, CodexStamp.Of(StructureKind.RunedStone, 0f, 0.4f), CodexStamp.Of(StructureKind.RunedStone, 2f, 0.4f),

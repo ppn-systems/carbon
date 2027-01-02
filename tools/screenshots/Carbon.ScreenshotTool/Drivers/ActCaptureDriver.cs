@@ -11,7 +11,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// <summary>
 /// Does a piece of work before a capture (<c>CARBON_CAPTURE_ACT=&lt;work&gt;[:frames][*]</c>), so the act is on screen: ordinary
 /// requests, so the server decides what happens. The work is <c>till</c>, <c>sow</c>, <c>water</c>, <c>build</c>, <c>fell</c>
-/// or <c>door</c>; <c>place.&lt;StructureKind&gt;</c> puts that piece on the tile east, with the hammer in slot 1; <c>:frames</c> is how long after the last request the capture is taken, and <c>*</c> keeps doing the work
+/// <c>door</c> or <c>open</c> (a press with what lies in slot 1 of the hotbar, as for a bag); <c>place.&lt;StructureKind&gt;</c> puts that piece on the tile east, with the hammer in slot 1; <c>:frames</c> is how long after the last request the capture is taken, and <c>*</c> keeps doing the work
 /// on further tiles, for a companion; <c>-north</c> after the work does it to the tile north. The hotbar holds the hoe, the seeds, the can and the hammer in slots 1 to 4.
 /// </summary>
 internal sealed class ActCaptureDriver : CaptureDriver
@@ -53,7 +53,7 @@ internal sealed class ActCaptureDriver : CaptureDriver
         _delay = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 9;
         _steps = _work switch
         {
-            "till" or "build" or "door" or "place" => 1,
+            "till" or "build" or "door" or "place" or "open" => 1,
             "sow" or "fell" => 2,
             "water" => 3,
             "" => 0,
@@ -99,8 +99,15 @@ internal sealed class ActCaptureDriver : CaptureDriver
         "build" => this.Build(),
         "place" => this.Place(0, _piece),
         "fell" => step == 0 ? this.Build() : this.Fell(),
+        "open" => this.Open(),
         _ => this.Door(),
     };
+
+    private bool Open()
+    {
+        _session.Bag.SelectHotbarSlot(0);
+        return _session.TryTriggerPrimaryAction(_session.LocalPlayerInterpolatedPosition + new Vector2(_session.ChunkWorld.TileSize, 0f));
+    }
 
     private bool Farm(int slot, Func<int, int, bool> verb)
     {

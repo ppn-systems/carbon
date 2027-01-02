@@ -3635,6 +3635,30 @@
       "file": "items/steady_bait.cvg.json"
     },
     {
+      "itemId": 578,
+      "id": "small_charge",
+      "displayName": "Small Charge",
+      "tier": 1,
+      "accentColor": "#C0392B",
+      "file": "items/small_charge.cvg.json"
+    },
+    {
+      "itemId": 579,
+      "id": "iron_charge",
+      "displayName": "Iron Charge",
+      "tier": 3,
+      "accentColor": "#94A3B8",
+      "file": "items/iron_charge.cvg.json"
+    },
+    {
+      "itemId": 580,
+      "id": "ember_charge",
+      "displayName": "Ember Charge",
+      "tier": 4,
+      "accentColor": "#FB923C",
+      "file": "items/ember_charge.cvg.json"
+    },
+    {
       "itemId": 581,
       "id": "lumen_cap",
       "displayName": "Lumen Cap",
@@ -3745,6 +3769,78 @@
       "tier": 6,
       "accentColor": "#FF7A45",
       "file": "items/slagheart_brooch.cvg.json"
+    },
+    {
+      "itemId": 640,
+      "id": "tower_bag_1",
+      "displayName": "Tower bag I",
+      "tier": 1,
+      "accentColor": "#CA8A04",
+      "file": "items/tower_bag_1.cvg.json"
+    },
+    {
+      "itemId": 641,
+      "id": "tower_bag_2",
+      "displayName": "Tower bag II",
+      "tier": 2,
+      "accentColor": "#22C55E",
+      "file": "items/tower_bag_2.cvg.json"
+    },
+    {
+      "itemId": 642,
+      "id": "tower_bag_3",
+      "displayName": "Tower bag III",
+      "tier": 3,
+      "accentColor": "#3B82F6",
+      "file": "items/tower_bag_3.cvg.json"
+    },
+    {
+      "itemId": 643,
+      "id": "tower_bag_4",
+      "displayName": "Tower bag IV",
+      "tier": 4,
+      "accentColor": "#A855F7",
+      "file": "items/tower_bag_4.cvg.json"
+    },
+    {
+      "itemId": 644,
+      "id": "tower_bag_5",
+      "displayName": "Tower bag V",
+      "tier": 5,
+      "accentColor": "#F43F5E",
+      "file": "items/tower_bag_5.cvg.json"
+    },
+    {
+      "itemId": 645,
+      "id": "tower_bag_6",
+      "displayName": "Tower bag VI",
+      "tier": 5,
+      "accentColor": "#4F46E5",
+      "file": "items/tower_bag_6.cvg.json"
+    },
+    {
+      "itemId": 646,
+      "id": "gem_bag_1",
+      "displayName": "Gem bag I",
+      "tier": 3,
+      "accentColor": "#22D3EE",
+      "file": "items/gem_bag_1.cvg.json"
+    },
+    {
+      "itemId": 647,
+      "id": "gem_bag_2",
+      "displayName": "Gem bag II",
+      "tier": 4,
+      "accentColor": "#A78BFA",
+      "file": "items/gem_bag_2.cvg.json"
+    },
+    {
+      "itemId": 648,
+      "id": "gem_bag_3",
+      "displayName": "Gem bag III",
+      "tier": 5,
+      "accentColor": "#FB7185",
+      "file": "items/gem_bag_3.cvg.json"
     }
   ],
   "props": [
@@ -3855,6 +3951,18 @@
       "id": "basalt_pillar",
       "displayName": "Basalt Pillar",
       "file": "props/basalt_pillar.cvg.json"
+    },
+    {
+      "propType": 67,
+      "id": "great_rock",
+      "displayName": "Great Rock",
+      "file": "props/great_rock.cvg.json"
+    },
+    {
+      "propType": 68,
+      "id": "cracked_wall",
+      "displayName": "Cracked Wall",
+      "file": "props/cracked_wall.cvg.json"
     },
     {
       "propType": 19,

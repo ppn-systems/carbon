@@ -19,7 +19,7 @@ public sealed class PropHarvestTableTests
         "bush": { "item": "berries", "quantity": 2, "xp": 10 }, "copperVein": { "item": "copper_ore", "quantity": 2, "xp": 20 },
         "ironVein": { "item": "iron_ore", "quantity": 2, "xp": 20 }, "goldVein": { "item": "gold_ore", "quantity": 2, "xp": 30 },
         "coalDeposit": { "item": "coal", "quantity": 3, "xp": 15 }, "silverVein": { "item": "silverthorn_ore", "quantity": 2, "xp": 34 },
-        "crystalCluster": { "item": "mana_crystal", "quantity": 2, "xp": 28 }, "boulder": { "item": "stone_chunk", "quantity": 3, "xp": 15 },
+        "crystalCluster": { "item": "mana_crystal", "quantity": 2, "xp": 28 }, "boulder": { "item": "stone_chunk", "quantity": 3, "xp": 15 }, "crackedWall": { "item": "stone_chunk", "quantity": 2, "xp": 10 }, "greatRock": { "item": "stone_chunk", "quantity": 5, "xp": 30 },
         "basaltPillar": { "item": "stone_chunk", "quantity": 5, "xp": 30 }, "glacialCrystal": { "item": "mana_crystal", "quantity": 2, "xp": 28 },
         "dryBush": { "item": "plant_fiber", "quantity": 2, "xp": 6 }, "duneGrass": { "item": "plant_fiber", "quantity": 1, "xp": 4 },
         "looseStones": { "item": "stone_chunk", "quantity": 1, "xp": 3 }, "fallenBranch": { "item": "wood_log", "quantity": 1, "xp": 3 },

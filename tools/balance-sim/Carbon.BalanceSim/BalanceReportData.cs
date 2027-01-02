@@ -15,7 +15,7 @@ namespace Carbon.BalanceSim;
 /// <param name="Outliers">Per-monster time-to-kill per band.</param>
 /// <param name="Materials">Material use.</param>
 /// <param name="Violations">Flagged problems, critical first.</param>
-/// <param name="Tower">Challenge tower milestones (ADR-095).</param>
+/// <param name="Tower">Challenge tower fifth floors (ADR-225).</param>
 internal sealed record BalanceReportData(
     SimulationResult Run,
     IReadOnlyList<PowerRealmRow> Realms,
@@ -59,6 +59,9 @@ internal sealed record BalanceReportData(
 
     /// <summary>Gets what a lucky wheel ticket is worth, which the bounties count.</summary>
     public double TicketValue { get; init; }
+
+    /// <summary>Gets what the great rocks of each band are worth (ADR-228 D3).</summary>
+    public IReadOnlyList<GreatRockRow> GreatRocks { get; init; } = [];
 
     /// <summary>Gets the boss signature items.</summary>
     public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];
