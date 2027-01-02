@@ -38,5 +38,5 @@ Continue prompt <N> on <branch> with this decision; everything else in the promp
 ## Merge master (message to the executor session)
 
 ```text
-<PR or prompt> has merged into master and touches your area. Merge origin/master into <branch> (no rebase), build and test again, push, and report the new head.
+<PR or prompt> has merged into master and touches your area. Merge origin/master into <branch> (no rebase), run the tests of what conflicted, push, and report the new head.
 ```

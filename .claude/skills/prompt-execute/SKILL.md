@@ -29,8 +29,8 @@ description: >-
 2. **Pre-flight.** Unshallow the clone. If `master` already holds `[exec/<N>]` work outside `docs/execution/`, report and stop. An unmerged dependency, or code that contradicts the findings, is a blocker.
 3. **Branch.** Continue `<type>/<N>-<slug>` when it holds only the prompt commit; otherwise create it from fresh `origin/master`. Anything else on it is a blocker.
 4. **Read the skills** for the areas you touch.
-5. **Do the tasks in order.** Merge `origin/master` before you open the PR and when the coordinator says so, then build again.
-6. **Verify.** Run the prompt's commands, then the gate in `review-gates`. See each new test fail without the change. Every Definition of done item is met literally or recorded as a blocker.
+5. **Do the tasks in order.** Merge `origin/master` before you open the PR and when the coordinator says so.
+6. **Verify** as `review-gates` says: scoped tests here, everything else on CI, also where an older prompt lists whole solutions or the gate. See each new test fail without the change. Every Definition of done item is met literally, left to CI by name, or recorded as a blocker.
 7. **Check the diff** against the declared and approved paths.
 8. **Commit** `<type>(<scope>): <subject> [exec/<N>]`, push, and open a draft PR with the template's headings: what changed, each command with its result, what did not run, the Definition of done as a checklist, blocker links.
 9. **Report**, ending with exactly:
@@ -45,6 +45,6 @@ description: >-
 
 - **Review**: arrives once and the fix gets no second review. Fix with new commits and answer each comment with the commit or the technical reason. Fix notes inside your paths; list the rest under "Follow-ups".
 - **Decision**: apply it, keep every other constraint, and report again.
-- **CI**: a real failure is yours to fix, also after merging `master`.
+- **CI**: a real failure is yours to fix, also after merging `master`. Do not wait for the run in a loop; the coordinator tells you when it is red.
 
 Run several numbers one after another, with one branch and PR each.
