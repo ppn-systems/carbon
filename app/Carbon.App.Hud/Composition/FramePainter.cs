@@ -28,16 +28,18 @@ public sealed class FramePainter
     private readonly ElementCatalog _elements;
     private readonly InputRouting _input;
     private readonly TownFlight _flight;
+    private readonly DeepClimb _climb;
     private readonly FrameStepper _stepper;
     private readonly ModalLayerRenderer _modalLayer;
     private readonly DamageVignetteWidget _vignette = new();
 
-    internal FramePainter(HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, FrameStepper stepper)
+    internal FramePainter(HudSurface surface, ElementCatalog elements, InputRouting input, TownFlight flight, DeepClimb climb, FrameStepper stepper)
     {
         _surface = surface;
         _elements = elements;
         _input = input;
         _flight = flight;
+        _climb = climb;
         _stepper = stepper;
         _modalLayer = new ModalLayerRenderer(surface.State.Windows);
     }
@@ -165,6 +167,8 @@ public sealed class FramePainter
             };
             _flight.Draw(in flight, frameDt);
         }
+
+        _climb.Draw(resources.GeometryBatch, windowWidth, windowHeight, frameDt, _surface.Settings.Display.ReduceMotion);
     }
 
     // Keyboard focus is an ember ring just outside the control, over whichever window holds it.

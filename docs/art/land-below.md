@@ -19,6 +19,11 @@ The ways are structures 88 `deep_shaft` and 89 `deep_ascent`.
 - The ore veins of the mines stand here too, so no ground takes their colours.
 - The files are written by `python3 -I tools/assets/underworld_art.py` from `tools/assets/underworld/`. Change the drawing there. The script makes every polygon convex.
 
+## On the ground and on the way
+
+- Both ways are lit (`DeepWayLights`): the shaft breathes a cold glow and pale motes, the ascent takes a warm beam from above.
+- A change between the mine and the land below plays a film of the climb (`DeepClimbFilm`, drawn by the HUD over the screen): the hero on the rope, crystals in the rock going down, the miners' beams going up, then the view opens on the hero. Reduce Motion keeps a short fade. It does not hold the input, and a hidden HUD has none.
+
 ## Pictures
 
 Dark on the left, with a torch on the right, the hero for scale. They are composed for review, not captured from play.

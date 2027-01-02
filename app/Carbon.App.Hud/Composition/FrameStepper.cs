@@ -31,13 +31,15 @@ public sealed class FrameStepper
     private readonly ElementCatalog _elements;
     private readonly ForgeWindow _forge;
     private readonly TownFlight _flight;
+    private readonly DeepClimb _climb;
 
-    internal FrameStepper(HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight)
+    internal FrameStepper(HudSurface surface, ElementCatalog elements, ForgeWindow forge, TownFlight flight, DeepClimb climb)
     {
         _surface = surface;
         _elements = elements;
         _forge = forge;
         _flight = flight;
+        _climb = climb;
     }
 
     /// <summary>Gets the seconds the shown HUD has animated.</summary>
@@ -82,6 +84,7 @@ public sealed class FrameStepper
         }
 
         _flight.Watch(world, state.IsVisible);
+        _climb.Watch(world, state.IsVisible);
         _elements.Toasts.Age(frameDt);
         if (!state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
