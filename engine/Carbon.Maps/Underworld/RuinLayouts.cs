@@ -79,14 +79,12 @@ internal static class RuinLayouts
         { Focus = (1, 0), Opening = (1, 3) },
         // Strung out along a way.
         new(
-            "  Lll    ",
-            " ......C.",
-            ".........",
-            "M...c....",
-            ".........",
-            "  ...x.R.",
-            " CC...   ")
-        { Focus = (0, 0), Opening = (4, 0) },
+            "Lll        ",
+            "....C      ",
+            " M...c...  ",
+            "    ....x. ",
+            "      C.C.R")
+        { Focus = (0, 0), Opening = (2, 2) },
     ];
 
     private static readonly RuinLayout[] s_temples =
