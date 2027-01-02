@@ -24,7 +24,8 @@ internal sealed class BurningGroundMarks
     public const int Capacity = 64;
 
     private const float TicksPerSecond = 30f;
-    private const int Embers = 12;
+    private const int MinFlames = 10;
+    private const int MaxFlames = 36;
 
     private static readonly ColorRgba s_scorch = new(70, 22, 14, 130);
     private static readonly ColorRgba s_heart = new(190, 62, 24, 120);
@@ -94,16 +95,28 @@ internal sealed class BurningGroundMarks
             PixelGround.SteppedDisk(batch, patch.Centre, rx, ry, Faded(s_heart, strength), Faded(s_scorch, strength));
             PixelGround.Ring(batch, patch.Centre, rx, ry, Faded(s_rim, strength));
             float pixel = PixelGround.Pixel(batch);
-            float beat = reduceMotion ? 0f : time * 2.2f;
-            for (int e = 0; e < Embers; e++)
+            float beat = reduceMotion ? 0f : time * 7f;
+
+            // Wider ground holds more flames, so that no size of patch looks bare.
+            int flames = Math.Clamp((int)(patch.Radius / 5f), MinFlames, MaxFlames);
+            for (int e = 0; e < flames; e++)
             {
-                float turn = beat + (e * 2.399963f);
-                float out01 = 0.2f + (0.7f * ((e * 0.618034f) % 1f));
-                Vector2 at = patch.Centre + (new Vector2(MathF.Cos(e * 2.399963f) * rx, MathF.Sin(e * 2.399963f) * ry) * out01);
-                float size = pixel * (2f + MathF.Abs(MathF.Sin(turn * 2f)) * 2f);
-                PixelGround.Disk(batch, at, size, size, Faded(s_ember, strength));
+                // A golden-angle spiral spreads them evenly, and each flickers on its own.
+                float turn = e * 2.399963f;
+                float out01 = 0.92f * MathF.Sqrt((e + 0.5f) / flames);
+                Vector2 foot = patch.Centre + (new Vector2(MathF.Cos(turn) * rx, MathF.Sin(turn) * ry) * out01);
+                float flicker = MathF.Abs(MathF.Sin(beat + (e * 1.7f)));
+                Flame(batch, foot, pixel * (2f + (e % 3)), pixel * (4f + (flicker * 4f) + (e % 3)), strength);
             }
         }
+    }
+
+    // A tongue of flame standing on the ground: a wide orange one with a bright heart.
+    private static void Flame(GeometryBatch batch, Vector2 foot, float half, float height, float strength)
+    {
+        batch.FillTriangle(foot - new Vector2(half, 0f), foot + new Vector2(half, 0f), foot - new Vector2(0f, height), Faded(s_rim, strength));
+        batch.FillTriangle(
+            foot - new Vector2(half * 0.5f, 0f), foot + new Vector2(half * 0.5f, 0f), foot - new Vector2(0f, height * 0.55f), Faded(s_ember, strength));
     }
 
     private static ColorRgba Faded(ColorRgba color, float strength) => color.WithAlpha((byte)(color.A * strength));
