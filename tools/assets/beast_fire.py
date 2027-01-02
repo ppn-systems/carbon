@@ -196,8 +196,26 @@ def tortoise():
 
     legs = ("legLeft", "armBack", "armFront", "legRight")
     rig.clips = gestures(("sniff", "stretch"), ("body", "headgear", "head", "tail", "aura") + legs, head=("head",)) | \
-        sprawl(("body", "headgear", "tail"), "head", legs, drop=6.5, bow=12, sag=1.0, extra=("aura",)) | tortoise_clips()
+        tortoise_fall() | tortoise_clips()
     return rig
+
+
+def tortoise_fall():
+    """The shell comes down over legs that give way outwards, the head lolls out along the ground and the vents tip."""
+    def fall(sign):
+        def at(t, share, ease=None):
+            return key(t, {
+                "body tail": pose(dy=9.5 * share, rot=sign * 2 * share),
+                "headgear": pose(dy=10.5 * share, rot=sign * 9 * share),
+                "head": pose(dx=3.5 * share, dy=11 * share, rot=13 * share),
+                "legLeft armBack": pose(dy=6.5 * share, rot=24 * share, sx=1 + 0.2 * share, sy=1 - 0.5 * share),
+                "legRight armFront": pose(dy=6.5 * share, rot=-24 * share, sx=1 + 0.2 * share, sy=1 - 0.5 * share),
+                "aura cape": pose(sx=1 - share, sy=1 - share),
+            }, ease)
+
+        return once(1.2, [at(0, 0), at(0.3, 0.25, "in"), at(0.62, 1.08, "in"), at(0.8, 0.96), at(1, 1.0)])
+
+    return {"fallen_front": fall(-1), "fallen_back": fall(1)}
 
 
 def tortoise_clips():
@@ -226,12 +244,12 @@ def tortoise_clips():
         frame(1),
     ])
     walk = loop(1.2, [
-        frame(0, left=-2.4),
-        frame(0.25, lift=0.9, head=(0.8, 0.6, 2), fore=(-9, -0.6), hind=(9, 0), embers=(-2, 1.05)),
-        frame(0.5, fore=(0, -2.4)),
-        frame(0.75, lift=0.9, head=(0.8, 0.6, -2), fore=(9, 0), hind=(-9, -0.6), embers=(-1, 0.95)),
-        frame(1, left=-2.4),
-    ], stride=20)
+        frame(0, tilt=-1.6, left=-4.5, fore=(6, 0), hind=(-6, 0)),
+        frame(0.25, lift=1.6, head=(1.2, 1.0, 4), fore=(-14, -1.5), hind=(14, 0), embers=(-2, 1.05)),
+        frame(0.5, tilt=1.6, fore=(-6, -4.5), hind=(6, 0)),
+        frame(0.75, lift=1.6, head=(1.2, 1.0, -3), fore=(14, 0), hind=(-14, -1.5), embers=(-1, 0.95)),
+        frame(1, tilt=-1.6, left=-4.5, fore=(6, 0), hind=(-6, 0)),
+    ], stride=22)
     bite = once(0.75, [
         frame(0),
         frame(0.25, dx=-1.5, head=(-5, -1, -4)),

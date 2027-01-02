@@ -7998,102 +7998,203 @@
       ]
     },
     "fallen_front": {
-      "duration": 1.0,
+      "duration": 1.2,
       "loop": false,
       "tracks": [
         {
           "t": 0,
           "bones": {
             "body": {},
-            "headgear": {},
             "tail": {},
+            "headgear": {},
             "head": {},
-            "legLeft": {},
-            "armBack": {},
-            "armFront": {},
-            "legRight": {},
+            "legLeft": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "legRight": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armFront": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
             "aura": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "cape": {
               "scaleX": 1.0,
               "scaleY": 1.0
             }
           }
         },
         {
-          "t": 0.34,
+          "t": 0.3,
           "bones": {
             "body": {
-              "dy": 2.6
-            },
-            "headgear": {
-              "dy": 2.6
+              "dy": 2.38,
+              "rotDeg": -0.5
             },
             "tail": {
-              "dy": 2.6
+              "dy": 2.38,
+              "rotDeg": -0.5
+            },
+            "headgear": {
+              "dy": 2.62,
+              "rotDeg": -2.25
             },
             "head": {
-              "dy": 3.0,
-              "rotDeg": 4.8
+              "dx": 0.88,
+              "dy": 2.75,
+              "rotDeg": 3.25
             },
             "legLeft": {
-              "dy": 3.51,
-              "rotDeg": 29.6
+              "dy": 1.62,
+              "rotDeg": 6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
             },
             "armBack": {
-              "dy": 3.51,
-              "rotDeg": 24.8
-            },
-            "armFront": {
-              "dy": 3.51,
-              "rotDeg": -26.4
+              "dy": 1.62,
+              "rotDeg": 6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
             },
             "legRight": {
-              "dy": 3.51,
-              "rotDeg": -32.0
+              "dy": 1.62,
+              "rotDeg": -6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
+            },
+            "armFront": {
+              "dy": 1.62,
+              "rotDeg": -6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
             },
             "aura": {
-              "dy": 2.6,
-              "scaleX": 0.6,
-              "scaleY": 0.6
+              "scaleX": 0.75,
+              "scaleY": 0.75
+            },
+            "cape": {
+              "scaleX": 0.75,
+              "scaleY": 0.75
             }
           },
           "ease": "in"
         },
         {
-          "t": 0.66,
+          "t": 0.62,
           "bones": {
             "body": {
-              "dy": 7.02
-            },
-            "headgear": {
-              "dy": 7.02
+              "dy": 10.26,
+              "rotDeg": -2.16
             },
             "tail": {
-              "dy": 7.02
+              "dy": 10.26,
+              "rotDeg": -2.16
+            },
+            "headgear": {
+              "dy": 11.34,
+              "rotDeg": -9.72
             },
             "head": {
-              "dy": 8.1,
-              "rotDeg": 12.96
+              "dx": 3.78,
+              "dy": 11.88,
+              "rotDeg": 14.04
             },
             "legLeft": {
-              "dy": 9.48,
-              "rotDeg": 79.92
+              "dy": 7.02,
+              "rotDeg": 25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
             },
             "armBack": {
-              "dy": 9.48,
-              "rotDeg": 66.96
-            },
-            "armFront": {
-              "dy": 9.48,
-              "rotDeg": -71.28
+              "dy": 7.02,
+              "rotDeg": 25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
             },
             "legRight": {
-              "dy": 9.48,
-              "rotDeg": -86.4
+              "dy": 7.02,
+              "rotDeg": -25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
+            },
+            "armFront": {
+              "dy": 7.02,
+              "rotDeg": -25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
             },
             "aura": {
-              "dy": 7.02,
               "scaleX": -0.08,
               "scaleY": -0.08
+            },
+            "cape": {
+              "scaleX": -0.08,
+              "scaleY": -0.08
+            }
+          },
+          "ease": "in"
+        },
+        {
+          "t": 0.8,
+          "bones": {
+            "body": {
+              "dy": 9.12,
+              "rotDeg": -1.92
+            },
+            "tail": {
+              "dy": 9.12,
+              "rotDeg": -1.92
+            },
+            "headgear": {
+              "dy": 10.08,
+              "rotDeg": -8.64
+            },
+            "head": {
+              "dx": 3.36,
+              "dy": 10.56,
+              "rotDeg": 12.48
+            },
+            "legLeft": {
+              "dy": 6.24,
+              "rotDeg": 23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "armBack": {
+              "dy": 6.24,
+              "rotDeg": 23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "legRight": {
+              "dy": 6.24,
+              "rotDeg": -23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "armFront": {
+              "dy": 6.24,
+              "rotDeg": -23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "aura": {
+              "scaleX": 0.04,
+              "scaleY": 0.04
+            },
+            "cape": {
+              "scaleX": 0.04,
+              "scaleY": 0.04
             }
           }
         },
@@ -8101,36 +8202,51 @@
           "t": 1,
           "bones": {
             "body": {
-              "dy": 6.5
-            },
-            "headgear": {
-              "dy": 6.5
+              "dy": 9.5,
+              "rotDeg": -2.0
             },
             "tail": {
-              "dy": 6.5
+              "dy": 9.5,
+              "rotDeg": -2.0
+            },
+            "headgear": {
+              "dy": 10.5,
+              "rotDeg": -9.0
             },
             "head": {
-              "dy": 7.5,
-              "rotDeg": 12.0
+              "dx": 3.5,
+              "dy": 11.0,
+              "rotDeg": 13.0
             },
             "legLeft": {
-              "dy": 8.78,
-              "rotDeg": 74.0
+              "dy": 6.5,
+              "rotDeg": 24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
             },
             "armBack": {
-              "dy": 8.78,
-              "rotDeg": 62.0
-            },
-            "armFront": {
-              "dy": 8.78,
-              "rotDeg": -66.0
+              "dy": 6.5,
+              "rotDeg": 24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
             },
             "legRight": {
-              "dy": 8.78,
-              "rotDeg": -80.0
+              "dy": 6.5,
+              "rotDeg": -24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
+            },
+            "armFront": {
+              "dy": 6.5,
+              "rotDeg": -24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
             },
             "aura": {
-              "dy": 6.5,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
               "scaleX": 0.0,
               "scaleY": 0.0
             }
@@ -8139,102 +8255,203 @@
       ]
     },
     "fallen_back": {
-      "duration": 1.0,
+      "duration": 1.2,
       "loop": false,
       "tracks": [
         {
           "t": 0,
           "bones": {
             "body": {},
-            "headgear": {},
             "tail": {},
+            "headgear": {},
             "head": {},
-            "legLeft": {},
-            "armBack": {},
-            "armFront": {},
-            "legRight": {},
+            "legLeft": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armBack": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "legRight": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "armFront": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
             "aura": {
+              "scaleX": 1.0,
+              "scaleY": 1.0
+            },
+            "cape": {
               "scaleX": 1.0,
               "scaleY": 1.0
             }
           }
         },
         {
-          "t": 0.34,
+          "t": 0.3,
           "bones": {
             "body": {
-              "dy": 2.6
-            },
-            "headgear": {
-              "dy": 2.6
+              "dy": 2.38,
+              "rotDeg": 0.5
             },
             "tail": {
-              "dy": 2.6
+              "dy": 2.38,
+              "rotDeg": 0.5
+            },
+            "headgear": {
+              "dy": 2.62,
+              "rotDeg": 2.25
             },
             "head": {
-              "dy": 3.0,
-              "rotDeg": 4.8
+              "dx": 0.88,
+              "dy": 2.75,
+              "rotDeg": 3.25
             },
             "legLeft": {
-              "dy": 3.51,
-              "rotDeg": 25.16
+              "dy": 1.62,
+              "rotDeg": 6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
             },
             "armBack": {
-              "dy": 3.51,
-              "rotDeg": 21.08
-            },
-            "armFront": {
-              "dy": 3.51,
-              "rotDeg": -22.44
+              "dy": 1.62,
+              "rotDeg": 6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
             },
             "legRight": {
-              "dy": 3.51,
-              "rotDeg": -27.2
+              "dy": 1.62,
+              "rotDeg": -6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
+            },
+            "armFront": {
+              "dy": 1.62,
+              "rotDeg": -6.0,
+              "scaleX": 1.05,
+              "scaleY": 0.88
             },
             "aura": {
-              "dy": 2.6,
-              "scaleX": 0.6,
-              "scaleY": 0.6
+              "scaleX": 0.75,
+              "scaleY": 0.75
+            },
+            "cape": {
+              "scaleX": 0.75,
+              "scaleY": 0.75
             }
           },
           "ease": "in"
         },
         {
-          "t": 0.66,
+          "t": 0.62,
           "bones": {
             "body": {
-              "dy": 7.02
-            },
-            "headgear": {
-              "dy": 7.02
+              "dy": 10.26,
+              "rotDeg": 2.16
             },
             "tail": {
-              "dy": 7.02
+              "dy": 10.26,
+              "rotDeg": 2.16
+            },
+            "headgear": {
+              "dy": 11.34,
+              "rotDeg": 9.72
             },
             "head": {
-              "dy": 8.1,
-              "rotDeg": 12.96
+              "dx": 3.78,
+              "dy": 11.88,
+              "rotDeg": 14.04
             },
             "legLeft": {
-              "dy": 9.48,
-              "rotDeg": 67.93
+              "dy": 7.02,
+              "rotDeg": 25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
             },
             "armBack": {
-              "dy": 9.48,
-              "rotDeg": 56.92
-            },
-            "armFront": {
-              "dy": 9.48,
-              "rotDeg": -60.59
+              "dy": 7.02,
+              "rotDeg": 25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
             },
             "legRight": {
-              "dy": 9.48,
-              "rotDeg": -73.44
+              "dy": 7.02,
+              "rotDeg": -25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
+            },
+            "armFront": {
+              "dy": 7.02,
+              "rotDeg": -25.92,
+              "scaleX": 1.22,
+              "scaleY": 0.46
             },
             "aura": {
-              "dy": 7.02,
               "scaleX": -0.08,
               "scaleY": -0.08
+            },
+            "cape": {
+              "scaleX": -0.08,
+              "scaleY": -0.08
+            }
+          },
+          "ease": "in"
+        },
+        {
+          "t": 0.8,
+          "bones": {
+            "body": {
+              "dy": 9.12,
+              "rotDeg": 1.92
+            },
+            "tail": {
+              "dy": 9.12,
+              "rotDeg": 1.92
+            },
+            "headgear": {
+              "dy": 10.08,
+              "rotDeg": 8.64
+            },
+            "head": {
+              "dx": 3.36,
+              "dy": 10.56,
+              "rotDeg": 12.48
+            },
+            "legLeft": {
+              "dy": 6.24,
+              "rotDeg": 23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "armBack": {
+              "dy": 6.24,
+              "rotDeg": 23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "legRight": {
+              "dy": 6.24,
+              "rotDeg": -23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "armFront": {
+              "dy": 6.24,
+              "rotDeg": -23.04,
+              "scaleX": 1.19,
+              "scaleY": 0.52
+            },
+            "aura": {
+              "scaleX": 0.04,
+              "scaleY": 0.04
+            },
+            "cape": {
+              "scaleX": 0.04,
+              "scaleY": 0.04
             }
           }
         },
@@ -8242,36 +8459,51 @@
           "t": 1,
           "bones": {
             "body": {
-              "dy": 6.5
-            },
-            "headgear": {
-              "dy": 6.5
+              "dy": 9.5,
+              "rotDeg": 2.0
             },
             "tail": {
-              "dy": 6.5
+              "dy": 9.5,
+              "rotDeg": 2.0
+            },
+            "headgear": {
+              "dy": 10.5,
+              "rotDeg": 9.0
             },
             "head": {
-              "dy": 7.5,
-              "rotDeg": 12.0
+              "dx": 3.5,
+              "dy": 11.0,
+              "rotDeg": 13.0
             },
             "legLeft": {
-              "dy": 8.78,
-              "rotDeg": 62.9
+              "dy": 6.5,
+              "rotDeg": 24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
             },
             "armBack": {
-              "dy": 8.78,
-              "rotDeg": 52.7
-            },
-            "armFront": {
-              "dy": 8.78,
-              "rotDeg": -56.1
+              "dy": 6.5,
+              "rotDeg": 24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
             },
             "legRight": {
-              "dy": 8.78,
-              "rotDeg": -68.0
+              "dy": 6.5,
+              "rotDeg": -24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
+            },
+            "armFront": {
+              "dy": 6.5,
+              "rotDeg": -24.0,
+              "scaleX": 1.2,
+              "scaleY": 0.5
             },
             "aura": {
-              "dy": 6.5,
+              "scaleX": 0.0,
+              "scaleY": 0.0
+            },
+            "cape": {
               "scaleX": 0.0,
               "scaleY": 0.0
             }
@@ -9003,16 +9235,27 @@
         {
           "t": 0,
           "bones": {
-            "body": {},
-            "headgear": {},
+            "body": {
+              "rotDeg": -1.6
+            },
+            "headgear": {
+              "rotDeg": -1.6
+            },
             "tail": {},
             "head": {},
-            "legRight": {},
-            "armFront": {},
-            "legLeft": {
-              "dy": -2.4
+            "legRight": {
+              "rotDeg": 6.0
             },
-            "armBack": {},
+            "armFront": {
+              "rotDeg": 4.8
+            },
+            "legLeft": {
+              "dy": -4.5,
+              "rotDeg": -6.0
+            },
+            "armBack": {
+              "rotDeg": -4.8
+            },
             "aura": {
               "scaleX": 1.0,
               "scaleY": 1.0
@@ -9027,35 +9270,35 @@
           "t": 0.25,
           "bones": {
             "body": {
-              "dy": 0.9
+              "dy": 1.6
             },
             "headgear": {
-              "dy": 0.9
+              "dy": 1.6
             },
             "tail": {
-              "dy": 0.9
+              "dy": 1.6
             },
             "head": {
-              "dx": 0.8,
-              "dy": 1.5,
-              "rotDeg": 2.0
+              "dx": 1.2,
+              "dy": 2.6,
+              "rotDeg": 4.0
             },
             "legRight": {
-              "dy": -0.6,
-              "rotDeg": -9.0
+              "dy": -1.5,
+              "rotDeg": -14.0
             },
             "armFront": {
-              "dy": -0.48,
-              "rotDeg": -7.2
+              "dy": -1.2,
+              "rotDeg": -11.2
             },
             "legLeft": {
-              "rotDeg": 9.0
+              "rotDeg": 14.0
             },
             "armBack": {
-              "rotDeg": 7.2
+              "rotDeg": 11.2
             },
             "aura": {
-              "dy": -1.1,
+              "dy": -0.4,
               "scaleX": 1.05,
               "scaleY": 1.05
             },
@@ -9068,18 +9311,28 @@
         {
           "t": 0.5,
           "bones": {
-            "body": {},
-            "headgear": {},
+            "body": {
+              "rotDeg": 1.6
+            },
+            "headgear": {
+              "rotDeg": 1.6
+            },
             "tail": {},
             "head": {},
             "legRight": {
-              "dy": -2.4
+              "dy": -4.5,
+              "rotDeg": -6.0
             },
             "armFront": {
-              "dy": -1.92
+              "dy": -3.6,
+              "rotDeg": -4.8
             },
-            "legLeft": {},
-            "armBack": {},
+            "legLeft": {
+              "rotDeg": 6.0
+            },
+            "armBack": {
+              "rotDeg": 4.8
+            },
             "aura": {
               "scaleX": 1.0,
               "scaleY": 1.0
@@ -9094,35 +9347,35 @@
           "t": 0.75,
           "bones": {
             "body": {
-              "dy": 0.9
+              "dy": 1.6
             },
             "headgear": {
-              "dy": 0.9
+              "dy": 1.6
             },
             "tail": {
-              "dy": 0.9
+              "dy": 1.6
             },
             "head": {
-              "dx": 0.8,
-              "dy": 1.5,
-              "rotDeg": -2.0
+              "dx": 1.2,
+              "dy": 2.6,
+              "rotDeg": -3.0
             },
             "legRight": {
-              "rotDeg": 9.0
+              "rotDeg": 14.0
             },
             "armFront": {
-              "rotDeg": 7.2
+              "rotDeg": 11.2
             },
             "legLeft": {
-              "dy": -0.6,
-              "rotDeg": -9.0
+              "dy": -1.5,
+              "rotDeg": -14.0
             },
             "armBack": {
-              "dy": -0.48,
-              "rotDeg": -7.2
+              "dy": -1.2,
+              "rotDeg": -11.2
             },
             "aura": {
-              "dy": -0.1,
+              "dy": 0.6,
               "scaleX": 0.95,
               "scaleY": 0.95
             },
@@ -9135,16 +9388,27 @@
         {
           "t": 1,
           "bones": {
-            "body": {},
-            "headgear": {},
+            "body": {
+              "rotDeg": -1.6
+            },
+            "headgear": {
+              "rotDeg": -1.6
+            },
             "tail": {},
             "head": {},
-            "legRight": {},
-            "armFront": {},
-            "legLeft": {
-              "dy": -2.4
+            "legRight": {
+              "rotDeg": 6.0
             },
-            "armBack": {},
+            "armFront": {
+              "rotDeg": 4.8
+            },
+            "legLeft": {
+              "dy": -4.5,
+              "rotDeg": -6.0
+            },
+            "armBack": {
+              "rotDeg": -4.8
+            },
             "aura": {
               "scaleX": 1.0,
               "scaleY": 1.0
@@ -9156,7 +9420,7 @@
           }
         }
       ],
-      "strideLength": 20
+      "strideLength": 22
     },
     "attack": {
       "duration": 0.75,
