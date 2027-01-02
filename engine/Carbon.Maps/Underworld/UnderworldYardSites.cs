@@ -31,6 +31,11 @@ public abstract class UnderworldYardSites : PlaceSites
         return Math.Abs(tileX - site.TileX) <= halfX && Math.Abs(tileY - site.TileY) <= halfY;
     }
 
+    /// <summary>Gets whether the tile lies within the walls of a site's ruin.</summary>
+    public bool HasFloor(in PlaceSite site, int tileX, int tileY) =>
+        site.Exists && RuinLayouts.Of(this.Kind, site.Variant).HasFloor(
+            tileX - site.TileX, tileY - site.TileY, this.IsMirrored(site.TileX, site.TileY));
+
     /// <summary>Gets the plan of a site's ruin.</summary>
     public RuinPlan PlanOf(in PlaceSite site)
     {
