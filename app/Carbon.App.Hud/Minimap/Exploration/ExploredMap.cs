@@ -183,6 +183,7 @@ public sealed class ExploredMap
     /// <summary>Marks the lair of a keeper the player sees among <paramref name="entities"/>.</summary>
     public void SightKeeper(IReadOnlyList<RemoteEntityView> entities, float tileSize)
     {
+        ArgumentNullException.ThrowIfNull(entities);
         if (KeeperSightings.Look(entities, tileSize, this.Chunks))
         {
             _changes.Explored();
