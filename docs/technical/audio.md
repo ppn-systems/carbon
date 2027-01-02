@@ -11,7 +11,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
 | `GameAudio` | `app/Carbon.App.Audio` | One per process: settings, window focus, output device, UI hover/click. |
 | `WorldSoundDirector` | same | Keeps the order in which the voices speak in a frame, and the frame before. |
-| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
+| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `DreadVoice` (see [The underworld](#the-underworld)), `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
 | `SightMemory`, `SightedRound` | same | Who is in sight, just come or gone, and one look at them shown to each voice that speaks of them. |
 | `WorldSoundProbe` | `app/Carbon.App/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
@@ -82,10 +82,20 @@ The buses are Master, Music, SFX, Ambience and UI.
 | World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop`, `rain_roof_loop` (loops) | A door within `DoorSounds.RadiusTiles` opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within `FireSearch.RadiusTiles` (the furnace loop likewise follows the nearest lit furnace); rain above `HearthVoice.AudibleRain`, softer under a roof (the same file at a lower `audio.json:cues.volume`), nothing in a land of snow. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
 | Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | A lit furnace within `FireSearch.RadiusTiles`, heard where it stands, its window open or shut; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
+| Underworld | `dread_*`, `dread_layer` (loop) | See [The underworld](#the-underworld). |
 | Purse | `loot_gold`, `loot_diamond`, `trade_*` | A reconnect keeps the amounts until the server tells them again, so nothing rings. |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
-| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky`, `amb_cave` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades (`GameAudio.PlayAmbience`). A cave, a crypt and the arenas are cavern and take `amb_cave`: a low wide breath and drops with a long echo. |
-| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon and arenas), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; an arena (tower, rift, warfield) has the dungeons' theme; combat music holds for `MusicVoice.CombatLingerSeconds` after the last local strike or hit, ended by a journey; a boss engaged. |
+| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky`, `amb_cave`, `amb_underworld` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades (`GameAudio.PlayAmbience`). A cave, a crypt and the arenas are cavern and take `amb_cave`: a low wide breath and drops with a long echo. The four lands of the underworld take `amb_underworld`, low and uneven. |
+| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_underworld_thin`, `music_calm_night` (dungeon and arenas), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; an arena (tower, rift, warfield) has the dungeons' theme; combat music holds for `MusicVoice.CombatLingerSeconds` after the last local strike or hit, ended by a journey; a boss engaged. |
+
+## The underworld
+
+What the underworld is heard to do follows the dread ([dread.md](../art/dread.md)).
+
+- A heard sign plays once from its place in the world, panned. A seen sign has a small sound of its own.
+- In the held breath after a sign music and ambience are held down; in a hush they stop (`AudioEngine.HoldBedDuck`).
+- `dread_layer` is a loop placed below the listener, nearer as the dread grows, because a looped voice has no volume of its own.
+- The music wears thin as the dread rises (`music_underworld_thin`), then stops; it comes back when the dread falls. Combat and boss music still take over.
 
 ## What is used up
 
