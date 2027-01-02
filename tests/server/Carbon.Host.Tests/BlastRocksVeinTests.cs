@@ -7,8 +7,6 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
-using Carbon.Maps.Streaming;
-using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
