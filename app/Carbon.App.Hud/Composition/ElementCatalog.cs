@@ -92,6 +92,7 @@ public sealed class ElementCatalog
                 this.RiftRun,
                 this.SkillBar,
                 new VillageSignElement(surface, world),
+                new RuinWritingElement(surface, world),
                 interact,
                 new RestPromptElement(surface, interact, world),
                 this.LevelUp,

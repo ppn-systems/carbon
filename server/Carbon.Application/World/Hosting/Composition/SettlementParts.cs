@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Spatial;
@@ -52,12 +53,14 @@ internal sealed class SettlementParts
             seasonNow, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Clock, built.Dependencies.TickRate);
         InnStaffing inns = new(built.Ground.ChunkWorld, villagerStaffing);
         LighthouseStaffing lighthouses = new(villagerStaffing);
+        RuinChests ruins = new(built.Ground.ChunkWorld, built.Station.ChestContents, built.Treasure.MinerCaches);
         this.Sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(
             built.Ground.ChunkWorld, built.Treasure.CryptFill.SeedLocked, built.Treasure.MinerCaches.OnCacheLocked,
             (kind, site) =>
             {
                 inns.OnPlaceRaised(kind, site);
                 lighthouses.OnPlaceRaised(kind, site);
+                ruins.OnPlaceRaised(kind, site);
             });
         this.Population = new WorldPopulation(
             villagePopulation, this.Sites, built.Ground.DirtyChunks, built.Dependencies.TileSize);
