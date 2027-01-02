@@ -61,6 +61,23 @@ public sealed class ChargeSessionTests
     }
 
     [Fact]
+    public void AFriendsChargeBesideTheHero_GivesWayToTheNearerOne()
+    {
+        ManualClock clock = new();
+        ChargeSession session = new(clock, new ServerClock(clock));
+        using ChargeLitEvent friends = new() { FromX = 40f, BlastTick = 300 };
+        using ChargeLitEvent own = new() { FromX = 2f, BlastTick = 90 };
+
+        session.Thrown(Vector2.Zero);
+        session.OnLit(friends, serverSeconds: 0.0, TickRate);
+        session.OnLit(own, serverSeconds: 0.0, TickRate);
+        session.OnLit(friends, serverSeconds: 0.0, TickRate);
+        clock.Advance(TimeSpan.FromSeconds(3.1));
+
+        session.IsOwnBurning.Should().BeFalse("the friend's longer fuse is not the own one");
+    }
+
+    [Fact]
     public void AChargeNobodyThrewHere_IsNotTheOwn()
     {
         ChargeSession session = new(new ManualClock(), new ServerClock());

@@ -41,6 +41,7 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
     private uint _count;
     private Vector2 _thrownFrom;
     private long? _thrownAt;
+    private float _ownMissSquared;
     private long _ownLitAt;
     private float _ownFuseSeconds;
 
@@ -63,6 +64,7 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
         {
             _thrownFrom = from;
             _thrownAt = _time.GetTimestamp();
+            _ownMissSquared = float.PositiveInfinity;
         }
     }
 
@@ -96,10 +98,12 @@ internal sealed class ChargeSession(TimeProvider time, ServerClock clock) : Sess
                 Received = _time.GetTimestamp(),
             };
             ref readonly Lit lit = ref _charges[_next];
+            // One push for one throw: the nearest of those that came in time, so a friend's charge does not stand for it.
+            float miss = Vector2.DistanceSquared(lit.From, _thrownFrom);
             if (_thrownAt is { } thrownAt && _time.GetElapsedTime(thrownAt).TotalSeconds < OwnWithinSeconds &&
-                Vector2.DistanceSquared(lit.From, _thrownFrom) <= OwnWithinDistance * OwnWithinDistance)
+                miss <= OwnWithinDistance * OwnWithinDistance && miss < _ownMissSquared)
             {
-                (_ownLitAt, _ownFuseSeconds, _thrownAt) = (lit.Received, lit.FuseSeconds, null);
+                (_ownLitAt, _ownFuseSeconds, _ownMissSquared) = (lit.Received, lit.FuseSeconds, miss);
             }
 
             _next = (_next + 1) % Capacity;
