@@ -20,7 +20,7 @@ Far stages (ADR-186): the growth per stage that meets the realm hours of `design
 | ---: | --- | ---: | ---: | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | `forsaken_stray` | 0 | 1 | 25 / 2 | 0.0 | sim | 0 / 0 | Cấp 0 | 100 | 24 | 3.1 | 9 |
 | 2 | `ash_initiate` | 10,000 | 8 | 50 / 4 | 0.5 | sim | 22 / 0 | Cấp 0 | 316 | 64 | 3.5 | 18 |
-| 3 | `ironblood_wanderer` | 50,000 | 15 | 80 / 6 | 1.3 | sim | 48 / 1 | Cấp 1 | 532 | 97 | 5.5 | 17 |
+| 3 | `ironblood_wanderer` | 50,000 | 15 | 80 / 6 | 1.3 | sim | 49 / 1 | Cấp 1 | 532 | 97 | 5.5 | 17 |
 | 4 | `blackbrand_warden` | 250,000 | 26 | 120 / 8 | 2.8 | sim | 97 / 4 | Cấp 1 | 916 | 136 | 8.7 | 18 |
 | 5 | `bloodsworn_knight` | 1,500,000 | 45 | 180 / 10 | 8.8 | sim | 200 / 9 | Cấp 2 | 1,816 | 248 | 11.0 | 24 |
 | 6 | `abysswalker` | 10,000,000 | 79 | 260 / 12 | 31.9 | sim | 437 / 18 | Cấp 3 | 3,522 | 742 | 8.0 | 29 |
@@ -226,6 +226,12 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | fishing | 35–54 | 407 | 2,047 | 0.20 | yes | silverthorn_rod, best water, hour and biome |
 | fishing | 55–74 | 645 | 3,469 | 0.19 | yes | emberite_rod, best water, hour and biome |
 | fishing | 75–155 | 896 | 4,931 | 0.18 | yes | starfall_rod, best water, hour and biome |
+| mining with charges | 1–7 | 190 | 348 | 0.55 | yes | small_charge on CopperVein, 2 x the veins of a pick |
+| mining with charges | 8–19 | 190 | 1,268 | 0.15 | yes | small_charge on CopperVein, 2 x the veins of a pick |
+| mining with charges | 20–34 | 573 | 1,141 | 0.50 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 35–54 | 573 | 2,047 | 0.28 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 55–74 | 573 | 3,469 | 0.17 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
+| mining with charges | 75–155 | 573 | 4,931 | 0.12 | yes | iron_charge on GoldVein, 2 x the veins of a pick |
 | bounties | 1–7 | 374 | 348 | 1.08 | yes | best tier Wood |
 | bounties | 8–19 | 949 | 1,268 | 0.75 | yes | best tier Bronze |
 | bounties | 20–34 | 1,376 | 1,141 | 1.21 | yes | best tier Iron |

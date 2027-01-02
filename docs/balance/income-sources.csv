@@ -12,6 +12,12 @@ fishing,20,34,263,1141,0.23,yes
 fishing,35,54,407,2047,0.199,yes
 fishing,55,74,645,3469,0.186,yes
 fishing,75,155,896,4931,0.182,yes
+mining with charges,1,7,190,348,0.546,yes
+mining with charges,8,19,190,1268,0.15,yes
+mining with charges,20,34,573,1141,0.502,yes
+mining with charges,35,54,573,2047,0.28,yes
+mining with charges,55,74,573,3469,0.165,yes
+mining with charges,75,155,573,4931,0.116,yes
 bounties,1,7,374,348,1.075,yes
 bounties,8,19,949,1268,0.748,yes
 bounties,20,34,1376,1141,1.206,yes
