@@ -55,6 +55,20 @@ public sealed class HudPlateTests : IDisposable
         drawn[8].Should().Be(new RectangleF(100f, 40f, HudPlate.EdgeWidth, 40f));
     }
 
+    [Fact]
+    public void Draw_UnderTheGround_KeepsItsPlaceAndBreaksOnlyItsHairline()
+    {
+        List<RectangleF> above = this.Drawn(default, default);
+        _skin.Mood = new UnderworldMood(1f, 1f);
+
+        List<RectangleF> below = this.Drawn(default, default);
+
+        below[0].Should().Be(above[0], "the shadow stays");
+        below[1].Should().Be(above[1], "the glass stays");
+        below.Should().HaveCountGreaterThan(above.Count, "the hairline is broken into parts");
+        below.Should().OnlyContain(quad => quad.X >= 100f && quad.Right <= 300f && quad.Y >= 40f && quad.Bottom <= 80f + HudPlate.ShadowOffset);
+    }
+
     private List<RectangleF> Drawn(ColorRgba accent, ColorRgba edge)
     {
         _sprites.Begin();

@@ -40,6 +40,13 @@ internal sealed class DayNightClockWidget
     private static readonly ColorRgba s_nightBorder = new(129, 98, 196, 255);
     private static readonly ColorRgba s_nightText = new(184, 168, 232, 255);
     private static readonly ColorRgba s_warningText = new(251, 146, 60, 255);
+    private static readonly ColorRgba s_sunless = new(9, 11, 22, 255);
+    private static readonly ColorRgba s_sunlessRim = new(84, 96, 122, 255);
+    private static readonly ColorRgba s_sunlessHand = new(158, 168, 190, 255);
+
+    // Where the hand of the sunless dial rests, clockwise from the top: between no two hours one knows.
+    private const float SunlessHand = 3.9f;
+    private const string NoHour = "--:--";
 
     private readonly CachedText _dayText = new();
     private readonly CachedText _nightText = new();
@@ -74,7 +81,7 @@ internal sealed class DayNightClockWidget
         RectangleF rect = this.GetPlate(viewportWidth, showMinimap, hour, isNight, nightEvent, nightEventPhase);
         ColorRgba accent = nightEvent == NightEventKind.BloodMoon && nightEventPhase != NightEventPhase.None
             ? s_bloodMoonBorder
-            : isNight == true
+            : isNight == true && !skin.Mood.IsSunless
                 ? s_nightBorder
                 : UiPalette.Ember;
         HudPlate.Draw(spriteBatch, skin, in rect, accent);
@@ -93,7 +100,8 @@ internal sealed class DayNightClockWidget
         float? hour,
         MoonPhase? moonPhase,
         NightEventKind nightEvent,
-        NightEventPhase nightEventPhase)
+        NightEventPhase nightEventPhase,
+        UnderworldMood mood = default)
     {
         if (hour is not float h)
         {
@@ -101,6 +109,12 @@ internal sealed class DayNightClockWidget
         }
 
         Vector2 c = this.GetDialCenter(viewportWidth, showMinimap);
+        if (mood.IsSunless)
+        {
+            DrawSunlessDial(batch, c, in mood);
+            return;
+        }
+
         ColorRgba sky = GetSmoothSkyColor(h, nightEvent, nightEventPhase);
         batch.FillCircle(c, DialRadius, sky, 24);
 
@@ -146,7 +160,8 @@ internal sealed class DayNightClockWidget
         MoonPhase? moonPhase,
         NightEventKind nightEvent,
         NightEventPhase nightEventPhase,
-        Vector2 playerTile)
+        Vector2 playerTile,
+        UnderworldMood mood = default)
     {
         if (hour is not float h)
         {
@@ -158,7 +173,7 @@ internal sealed class DayNightClockWidget
         float textY = rect.Y + MathF.Floor((rect.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f);
 
         Span<char> time = stackalloc char[5];
-        ReadOnlySpan<char> clock = WorldClock.FormatTime(h, time);
+        ReadOnlySpan<char> clock = mood.IsSunless ? NoHour : WorldClock.FormatTime(h, time);
         spriteBatch.DrawOutlinedString(font, clock, new Vector2(rect.X + TextX, textY), UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         float dayX = rect.X + TextX + font.MeasureString(clock, scale: UiMetrics.BodyScale).Width + 8f;
 
@@ -188,13 +203,15 @@ internal sealed class DayNightClockWidget
         }
 
         bool bloodMoon = nightEvent == NightEventKind.BloodMoon && nightEventPhase != NightEventPhase.None;
-        string line = bloodMoon
+        string line = !bloodMoon && mood.IsSunless
+            ? GameText.Get("underworld.clock.no_sky")
+            : bloodMoon
             ? GameText.Get(nightEventPhase == NightEventPhase.Active ? "clock.blood_moon_active_hint" : "clock.blood_moon_warning_hint")
             : moonPhase is MoonPhase moon
                 ? _nightText.Format("clock.night_line", new TextArg("phase", GameText.Get(PhaseKey(phase))), new TextArg("moon", GameText.Get(MoonPhaseKey(moon))))
                 : GameText.Get(PhaseKey(phase));
         ColorRgba color = !bloodMoon
-            ? s_nightText
+            ? mood.IsSunless ? UiPalette.TextMuted : s_nightText
             : nightEventPhase == NightEventPhase.Active
                 ? s_nightWarning
                 : s_warningText;
@@ -207,6 +224,19 @@ internal sealed class DayNightClockWidget
             color,
             outline,
             UiMetrics.CaptionScale);
+    }
+
+    // A dial with no sun and no moon in it: a dark face and one hand that trembles, more the greater the dread.
+    private static void DrawSunlessDial(GeometryBatch batch, Vector2 c, in UnderworldMood mood)
+    {
+        batch.FillCircle(c, DialRadius, s_sunless, 24);
+        batch.DrawCircle(c, DialRadius, s_sunlessRim, 24, 1.4f);
+        float tremble = mood.StillMotion
+            ? 0f
+            : (MathF.Sin(mood.Seconds * 23f) + MathF.Sin(mood.Seconds * 37f)) * (0.04f + (0.08f * mood.Dread));
+        (float sin, float cos) = MathF.SinCos(SunlessHand + tremble);
+        batch.DrawLine(c, c + (new Vector2(sin, -cos) * (DialRadius - 3f)), s_sunlessHand, 1.5f);
+        batch.FillRectangle(new RectangleF(c.X - 1f, c.Y - 1f, 2f, 2f), s_sunlessHand);
     }
 
     /// <summary>Gets the localization key of a phase name.</summary>

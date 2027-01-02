@@ -11,4 +11,7 @@ internal enum TopBanner
 
     /// <summary>The village just walked into; the last to be given room.</summary>
     Village,
+
+    /// <summary>The land of the underworld just come into; there are no villages down there.</summary>
+    Deep,
 }
