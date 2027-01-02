@@ -450,6 +450,61 @@ public sealed class ChargeWorldTests
     }
 
     [Fact]
+    public void AThrowerWhoIsDeadWhenItGoesOff_BreaksTheRock_AndIsCreditedWithNothing()
+    {
+        Fixture f = new("iron_charge");
+        Entity mob = f.H.SpawnMonster(10f);
+        f.Lay(MapPropKind.Boulder, 2, 0);
+        f.Lay(MapPropKind.Motherlode, 0, 2);
+
+        f.ThrowAt(1, 1);
+        f.H.Player.IsDead = true;
+        f.H.Step(Burnt);
+
+        f.Broken(2, 0).Should().BeTrue();
+        f.Untouched(0, 2).Should().BeTrue();
+        f.H.Simulation.Entities.GetHealth(mob).Current.Should().Be(10f);
+        f.H.Sinks.CombatHits.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AThrowerWhomTheBlastKills_KeepsTheCreditForAllOfIt()
+    {
+        Fixture f = new("ember_charge");
+        f.H.Simulation.Entities.SetHealth(f.H.Player.Entity, new HealthComponent(10f, 100f));
+        _ = f.H.SpawnMonster(10f);
+        f.Lay(MapPropKind.Motherlode, 2, 0);
+
+        f.ThrowAt(1, 0);
+        f.H.Step(Burnt);
+
+        f.H.Player.IsDead.Should().BeTrue();
+        f.H.Sinks.CombatHits.Should().Contain(h => h.IsKilled && h.AttackerNetworkId == f.H.Player.Session.PlayerNetworkId);
+        f.Untouched(2, 0).Should().BeFalse("only a thrower who is counted strikes a motherlode");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AWall_ShieldsAMonster_ButNotTheRockBehindIt(bool walled)
+    {
+        Fixture f = new("ember_charge");
+        Entity mob = f.H.SpawnMonster(500f);
+        f.H.Simulation.Entities.SetTransform(mob, f.H.Simulation.Entities.GetTransform(mob) with { Position = new Vector2(72f, 16f) });
+        f.Lay(MapPropKind.Boulder, 1, 1);
+        if (walled)
+        {
+            f.H.World.Chunks.Buildings.ForcePlaceStructure(1, 0, StructureKind.StoneWall);
+        }
+
+        f.ThrowAt(0, 0); // Laid down: a throw lands short of a wall.
+        f.H.Step(Burnt);
+
+        f.Broken(1, 1).Should().BeTrue();
+        (f.H.Simulation.Entities.GetHealth(mob).Current < 500f).Should().Be(!walled);
+    }
+
+    [Fact]
     public void ASecondCharge_StaysInTheHand_WhileTheFirstBurns()
     {
         Fixture f = new("small_charge");

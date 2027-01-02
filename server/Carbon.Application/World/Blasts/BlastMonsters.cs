@@ -13,7 +13,8 @@ namespace Carbon.Application.World.Blasts;
 
 /// <summary>
 /// The monsters in reach of a blast, each struck as by a blow of the thrower from where it went off, so credit, loot and
-/// quests follow and a wall between shields (ADR-228 D7). Call under the world lock.
+/// quests follow (ADR-228 D7); a wall between shields, by the line of sight <see cref="MonsterDamage"/> asks of every blow.
+/// Call under the world lock.
 /// </summary>
 internal sealed class BlastMonsters(WorldSimulation simulation, MonsterDamage damage)
 {

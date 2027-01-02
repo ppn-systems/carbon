@@ -10,9 +10,10 @@ rock, the harvest tier it breaks, its blow on a monster and the share of full he
 ## Throwing
 
 Use the charge in the hand. It flies to the point aimed at, or as far as it can be thrown; aimed at your own feet it
-is laid down. Everyone who sees it is shown the circle it will blast. One player has one charge burning at a time, and
-one charge does not light another. A charge stays in the hand in a town, a duel, a guild war, the tower and a rift,
-and taking one in hand leaves the saddle or the boat. The client says why before it sends anything. Throwing ends
+is laid down, and a wall in the way stops it short. Everyone who sees it is shown the circle it will blast. One player has one charge burning at a time, and
+one charge does not light another. The one at a time is counted in each world by itself. A charge stays in the hand in a town, a duel, a guild war, the tower and a rift,
+and taking one in hand leaves the saddle or the boat. The client says why before it sends anything: `ItemUseRules.Refusal` holds its list, and
+the server decides by its own in `ChargeThrow`. Throwing ends
 rest and protection, as any blow does.
 
 ## The blast
@@ -20,10 +21,12 @@ rest and protection, as any blow does.
 - **Rock, ore and great rocks** in reach whose harvest tier the charge has are struck once and give their yield, as to a pick, up to
   `BlastRocks.MostRocks`, nearest first. A starfall vein stands, a motherlode loses at most half a stage, and trees,
   crops, chests, the ground and everything built stay as they are, whoever owns them.
-- **Monsters** in sight of the blast take it as a blow of the thrower, who gets the credit and the loot.
+- **Monsters** in sight of the blast take it as a blow of the thrower, who gets the credit and the loot. A wall
+  shields a monster, but not the rock behind it, which breaks like any in reach.
 - **The thrower** in reach loses a share of full health, which can kill. No other player, villager or pet is hurt,
   and neither is a thrower who is protected or in creative mode.
-- A thrower who has left the world breaks rock, but nobody is hurt or credited, and a motherlode stands.
+- A thrower who has left the world, or is dead when it goes off, breaks rock, but nobody is hurt or credited, and a
+  motherlode stands. One whom the blast itself kills keeps the credit for all of it.
 
 A lit charge is not saved with the world.
 
