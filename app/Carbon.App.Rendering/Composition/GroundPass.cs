@@ -12,6 +12,7 @@ using Carbon.App.Rendering.Composition.Passes;
 using Carbon.App.Rendering.Effects;
 using Carbon.App.Rendering.World.Actors;
 using Carbon.App.Rendering.World.Actors.Badges;
+using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Mounts;
 using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.Rendering.World.Frame;
@@ -72,7 +73,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         journeys.Begin();
         for (int i = 0; i < entities.Count; i++)
         {
-            if (ActorFooting.TryLocal(views, own, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
+            if (ActorFooting.TryLocal(views, own, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing, frame.Feel.ReduceMotion))
             {
                 this.DrawLocal(batch, own.Combat, in footing, in sun, mounts, feel, animTime);
                 if (entities[i] == own.Combat.LocalPlayer)
@@ -99,13 +100,20 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             }
 
             ActorFooting footing = ActorFooting.Remote(views, in remote, art.Library);
+            FlightClouds clouds = art.Actors.Clouds;
+            if (clouds.IsAloft(remote.NetworkId))
+            {
+                footing = FlightClouds.Aloft(in footing);
+            }
+
             // The shadow of an arriving figure goes where it goes and grows with it.
             (Vector2 shift, float size) = spectacle.TryGet(remote.NetworkId, out ArrivalFigure stage)
                 ? (stage.Frame.Offset, stage.Frame.Shadow)
                 : (Vector2.Zero, 1f);
             if (footing.IsGrounded && size > 0f)
             {
-                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + shift, footing.Radius * size * (footing.IsRiding ? mounts.ShadowScale(remote.NetworkId) : 1f), footing.Height * size, footing.Jump);
+                float cast = size * (footing.IsRiding ? mounts.ShadowScale(remote.NetworkId) : 1f);
+                DrawShadow(batch, in sun, footing.Foot + shift, in footing, cast, size, clouds.Presence(remote.NetworkId));
             }
 
             if (remote.Kind == EntityKind.Npc)
@@ -142,6 +150,15 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         art.Actors.Dying.DrawShadows(batch, figures.Dying, in sun);
     }
 
+    // The shadow of one who flies is their cloud's, gathering with it.
+    private static void DrawShadow(
+        GeometryBatch batch, in SunShadow.State sun, Vector2 foot, in ActorFooting footing, float radiusScale, float heightScale, float cloud)
+    {
+        float radius = float.Lerp(footing.Radius * radiusScale, FlightCloudLook.ShadowRadius, cloud);
+        float height = float.Lerp(footing.Height * heightScale, FlightCloudLook.ShadowHeight, cloud);
+        ActorFeedbackRenderer.DrawActorShadow(batch, in sun, foot, radius, height, footing.Jump);
+    }
+
     private void DrawLocal(GeometryBatch batch, IWorldCombatView combat, in ActorFooting footing, in SunShadow.State sun, MountChoreography mounts, ImpactFeelOptions feel, float animTime)
     {
         // ADR-202 D11: who looks on casts no shadow and has no ring at their feet.
@@ -157,7 +174,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         if (footing.IsGrounded)
         {
             float size = footing.IsRiding ? mounts.ShadowScale(LocalActorPresenter.LocalActorTrackKey) : 1f;
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot, footing.Radius * size, footing.Height, footing.Jump);
+            DrawShadow(batch, in sun, footing.Foot, in footing, size, 1f, art.Actors.Clouds.Presence(LocalActorPresenter.LocalActorTrackKey));
             GroundMarkerRenderer.DrawSelf(batch, in footing, animTime, feel.ReduceFlashes);
         }
 
