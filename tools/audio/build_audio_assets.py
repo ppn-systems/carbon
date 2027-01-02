@@ -377,6 +377,167 @@ PROCEDURAL.update({
     "sfx/systems/drink_1.ogg": gulp,
 })
 
+# --------------------------------------------------------------------------- the underworld (ADR-227)
+# Each of these is a loop built on a circle: what runs past the end comes in again at the start, so there is no seam to
+# fade. Each takes its own generator.
+
+
+def ring_noise(own, n, lo, hi, sr):
+    """Band-limited noise that meets itself: filtered twice around, the second turn kept."""
+    white = own.uniform(-1.0, 1.0, n)
+    band = bandpass(np.concatenate([white, white]), lo, hi, sr)[n:]
+    return band / (np.std(band) or 1.0)
+
+
+def ring_add(x, at, sound):
+    x[(at + np.arange(len(sound))) % len(x)] += sound
+
+
+def ring_swell(n, cycles, phase=0.0, depth=0.4):
+    """A slow swell that turns a whole number of times around the loop."""
+    return 1.0 - depth + depth * np.sin(2 * np.pi * (cycles * np.arange(n) / n + phase))
+
+
+def ring_tone(n, sr, freq):
+    """A sine that fits the loop a whole number of times, so it has no step at the wrap."""
+    turns = round(freq * n / sr)
+    return np.sin(2 * np.pi * turns * np.arange(n) / n)
+
+
+def ping(sr, freq, decay, partials=(1.0,), attack=0.004):
+    n = seconds(decay * 5, sr)
+    t = np.arange(n) / sr
+    tone = sum(np.sin(2 * np.pi * freq * r * t) * np.exp(-t * (1 + 0.8 * i) / decay) / (1 + i) for i, r in enumerate(partials))
+    return tone * np.clip(t / attack, 0, 1) * np.clip((n / sr - t) / 0.05, 0, 1)
+
+
+def echoed(x, sr, at, sound, gain, gap=0.33, times=5, fall=0.5):
+    for echo in range(times):
+        ring_add(x, seconds(at + echo * gap, sr), sound * gain * fall ** echo)
+
+
+def blop(own, sr, gain):
+    """One bubble of thick stone coming up and breaking."""
+    m = seconds(own.uniform(0.12, 0.3), sr)
+    t = np.arange(m) / sr
+    f = own.uniform(60, 120) * (1.0 + 1.6 * (t / t[-1]) ** 2)
+    body = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.sin(np.pi * t / t[-1]) ** 2
+    burst = own.uniform(-1.0, 1.0, m) * np.exp(-((t - t[-1] * 0.85) / 0.012) ** 2)
+    return (body + burst * 0.25) * gain
+
+
+def glowcap(n, sr, own):
+    """Great caps that glow: a soft warm hum, spores that chime high and faint, and water now and then."""
+    x = ring_noise(own, n, 90, 420, sr) * 0.10 * ring_swell(n, 2)
+    x += (ring_tone(n, sr, 110) + ring_tone(n, sr, 110.25) + ring_tone(n, sr, 165) * 0.5) * 0.09 * ring_swell(n, 1, 0.2)
+    for _ in range(22):
+        note = own.choice([880.0, 987.8, 1174.7, 1318.5, 1568.0])
+        echoed(x, sr, own.uniform(0, n / sr), ping(sr, note, 0.22, attack=0.05), own.uniform(0.03, 0.09), 0.27, 4)
+    for _ in range(5):
+        echoed(x, sr, own.uniform(0, n / sr), ping(sr, own.uniform(1500, 2100), 0.018), own.uniform(0.15, 0.25))
+    return x
+
+
+def sunless(n, sr, own):
+    """A black shore under rock: water that laps slowly, and drops that ring far off."""
+    lap = np.clip(ring_swell(n, 3, 0.0, 1.0), 0, 1) ** 2 + 0.6 * np.clip(ring_swell(n, 5, 0.35, 1.0), 0, 1) ** 3
+    x = ring_noise(own, n, 150, 900, sr) * (0.05 + 0.16 * lap)
+    x += ring_noise(own, n, 30, 110, sr) * 0.10 * ring_swell(n, 1)
+    for _ in range(9):
+        echoed(x, sr, own.uniform(0, n / sr), ping(sr, own.uniform(700, 1500), 0.03), own.uniform(0.14, 0.3), 0.41, 6, 0.55)
+    return x
+
+
+def crystal(n, sr, own):
+    """A wood of crystal: long clear tones that answer each other over thin air."""
+    x = ring_noise(own, n, 2500, 5000, sr) * 0.012 * ring_swell(n, 2, 0.1, 0.8)
+    x += ring_noise(own, n, 80, 260, sr) * 0.07
+    x += (ring_tone(n, sr, 587.3) + ring_tone(n, sr, 587.55)) * 0.018 * ring_swell(n, 1, 0.6, 0.8)
+    for k in range(16):
+        note = own.choice([587.3, 880.0, 932.3, 1174.7, 1396.9, 1760.0])
+        bell = ping(sr, note, own.uniform(0.5, 1.1), (1.0, 2.76, 5.4), attack=0.02)
+        echoed(x, sr, (k + own.uniform(-0.4, 0.4)) * n / sr / 16, bell, own.uniform(0.04, 0.12), 0.46, 3)
+    return x
+
+
+def firesea(n, sr, own):
+    """The sea of fire: a deep roar that breathes, slow bubbles far and near, and the hiss of the crust."""
+    x = ring_noise(own, n, 25, 130, sr) * 0.30 * ring_swell(n, 2, 0.0, 0.3)
+    x += ring_noise(own, n, 130, 600, sr) * 0.07 * ring_swell(n, 3, 0.4)
+    x += ring_noise(own, n, 2500, 7000, sr) * 0.018 * ring_swell(n, 5, 0.7, 0.8)
+    for _ in range(int(2.2 * n / sr)):
+        ring_add(x, int(own.integers(0, n)), blop(own, sr, own.uniform(0.12, 0.45)))
+    return x
+
+
+def lava_near(n, sr, own):
+    """Lava close by: thick bubbles breaking, crackling stone and a hiss."""
+    x = ring_noise(own, n, 60, 300, sr) * 0.08 * ring_swell(n, 2)
+    x += ring_noise(own, n, 3000, 8000, sr) * 0.015 * ring_swell(n, 3, 0.25, 0.9)
+    for _ in range(int(4 * n / sr)):
+        ring_add(x, int(own.integers(0, n)), blop(own, sr, own.uniform(0.25, 0.8)))
+    for _ in range(int(9 * n / sr)):
+        m = int(own.integers(40, 260))
+        snap = own.uniform(-1.0, 1.0, m) * np.exp(-np.arange(m) / (m / 5))
+        ring_add(x, int(own.integers(0, n)), snap * own.uniform(0.08, 0.35))
+    return x
+
+
+def note_hz(semitones_from_a4):
+    return 440.0 * 2.0 ** (semitones_from_a4 / 12.0)
+
+
+def underworld_music(sr):
+    """One slow piece for the world below, in D minor: a held bass, soft chords that change every six seconds and a few
+    bell notes with a long answer. In stereo; the last chord rings on into the first."""
+    own = np.random.default_rng([471, *b"music/underworld.ogg"])
+    bar = 6.0
+    # (bass, chord) in semitones from A4: Dm, Bb, Gm, A, Dm, F, Gm, A
+    chords = [(-31, (-19, -16, -12)), (-35, (-23, -19, -16)), (-38, (-26, -23, -19)), (-36, (-24, -20, -17)),
+              (-31, (-19, -16, -12)), (-28, (-16, -12, -9)), (-38, (-26, -23, -19)), (-36, (-24, -20, -17))]
+    n = seconds(bar * len(chords), sr)
+    out = np.zeros((n, 2))
+    m = seconds(bar + 2.5, sr)
+    t = np.arange(m) / sr
+    shape = np.clip(t / 2.2, 0, 1) * np.clip((bar + 2.5 - t) / 2.5, 0, 1)
+    for i, (bass, voices) in enumerate(chords):
+        at = seconds(i * bar, sr)
+        low = np.sin(2 * np.pi * note_hz(bass) * t) + 0.35 * np.sin(2 * np.pi * note_hz(bass) * 2 * t)
+        for side in (0, 1):
+            ring_add(out[:, side], at, low * shape * 0.22)
+        for k, semi in enumerate(voices):
+            for detune, side in ((-0.07, 0), (0.07, 1), (0.02 * (k - 1), 0), (0.02 * (1 - k), 1)):
+                f = note_hz(semi + detune)
+                wobble = 1.0 + 0.12 * np.sin(2 * np.pi * (0.17 + 0.03 * k) * t + own.uniform(0, 6))
+                voice_ = sum(np.sin(2 * np.pi * f * h * t + own.uniform(0, 6)) / h ** 2 for h in (1, 2, 3))
+                ring_add(out[:, side], at, voice_ * shape * wobble * 0.06)
+    # The bell line: (beat of six to the bar, semitones from A4).
+    melody = [(3, -7), (9, -11), (11, -12), (15, -14), (20, -12), (27, -7), (28, -5), (33, -9), (38, -14), (44, -17)]
+    for i, (beat, semi) in enumerate(melody):
+        bell = ping(sr, note_hz(semi), 1.1, (1.0, 2.0, 3.01), attack=0.012)
+        side = i % 2
+        for echo in range(5):
+            at = seconds(beat * bar / 6 + echo * 0.75, sr)
+            gain = 0.13 * 0.5 ** echo
+            ring_add(out[:, side ^ (echo % 2)], at, bell * gain)
+            ring_add(out[:, 1 - (side ^ (echo % 2))], at, bell * gain * 0.35)
+    air = ring_noise(own, n, 120, 500, sr) * 0.012 * ring_swell(n, 4)
+    out[:, 0] += air
+    out[:, 1] += np.roll(air, n // 2)
+    return out
+
+
+UNDERWORLD_MUSIC = "music/underworld.ogg"
+# Output path -> (seconds, sample rate, builder).
+UNDERWORLD_LOOPS = {
+    "ambience/glowcap.ogg": (14.0, AMB_SR, glowcap),
+    "ambience/sunless.ogg": (14.0, AMB_SR, sunless),
+    "ambience/crystal.ogg": (14.0, AMB_SR, crystal),
+    "ambience/firesea.ogg": (14.0, AMB_SR, firesea),
+    "sfx/world/lava_loop.ogg": (7.0, AMB_SR, lava_near),
+}
+
+
 # --------------------------------------------------------------------------- creature voices, thunder, heartbeat
 
 
@@ -649,7 +810,7 @@ EDGE_SECONDS = 0.004
 
 def seeded_files():
     """Every file that has a seed of its own, so any one of them can be built without moving the others."""
-    return [*creature_files(), *ACTS, CAVE]
+    return [*creature_files(), *ACTS, CAVE, UNDERWORLD_MUSIC, *UNDERWORLD_LOOPS]
 
 
 def build_seeded_file(out, dst):
@@ -657,6 +818,14 @@ def build_seeded_file(out, dst):
     global rng
     if dst == CAVE:
         encode_array(ambience(cave), os.path.join(out, dst), AMB_SR)
+        return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
+    if dst == UNDERWORLD_MUSIC:
+        encode_array(norm(underworld_music(AMB_SR * 2), 0.7), os.path.join(out, dst), AMB_SR * 2)
+        return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
+    if dst in UNDERWORLD_LOOPS:
+        secs, sr, builder = UNDERWORLD_LOOPS[dst]
+        own = np.random.default_rng([471, *dst.encode()])
+        encode_array(norm(builder(seconds(secs, sr), sr, own), 0.55), os.path.join(out, dst), sr)
         return (dst, CREDIT, "-", CC0, "synthesized seamless loop")
     length, builder = ACTS[dst] if dst in ACTS else creature_files()[dst]
     shared = rng
@@ -829,14 +998,15 @@ def encode_music(src, dst, channels, start, end, fade):
 def encode_array(x, path, sr):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
+    channels = 1 if x.ndim == 1 else x.shape[1]
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         tmp_path = tmp.name
     with wave.open(tmp_path, "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(channels)
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes(pcm.tobytes())
-    ffmpeg(tmp_path, path, ["-ac", "1", "-q:a", "3"])
+    ffmpeg(tmp_path, path, ["-ac", str(channels), "-q:a", "3"])
     os.unlink(tmp_path)
 
 

@@ -77,7 +77,7 @@ internal sealed class ConflictParts
             built.Ground.Simulation, built.Ground.Players,
             new PlayerPulses(
                 built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.CombatAnnouncer, defeat), built.Character.CombatAnnouncer,
-                this.Death, built.Hand.Oxygen),
+                this.Death, built.Hand.Oxygen, built.Ground.Clock),
             new MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
         this.OwnerStatuses = new OwnerStatusSync(
             built.Character.StatusEffects, built.Character.NeedsStatuses, built.Character.Needs,

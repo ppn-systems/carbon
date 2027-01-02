@@ -20,6 +20,7 @@ namespace Carbon.App.Audio.Tracking;
 /// <param name="Effects">The replicated status visuals on the hero (ADR-067).</param>
 /// <param name="Aboard">Whether the hero stands on a boat.</param>
 /// <param name="Mount">The animal the hero rides, by its item; 0 on foot.</param>
+/// <param name="InLava">Whether the hero stands in lava.</param>
 public readonly record struct HeroStance(
     Vector2 Position,
     float JumpHeight,
@@ -30,4 +31,5 @@ public readonly record struct HeroStance(
     ConsumedSound Consumed,
     ActorVisualEffectMask Effects,
     bool Aboard = false,
-    ushort Mount = 0);
+    ushort Mount = 0,
+    bool InLava = false);

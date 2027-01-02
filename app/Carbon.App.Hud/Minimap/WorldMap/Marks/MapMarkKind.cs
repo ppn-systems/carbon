@@ -49,4 +49,10 @@ internal enum MapMarkKind : byte
 
     /// <summary>The player's home bed.</summary>
     HomeBed,
+
+    /// <summary>The deep shaft of a mine (ADR-227).</summary>
+    DeepShaft,
+
+    /// <summary>An ascent of the underworld (ADR-227).</summary>
+    DeepAscent,
 }

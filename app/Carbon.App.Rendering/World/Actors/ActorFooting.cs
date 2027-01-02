@@ -20,6 +20,7 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks.Places;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -96,6 +97,7 @@ internal readonly record struct ActorFooting(
         WadingRenderer.Wade wade = flying || aboard
             ? default
             : WadingRenderer.Resolve(views.Terrain.ChunkWorld, position, height, radius);
+        wade = InLava(views.Terrain, position, height, radius, flying || aboard) ?? wade;
         CompiledRideArt? mount = flying || fallen
             ? null
             : MountRiding.ArtUnder(art, views.Terrain, views.Inventory, held, WorldActorRenderer.ResolveLocalStatusVisuals(own.Combat).VisualEffects, position);
@@ -130,6 +132,7 @@ internal readonly record struct ActorFooting(
         bool alivePlayer = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
         bool aboard = BoatAboard.Is(views.Terrain, views.Inventory, in remote);
         WadingRenderer.Wade wade = aboard ? default : WadingRenderer.Resolve(views.Terrain.ChunkWorld, remote.Position, height, radius);
+        wade = InLava(views.Terrain, remote.Position, height, radius, aboard) ?? wade;
         CompiledRideArt? mount = alivePlayer
             ? MountRiding.ArtUnder(art, views.Terrain, views.Inventory, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
@@ -142,6 +145,13 @@ internal readonly record struct ActorFooting(
             InBed = alivePlayer && remote.Rest.InBed,
             OnWaterTile = views.Terrain.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry,
         };
+    }
+
+    // Where the server burns one: at the body's own position, as the slowing is read.
+    private static WadingRenderer.Wade? InLava(IWorldTerrainView terrain, Vector2 position, float height, float radius, bool carried)
+    {
+        float depth = carried ? 0f : LavaWading.DepthAt(terrain.ChunkWorld, position);
+        return depth > 0f ? WadingRenderer.Molten(depth, height, radius) : null;
     }
 
     // A hot spring is no water of the terrain (ADR-213): only the picture stands a body in it to the waist.

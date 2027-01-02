@@ -19,4 +19,7 @@ public enum DeathCause : byte
 
     /// <summary>Drowning: out of oxygen under water (ADR-032).</summary>
     Drowning = 3,
+
+    /// <summary>Lava of the underworld, or the fire it set (ADR-227 D8).</summary>
+    Lava = 5,
 }

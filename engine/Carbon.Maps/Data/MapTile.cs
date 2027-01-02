@@ -26,6 +26,6 @@ public readonly record struct MapTile(
     /// <summary>Gets whether the tile is ground to put somebody on: not solid and not water.</summary>
     public bool IsDryGround => !this.IsSolid && !WaterWading.IsWater(this.Biome);
 
-    /// <summary>Gets whether the tile is rock: solid, and not water too deep to wade.</summary>
-    public bool IsRock => this.IsSolid && !WaterWading.IsWater(this.Biome);
+    /// <summary>Gets whether the tile is rock: solid, and neither water too deep to wade nor lava.</summary>
+    public bool IsRock => this.IsSolid && !WaterWading.IsWater(this.Biome) && !BiomeLand.IsLava(in this);
 }

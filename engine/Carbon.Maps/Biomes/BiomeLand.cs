@@ -27,6 +27,13 @@ public static class BiomeLand
         !IsUnderground(biome) &&
         biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss);
 
-    /// <summary>Gets whether a tile is the burning ground of the underworld: solid, and no higher than the floor.</summary>
-    public static bool IsLava(in MapTile tile) => tile.IsSolid && tile.HeightLevel == 0 && tile.Biome == BiomeKind.SeaOfFire;
+    /// <summary>Gets whether the land is one of the four of the underworld (ADR-227 D6).</summary>
+    public static bool IsUnderworld(BiomeKind biome) =>
+        biome is BiomeKind.GlowcapForest or BiomeKind.SunlessShore or BiomeKind.CrystalForest or BiomeKind.SeaOfFire;
+
+    /// <summary>
+    /// Gets whether a tile is lava (ADR-227 D8): solid ground of the underworld no higher than the floor, where rock
+    /// stands above it and water has biomes of its own.
+    /// </summary>
+    public static bool IsLava(in MapTile tile) => tile.IsSolid && tile.HeightLevel == 0 && IsUnderworld(tile.Biome);
 }

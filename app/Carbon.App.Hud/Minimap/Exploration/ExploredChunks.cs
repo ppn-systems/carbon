@@ -16,6 +16,7 @@ using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 
 namespace Carbon.App.Hud.Minimap.Exploration;
 
@@ -222,6 +223,7 @@ internal sealed class ExploredChunks
         this.RecordBalloon(chunk, world);
         this.RecordOutpost(chunk, world);
         this.RecordPlaces(chunk, world);
+        this.RecordDeepWay(chunk, world);
 
         MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
         if (caveKind != MapLandmarkKind.None && world.Generator.Caves is { } caves)
@@ -232,6 +234,25 @@ internal sealed class ExploredChunks
             {
                 _ = _map.AddPoi(site.TileX, site.TileY, caveKind);
             }
+        }
+    }
+
+    // The one way of a cell between a mine and the underworld: the shaft from above, the ascent from below (ADR-227).
+    private void RecordDeepWay(Chunk2D chunk, ChunkWorld2D world)
+    {
+        if (world.Generator is not IDeepShaftSites ways)
+        {
+            return;
+        }
+
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunk.ChunkX, chunk.ChunkY);
+        if (ways.TryGetDeepShaft(cellX, cellY, out (int TileX, int TileY) tile) &&
+            Chunk2D.ToChunkCoord(tile.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(tile.TileY) == chunk.ChunkY)
+        {
+            MapLandmarkKind kind = world.Generator.CavePortalKind == StructureKind.DeepAscent
+                ? MapLandmarkKind.DeepAscent
+                : MapLandmarkKind.DeepShaft;
+            _ = _map.AddPoi(tile.TileX, tile.TileY, kind);
         }
     }
 
