@@ -2,7 +2,7 @@
 
 Server-authoritative gem sockets on weapons and armour ([ADR-093](../adr/ADR-093-gem-sockets.md), [ADR-099](../adr/ADR-099-gem-cutting-packet.md),
 [ADR-197](../adr/ADR-197-strike-until-it-rises.md), [ADR-198](../adr/ADR-198-more-gems.md), [ADR-226](../adr/ADR-226-gems-to-level-five.md)).
-The forge window (`GameAction.Forge`) has two tabs for gems: **Socket Gems** drills sockets, sets and removes; **Combine Gems**
+The forge window (`GameAction.Forge`) has two tabs for gems: **Gems** drills sockets, sets and removes; **Combine Gems**
 combines gems and cuts rough ones. Numbers live in
 [`resources/config/gems.json`](../../resources/config/gems.json) (synced to clients).
 
