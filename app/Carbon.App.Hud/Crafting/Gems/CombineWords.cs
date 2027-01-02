@@ -17,6 +17,12 @@ internal sealed class CombineWords(IWorldInventoryView inventory)
     /// <summary>Gets the picked gem with how many are held and how many the next press takes; the last level takes none.</summary>
     public string Title { get; private set; } = string.Empty;
 
+    /// <summary>Gets the heading of what the picked gem gives, with its name.</summary>
+    public string Now { get; private set; } = string.Empty;
+
+    /// <summary>Gets the heading of what the next gem gives, with its name; empty at the last level.</summary>
+    public string Next { get; private set; } = string.Empty;
+
     public string WeaponNow { get; private set; } = string.Empty;
 
     public string ArmorNow { get; private set; } = string.Empty;
@@ -45,6 +51,8 @@ internal sealed class CombineWords(IWorldInventoryView inventory)
         this.Title = top
             ? GameText.Format("forge.combine.last", name, have)
             : GameText.Format("forge.combine.have", name, have, new TextArg("need", rules.Gems.CombineCount));
+        this.Now = Heading("forge.combine.now", inventory.Items.GetDisplayName(rules.Gems.ItemOf(picked)));
+        this.Next = top ? string.Empty : Heading("forge.combine.next", inventory.Items.GetDisplayName(rules.Gems.ItemOf(Gem.Of(picked.Kind, picked.Level + 1))));
         this.WeaponNow = Line(rules, picked, inWeapon: true);
         this.ArmorNow = Line(rules, picked, inWeapon: false);
         this.WeaponNext = top ? string.Empty : Line(rules, Gem.Of(picked.Kind, picked.Level + 1), inWeapon: true);
@@ -54,6 +62,8 @@ internal sealed class CombineWords(IWorldInventoryView inventory)
             : GameText.Get("forge.combine.all");
         this.Rough = GameText.Format("forge.combine.rough", new TextArg("count", rough));
     }
+
+    private static string Heading(string key, string gem) => $"{GameText.Get(key)}: {gem}";
 
     private static string Line(ItemRules rules, Gem gem, bool inWeapon) => GameText.Format(
         inWeapon ? "forge.combine.weapon" : "forge.combine.armor", new TextArg("effect", GemText.Effect(rules, gem, inWeapon)));

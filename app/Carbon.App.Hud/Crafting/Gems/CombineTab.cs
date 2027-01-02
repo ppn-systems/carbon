@@ -86,7 +86,7 @@ internal sealed class CombineTab : IForgeTab
         int held = CombineBag.CarriedLevels(context.Rules, context.Slots, picked.Kind, levels);
         for (int place = 0; place < held; place++)
         {
-            if (LevelRect(context.Ox, context.Oy, place, held).Contains(mouse))
+            if (LevelRect(context.Ox, context.Oy, place).Contains(mouse))
             {
                 _picked = Gem.Of(picked.Kind, levels[place]);
                 return null;
@@ -105,7 +105,7 @@ internal sealed class CombineTab : IForgeTab
             return this.CanCombineAll(in context) ? Request(SocketAction.CombineAll, 0, (byte)picked.Kind) : null;
         }
 
-        if (CutRect(context.Ox, context.Oy).Contains(mouse))
+        if (CutRect(context.Ox, context.Oy, carried).Contains(mouse))
         {
             return this.CanCut(in context)
                 ? Request(SocketAction.Cut, CombineBag.SlotOf(context.Slots, context.Rules.Gems.RoughGemItemId), 0)
@@ -134,7 +134,7 @@ internal sealed class CombineTab : IForgeTab
         int held = CombineBag.CarriedLevels(context.Rules, context.Slots, this.Picked(in context).Kind, levels);
         for (int place = 0; place < held; place++)
         {
-            targets.Add(LevelRect(context.Ox, context.Oy, place, held));
+            targets.Add(LevelRect(context.Ox, context.Oy, place));
         }
 
         if (this.CanCombineOne(in context))
@@ -149,7 +149,7 @@ internal sealed class CombineTab : IForgeTab
 
         if (this.CanCut(in context))
         {
-            targets.Add(CutRect(context.Ox, context.Oy));
+            targets.Add(CutRect(context.Ox, context.Oy, carried));
         }
     }
 

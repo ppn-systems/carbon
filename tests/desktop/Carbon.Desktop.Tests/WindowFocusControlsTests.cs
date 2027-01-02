@@ -75,7 +75,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         _world.Inventory[0] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, 1)), 2);
         always.Add(CombineLayout.KindRect(ox, oy, 0));
-        always.Add(CombineLayout.LevelRect(ox, oy, 0, 1));
+        always.Add(CombineLayout.LevelRect(ox, oy, 0));
 
         this.ForgeControls().Should().BeEquivalentTo(always, "two gems are too few and no rough gem is carried");
 
@@ -83,7 +83,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
 
         this.ForgeControls().Should().BeEquivalentTo(
-            always.Append(CombineLayout.OneRect(ox, oy)).Append(CombineLayout.AllRect(ox, oy)).Append(CombineLayout.CutRect(ox, oy)));
+            always.Append(CombineLayout.OneRect(ox, oy)).Append(CombineLayout.AllRect(ox, oy)).Append(CombineLayout.CutRect(ox, oy, 1)));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         List<RectangleF> controls = [.. this.ForgeControls()];
 
-        controls.Should().Contain(CombineLayout.LevelRect(ox, oy, 0, 1));
+        controls.Should().Contain(CombineLayout.LevelRect(ox, oy, 0));
         controls.Should().NotContain(CombineLayout.OneRect(ox, oy)).And.NotContain(CombineLayout.AllRect(ox, oy));
     }
 
@@ -107,13 +107,13 @@ public sealed class WindowFocusControlsTests : IDisposable
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Pearl, 2)), 1);
         this.OpenForge(tab: 2);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        RectangleF open = SocketLayout.CombineOpenRect(ox, oy);
+        RectangleF open = SocketLayout.ShelfOpenRect(ox, oy, new ShelfShape(1, 1));
         WindowInput press = new(new Vector2(open.X + (open.Width * 0.5f), open.Y + (open.Height * 0.5f)), Width, Height);
 
         _ = _hud.ForgeWindow.HandlePointer(in press);
 
         _hud.ForgeWindow.Widget.Tab.Should().Be(ForgeTab.Combine);
-        this.ForgeControls().Should().Contain(CombineLayout.LevelRect(ox, oy, 0, 1));
+        this.ForgeControls().Should().Contain(CombineLayout.LevelRect(ox, oy, 0));
     }
 
     [Fact]
@@ -178,18 +178,19 @@ public sealed class WindowFocusControlsTests : IDisposable
             .. Tabs(ox, oy),
             ForgeAnvilLayout.GetGearCellRect(ox, oy, 0),
             SocketLayout.SocketRect(ox, oy, 0, 1),
-            SocketLayout.CombineOpenRect(ox, oy),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
             .. Switch(ox, oy),
         ];
 
-        this.ForgeControls().Should().BeEquivalentTo(always, "the bag holds no gem, so the shelf is empty and the button off");
+        this.ForgeControls().Should().BeEquivalentTo(
+            always.Append(SocketLayout.ShelfOpenRect(ox, oy, default)), "the bag holds no gem, so the shelf is empty and the button off");
 
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Pearl, 2)), 1);
 
         this.ForgeControls().Should().BeEquivalentTo(
             always.Append(SocketLayout.KindRect(ox, oy, 0))
-                .Append(SocketLayout.LevelRect(ox, oy, 0))
+                .Append(SocketLayout.LevelRect(ox, oy, new ShelfShape(1, 1), 0))
+                .Append(SocketLayout.ShelfOpenRect(ox, oy, new ShelfShape(1, 1)))
                 .Append(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)));
     }
 

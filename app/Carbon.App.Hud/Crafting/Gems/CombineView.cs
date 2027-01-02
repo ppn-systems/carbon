@@ -15,6 +15,7 @@ using Carbon.App.Ui.Skin;
 using Carbon.App.Ui.Skin.Elements;
 using Carbon.Economy.Gems;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Containers;
 using static Carbon.App.Hud.Crafting.Forge.ForgeAnvilLayout;
 using static Carbon.App.Hud.Crafting.Gems.CombineLayout;
@@ -31,6 +32,9 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
     private const float LightPerLevel = 12f;
     private const float TakenScale = 1.35f;
     private const float MadeScale = 2f;
+    private const float ArrowShaft = 8f;
+    private const float ArrowStep = 4f;
+    private const int ArrowSteps = 5;
 
     private readonly CombineWords _words = new(inventory);
 
@@ -52,14 +56,14 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels);
         for (int place = 0; place < held; place++)
         {
-            RectangleF cell = LevelRect(forge.Ox, forge.Oy, place, held);
+            RectangleF cell = LevelRect(forge.Ox, forge.Oy, place);
             Cell(in frame, in cell, State(in forge, Gem.Of(picked.Kind, levels[place])), levels[place] == picked.Level);
         }
 
         if (HasRough(in forge))
         {
-            Cell(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge), chosen: false);
-            Button(in frame, CutRect(forge.Ox, forge.Oy), UiButtonKind.Secondary, tab.CanCut(in forge));
+            Cell(in frame, RoughRect(forge.Ox, forge.Oy, carried), RoughState(in forge), chosen: false);
+            Button(in frame, CutRect(forge.Ox, forge.Oy, carried), UiButtonKind.Secondary, tab.CanCut(in forge));
         }
 
         if (carried > 0)
@@ -86,12 +90,12 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels);
         for (int place = 0; place < held; place++)
         {
-            Icon(in frame, LevelRect(forge.Ox, forge.Oy, place, held), State(in forge, Gem.Of(picked.Kind, levels[place])));
+            Icon(in frame, LevelRect(forge.Ox, forge.Oy, place), State(in forge, Gem.Of(picked.Kind, levels[place])));
         }
 
         if (HasRough(in forge))
         {
-            Icon(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge));
+            Icon(in frame, RoughRect(forge.Ox, forge.Oy, carried), RoughState(in forge));
         }
 
         if (carried > 0)
@@ -115,12 +119,12 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels);
         for (int place = 0; place < held; place++)
         {
-            Amount(in frame, LevelRect(forge.Ox, forge.Oy, place, held), State(in forge, Gem.Of(picked.Kind, levels[place])));
+            Amount(in frame, LevelRect(forge.Ox, forge.Oy, place), State(in forge, Gem.Of(picked.Kind, levels[place])));
         }
 
         if (HasRough(in forge))
         {
-            Amount(in frame, RoughRect(forge.Ox, forge.Oy), RoughState(in forge));
+            Amount(in frame, RoughRect(forge.Ox, forge.Oy, carried), RoughState(in forge));
         }
     }
 
@@ -133,9 +137,11 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         int rough = GemPlanner.Carried(forge.Slots, forge.Rules.Gems.RoughGemItemId);
         CombineQuote all = CombineBag.QuoteAll(forge.Rules, forge.Slots, picked.Kind, gold);
         _words.Read(forge.Rules, picked, held, all, rough);
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
         if (rough > 0)
         {
-            this.RoughText(in frame, tab);
+            this.RoughText(in frame, tab, carried);
         }
 
         if (!CombineBag.HoldsAny(forge.Rules, forge.Slots))
@@ -145,17 +151,27 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
             return;
         }
 
-        Words(in frame, _words.Title, TitleRect(forge.Ox, forge.Oy), UiPalette.TextWarm, UiMetrics.BodyScale);
-        Words(in frame, GameText.Get("forge.combine.now"), EffectRect(forge.Ox, forge.Oy, 0, 0), UiPalette.TextMuted, UiMetrics.CaptionScale);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        RectangleF title = TitleRect(forge.Ox, forge.Oy, CombineBag.CarriedLevels(forge.Rules, forge.Slots, picked.Kind, levels));
+        float height = frame.Window.Font.LineHeight * UiMetrics.BodyScale;
+        UiText.DrawTruncatedOutlinedString(
+            frame.Window.SpriteBatch,
+            frame.Window.Font,
+            _words.Title,
+            new Vector2(title.X, MathF.Floor(title.Y + ((title.Height - height) * 0.5f))),
+            title.Width,
+            UiPalette.TextWarm,
+            UiPalette.TextOutline,
+            UiMetrics.BodyScale);
+        Words(in frame, _words.Now, EffectRect(forge.Ox, forge.Oy, 0, 0), UiPalette.TextMuted, UiMetrics.CaptionScale);
         Words(in frame, _words.WeaponNow, EffectRect(forge.Ox, forge.Oy, 0, 1), UiPalette.TextPrimary, UiMetrics.CaptionScale);
         Words(in frame, _words.ArmorNow, EffectRect(forge.Ox, forge.Oy, 0, 2), UiPalette.TextPrimary, UiMetrics.CaptionScale);
         bool top = picked.Level >= Gem.Levels;
         if (!top)
         {
-            Words(in frame, GameText.Get("forge.combine.next"), EffectRect(forge.Ox, forge.Oy, 1, 0), UiPalette.TextMuted, UiMetrics.CaptionScale);
+            Words(in frame, _words.Next, EffectRect(forge.Ox, forge.Oy, 1, 0), UiPalette.TextMuted, UiMetrics.CaptionScale);
             Words(in frame, _words.WeaponNext, EffectRect(forge.Ox, forge.Oy, 1, 1), UiPalette.TextWarm, UiMetrics.CaptionScale);
             Words(in frame, _words.ArmorNext, EffectRect(forge.Ox, forge.Oy, 1, 2), UiPalette.TextWarm, UiMetrics.CaptionScale);
-            signs.Add(UiPixelGlyph.ArrowRight, Between(forge.Ox, forge.Oy), UiPalette.TextMuted);
         }
 
         long fee = top ? 0L : forge.Rules.Gems.GetCombineGold(picked.Level + 1);
@@ -181,13 +197,13 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         }
     }
 
-    private void RoughText(in ForgeFrame frame, CombineTab tab)
+    private void RoughText(in ForgeFrame frame, CombineTab tab, int carried)
     {
         ForgeContext forge = frame.Forge;
-        Words(in frame, _words.Rough, RoughWordRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, UiMetrics.CaptionScale);
+        Words(in frame, _words.Rough, RoughWordRect(forge.Ox, forge.Oy, carried), UiPalette.TextPrimary, UiMetrics.CaptionScale);
         _ = TwoLineText.Draw(
-            frame.Window.SpriteBatch, frame.Window.Font, GameText.Get("forge.socket.cut_hint"), CutHintRect(forge.Ox, forge.Oy), UiPalette.TextMuted, scale: UiMetrics.CaptionScale);
-        RectangleF cut = CutRect(forge.Ox, forge.Oy);
+            frame.Window.SpriteBatch, frame.Window.Font, GameText.Get("forge.socket.cut_hint"), CutHintRect(forge.Ox, forge.Oy, carried), UiPalette.TextMuted, scale: UiMetrics.CaptionScale);
+        RectangleF cut = CutRect(forge.Ox, forge.Oy, carried);
         UiButton.DrawLabel(
             frame.Window.SpriteBatch,
             frame.Window.Font,
@@ -216,7 +232,7 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         int held = CombineBag.CarriedLevels(context.Rules, context.Slots, picked.Kind, levels);
         for (int place = 0; place < held; place++)
         {
-            RectangleF cell = LevelRect(context.Ox, context.Oy, place, held);
+            RectangleF cell = LevelRect(context.Ox, context.Oy, place);
             if (cell.Contains(mouse))
             {
                 (id, anchor) = (context.Rules.Gems.ItemOf(Gem.Of(picked.Kind, levels[place])), cell);
@@ -253,6 +269,12 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
             frame.Window.Geometry.FillRadialGradient(Center(in into), LightRadius + (LightPerLevel * result.Level), warm.WithAlpha(light), warm.WithAlpha(0));
         }
 
+        if (playing || picked.Level < Gem.Levels)
+        {
+            RectangleF arrow = ArrowRect(forge.Ox, forge.Oy);
+            Arrow(frame.Window.Geometry, in arrow, playing || tab.CanCombineOne(in forge) ? UiPalette.Ember : UiPalette.TextMuted);
+        }
+
         ItemCellState next = ItemCellState.OfStack(forge.Rules, forge.Rules.Gems.ItemOf(result));
         Icon(in frame, in into, next with { Refused = !landed }, MadeScale);
         if (picked.Level >= Gem.Levels && !playing)
@@ -280,11 +302,17 @@ internal sealed class CombineView(IWorldInventoryView inventory, IWorldEconomyVi
         }
     }
 
-    private static Vector2 Between(float ox, float oy)
+    // Square steps, as everything drawn on the page: a thick shaft and a head that narrows to its point.
+    private static void Arrow(GeometryBatch batch, in RectangleF box, ColorRgba color)
     {
-        RectangleF last = TakenRect(ox, oy, 2);
-        RectangleF made = MadeRect(ox, oy);
-        return new Vector2(MathF.Floor((last.Right + made.X) * 0.5f), MathF.Floor(made.Y + (made.Height * 0.5f)));
+        float head = ArrowSteps * ArrowStep;
+        float middle = MathF.Floor(box.Y + (box.Height * 0.5f));
+        batch.FillRectangle(new RectangleF(box.X, middle - ArrowShaft, box.Width - head, ArrowShaft * 2f), color);
+        for (int step = 0; step < ArrowSteps; step++)
+        {
+            float half = (ArrowSteps - step) * ArrowStep;
+            batch.FillRectangle(new RectangleF(box.Right - head + (step * ArrowStep), middle - half, ArrowStep, half * 2f), color);
+        }
     }
 
     private static bool HasRough(in ForgeContext forge) => GemPlanner.Carried(forge.Slots, forge.Rules.Gems.RoughGemItemId) > 0;

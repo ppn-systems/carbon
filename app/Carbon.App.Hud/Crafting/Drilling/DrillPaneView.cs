@@ -31,6 +31,10 @@ namespace Carbon.App.Hud.Crafting.Drilling;
 /// </summary>
 internal sealed class DrillPaneView
 {
+    // The way to the combine tab has the foot of the notes to itself: what the press did stands above it.
+    private const float ToldRaise = 34f;
+    private const float SpentHeight = 18f;
+
     private readonly AttemptChoice _choice;
     private readonly DrillPress _press;
     private readonly AttemptChipsView _chips = new();
@@ -182,6 +186,9 @@ internal sealed class DrillPaneView
         return true;
     }
 
+    /// <summary>Where the two lines of what the last press did stand: beside the stage, over the way to the combine tab.</summary>
+    internal static RectangleF ToldRect(float ox, float oy) => GetNoteRect(ox, oy, ToldTop - ToldRaise, ToldHeight + SpentHeight);
+
     // Beside the stage, under the sockets' words: what the last press did and cost.
     private void DrawTold(in ForgeFrame frame)
     {
@@ -191,10 +198,11 @@ internal sealed class DrillPaneView
         }
 
         ForgeContext forge = frame.Forge;
-        RectangleF sentence = GetNoteRect(forge.Ox, forge.Oy, ToldTop, ToldHeight);
+        RectangleF told = ToldRect(forge.Ox, forge.Oy);
+        RectangleF sentence = told with { Height = ToldHeight };
         Line(in frame, DrillText.Describe(_sentence, series), in sentence, series.Opened ? UiPalette.SuccessText : UiPalette.TextWarm, UiMetrics.BodyScale);
         string spent = DrillText.Spent(_spent, series);
-        Line(in frame, spent, new RectangleF(sentence.X, sentence.Bottom, sentence.Width, 18f), UiPalette.TextMuted, UiMetrics.CaptionScale);
+        Line(in frame, spent, new RectangleF(sentence.X, sentence.Bottom, sentence.Width, SpentHeight), UiPalette.TextMuted, UiMetrics.CaptionScale);
     }
 
     private static CompiledItemVectorArt? Bit(in ForgeFrame frame) =>
