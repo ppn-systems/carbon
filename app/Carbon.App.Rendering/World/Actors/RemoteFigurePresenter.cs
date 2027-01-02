@@ -40,8 +40,7 @@ namespace Carbon.App.Rendering.World.Actors;
 internal sealed class RemoteFigurePresenter(
     IVectorArtLibrary? art,
     FigureAnimator motion,
-    JumpTrack jumps,
-    CloudTrack clouds,
+    AirTrack air,
     PlayerCarriers carriers,
     ActContactEffects acts,
     MonsterSpectacle spectacle,
@@ -72,7 +71,7 @@ internal sealed class RemoteFigurePresenter(
         (ImpactFeelOptions feel, float animTime, bool plain, bool isNight) = (drawn.Feel, drawn.Time, drawn.Plain, drawn.IsNight);
         ref readonly RemoteEntityView remote = ref actor.Remote;
         bool remoteDead = RemoteActorPresenter.IsDead(in remote);
-        bool flying = remote.Kind == EntityKind.Player && !remoteDead && clouds.Riders.ReadFlight(remote.NetworkId, remote.JumpHeight, animTime);
+        bool flying = remote.Kind == EntityKind.Player && !remoteDead && air.Riders.ReadFlight(remote.NetworkId, remote.JumpHeight, animTime);
         ActorFooting footing = flying ? FlightClouds.Aloft(in actor.Footing) : actor.Footing;
         float r = footing.BodyRadius;
         float jumpHeight = footing.Jump;
@@ -178,15 +177,15 @@ internal sealed class RemoteFigurePresenter(
             if (rig is not null)
             {
                 bool suppressRemoteArms = remoteDead || remoteAction.IsActive || attacking || remote.Attack.IsActive;
-                bool noJump = remoteDead || clouds.Riders.KeepsFromJumping(remote.NetworkId);
+                bool noJump = remoteDead || air.Riders.KeepsFromJumping(remote.NetworkId);
                 if (noJump && !remoteDead)
                 {
-                    jumps.Motion.ClearTrack(remote.NetworkId);
+                    air.Motion.ClearTrack(remote.NetworkId);
                 }
 
                 JumpVisualState jumpPose = noJump
                     ? default
-                    : jumps.Motion.Sample(remote.NetworkId, jumpHeight, animTime, footPos, r, wade.IsWading, suppressRemoteArms, jumps.Dust);
+                    : air.Motion.Sample(remote.NetworkId, jumpHeight, animTime, footPos, r, wade.IsWading, suppressRemoteArms, air.Dust);
                 if (remoteRiding)
                 {
                     jumpPose = default;
@@ -246,17 +245,17 @@ internal sealed class RemoteFigurePresenter(
                 {
                     if (remoteDead || remoteRiding || footing.Aboard)
                     {
-                        clouds.Riders.Forget(remote.NetworkId);
+                        air.Riders.Forget(remote.NetworkId);
                     }
                     else
                     {
-                        cloud = clouds.Riders.Step(remote.NetworkId, flying, figureFoot, remote.Velocity, animTime, feel, plain);
+                        cloud = air.Riders.Step(remote.NetworkId, flying, figureFoot, remote.Velocity, animTime, feel, plain);
                     }
                 }
 
                 int veil = arriving ? batch.BeginVeil() : 0;
                 bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull && !arriving;
-                clouds.Painter.DrawBehind(batch, in cloud);
+                air.Clouds.DrawBehind(batch, in cloud);
                 int bodyMark = WadingRenderer.BeginBody(batch, tinted);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
@@ -286,7 +285,7 @@ internal sealed class RemoteFigurePresenter(
                     heldTip: _rodTip,
                     headSeat: _headSeat,
                     heldBend: body.Pose.Bend);
-                clouds.Painter.DrawFront(batch, in cloud);
+                air.Clouds.DrawFront(batch, in cloud);
                 if (remote.Kind == EntityKind.Monster && !arriving)
                 {
                     // What a strike sends from the hands lies over its maker (ADR-158).

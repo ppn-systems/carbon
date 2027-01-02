@@ -62,14 +62,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>Who flies, and where their clouds are.</summary>
     public FlightClouds Clouds { get; } = new();
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, this.Jumps, this.CloudRides, this.Mounts, _boats, _acts, _signs);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, this.Air, this.Mounts, _boats, _acts, _signs);
 
     private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(
-        art, _signs, new RemoteFigurePresenter(art, _motion, this.Jumps, this.CloudRides, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle, _signs));
+        art, _signs, new RemoteFigurePresenter(art, _motion, this.Air, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle, _signs));
 
-    private JumpTrack Jumps => new(_jumpMotion, _jumpDust);
-
-    private CloudTrack CloudRides => new(this.Clouds, _cloudPainter);
+    private AirTrack Air => new(_jumpMotion, _jumpDust, this.Clouds, _cloudPainter);
 
     private RemoteLootPresenter Loot => _loot ??= new RemoteLootPresenter(art, loot);
 

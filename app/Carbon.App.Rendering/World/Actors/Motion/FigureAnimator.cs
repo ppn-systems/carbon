@@ -124,7 +124,7 @@ internal sealed class FigureAnimator
             LegSwing = legSwing,
             SinkPixels = bearing.SinkPixels,
             LeanRadians = bearing.LeanRadians + (moment.Flying && !moment.Down
-                ? Math.Clamp(moment.Velocity.X / FlightCloudLook.CruiseSpeed, -1f, 1f) * FlightCloudLook.LeanRadians
+                ? Math.Clamp(moment.Velocity.X / FlightCloudLook.FullStretchAt, -1f, 1f) * FlightCloudLook.LeanRadians
                 : 0f),
             Act = bearing.Act,
             CapeRadians = springs.CapeRadians,

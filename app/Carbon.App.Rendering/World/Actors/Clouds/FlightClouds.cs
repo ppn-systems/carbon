@@ -27,7 +27,7 @@ internal sealed class FlightClouds
     /// <summary>Gets how far a flyer and its cloud are lifted by their bob this frame.</summary>
     public static float Bob(ulong key, float animTime, bool reduceMotion) => reduceMotion
         ? 0f
-        : MathF.Sin((animTime * FlightCloudLook.BobSpeed) + (key % 7)) * FlightCloudLook.BobHeight;
+        : MathF.Sin((animTime * FlightCloudLook.BobRadiansPerSecond) + (key % 7)) * FlightCloudLook.BobHeight;
 
     /// <summary>Gets where <paramref name="footing"/> is for a flyer: over the water, off any mount, boat or bed.</summary>
     public static ActorFooting Aloft(in ActorFooting footing) => footing with
@@ -135,7 +135,7 @@ internal sealed class FlightClouds
             ? MathF.Min(1f, track.Presence + (dt / FlightCloudLook.GatherSeconds))
             : MathF.Max(0f, track.Presence - (dt / FlightCloudLook.PartSeconds));
 
-        Vector2 way = velocity / FlightCloudLook.CruiseSpeed;
+        Vector2 way = velocity / FlightCloudLook.FullStretchAt;
         if (way.LengthSquared() > 1f)
         {
             way = Vector2.Normalize(way);
@@ -143,7 +143,7 @@ internal sealed class FlightClouds
 
         track.Way = Vector2.Lerp(track.Way, way, 1f - MathF.Exp(-dt * FlightCloudLook.Answer));
         bool still = feel.ReduceMotion;
-        if (!still && !plain && flying && velocity.Length() >= FlightCloudLook.WispSpeed && animTime - track.LastWisp >= FlightCloudLook.WispEverySeconds)
+        if (!still && !plain && flying && velocity.Length() >= FlightCloudLook.WispsFrom && animTime - track.LastWisp >= FlightCloudLook.WispEverySeconds)
         {
             // Left at the trailing end, now to one side and now to the other.
             int turn = track.Turn++;

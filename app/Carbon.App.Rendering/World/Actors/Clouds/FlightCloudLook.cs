@@ -40,15 +40,15 @@ internal static class FlightCloudLook
     public const float ForgetSeconds = 2f;
 
     /// <summary>The flight speed the stretch and the lean are full at, in world units a second.</summary>
-    public const float CruiseSpeed = 435f;
+    public const float FullStretchAt = 435f;
 
-    /// <summary>How far a flyer leans into its way at <see cref="CruiseSpeed"/>.</summary>
+    /// <summary>How far a flyer leans into its way at <see cref="FullStretchAt"/>.</summary>
     public const float LeanRadians = 0.16f;
 
     /// <summary>How quickly the cloud takes up a change of speed or way, as a rate a second: the lag of a turn.</summary>
     public const float Answer = 7f;
 
-    /// <summary>Cells a trailing side is drawn out at <see cref="CruiseSpeed"/>.</summary>
+    /// <summary>Cells a trailing side is drawn out at <see cref="FullStretchAt"/>.</summary>
     public const float StretchCells = 4.5f;
 
     public const float StretchRows = 1f;
@@ -59,14 +59,14 @@ internal static class FlightCloudLook
     public const float BreathSeconds = 3.2f;
     public const float BreathCells = 0.35f;
 
-    public const float BobSpeed = 3f;
+    public const float BobRadiansPerSecond = 3f;
     public const float BobHeight = 1.5f;
 
     public const float WispEverySeconds = 0.07f;
     public const float WispSeconds = 0.32f;
 
     /// <summary>The slowest flight that leaves wisps behind.</summary>
-    public const float WispSpeed = 60f;
+    public const float WispsFrom = 60f;
 
     /// <summary>The radius on the ground of the shadow of the cloud, and the height its sun shadow stands for.</summary>
     public const float ShadowRadius = 18f;

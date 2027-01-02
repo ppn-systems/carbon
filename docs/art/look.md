@@ -162,6 +162,20 @@ Whoever flies in Creative Mode (ADR-078) stands on a small cloud, the own hero a
 - **Nobody else.** A rider, a sailor, the fallen and whoever only looks on have none.
 - **Settings.** Reduce motion keeps a still cloud that fades in and out, without wisps or stretch; Low draws fewer lumps and no wisps.
 
+Five flights by day, on the move, over snow, by night and over water, first as they are drawn with no cloud and then with it:
+
+![Flyers drawn without a cloud](../screenshots/450-a-cloud-to-fly-on/before.png)
+
+![Flyers on their clouds](../screenshots/450-a-cloud-to-fly-on/after.png)
+
+Both human bodies, still and in eight directions, and the cloud gathering, parting, with Reduce motion and on Low (`flight_cloud_*.png` of the filmstrip):
+
+![Body 0 on its cloud](../screenshots/450-a-cloud-to-fly-on/sheet-body0.png)
+
+![Body 1 on its cloud](../screenshots/450-a-cloud-to-fly-on/sheet-body1.png)
+
+![The cloud gathering and coming apart](../screenshots/450-a-cloud-to-fly-on/sheet-moments.png)
+
 ## The air of a land
 
 What drifts over a land lives in the world, not on the lens: `BiomeParticles` places each mote from a hash of its square (`BiomeParticles.GridSize`) and the time, so it keeps its path while the camera moves. A mote is one art pixel (four in ten), two (four in ten) or three, and never larger, and stands out against the ground of its land: snow is white, its far flakes one cell; a spore carries a faint darker cell under it. Snow falls with a shade cell under it, ash and embers rise from the ashland, spores hang over swamp and jungle, petals and leaves tumble, and over sand the wind runs low streaks (`SandStreaks`): short runs of cells in one row, broken once. Birds (`AmbientLife`, `LandBirdPainter`) cross plains, beach and savanna in small groups (`AmbientLife.MaxBirds`), one group every `AmbientLife.Seconds`, with their shadows on the ground; there are none at night, under water or in a cave. `ReduceMotion` halves the count and the speed and removes the birds; `ReduceFlashes` holds the light of an ember still.

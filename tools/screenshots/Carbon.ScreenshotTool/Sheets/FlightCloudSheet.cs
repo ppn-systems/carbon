@@ -79,7 +79,7 @@ internal sealed class FlightCloudSheet : IShowcaseSheet
             {
                 FlightClouds clouds = new();
                 Vector2 way = s_ways[col].Way;
-                Vector2 velocity = way * FlightCloudLook.CruiseSpeed;
+                Vector2 velocity = way * FlightCloudLook.FullStretchAt;
                 Vector2 ground = new((col + 0.5f) * width / Zoom, (Top + (row * RowHeight) + 150f) / Zoom);
                 Vector2 soles = ground - new Vector2(0f, Height);
                 CloudScene scene = Flown(clouds, soles, velocity, frames: 60);
@@ -105,7 +105,7 @@ internal sealed class FlightCloudSheet : IShowcaseSheet
                 Vector2 ground = new((col + 0.5f) * width / Zoom, (Top + (row * RowHeight) + 150f) / Zoom);
                 Vector2 soles = ground - new Vector2(0f, Height);
                 Vector2 way = col >= 7 ? Vector2.UnitX : Vector2.Zero;
-                Vector2 velocity = way * FlightCloudLook.CruiseSpeed;
+                Vector2 velocity = way * FlightCloudLook.FullStretchAt;
                 ImpactFeelOptions feel = new(ReduceMotion: col == 7);
                 CloudScene scene = default;
                 if (col < 4)

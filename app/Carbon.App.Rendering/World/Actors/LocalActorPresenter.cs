@@ -39,7 +39,7 @@ using Carbon.Simulation.World;
 namespace Carbon.App.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpTrack jumps, CloudTrack clouds, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, BodySigns signs)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, AirTrack air, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, BodySigns signs)
 {
     private const string DownedClip = "downed";
     internal const ulong LocalActorTrackKey = ulong.MaxValue;
@@ -66,7 +66,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         // ADR-202 D11: who looks on has no body to show.
         if (own.Combat.Death.IsLookingOn)
         {
-            clouds.Riders.Forget(LocalActorTrackKey);
+            air.Riders.Forget(LocalActorTrackKey);
             SpectatorWisp.Draw(batch, views.Terrain.LocalPlayerInterpolatedPosition, animTime, feel.ReduceMotion);
             return;
         }
@@ -99,7 +99,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         // ADR-206 D2: in a bed the figure is all there is to draw.
         if (footing.InBed && art is not null && hasRig && rig is not null)
         {
-            clouds.Riders.Forget(LocalActorTrackKey);
+            air.Riders.Forget(LocalActorTrackKey);
             RestPicture rest = own.Combat.Needs.RestPicture;
             SleeperPainter.Draw(batch, art, rig, palette, in rest, rest.Body + new Vector2(0f, col.Radius), tileSize, feel.ReduceMotion ? 0f : animTime);
             SleeperPainter.DrawSigns(batch, in rest, tileSize, animTime);
@@ -228,12 +228,12 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         JumpVisualState jumpPose;
         if (isFlying)
         {
-            jumps.Motion.ClearTrack(LocalActorTrackKey);
+            air.Motion.ClearTrack(LocalActorTrackKey);
             jumpPose = default;
         }
         else
         {
-            jumpPose = jumps.Motion.Sample(
+            jumpPose = air.Motion.Sample(
                 LocalActorTrackKey,
                 jumpHeight,
                 animTime,
@@ -241,7 +241,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 col.Radius,
                 wade.IsWading,
                 suppressArmJump,
-                jumps.Dust);
+                air.Dust);
             if (riding)
             {
                 jumpPose = default; // the saddle holds a rider still
@@ -320,15 +320,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             CloudScene cloud = default;
             if (carriedOff)
             {
-                clouds.Riders.Forget(LocalActorTrackKey);
+                air.Riders.Forget(LocalActorTrackKey);
             }
             else
             {
-                cloud = clouds.Riders.Step(LocalActorTrackKey, isFlying, soles, velocity, animTime, feel, plain);
+                cloud = air.Riders.Step(LocalActorTrackKey, isFlying, soles, velocity, animTime, feel, plain);
             }
 
             bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull;
-            clouds.Painter.DrawBehind(batch, in cloud);
+            air.Clouds.DrawBehind(batch, in cloud);
             int bodyMark = WadingRenderer.BeginBody(batch, tinted);
             VectorRigRenderer.DrawEntityRig(
                 batch,
@@ -357,7 +357,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 heldTipAngle: body.TipAngle,
                 heldTip: _rodTip,
                 heldBend: body.Pose.Bend);
-            clouds.Painter.DrawFront(batch, in cloud);
+            air.Clouds.DrawFront(batch, in cloud);
             if (tinted)
             {
                 WadingRenderer.DrawFront(batch, bodyMark, art, tileSize, footPos, in wade, velocity, dir8, animTime, 1u, water);
