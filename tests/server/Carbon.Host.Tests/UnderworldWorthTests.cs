@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Application.World;
 using Carbon.Application.World.Monsters;
 using Carbon.Creatures.Events;
-using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;

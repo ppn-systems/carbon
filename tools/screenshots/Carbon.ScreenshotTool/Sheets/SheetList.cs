@@ -33,6 +33,7 @@ internal static class SheetList
         new UndergroundSheet(),
         new ArrivalSecondSheet(),
         new CaveDwellersSheet(),
+        new UnderworldBeastsSheet(),
         new ArenaFilmstrip(),
         new FlightSheet(),
         new MountsFilmstrip(),
