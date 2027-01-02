@@ -37,6 +37,12 @@ A great rock is a boulder two tiles wide that keeps a secret (ADR-228). All grea
 
 ![A great rock breaking in each kind of mine](../screenshots/465-rocks-that-keep-a-secret/great_rock_break.png)
 
+## Walls that give way
+
+About two mines in five have a side chamber behind a cracked wall (ADR-228), more of them where the land is stronger (`mines.json:bands.chamberChancePercent`). The wall fills a mouth one or two tiles wide, has a great crack, and a draught drives dust out of it that shows in the dark. No pick opens it: a hero who strikes it is told that it needs a blast. An iron or an ember charge set down by it brings it down, a small one does not, and it stays down.
+
+Behind it lie three to five great rocks or veins of the band's best ore, and in some chambers a miner's cache (`chamberCacheChancePercent`), together worth less than one miner's share of a motherlode of the band. No way to the ladder, a chest, a cache, the warden or a motherlode leads through such a wall, no monster comes out of the dark behind it, and neither the map nor the screen shows what is there until it is open. The chambers come from the world's seed, carved into solid rock after everything else is placed.
+
 ## The motherlode
 
 From the second band of ore on, about one mine in three holds a motherlode (`mines.json:motherlodeChancePercent`): a mass three tiles wide in the farthest ore alcove, of the ore its band names. Veins of that ore glow in the walls of the way there.
