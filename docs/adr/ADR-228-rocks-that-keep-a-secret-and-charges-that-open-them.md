@@ -1,7 +1,7 @@
 # ADR-228: Rocks that keep a secret, and charges that open them
 
 - **Date**: 2027-01-02
-- **Status**: Proposed
+- **Status**: Accepted (by the owner on 2027-01-02)
 - **Amends**: [ADR-194](ADR-194-mines-worth-the-way-down.md) (what stands in a mine)
 - **Scope**: `contracts/`, `engine/`, `server/`, `app/`, `resources/`, `tools/`
 
