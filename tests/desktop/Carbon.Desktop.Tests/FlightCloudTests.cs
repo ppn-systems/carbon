@@ -208,16 +208,59 @@ public sealed class FlightCloudTests
         actors.Clouds.Count.Should().Be(0);
     }
 
-    [Fact]
-    public void Step_AfterALeapToAnotherPlace_LeavesNoCloudBehind()
+    [Theory]
+    [InlineData(0.3f, 0f)]
+    [InlineData(1f, 0f)]
+    [InlineData(Frame, 5000f)]
+    public void Step_AfterAGapOrALeapInFlight_KeepsTheCloudWithNoSecondTakeOff(float gap, float leap)
     {
         FlightClouds clouds = Flown(out float time, s_north);
+        Vector2 soles = s_soles + new Vector2(leap, 0f);
 
-        CloudScene there = clouds.Step(Other, true, s_soles + new Vector2(5000f, 0f), s_north, time + Frame, ImpactFeelOptions.Default, plain: false);
+        CloudScene there = clouds.Step(Other, true, soles, new Vector2(435f, 0f), time + gap, ImpactFeelOptions.Default, plain: false);
 
-        there.Presence.Should().Be(0f, "it gathers anew");
-        Enumerable.Range(0, there.Wisps.Count).Select(i => Vector2.Distance(there.Wisps[i].At, there.Soles))
-            .Should().OnlyContain(distance => distance < 40f, "no wisp of the other place is kept");
+        (there.Presence, there.Dip, there.Bank, there.GustAge).Should().Be((1f, 0f, 0f, -1f));
+        there.Age.Should().BeGreaterThanOrEqualTo(FlightCloudLook.ForgetSeconds, "no take-off is played again");
+        clouds.Knees(Other, time + gap, reduceMotion: false).Should().Be(0f);
+        there.Stretch.X.Should().BeApproximately(-1f, 1e-3f, "the tail is at rest along the new way, with no whip");
+        there.Stretch.Y.Should().BeApproximately(0f, 1e-3f);
+        there.Wisps.Count.Should().Be(0, "no wisp from before is kept");
+    }
+
+    [Fact]
+    public void Drawn_RemoteFlyerOutOfViewForAMoment_KeepsTheCloud()
+    {
+        StillWorld world = new();
+        WorldActorRenderer actors = new(HeroArt.Library, new LootDropTracker());
+        RemoteEntityView flyer = Body(world.LocalPlayerInterpolatedPosition, Vector2.Zero, Flight);
+        for (int i = 0; i < 60; i++)
+        {
+            _ = DrawRemote(actors, world, flyer, 1f + (i * Frame), ImpactFeelOptions.Default);
+        }
+
+        _ = DrawRemote(actors, world, flyer, 1f + (60 * Frame) + 0.3f, ImpactFeelOptions.Default);
+
+        actors.Clouds.Presence(Other).Should().Be(1f);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Footing_OfTheOwnFlyer_HoldsStillWithMotionReduced(bool reduceMotion)
+    {
+        StillWorld world = new() { IsLocalPlayerFlying = true, LocalPlayerJumpHeight = Flight };
+        world.StandHero(world.LocalPlayerInterpolatedPosition);
+        FigureViews views = world.Figures();
+        HeroViews own = world.Own();
+        List<float> heights = [];
+        for (int i = 0; i < 60; i++)
+        {
+            ActorFooting.TryLocal(views, own, world.LocalPlayer, HeroArt.Library, false, i * Frame, out ActorFooting footing, reduceMotion)
+                .Should().BeTrue();
+            heights.Add(footing.Jump);
+        }
+
+        (heights.Max() - heights.Min() > 1f).Should().Be(!reduceMotion);
     }
 
     [Fact]
@@ -458,7 +501,7 @@ public sealed class FlightCloudTests
         }
 
         Give(true, 0.3f, reduceMotion: true).Should().Be(0f);
-        time = 10f;
+        clouds.Forget(Other);
         Give(true, 0.3f).Should().BeGreaterThan(1.5f);
         _ = Give(true, 0.5f);
         Give(true, 0.5f).Should().Be(0f);

@@ -73,7 +73,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         journeys.Begin();
         for (int i = 0; i < entities.Count; i++)
         {
-            if (ActorFooting.TryLocal(views, own, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
+            if (ActorFooting.TryLocal(views, own, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing, frame.Feel.ReduceMotion))
             {
                 this.DrawLocal(batch, own.Combat, in footing, in sun, mounts, feel, animTime);
                 if (entities[i] == own.Combat.LocalPlayer)

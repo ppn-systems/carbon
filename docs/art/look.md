@@ -163,7 +163,7 @@ Whoever flies in Creative Mode (ADR-078) stands on a small cloud, the own hero a
 - **Flight.** The leading end rounds up and the rest draws out into two or three curling streams; small puffs break off behind and fade. Faster, as at a sprint, the streams are longer and the puffs more. Cape and tail flutter.
 - **Turn and stop.** The tail swings round behind the figure with a little overshoot and the cloud banks; on a stop the tail runs on and bumps into it. A sharp turn or a stop also throws a puff on ahead, the way the cloud was going.
 - **Landing.** The cloud flattens under the feet and bursts into puffs that roll away and fade, and the knees give.
-- **Another's flight** is read from the replicated height resting at `CreativeColliders.FlightVisualHeight` (`FlightClouds.ReadFlight`). A jump only passes that height, so it never shows a cloud.
+- **Another's flight** is read from the replicated height resting at `CreativeColliders.FlightVisualHeight` (`FlightClouds.ReadFlight`). A jump only passes that height, so it never shows a cloud; another's cloud therefore starts a tenth of a second after the flight. One who flies on after a long frame, a moment out of view or a leap keeps the gathered cloud, with no second take-off.
 - **Nobody else.** A rider, a sailor, the fallen and whoever only looks on have none.
 - **Settings.** Reduce motion keeps a still cloud that fades in and out, with none of the motion above; Low draws fewer puffs, without streams, curls, ring or wisps.
 

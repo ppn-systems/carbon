@@ -27,6 +27,8 @@ internal sealed class FlightCloudPainter
     private const float LeastScale = 0.75f;
     private const float MostScale = 3f;
 
+    private const int MostCells = 2 * (int)(HalfWidth * MostScale) * (int)((Above + Below) * MostScale);
+
     // What a cell of the mask holds: none, or one of the four values, later puffs over earlier ones.
     private const byte Empty = 0;
     private const byte Deep = 1;
@@ -62,12 +64,16 @@ internal sealed class FlightCloudPainter
         (0.2f, 1.2f, 7.2f, 2.8f),
     ];
 
+    // The largest mask, kept so that the two passes of one cloud share what the first one painted.
+    private readonly byte[] _mask = new byte[MostCells];
+    private (ulong Key, float Time, float Scale)? _painted;
     private GeometryBatch? _batch;
     private GeometryCellCanvas? _canvas;
 
     /// <summary>Draws the mist, the wisps and what of the cloud lies behind the figure.</summary>
     public void DrawBehind(GeometryBatch batch, in CloudScene scene)
     {
+        _painted = null;
         if (!scene.Shows)
         {
             return;
@@ -314,10 +320,16 @@ internal sealed class FlightCloudPainter
         int half = (int)MathF.Ceiling(HalfWidth * scale);
         int top = (int)MathF.Ceiling(Above * scale);
         int bottom = (int)MathF.Ceiling(Below * scale);
-        Span<byte> cells = stackalloc byte[2 * half * (top + bottom)];
-        cells.Clear();
-        Grid mask = new(cells, half, top, bottom, scale);
-        Mask(in scene, in mask);
+        Grid mask = new(_mask.AsSpan(0, 2 * half * (top + bottom)), half, top, bottom, scale);
+
+        // The lip comes right after the part behind of the same cloud, and takes its mask.
+        if (!front || _painted != (scene.Key, scene.Time, scale))
+        {
+            _mask.AsSpan().Clear();
+            Mask(in scene, in mask);
+        }
+
+        _painted = front ? null : (scene.Key, scene.Time, scale);
         CloudShades shades = FlightCloudLook.Shades(scene.Light);
         GeometryCellCanvas canvas = this.CanvasOn(batch, scene.Soles, WildPixels.Of(batch));
         canvas.Opacity = Math.Clamp(scene.Presence * (scene.Still ? 1f : 1.7f), 0f, 1f);
@@ -356,12 +368,11 @@ internal sealed class FlightCloudPainter
         CloudShades shades = FlightCloudLook.Shades(scene.Light);
         Vector2 ground = scene.Soles + new Vector2(0f, CreativeColliders.FlightVisualHeight - scene.Dip);
         float radius = float.Lerp(FlightCloudLook.RingFrom, FlightCloudLook.RingTo, 1f - ((1f - u) * (1f - u)));
-        const int Puffs = 22;
-        for (int i = 0; i < Puffs; i++)
+        for (int i = 0; i < FlightCloudLook.RingPuffs; i++)
         {
-            float angle = MathF.Tau * i / Puffs;
-            GeometryCellCanvas canvas = this.Small(batch, ground + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius * 0.4f));
-            canvas.Opacity = (1f - u) * 0.75f;
+            float angle = MathF.Tau * i / FlightCloudLook.RingPuffs;
+            GeometryCellCanvas canvas = this.Small(batch, ground + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius * FlightCloudLook.RingFlat));
+            canvas.Opacity = (1f - u) * FlightCloudLook.RingStrength;
             canvas.Span(-1, 2, 0, shades.Lit);
             canvas.Span(-2, 3, 1, shades.Deep);
         }
@@ -372,13 +383,13 @@ internal sealed class FlightCloudPainter
     {
         float u = Math.Clamp(scene.Age / FlightCloudLook.SpiralSeconds, 0f, 1f);
         CloudShades shades = FlightCloudLook.Shades(scene.Light);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < FlightCloudLook.SpiralArms; i++)
         {
-            for (int tail = 0; tail < 3; tail++)
+            for (int tail = 0; tail < FlightCloudLook.SpiralDabs; tail++)
             {
-                float angle = (MathF.Tau * i / 4f) + ((u - (tail * 0.07f)) * FlightCloudLook.SpiralTurn);
-                float radius = (1f - u + (tail * 0.07f)) * FlightCloudLook.SpiralRadius;
-                Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * 0.45f) + 3f);
+                float angle = (MathF.Tau * i / FlightCloudLook.SpiralArms) + ((u - (tail * FlightCloudLook.SpiralLag)) * FlightCloudLook.SpiralTurn);
+                float radius = (1f - u + (tail * FlightCloudLook.SpiralLag)) * FlightCloudLook.SpiralRadius;
+                Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * FlightCloudLook.SpiralFlat) + FlightCloudLook.SpiralDrop);
                 GeometryCellCanvas canvas = this.Small(batch, at);
                 canvas.Opacity = (0.35f + (0.65f * u)) * (1f - (tail * 0.3f));
                 Dab(canvas, in shades, tail == 0 ? 2 : 1);
@@ -389,8 +400,8 @@ internal sealed class FlightCloudPainter
     // A landing bursts the cloud into puffs that roll away and fade.
     private void DrawBurst(GeometryBatch batch, in CloudScene scene)
     {
-        float u = Math.Clamp((scene.Age - (FlightCloudLook.FlattenSeconds * 0.5f)) / (FlightCloudLook.PartSeconds * 0.9f), 0f, 1f);
-        if (scene.Age < FlightCloudLook.FlattenSeconds * 0.5f)
+        float u = Math.Clamp((scene.Age - (FlightCloudLook.FlattenSeconds * FlightCloudLook.BurstAfter)) / (FlightCloudLook.PartSeconds * FlightCloudLook.BurstShare), 0f, 1f);
+        if (scene.Age < FlightCloudLook.FlattenSeconds * FlightCloudLook.BurstAfter)
         {
             return;
         }
@@ -399,10 +410,10 @@ internal sealed class FlightCloudPainter
         float roll = 1f - ((1f - u) * (1f - u));
         for (int i = 0; i < FlightCloudLook.BurstPuffs; i++)
         {
-            float angle = (MathF.Tau * i / FlightCloudLook.BurstPuffs) + 0.25f;
+            float angle = (MathF.Tau * i / FlightCloudLook.BurstPuffs) + FlightCloudLook.BurstTurn;
             float radius = float.Lerp(FlightCloudLook.BurstFrom, FlightCloudLook.BurstTo, roll);
-            float hop = MathF.Abs(MathF.Sin((u * MathF.PI * 2f) + i)) * 3f * (1f - u);
-            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * 0.35f) + 2f - hop);
+            float hop = MathF.Abs(MathF.Sin((u * MathF.PI * 2f) + i)) * FlightCloudLook.BurstHop * (1f - u);
+            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * radius, (MathF.Sin(angle) * radius * FlightCloudLook.BurstFlat) + FlightCloudLook.BurstDrop - hop);
             GeometryCellCanvas canvas = this.Small(batch, at);
             canvas.Opacity = 1f - (u * u);
             Dab(canvas, in shades, u < 0.35f ? 3 : u < 0.7f ? 2 : 1);
@@ -423,8 +434,8 @@ internal sealed class FlightCloudPainter
         float toward = MathF.Atan2(scene.GustWay.Y, scene.GustWay.X);
         for (int i = -1; i <= 1; i++)
         {
-            float angle = toward + (i * 0.55f);
-            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * far, (MathF.Sin(angle) * far * 0.5f) + 3f);
+            float angle = toward + (i * FlightCloudLook.GustFan);
+            Vector2 at = scene.Soles + new Vector2(MathF.Cos(angle) * far, (MathF.Sin(angle) * far * FlightCloudLook.GustFlat) + FlightCloudLook.GustDrop);
             GeometryCellCanvas canvas = this.Small(batch, at);
             canvas.Opacity = 1f - (u * u);
             Dab(canvas, in shades, i == 0 && u < 0.5f ? 3 : u < 0.75f ? 2 : 1);

@@ -141,6 +141,49 @@ internal static class FlightCloudLook
 
     public static ColorRgba Moon { get; } = new(0x96, 0xAA, 0xE6);
 
+    /// <summary>Where a wisp is left: behind the soles, to either side in turn and a little below.</summary>
+    public const float WispBehind = 14f;
+
+    public const float WispAside = 7f;
+    public const float WispBelow = 2f;
+
+    /// <summary>The least share of the shedding rate a slow flight keeps.</summary>
+    public const float LeastShedShare = 0.5f;
+
+    /// <summary>How many places apart figures are in their breath and in their bob, so that no two move as one.</summary>
+    public const int BreathPhases = 11;
+
+    public const int BobPhases = 7;
+
+    /// <summary>The take-off's ring: its puffs, how flat it lies and how strong it starts.</summary>
+    public const int RingPuffs = 22;
+
+    public const float RingFlat = 0.4f;
+    public const float RingStrength = 0.75f;
+
+    /// <summary>The wisps that spiral in: how many, the dabs of each, the time between them, how flat and how low.</summary>
+    public const int SpiralArms = 4;
+
+    public const int SpiralDabs = 3;
+    public const float SpiralLag = 0.07f;
+    public const float SpiralFlat = 0.45f;
+    public const float SpiralDrop = 3f;
+
+    /// <summary>The landing's burst: when it starts and how long it takes as shares, its turn, how flat, low and how high it hops.</summary>
+    public const float BurstAfter = 0.5f;
+
+    public const float BurstShare = 0.9f;
+    public const float BurstTurn = 0.25f;
+    public const float BurstFlat = 0.35f;
+    public const float BurstDrop = 2f;
+    public const float BurstHop = 3f;
+
+    /// <summary>The thrown puff: how far apart its three parts fan, how flat they fly and how low.</summary>
+    public const float GustFan = 0.55f;
+
+    public const float GustFlat = 0.5f;
+    public const float GustDrop = 3f;
+
     public const float BreathSeconds = 2.4f;
     public const float BreathCells = 0.8f;
 
