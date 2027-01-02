@@ -89,6 +89,78 @@ public sealed class StalkingWorldTests
     }
 
     [Fact]
+    public void StepLocked_AfterAReconnect_ThereIsStillOnlyOne()
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        rig.Run(WaitTicks, until: () => rig.StalkerOf(hero) != Entity.Null);
+        rig.StalkerOf(hero).Should().NotBe(Entity.Null);
+        Vector2 at = rig.Position(hero.State.Entity);
+
+        rig.World.LeaveWorld(1UL);
+        rig.Run(5);
+        Hero back = rig.Enter(2UL, at, hero.State.SourceCharacter.Id);
+        rig.Run(WaitTicks);
+
+        rig.StalkerOf(back).Should().Be(Entity.Null, "the pause holds for the character, whatever the connection");
+        rig.Monsters().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void StepLocked_InAFight_NothingComes()
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+
+        for (int i = 0; i < WaitTicks / 30; i++)
+        {
+            hero.State.LastCombatDamageTick = WorldProbe.Clock(rig.World).CurrentTick;
+            rig.Run(30);
+        }
+
+        rig.StalkerOf(hero).Should().Be(Entity.Null);
+    }
+
+    [Theory]
+    [InlineData("overworld")]
+    [InlineData("caverns")]
+    public void Worlds_AboveTheLandUnderTheMines_HaveNothingThatFollows(string worldId)
+    {
+        WorldDirectory directory = TestWorld.CreateDirectory(new RecordingSink(), d => d);
+
+        WorldProbe.Stalking(directory.Worlds.Single(w => w.WorldId == worldId)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stalk_ALightThatStands_IsNeverEnteredAndNeverLeaptInto(bool isSinking)
+    {
+        Rig rig = new();
+        Hero hero = rig.EnterFar(1UL);
+        Entity stalker = rig.Arrange(hero);
+        Vector2 target = rig.Position(hero.State.Entity);
+        CircleLight fire = new(target, 10f * Tile);
+        WorldProbe.CreatureSystemsOf(rig.World).Ai.StalkLight = fire;
+        rig.Put(stalker, target + (Vector2.Normalize(rig.Position(stalker) - target) * (13f * Tile)));
+        Hunt hunt = rig.Step.HuntOf(hero.State.SourceCharacter.Id)!;
+
+        for (int i = 0; i < 30 * 3; i++)
+        {
+            hunt.Phase = isSinking ? HuntPhase.Sinking : HuntPhase.Following;
+            hunt.PhaseSeconds = 0f;
+            hunt.FollowSeconds = 100f;
+            rig.Run(1);
+            fire.IsLit(rig.Position(stalker)).Should().BeFalse("tick {0}", i);
+        }
+    }
+
+    private sealed class CircleLight(Vector2 middle, float radius) : IStalkLight
+    {
+        public bool IsLit(Vector2 position) => Vector2.DistanceSquared(position, middle) < radius * radius;
+    }
+
+    [Fact]
     public void Leap_AFreshHeroStandingStill_IsToldFirstAndKeepsTwoThirdsOfTheirHealth()
     {
         Rig rig = new();
@@ -155,10 +227,10 @@ public sealed class StalkingWorldTests
 
         private readonly List<Hero> _heroes = [];
 
-        public Hero Enter(ulong connection, Vector2 position)
+        public Hero Enter(ulong connection, Vector2 position, Guid? character = null)
         {
             CharacterRecord record = new(
-                Guid.NewGuid(), Guid.NewGuid(), $"Walker{connection}", 20, default, position.X, position.Y, 100f, 100f, 0, [],
+                character ?? Guid.NewGuid(), Guid.NewGuid(), $"Walker{connection}", 20, default, position.X, position.Y, 100f, 100f, 0, [],
                 ManualClock.DefaultStart, WorldId: this.World.WorldId);
             _ = this.World.TryEnterWorld(connection, record);
             this.World.StepFixedTick();
