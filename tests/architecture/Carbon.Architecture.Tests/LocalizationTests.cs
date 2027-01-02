@@ -158,9 +158,6 @@ public sealed class LocalizationTests
         // The chat names a kind of command argument from its enum (ADR-132).
         used.UnionWith(Enum.GetValues<CommandArgumentKind>().Select(k => $"cmd.kind.{GameText.ToSnakeCase(k.ToString())}"));
 
-        // The parts of a letter, the scenes and the choices are read by keys built from quests.json (ADR-223).
-        used.UnionWith(LocalizationStore.StoryKeys());
-
         string[] unused = [.. LocalizationStore.English.Keys.Where(k => !used.Contains(k)).Order(StringComparer.Ordinal)];
         unused.Should().BeEmpty("en.ini keys must be referenced by code or derived from a config id; delete stale keys from every locale");
     }

@@ -30,7 +30,7 @@ public sealed class QuestHornWordsTests
             {
                 GameText.Current.SetLanguage(language).Should().BeTrue();
                 GameText.Get(QuestWords.GoalKey(boss.Id, namesHorn: true)).Should().Contain(horn);
-                GameText.Get(QuestWords.TextKey(boss.Id, namesHorn: true)).Should().Contain(horn);
+                GameText.Get(QuestLetter.Keys(boss, QuestLetterPart.Text, current: true, namesHorn: true, default).Hint!).Should().Contain(horn);
                 GameText.Get(QuestWords.GoalKey(boss.Id, namesHorn: false)).Should().NotContain(horn);
             }
         }

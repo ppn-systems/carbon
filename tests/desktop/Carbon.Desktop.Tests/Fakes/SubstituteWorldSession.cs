@@ -353,7 +353,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.App
 
         public bool TryAccept() => owner.Inner.Quests.TryAccept();
 
-        public bool TryTurnIn(ulong npcNetworkId) => owner.Inner.Quests.TryTurnIn(npcNetworkId);
+        public bool TryTurnIn(ulong npcNetworkId, byte answer) => owner.Inner.Quests.TryTurnIn(npcNetworkId, answer);
 
         public bool TryTrack(bool tracked) => owner.Inner.Quests.TryTrack(tracked);
 

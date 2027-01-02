@@ -38,8 +38,6 @@ internal static partial class LocalizationStore
         "json", "ini", "png", "ttf", "cfg", "txt", "bmp", "md", "cs", "glsl", "frag", "vert", "csproj", "slnx",
     };
 
-    private static readonly string[] s_choiceIds = ["first_ember", "confession", "embers", "root_fire"];
-
     private static readonly Lazy<LocaleManifest> s_manifest = new(LoadManifest);
     private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>> s_tables = new(LoadTables);
     private static readonly Lazy<IReadOnlyList<SourceLiteral>> s_codeLiterals = new(ScanCodeLiterals);
@@ -81,62 +79,6 @@ internal static partial class LocalizationStore
     /// <summary>Key literals referenced from production code, with their locations.</summary>
     public static IReadOnlyList<SourceLiteral> KeyReferences() => [.. CodeLiterals.Where(l => LooksLikeKeyReference(l.Text))];
 
-    /// <summary>
-    /// The keys of the story a locale may have, from <c>quests.json</c> (ADR-223 D6, D8, D9): the parts of a letter, the
-    /// words of a choice and the pages of a scene, each also in the form for an answer already given.
-    /// </summary>
-    public static IReadOnlySet<string> StoryKeys()
-    {
-        HashSet<string> keys = new(StringComparer.Ordinal);
-        HashSet<string> scenes = new(StringComparer.Ordinal) { "awakening", "ending" };
-        List<string> choices = [];
-        List<string> parts = [];
-        string path = Path.Combine(RepositoryLayout.Root, "resources", "config", "quests.json");
-        using (JsonDocument quests = JsonDocument.Parse(File.ReadAllText(path)))
-        {
-            foreach (JsonElement quest in quests.RootElement.GetProperty("quests").EnumerateArray())
-            {
-                string id = quest.GetProperty("id").GetString()!;
-                parts.AddRange([$"quest.{id}.text", $"quest.{id}.waiting", $"quest.{id}.done", $"quest.{id}.hint"]);
-                if (quest.GetProperty("kind").GetString() == "WorldBoss")
-                {
-                    parts.Add($"quest.{id}.hint_horn");
-                }
-
-                if (quest.TryGetProperty("scene", out JsonElement scene))
-                {
-                    scenes.Add(scene.GetString()!);
-                }
-
-                if (quest.TryGetProperty("choice", out JsonElement choice))
-                {
-                    choices.Add(choice.GetString()!);
-                }
-            }
-        }
-
-        string[] forms = [string.Empty, .. s_choiceIds.SelectMany(static c => new[] { $".{c}_1", $".{c}_2" })];
-        foreach (string choice in choices)
-        {
-            string prefix = "quest.choice." + choice;
-            keys.UnionWith([$"{prefix}.ask", $"{prefix}.1", $"{prefix}.2", $"{prefix}.1.leads", $"{prefix}.2.leads"]);
-        }
-
-        keys.UnionWith(parts.SelectMany(part => forms.Select(form => part + form)));
-
-        foreach (string scene in scenes)
-        {
-            // Pages are read from 1 until a number has no words, so a page after a gap is never shown.
-            for (int page = 1; forms.Any(form => English.ContainsKey($"scene.{scene}.{page}.text{form}")); page++)
-            {
-                keys.UnionWith(forms.Select(form => $"scene.{scene}.{page}.text{form}"));
-                keys.Add($"scene.{scene}.{page}.speaker");
-            }
-        }
-
-        return keys;
-    }
-
     /// <summary>Keys derived from stable config ids and <c>BiomeKind</c> / <c>StructureKind</c> names (ADR-023 D4).</summary>
     public static IReadOnlySet<string> DerivedKeys()
     {
@@ -177,11 +119,12 @@ internal static partial class LocalizationStore
                 if (quest.GetProperty("kind").GetString() == "WorldBoss")
                 {
                     keys.Add($"quest.{id}.goal_horn");
-                    keys.Add($"quest.{id}.text_horn");
                 }
 
                 keys.Add($"quest.chapter.{quest.GetProperty("chapter").GetInt32()}");
             }
+
+            AddStoryKeys(keys, quests.RootElement.GetProperty("quests"));
         }
 
         using (JsonDocument statusEffects = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "status_effects.json"))))
@@ -300,6 +243,62 @@ internal static partial class LocalizationStore
         }
 
         return keys;
+    }
+
+    /// <summary>
+    /// ADR-223: the words of the story that <c>quests.json</c> leads to. A choice must have its question and options. The
+    /// other parts of a letter, the pages of a scene and the forms for an answer already given count only where written.
+    /// </summary>
+    private static void AddStoryKeys(HashSet<string> keys, JsonElement quests)
+    {
+        string[] choices = [.. quests.EnumerateArray()
+            .Where(static q => q.TryGetProperty("choice", out _))
+            .Select(static q => q.GetProperty("choice").GetString()!)];
+        string[] forms = [string.Empty, .. choices.SelectMany(static c => new[] { $".{c}_1", $".{c}_2" })];
+
+        bool AddWritten(string key)
+        {
+            string[] written = [.. forms.Select(form => key + form).Where(English.ContainsKey)];
+            keys.UnionWith(written);
+            return written.Length > 0;
+        }
+
+        // The scene that opens the story and the one that ends it are named by the client, not by a quest.
+        HashSet<string> scenes = new(StringComparer.Ordinal) { "awakening", "ending" };
+        foreach (JsonElement quest in quests.EnumerateArray())
+        {
+            string id = quest.GetProperty("id").GetString()!;
+            foreach (string part in (string[])["text", "waiting", "done", "hint"])
+            {
+                _ = AddWritten($"quest.{id}.{part}");
+                if (quest.GetProperty("kind").GetString() == "WorldBoss")
+                {
+                    _ = AddWritten($"quest.{id}.{part}_horn");
+                }
+            }
+
+            if (quest.TryGetProperty("scene", out JsonElement scene))
+            {
+                _ = scenes.Add(scene.GetString()!);
+            }
+        }
+
+        foreach (string choice in choices)
+        {
+            foreach (string part in (string[])["ask", "1", "1.leads", "2", "2.leads"])
+            {
+                keys.Add($"quest.choice.{choice}.{part}");
+                _ = AddWritten($"quest.choice.{choice}.{part}");
+            }
+        }
+
+        foreach (string scene in scenes)
+        {
+            // Pages are read from 1 until a number has no words, so a page after a gap stays unused.
+            for (int page = 1; AddWritten($"scene.{scene}.{page}.text") | AddWritten($"scene.{scene}.{page}.speaker"); page++)
+            {
+            }
+        }
     }
 
     /// <summary>Returns the base key of a plural form (<c>a.b.one</c> → <c>a.b</c>), or <see langword="null"/>.</summary>
