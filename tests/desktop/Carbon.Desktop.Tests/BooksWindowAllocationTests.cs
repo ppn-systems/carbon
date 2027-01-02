@@ -21,6 +21,7 @@ using Carbon.App.Hud.Activities.Bounties;
 using Carbon.App.Hud.Activities.Pets;
 using Carbon.App.Hud.Activities.Quests;
 using Carbon.App.Hud.Activities.Quests.Presentation;
+using Carbon.App.Hud.Activities.Quests.Story;
 using Carbon.App.Hud.Activities.Rift;
 using Carbon.App.Hud.Activities.Tower;
 using Carbon.App.Hud.Common.Frames;
@@ -121,7 +122,37 @@ public sealed class BooksWindowAllocationTests : IDisposable
         QuestCatalog catalog = _world.Quests.Catalog;
         QuestPage? page = new QuestPage(
             catalog[duringItsMoment ? 2 : 3], !duringItsMoment, 0UL, PointerDown: false, AskingToSkip: false, default,
-            duringItsMoment ? 0.2f : null, default, 0);
+            duringItsMoment ? 0.2f : null, default, QuestScenes.ArchetypeOf("elder"), HeroLevel: 1, CanReplay: duringItsMoment);
+
+        this.Allocated(() => widget.Render(in frame, log, 0UL, pointerDown: false, in page)).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData((int)QuestStoryStep.Scene)]
+    [InlineData((int)QuestStoryStep.Question)]
+    public void QuestBook_TellingItsStory_AllocatesNothing(int step)
+    {
+        using QuestChangedEvent status = new() { Completed = 3, Accepted = true, Progress = 1, Tracked = true };
+        this._world.Parts.Services.Quests.OnStatus(status);
+        QuestLog log = new();
+        QuestModalWidget widget = new(_world.Quests, _world, _world, new ItemCardFactory(_world, _world));
+        QuestDefinition quest = new() { Id = "first_wood", Speaker = "elder", Choice = QuestChoice.FirstEmber };
+        if ((QuestStoryStep)step == QuestStoryStep.Scene)
+        {
+            QuestScenePage[] pages = [new("quest.first_wood.text", QuestScenes.ArchetypeOf("elder"))];
+            _ = widget.Story.Tell(pages, QuestStoryOccasion.HandIn, quest, 3, default, default, 1f);
+        }
+        else
+        {
+            widget.Story.Ask(quest, 3, default, default, 1f);
+            widget.Story.Pick(1);
+        }
+
+        RectangleF panel = QuestWindowLayout.Panel(Width, Height);
+        RectangleF primary = QuestWindowLayout.Primary(in panel);
+        WindowFrame frame = this.Frame(new Vector2(primary.X + 20f, primary.Y + 12f)) with { AnimTime = 0.5f };
+        QuestPage? page = new QuestPage(
+            _world.Quests.Catalog[3], true, 0UL, PointerDown: false, AskingToSkip: false, default, null, default, 0);
 
         this.Allocated(() => widget.Render(in frame, log, 0UL, pointerDown: false, in page)).Should().Be(0L);
     }

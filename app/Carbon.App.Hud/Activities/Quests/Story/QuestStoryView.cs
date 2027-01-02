@@ -25,6 +25,8 @@ internal sealed class QuestStoryView
     private readonly CachedLabel<(int Page, int Pages, int Version)> _number = new();
     private readonly CachedLabel<(string Key, int Version)> _pass = new();
     private readonly OptionText[] _options = [new(), new()];
+    private (QuestDefinition? Quest, QuestAnswers Answers, int Version) _asked;
+    private string? _askKey;
 
     public QuestStoryView(QuestStory story, QuestProse prose, QuestSpeaker speaker)
     {
@@ -143,7 +145,15 @@ internal sealed class QuestStoryView
 
         RectangleF ask = QuestWindowLayout.Ask(in panel);
         RectangleF body = AskBody(in ask);
-        string? askKey = this.Find(".ask");
+        // Picking builds a key, so it is done when the question changes and not on each frame.
+        (QuestDefinition?, QuestAnswers, int) asked = (_story.Quest, _story.Answers, GameText.Current.Version);
+        if (_asked != asked)
+        {
+            _asked = asked;
+            _askKey = this.Find(".ask");
+        }
+
+        string? askKey = _askKey;
         QuestProseKey key = new(askKey, null, null, GameText.Current.Version, QuestProse.TextWidth(in body), f.Font);
         if (_prose.Begin(in key) && askKey is not null)
         {
