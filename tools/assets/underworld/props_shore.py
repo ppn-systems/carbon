@@ -251,8 +251,8 @@ def clam(form):
 
 def empty_shell():
     return [oval(1, 4, 20, 6.5, "#00000018"),
-            oval(0, 1.6, 18, 5.6, "$shellShade", INK, 0.9), oval(0, 0.9, 15.5, 4.4, "$lip"),
-            oval(0, 1.2, 12, 3.2, "$fleshShade"),
+            oval(0, 1.9, 18, 4.4, "$shellShade", INK, 0.9), oval(0, 1.4, 15.5, 3.4, "$lip"),
+            oval(0, 1.6, 12, 2.4, "$fleshShade"),
             *(line(x * 0.4, 1.2, x, 3.6 if abs(x) < 9 else 1.6, 0.7, "$shellShade") for x in (-13, -7, 0, 7, 13)),
             oval(-19, 5, 2.6, 1.2, "$shell", INK, 0.6)]
 
