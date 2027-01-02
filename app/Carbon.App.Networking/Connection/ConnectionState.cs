@@ -86,7 +86,7 @@ internal sealed class ConnectionState
         }
     }
 
-    /// <summary>The server no longer accepts the remembered sign-in.</summary>
+    /// <summary>No further try helps: the server refuses the remembered sign-in, or cannot prove its key.</summary>
     public bool GiveUp() => this.Move(ConnectionPhase.Reconnecting, ConnectionPhase.GivenUp);
 
     /// <summary>A reconnect ended, however it ended: the wait for the next one starts.</summary>
