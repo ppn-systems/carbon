@@ -153,6 +153,10 @@ internal static class Program
         PlaceKind.HotSpring => (0, 230, 230),
         PlaceKind.Shipwreck => (255, 140, 60),
         PlaceKind.SunkenTemple => (90, 255, 210),
+        PlaceKind.LeftHome => (255, 210, 120),
+        PlaceKind.MinersCamp => (255, 110, 110),
+        PlaceKind.RootTemple => (255, 60, 200),
+        PlaceKind.GreatTemple => (255, 0, 120),
         _ => (128, 128, 128),
     };
 
