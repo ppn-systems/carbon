@@ -438,6 +438,14 @@
       "level": 40,
       "accentColor": "#E2E8F0",
       "file": "monsters/pale_wader.cvg.json"
+    },
+    {
+      "archetypeId": 150,
+      "id": "shard_stag",
+      "title": "Shard Stag",
+      "level": 44,
+      "accentColor": "#A5B4FC",
+      "file": "monsters/shard_stag.cvg.json"
     }
   ],
   "npcs": [

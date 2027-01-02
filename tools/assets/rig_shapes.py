@@ -267,3 +267,25 @@ def gestures(acts, upper, head=(), legs=()):
     out[first] = once(1.8, [at(0), at(0.3, hx=1.6, hy=-0.6), at(0.55, hx=1.6), at(0.8, hx=-1.4, hy=-0.4), at(1)])
     out[second] = once(1.6, [at(0), at(0.3, dy=1.2, hy=0.8, squat=0.97), at(0.7, dy=1.2, hy=0.8, squat=0.97), at(1)])
     return out
+
+
+def sprawl(trunk, neck, legs, drop, bow=35.0, sag=0.0, extra=()):
+    """The fall of a four-legged beast: the legs splay and it goes down on its belly, as the beast build falls.
+
+    `legs` are hind left, hind right, fore back, fore front; `drop` is how far the belly has to come down, `bow` how far
+    the neck of the profile (`neck`) bows and `sag` how far the head of the other views (also `neck`, if it is one of
+    `trunk`) sinks besides. `extra` are bones that go out, such as a glint or a flame.
+    """
+    def fall(sign):
+        def at(t, share, ease=None):
+            bones = {" ".join(trunk): pose(dy=drop * share)}
+            bones[neck] = pose(dy=(drop + sag) * share, rot=bow * share)
+            for name, turn in zip(legs, (74, 62, -66, -80)):
+                bones[name] = pose(dy=drop * 1.35 * share, rot=turn * share * (1 if sign < 0 else 0.85))
+            for name in extra:
+                bones[name] = pose(dy=drop * share, sx=1 - share, sy=1 - share)
+            return key(t, bones, ease)
+
+        return once(1.0, [at(0, 0), at(0.34, 0.4, "in"), at(0.66, 1.08), at(1, 1.0)])
+
+    return {"fallen_front": fall(-1), "fallen_back": fall(1)}
