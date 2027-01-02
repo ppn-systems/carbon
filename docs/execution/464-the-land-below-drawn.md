@@ -11,7 +11,7 @@
 
 ## Context
 
-ADR-227 (accepted; on branch `refactor/458-ground-for-a-second-depth` until 458 is merged) puts an underworld of four regions below the mines. This prompt draws its ground, its plants and stones, and the way down and up, while others write the code for it.
+ADR-227 (accepted; on branch `refactor/458-ground-for-a-second-depth` until 458 is merged) puts an underworld of four regions below the mines. This prompt draws its ground, its stones and its few plants, and the way down and up, while others write the code for it.
 
 ## Findings
 
@@ -26,13 +26,13 @@ ADR-227 (accepted; on branch `refactor/458-ground-for-a-second-depth` until 458 
 
 | Region | Ids, in the order of numbers |
 | :--- | :--- |
-| Glowcap Forest, 47 to 51 | `giant_glowcap`, `rootfall_stump`, `spore_pods`, `puffball_ring`, `glowcap_bed` |
-| Sunless Shore, 52 to 56 | `drowned_root`, `light_reeds`, `pale_driftwood`, `shell_heap`, `pearl_clam` |
+| Glowcap Forest, 47 to 51 | `giant_glowcap`, `mossy_boulder`, `spore_pods`, `dripstone_cluster`, `glowcap_bed` |
+| Sunless Shore, 52 to 56 | `drowned_pillar` (stone worn thin by water), `light_reeds`, `wave_worn_rock`, `shell_heap`, `pearl_clam` |
 | Crystal Forest, 57 to 61 | `crystal_spire`, `crystal_fan`, `geode_boulder`, `singing_shards`, `resonant_vein` |
-| Sea of Fire, 62 to 66 | `cinder_chimney`, `obsidian_blades`, `cooled_flow`, `charred_roots`, `slagheart_vein` |
+| Sea of Fire, 62 to 66 | `cinder_chimney`, `obsidian_blades`, `cooled_flow`, `ember_geode`, `slagheart_vein` |
 
 3. Two structures: 88 `deep_shaft` (a round hole with worn steps and rope into blackness, pale breath rising from it; not the mine's ladder) and 89 `deep_ascent` (a stair of old stone with light falling on it from above), readable on the ground of every mine and every region.
-4. What glows has its `light`. Each prop has two or three variants of palette or form, as the props near it do.
+4. The owner wants a land of stone and ore with few plants: only the caps, pods and reeds grow, all else is rock. The ores of today stand here too, so the ground of each region lets `iron_vein`, `gold_vein` and their kin be seen. What glows has its `light`. Each prop has two or three variants of palette or form, as the props near it do.
 5. Let the tests take them in, and hold that the twenty props and the old ones can be told apart in solid black where the old tests ask it of their kind.
 
 ## Constraints
