@@ -13,7 +13,7 @@ namespace Carbon.Maps.Underworld;
 /// mine, which the tick must not pay. Jobs take no world lock and stop with the server. Asking for cells that are all known
 /// allocates nothing.
 /// </summary>
-internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, GreatTempleSites temples) : IThreadPoolWorkItem
+internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, UnderworldYardSites[] ruins) : IThreadPoolWorkItem
 {
     /// <summary>Tiles beyond what loads within which a cell is wanted.</summary>
     public const int AheadTiles = 160;
@@ -24,7 +24,8 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, GreatTem
     private readonly Dictionary<ulong, GridRect> _wanted = [];
     private readonly Queue<(int X, int Y)> _queue = new();
     private readonly HashSet<(int X, int Y)> _queued = [];
-    private readonly HashSet<(int X, int Y)> _askedLairs = [];
+    // Only what waits or is being made: a finished cell is known to its sites.
+    private readonly HashSet<(int Kind, int X, int Y)> _askedRuins = [];
     private readonly Queue<Action> _others = new();
     private int _running;
     private bool _stopped;
@@ -69,7 +70,7 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, GreatTem
                 }
             }
 
-            this.AskForLairsLocked(x0, y0, x1, y1);
+            this.AskForRuinsLocked(x0, y0, x1, y1);
             while (_running < MaxWorkers && _running < _queue.Count)
             {
                 this.StartWorkerLocked();
@@ -114,6 +115,7 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, GreatTem
             _queue.Clear();
             _queued.Clear();
             _others.Clear();
+            _askedRuins.Clear();
         }
 
         return SpinWait.SpinUntil(() => this.IsIdle, timeout);
@@ -153,27 +155,38 @@ internal sealed class UnderworldPrewarmer(UnderworldCellResolver cells, GreatTem
         }
     }
 
-    // A lair cell may cost the plans of several mines, and the ground of every tile asks for its own.
-    private void AskForLairsLocked(int x0, int y0, int x1, int y1)
+    // A ruin cell may cost a search of its ground, and a lair cell the plans of several mines; the ground of every tile asks
+    // for its own, so they are made before a chunk needs them.
+    private void AskForRuinsLocked(int x0, int y0, int x1, int y1)
     {
-        (int left, int top) = UnderworldLairs.CellOfTile(x0, y0);
-        (int right, int bottom) = UnderworldLairs.CellOfTile(x1, y1);
-        for (int y = top; y <= bottom; y++)
+        for (int kind = 0; kind < ruins.Length; kind++)
         {
-            for (int x = left; x <= right; x++)
+            (int left, int top) = ruins[kind].Grid.CellOfTile(x0, y0);
+            (int right, int bottom) = ruins[kind].Grid.CellOfTile(x1, y1);
+            for (int y = top; y <= bottom; y++)
             {
-                if (!temples.HasCell(x, y) && _askedLairs.Add((x, y)))
+                for (int x = left; x <= right; x++)
                 {
-                    this.AskForLairLocked(x, y);
+                    if (!ruins[kind].HasCell(x, y) && _askedRuins.Add((kind, x, y)))
+                    {
+                        this.AskForRuinLocked(kind, x, y);
+                    }
                 }
             }
         }
     }
 
-    // Apart from the loop so that its closure is allocated only for a cell not asked before.
-    private void AskForLairLocked(int cellX, int cellY)
+    // Apart from the loop so that its closure is allocated only for a cell not waiting already.
+    private void AskForRuinLocked(int kind, int cellX, int cellY)
     {
-        _others.Enqueue(() => temples.GetCell(cellX, cellY));
+        _others.Enqueue(() =>
+        {
+            _ = ruins[kind].GetCell(cellX, cellY);
+            lock (_gate)
+            {
+                _ = _askedRuins.Remove((kind, cellX, cellY));
+            }
+        });
         if (_running < MaxWorkers)
         {
             this.StartWorkerLocked();

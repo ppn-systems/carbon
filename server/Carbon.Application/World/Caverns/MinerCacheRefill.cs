@@ -31,6 +31,8 @@ internal sealed class MinerCacheRefill(
     /// <summary>A cache does not fill while a player is this near, in tiles.</summary>
     public const float NobodyWithinTiles = 30f;
 
+    // Never shrinks: one entry for each cache and ruin chest anyone has come near since the server started, a few thousand
+    // after long exploring, looked through once a second.
     private readonly List<(int X, int Y)> _caches = [];
     private readonly HashSet<long> _known = [];
 

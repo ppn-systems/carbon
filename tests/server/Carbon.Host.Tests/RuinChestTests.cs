@@ -1,13 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
+using Carbon.Application.World.Admin.Navigation;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Application.World.Caverns;
@@ -93,5 +96,23 @@ public sealed class RuinChestTests
             tier.Should().Be(ZoneProgression.GetZoneTier(1337UL, x, y));
             tiles.Should().BeApproximately(Math.Sqrt(((double)x * x) + ((double)y * y)), 0.001);
         }
+    }
+
+    [Theory]
+    [InlineData(PlaceKind.LeftHome, "lefthome")]
+    [InlineData(PlaceKind.MinersCamp, "minerscamp")]
+    [InlineData(PlaceKind.RootTemple, "roottemple")]
+    [InlineData(PlaceKind.GreatTemple, "greattemple")]
+    public void Locate_OfARuin_AnswersItsPlaceByName(PlaceKind kind, string name)
+    {
+        UnderworldWorldGenerator below = new(1337UL);
+        PlaceSites sites = below.Places.Single(s => s.Kind == kind);
+        sites.TryFindNearest(0, 0, 4, out PlaceSite site).Should().BeTrue();
+
+        WorldAdminOutcome outcome = WorldLandmarkLocator.LocateTarget(below, name, 0, 0);
+
+        (outcome.Status, outcome.Arg0).Should().Be((OpStatus.Ok, kind.ToString()));
+        outcome.Arg1.Should().Be(site.TileX.ToString(CultureInfo.InvariantCulture));
+        outcome.Arg2.Should().Be(site.TileY.ToString(CultureInfo.InvariantCulture));
     }
 }

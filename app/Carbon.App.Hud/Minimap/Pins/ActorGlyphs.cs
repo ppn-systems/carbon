@@ -95,6 +95,10 @@ internal static class ActorGlyphs
             case MinimapIconKind.CaveExit:
             case MinimapIconKind.DeepShaft:
             case MinimapIconKind.DeepAscent:
+            case MinimapIconKind.LeftHome:
+            case MinimapIconKind.MinersCamp:
+            case MinimapIconKind.RootTemple:
+            case MinimapIconKind.GreatTemple:
             case MinimapIconKind.Airship:
             case MinimapIconKind.Motherlode:
             case MinimapIconKind.OutpostHeld:

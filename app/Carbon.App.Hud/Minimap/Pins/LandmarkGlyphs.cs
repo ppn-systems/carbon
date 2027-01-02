@@ -248,6 +248,67 @@ internal static class LandmarkGlyphs
         "..@@@@@@@@..",
     ];
 
+    // A broken roof over a door: a home left behind.
+    private static readonly string[] s_leftHome =
+    [
+        "......@@......",
+        "....@@++@.....",
+        "..@@++%%@.....",
+        ".@++%%%@..@...",
+        "@@@@@@@@..@@@.",
+        ".@^^^^^@@@^^@.",
+        ".@^@@^^^^^^^@.",
+        ".@^@@^^@@^^^@.",
+        ".@^@@^^@@^^^@.",
+        ".@@@@@@@@@@@@.",
+    ];
+
+    // A pick over a small fire: a camp of miners.
+    private static readonly string[] s_minersCamp =
+    [
+        "..@@@@@@@@....",
+        ".@+++%%==@....",
+        "@+@@@^^@@=@...",
+        "@@...^^...@@..",
+        ".....^^.......",
+        ".....^^...@...",
+        ".....^^..@+@..",
+        ".....^^.@++%@.",
+        ".....^^.@%%=@.",
+        ".....@@..@@@..",
+    ];
+
+    // A flame over an altar: a temple of the Root Fire.
+    private static readonly string[] s_rootTemple =
+    [
+        "......@@......",
+        ".....@^^@.....",
+        "....@^--^@....",
+        "....@^--^@....",
+        ".....@^^@.....",
+        "..@@@@@@@@@@..",
+        "..@+++%%%==@..",
+        "...@+%%%%=@...",
+        "...@+%%%%=@...",
+        "..@@@@@@@@@@..",
+    ];
+
+    // The flame between two pillars under a lintel: a great temple.
+    private static readonly string[] s_greatTemple =
+    [
+        "@@@@@@@@@@@@@@",
+        "@++++%%%%====@",
+        "@@@@@@@@@@@@@@",
+        ".@+@..@@..@=@.",
+        ".@+@.@^^@.@=@.",
+        ".@+@@^--^@@=@.",
+        ".@+@@^--^@@=@.",
+        ".@+@.@^^@.@=@.",
+        "@@@@@@@@@@@@@@",
+        "@%%%%%%%%%%%%@",
+        "@@@@@@@@@@@@@@",
+    ];
+
     // A tall house with a board hung out on its arm: an inn.
     private static readonly string[] s_inn =
     [
@@ -413,6 +474,10 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.HotSpring => new(s_hotSpring, new(new ColorRgba(255, 232, 204, 255), new ColorRgba(84, 190, 196, 255), new ColorRgba(150, 222, 220, 255), new ColorRgba(150, 156, 170, 255), new ColorRgba(150, 156, 170, 255))),
         MapLandmarkKind.Shipwreck => new(s_shipwreck, new(new ColorRgba(236, 204, 150, 255), new ColorRgba(172, 114, 66, 255), new ColorRgba(112, 72, 46, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255))),
         MapLandmarkKind.SunkenTemple => new(s_sunkenTemple, new(new ColorRgba(214, 248, 232, 255), new ColorRgba(128, 196, 178, 255), new ColorRgba(78, 134, 130, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255))),
+        MapLandmarkKind.LeftHome => new(s_leftHome, new(new ColorRgba(214, 196, 178, 255), new ColorRgba(166, 146, 132, 255), new ColorRgba(112, 98, 92, 255), new ColorRgba(150, 120, 96, 255), new ColorRgba(70, 58, 52, 255))),
+        MapLandmarkKind.MinersCamp => new(s_minersCamp, new(new ColorRgba(214, 222, 232, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255), new ColorRgba(166, 112, 66, 255), new ColorRgba(255, 214, 92, 255))),
+        MapLandmarkKind.RootTemple => new(s_rootTemple, new(new ColorRgba(255, 214, 200, 255), new ColorRgba(206, 138, 120, 255), new ColorRgba(138, 86, 78, 255), new ColorRgba(255, 146, 52, 255), new ColorRgba(255, 230, 140, 255))),
+        MapLandmarkKind.GreatTemple => new(s_greatTemple, new(new ColorRgba(255, 232, 160, 255), new ColorRgba(226, 180, 74, 255), new ColorRgba(164, 116, 40, 255), new ColorRgba(255, 110, 52, 255), new ColorRgba(255, 236, 150, 255))),
         MapLandmarkKind.None or _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No sign is drawn for this place."),
     };
 

@@ -36,7 +36,11 @@ internal static class MapLandmarkMapper
         PlaceKind.SunkenTemple => MapLandmarkKind.SunkenTemple,
 
         // The ruins below are not marked on the map.
-        PlaceKind.LeftHome or PlaceKind.MinersCamp or PlaceKind.RootTemple or PlaceKind.GreatTemple or _ => MapLandmarkKind.None,
+        PlaceKind.LeftHome => MapLandmarkKind.LeftHome,
+        PlaceKind.MinersCamp => MapLandmarkKind.MinersCamp,
+        PlaceKind.RootTemple => MapLandmarkKind.RootTemple,
+        PlaceKind.GreatTemple => MapLandmarkKind.GreatTemple,
+        _ => MapLandmarkKind.None,
     };
 
     public static MapLandmarkKind FromCavePortal(StructureKind portalKind)

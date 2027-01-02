@@ -86,7 +86,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
         UnderworldCellResolver cells = new(seed, shafts);
         UnderworldLairs lairs = new(seed, caves, shafts, cells);
         UnderworldGround ground = new(seed, cells, lairs);
-        return (shafts, cells, lairs, ground, new UnderworldPrewarmer(cells, ground.GreatTemples));
+        return (shafts, cells, lairs, ground, new UnderworldPrewarmer(cells, ground.Ruins));
     }
 
     /// <summary>Gets where the keeper of the Root Fire lairs.</summary>
@@ -163,9 +163,9 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites,
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 int x = baseX + lx;
-                UnderworldTile ground = _ground.SampleTile(x, y);
+                UnderworldTile ground = _ground.SampleTile(x, y, out bool keptBare);
                 chunk.SetTile(lx, ly, this.TileOf(x, y, ground));
-                if (!_ground.IsKeptBare(x, y) &&
+                if (!keptBare &&
                     (UnderworldVeins.TryPlace(this.Seed, x, y, in ground, size, out MapProp prop) ||
                         UnderworldScatter.TryPlace(this.Seed, x, y, in ground, size, out prop)))
                 {

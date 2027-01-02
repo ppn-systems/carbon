@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Settlements;
@@ -44,7 +46,7 @@ public sealed class UnderworldRuinTests
         }
     }
 
-    // Flooded over the ground alone, walls and furniture closed, from a way to every chest and writing.
+    // Flooded over the chunks the generator makes, veins and all: walls, furniture and solid props closed.
     [Theory]
     [InlineData(1337UL)]
     [InlineData(4242UL)]
@@ -52,13 +54,14 @@ public sealed class UnderworldRuinTests
     public void EveryChestAndWriting_IsReachedOnFootFromAWay(ulong seed)
     {
         UnderworldRig rig = new(seed);
+        UnderworldWorldGenerator world = new(seed);
         foreach (UnderworldYardSites kind in rig.Ground.Ruins)
         {
             foreach (PlaceSite site in SitesOf(kind, CellsFor(kind, 4)))
             {
                 List<VillagePlacement> pieces = [];
                 kind.Expand(in site, pieces);
-                Reached(rig, kind, in site, pieces).Should().BeTrue("the {0} at {1},{2} is walked into", kind.Kind, site.TileX, site.TileY);
+                Reached(rig, world, kind, in site, pieces).Should().BeTrue("the {0} at {1},{2} is walked into", kind.Kind, site.TileX, site.TileY);
             }
         }
     }
@@ -212,7 +215,7 @@ public sealed class UnderworldRuinTests
         }
     }
 
-    private static bool Reached(UnderworldRig rig, UnderworldYardSites kind, in PlaceSite site, List<VillagePlacement> pieces)
+    private static bool Reached(UnderworldRig rig, UnderworldWorldGenerator world, UnderworldYardSites kind, in PlaceSite site, List<VillagePlacement> pieces)
     {
         int left = site.TileX - Window;
         int top = site.TileY - Window;
@@ -233,6 +236,32 @@ public sealed class UnderworldRuinTests
         }
 
         targets.Should().NotBeEmpty();
+        Dictionary<(int X, int Y), MapTile> ground = [];
+        for (int chunkY = Chunk2D.ToChunkCoord(top); chunkY <= Chunk2D.ToChunkCoord(top + (2 * Window)); chunkY++)
+        {
+            for (int chunkX = Chunk2D.ToChunkCoord(left); chunkX <= Chunk2D.ToChunkCoord(left + (2 * Window)); chunkX++)
+            {
+                Chunk2D chunk = world.GenerateChunk(chunkX, chunkY);
+                for (int y = 0; y < Chunk2D.Size; y++)
+                {
+                    for (int x = 0; x < Chunk2D.Size; x++)
+                    {
+                        ground[((chunkX * Chunk2D.Size) + x, (chunkY * Chunk2D.Size) + y)] = chunk.GetTile(x, y);
+                    }
+                }
+
+                foreach (MapProp prop in chunk.Props)
+                {
+                    int x = (chunkX * Chunk2D.Size) + prop.LocalTileX;
+                    int y = (chunkY * Chunk2D.Size) + prop.LocalTileY;
+                    kind.Covers(in site, x, y).Should().BeFalse("no {0} stands in the ruin at {1},{2}", prop.Type, x, y);
+                    if (prop.IsSolid)
+                    {
+                        _ = closed.Add((x, y));
+                    }
+                }
+            }
+        }
 
         // From the way tiles that lie outside every yard.
         Queue<(int X, int Y)> open = new();
@@ -241,7 +270,7 @@ public sealed class UnderworldRuinTests
         {
             for (int x = left; x <= left + (2 * Window); x++)
             {
-                if (rig.Ground.SampleTile(x, y).Soil == UnderworldSoil.Way && !kind.Covers(in site, x, y) && !closed.Contains((x, y)))
+                if (!ground[(x, y)].IsSolid && !kind.Covers(in site, x, y) && !closed.Contains((x, y)) && rig.Ground.SampleTile(x, y).Soil == UnderworldSoil.Way)
                 {
                     open.Enqueue((x, y));
                     _ = seen.Add((x, y));
@@ -255,7 +284,7 @@ public sealed class UnderworldRuinTests
             {
                 (int X, int Y) next = (at.X + dx, at.Y + dy);
                 if (Math.Abs(next.X - left - Window) > Window || Math.Abs(next.Y - top - Window) > Window ||
-                    closed.Contains(next) || rig.Ground.SampleTile(next.X, next.Y).IsSolid || !seen.Add(next))
+                    closed.Contains(next) || ground[next].IsSolid || !seen.Add(next))
                 {
                     continue;
                 }

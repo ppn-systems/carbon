@@ -58,12 +58,20 @@ internal sealed class UnderworldGround
 
     public UnderworldRegions Regions { get; }
 
-    public UnderworldTile SampleTile(int tileX, int tileY)
+    public UnderworldTile SampleTile(int tileX, int tileY) => this.SampleTile(tileX, tileY, out _);
+
+    /// <summary>
+    /// Samples a tile and says whether it lies on the floor round a hub or in a ruin's yard, which nothing grows on. The
+    /// yards are asked once for both answers.
+    /// </summary>
+    public UnderworldTile SampleTile(int tileX, int tileY, out bool keptBare)
     {
         (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
         UnderworldCell cell = _cells.GetCell(cellX, cellY);
         UnderworldRegion region = this.Regions.RegionAt(tileX, tileY, out float seaBorder);
-        if (this.IsOnWay(in cell, tileX, tileY) || this.IsYard(tileX, tileY))
+        bool yard = this.IsYard(tileX, tileY);
+        keptBare = yard || IsLanding(in cell, tileX, tileY);
+        if (yard || this.IsOnWay(in cell, tileX, tileY))
         {
             return new UnderworldTile(region, UnderworldSoil.Way, 0);
         }
@@ -81,9 +89,6 @@ internal sealed class UnderworldGround
         bool raised = _terrace.Evaluate(tileX * TerraceFrequency, tileY * TerraceFrequency, octaves: 2) > TerraceLine;
         return new UnderworldTile(region, UnderworldSoil.Floor, raised ? (byte)1 : (byte)0);
     }
-
-    /// <summary>Whether a tile lies on the floor round a hub or in a ruin's yard, which nothing grows on.</summary>
-    public bool IsKeptBare(int tileX, int tileY) => this.IsYard(tileX, tileY) || this.IsLanding(tileX, tileY);
 
     /// <summary>Whether a tile lies on the floor round a hub.</summary>
     public bool IsLanding(int tileX, int tileY)
