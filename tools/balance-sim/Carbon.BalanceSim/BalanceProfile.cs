@@ -97,6 +97,27 @@ internal sealed record BalanceProfile
     ];
 
     /// <summary>
+    /// Gets how many of each vein that only the underworld holds, or that the surface list leaves out, are finished per
+    /// gathering hour (ADR-227 D11). The ores of the list above keep their rate below.
+    /// </summary>
+    public IReadOnlyList<VeinRate> BelowVeins { get; init; } =
+    [
+        new(MapPropKind.CoalDeposit, 1, 30d),
+        new(MapPropKind.CrystalCluster, 1, 16d),
+        new(MapPropKind.GeodeBoulder, 1, 9d),
+        new(MapPropKind.GlowcapBed, 1, 45d),
+        new(MapPropKind.PearlClam, 1, 35d),
+        new(MapPropKind.ResonantVein, 1, 10d),
+        new(MapPropKind.SlagheartVein, 1, 11d),
+    ];
+
+    /// <summary>
+    /// Gets how much faster a vein below is finished than the same vein on the surface: veins stand along the ways, so
+    /// that little of the hour goes to looking for them.
+    /// </summary>
+    public double BelowPace { get; init; } = 1.29d;
+
+    /// <summary>
     /// Gets the share of kills spent on the monster that drops a missing gear material (at the best level up to the
     /// character's own), instead of same-level monsters, while such a material is missing.
     /// </summary>

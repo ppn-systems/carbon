@@ -172,6 +172,27 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 | 55–74 | 327 | 1,054 | 1,156 | 1.19 |
 | 75–155 | 429 | 1,597 | 1,644 | 1.23 |
 
+## Gathering below: an hour in the underworld vs an hour on the surface (ADR-227 D11)
+
+| Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |
+| --- | ---: | ---: | ---: | ---: |
+| GlowcapForest | 18 | 218 | 162 | 1.35 |
+| SunlessShore | 18 | 226 | 162 | 1.40 |
+| CrystalForest | 18 | 205 | 162 | 1.27 |
+| SeaOfFire | 18 | 217 | 162 | 1.34 |
+| GlowcapForest | 34 | 272 | 204 | 1.33 |
+| SunlessShore | 34 | 247 | 204 | 1.21 |
+| CrystalForest | 34 | 267 | 204 | 1.31 |
+| SeaOfFire | 34 | 282 | 204 | 1.38 |
+| GlowcapForest | 56 | 276 | 208 | 1.33 |
+| SunlessShore | 56 | 257 | 208 | 1.23 |
+| CrystalForest | 56 | 290 | 208 | 1.40 |
+| SeaOfFire | 56 | 277 | 208 | 1.33 |
+| GlowcapForest | 76 | 328 | 262 | 1.25 |
+| SunlessShore | 76 | 315 | 262 | 1.20 |
+| CrystalForest | 76 | 316 | 262 | 1.20 |
+| SeaOfFire | 76 | 329 | 262 | 1.26 |
+
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 
 | Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |

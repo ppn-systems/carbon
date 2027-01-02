@@ -40,10 +40,9 @@ internal static class UnderworldScatter
     private static readonly Share[] s_crystal =
     [
         new(MapPropKind.CrystalSpire, 20, true),
-        new(MapPropKind.CrystalFan, 35, true),
-        new(MapPropKind.GeodeBoulder, 30, true),
+        new(MapPropKind.CrystalFan, 65, true),
         new(MapPropKind.SingingShards, 20, false),
-        new(MapPropKind.StalagmiteSpire, 70, true),
+        new(MapPropKind.DripstoneCluster, 70, true),
         new(MapPropKind.Boulder, 50, true),
         new(MapPropKind.LooseStones, 40, false),
     ];

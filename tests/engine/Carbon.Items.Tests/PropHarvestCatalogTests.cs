@@ -24,6 +24,10 @@ public sealed class PropHarvestCatalogTests
         MapPropKind.None, MapPropKind.AncientShrine, MapPropKind.SoulBrazier, MapPropKind.IcicleCluster, MapPropKind.FrozenBones,
         MapPropKind.BuriedPillar, MapPropKind.SandDrift, MapPropKind.CaveRoots, MapPropKind.GlowCaps, MapPropKind.EmberCrack,
         MapPropKind.BasaltShards,
+        MapPropKind.GiantGlowcap, MapPropKind.MossyBoulder, MapPropKind.SporePods, MapPropKind.DripstoneCluster,
+        MapPropKind.DrownedPillar, MapPropKind.LightReeds, MapPropKind.WaveWornRock, MapPropKind.ShellHeap, MapPropKind.CrystalSpire,
+        MapPropKind.CrystalFan, MapPropKind.SingingShards, MapPropKind.CinderChimney, MapPropKind.ObsidianBlades,
+        MapPropKind.CooledFlow, MapPropKind.EmberGeode,
         // A motherlode pays shares of the veins it is made of (ADR-194 D8), not a harvest entry of its own.
         MapPropKind.Motherlode,
     ];
@@ -67,6 +71,11 @@ public sealed class PropHarvestCatalogTests
         [MapPropKind.FrostRimeTrap] = "stone_chunk",
         [MapPropKind.SandBladeTrap] = "iron_nails",
         [MapPropKind.EmberVent] = "coal",
+        [MapPropKind.GlowcapBed] = "lumen_cap",
+        [MapPropKind.PearlClam] = "black_pearl",
+        [MapPropKind.GeodeBoulder] = "rough_gem",
+        [MapPropKind.ResonantVein] = "resonant_shard",
+        [MapPropKind.SlagheartVein] = "slagheart",
     };
 
     // The exact bonus item each prop may drop; props not listed have no bonus.

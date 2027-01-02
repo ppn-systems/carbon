@@ -163,6 +163,16 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Gathering below: an hour in the underworld vs an hour on the surface (ADR-227 D11)");
+        Line(md, $"");
+        Line(md, $"| Region | Level | Below, sale value an hour | Surface, sale value an hour | Below / surface |");
+        Line(md, $"| --- | ---: | ---: | ---: | ---: |");
+        foreach (BelowRow b in data.Below)
+        {
+            Line(md, $"| {b.Region} | {b.Level} | {b.Below:N0} | {b.Surface:N0} | {b.Ratio:0.00} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## World boss: one share vs 15 minutes of hunting (ADR-102 D6)");
         Line(md, $"");
         Line(md, $"| Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |");
