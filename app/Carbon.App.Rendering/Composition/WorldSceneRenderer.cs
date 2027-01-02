@@ -9,6 +9,7 @@ using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Rendering.Atmospherics.Dread;
 using Carbon.App.Rendering.Camera;
 using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Common.LightingAndWeather;
@@ -202,6 +203,9 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <summary>Gets the combat &amp; gathering feedback tracker shared with HUD target unit frames.</summary>
     public CombatFeedbackTracker FeedbackTracker => _feedback;
 
+    /// <summary>Gets or sets what is seen of the dread of the underworld in the next frame.</summary>
+    public DreadView Dread { get; set; }
+
     /// <summary>Gets or sets a value indicating whether solid collision debug overlays are rendered.</summary>
     public bool ShowDebugOverlay { get; set; }
 
@@ -360,6 +364,8 @@ public sealed class WorldSceneRenderer : IDisposable
 
         _geometryBatch.Begin(frame.ViewProj);
         _land.Draw(in frame, _geometryBatch, _lights, _terrainRenderer.Meshes, world, world.Tower);
+        DreadView dread = this.Dread;
+        DreadPainter.DrawGround(in frame, _geometryBatch, in dread);
         _props.HandLightsTo(_lights);
         _townSky.Advance(frame.Wind.Strength, frame.Dt); // after the sky below the town is drawn
         _shadows.Draw(in frame, _geometryBatch);
@@ -383,8 +389,11 @@ public sealed class WorldSceneRenderer : IDisposable
         _geometryBatch.End();
 
         _vfx.DrawUnder(sprites, in frame, _lights);
-        _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in frame);
+        DreadPainter.DimLights(_lights, in dread, frame.TileSize, frame.Feel);
+        WorldFrame lit = frame with { HeroLight = DreadPainter.Carried(frame.HeroLight, in dread, frame.Feel) };
+        _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in lit);
         _vfx.DrawOver(sprites, in frame);
+        DreadPainter.DrawGlints(in frame, _geometryBatch, in dread);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);

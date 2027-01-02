@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Feedback;
 using Carbon.App.Input;
@@ -21,6 +22,9 @@ internal interface IWorldSceneCapture
 
     /// <summary>Applies frame aids and returns an optional cursor override in canvas/screen space.</summary>
     Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame);
+
+    /// <summary>Optionally pins what is seen of the dread of the underworld, so that a picture can show a sign.</summary>
+    DreadView PinDread(DreadView seen, Vector2 hero, float tileSize) => seen;
 
     /// <summary>Optionally steers player movement toward the configured capture subject.</summary>
     Vector2 SteerMovement(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 playerPos);
