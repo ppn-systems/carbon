@@ -30,7 +30,7 @@ public sealed class QuestTrackerTests
 
         public bool TryAccept() => false;
 
-        public bool TryTurnIn(ulong npcNetworkId) => false;
+        public bool TryTurnIn(ulong npcNetworkId, byte answer) => false;
 
         public bool TryTrack(bool tracked) => false;
 

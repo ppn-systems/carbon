@@ -16,7 +16,10 @@ namespace Carbon.App.Hud.Activities.Quests;
 /// <param name="Style">The player's settings.</param>
 /// <param name="FinishedSince">When the quest was handed in, while the finished letter stays; else <see langword="null"/>.</param>
 /// <param name="Subject">What the stage shows.</param>
-/// <param name="Speaker">The archetype that stands beside the words, else 0.</param>
+/// <param name="Speaker">The archetype that tells the quest, else 0.</param>
+/// <param name="HeroLevel">The hero's level, or 0 when the progression config has not arrived.</param>
+/// <param name="Ready">Whether the current quest can be handed in now.</param>
+/// <param name="CanReplay">Whether a finished quest has a scene to read again.</param>
 internal readonly record struct QuestPage(
     QuestDefinition Quest,
     bool Current,
@@ -26,7 +29,10 @@ internal readonly record struct QuestPage(
     ThingStageStyle Style,
     float? FinishedSince,
     QuestSubject Subject,
-    int Speaker)
+    int Speaker,
+    int HeroLevel = 0,
+    bool Ready = false,
+    bool CanReplay = false)
 {
     /// <summary>The goal's progress to show: a finished quest is full, a talk quest counts only when it is handed in.</summary>
     public long Progress(IQuestSession quests) =>

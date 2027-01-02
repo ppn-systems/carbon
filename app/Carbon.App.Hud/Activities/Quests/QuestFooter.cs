@@ -48,6 +48,12 @@ internal sealed class QuestFooter
                 UiPixelGlyphs.Draw(f.SpriteBatch, f.Skin, UiPixelGlyph.Tick, new Vector2(done.X + 7f, done.Y + (done.Height * 0.5f)), UiPalette.SuccessText);
             }
 
+            if (page.CanReplay)
+            {
+                RectangleF replay = QuestWindowLayout.Replay(in panel);
+                UiButton.Draw(f.SpriteBatch, f.Skin, in replay, UiButtonKind.Secondary, UiButton.Resolve(in replay, f.Mouse, page.PointerDown));
+            }
+
             return;
         }
 
@@ -82,7 +88,15 @@ internal sealed class QuestFooter
         {
             this.DrawActions(in f, in page, in panel);
         }
-        else if (page.FinishedSince is null)
+        else if (page.CanReplay)
+        {
+            RectangleF replay = QuestWindowLayout.Replay(in panel);
+            UiButton.DrawLabel(
+                f.SpriteBatch, f.Font, GameText.Get("quest.scene.replay"), in replay, UiButton.Resolve(in replay, f.Mouse, page.PointerDown),
+                UiMetrics.CaptionScale);
+        }
+
+        if (!page.Current && page.FinishedSince is null)
         {
             RectangleF done = QuestWindowLayout.Primary(in panel);
             f.SpriteBatch.DrawOutlinedString(

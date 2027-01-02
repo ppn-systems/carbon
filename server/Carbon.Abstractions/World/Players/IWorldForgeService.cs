@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce.Forge;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Items.Containers;
 
 namespace Carbon.Abstractions.World.Players;
 
@@ -50,4 +51,7 @@ public interface IWorldForgeService
 
     /// <summary>Queues the combining of equal gems (ADR-099).</summary>
     ValueTask<WorldMutationOutcome> SubmitCombineGemsAsync(ulong connectionId, ushort slotIndex);
+
+    /// <summary>Queues the combining of every gem of one kind that can be (ADR-226).</summary>
+    ValueTask<WorldMutationOutcome> SubmitCombineAllGemsAsync(ulong connectionId, GemKind kind);
 }

@@ -135,10 +135,91 @@ public sealed class GemWorkshopTests
 
         SocketAttempt attempt = Apply(wallet, bag, SocketAction.Combine, 2);
 
-        attempt.Should().Be(new SocketAttempt(SocketError.None, GemKit.GemId(GemKind.Ruby, 2)));
+        attempt.Should().Be(new SocketAttempt(SocketError.None, GemKit.GemId(GemKind.Ruby, 2), 20L));
         bag.CountItem(Ruby).Should().Be(1);
         bag.CountItem(GemKit.GemId(GemKind.Ruby, 2)).Should().Be(1);
-        wallet.Gold.Should().Be(Purse);
+        wallet.Gold.Should().Be(Purse - 20L);
+    }
+
+    // Every level of every kind gives the next for its fee, and level V gives nothing (ADR-226 D1).
+    [Fact]
+    public void Combine_EveryLevelOfEveryKind_UpToFive_AndNoFurther()
+    {
+        long[] fees = [20L, 60L, 200L, 600L];
+        for (int kind = 0; kind < Gem.Kinds; kind++)
+        {
+            for (int level = 1; level <= Gem.Levels; level++)
+            {
+                InventoryContainer bag = GemKit.Bag((0, new ItemSlot(GemKit.GemId((GemKind)kind, level), 3)));
+                Wallet wallet = GemKit.Wallet(Purse);
+
+                SocketAttempt attempt = Apply(wallet, bag, SocketAction.Combine, 0);
+
+                if (level == Gem.Levels)
+                {
+                    attempt.Error.Should().Be(SocketError.NotAGem);
+                    wallet.Gold.Should().Be(Purse);
+                    continue;
+                }
+
+                attempt.Should().Be(new SocketAttempt(SocketError.None, GemKit.GemId((GemKind)kind, level + 1), fees[level - 1]));
+                bag.CountItem(GemKit.GemId((GemKind)kind, level + 1)).Should().Be(1);
+                wallet.Gold.Should().Be(Purse - fees[level - 1]);
+            }
+        }
+    }
+
+    [Fact]
+    public void CombineAll_CarriesWhatOneLevelMakesToTheNext_AndLeavesTheRest()
+    {
+        // 29 of level I: nine of II and two over; those nine and one more make three of III and one over; then one IV.
+        InventoryContainer bag = GemKit.Bag((0, new ItemSlot(Ruby, 29)), (1, new ItemSlot(GemKit.GemId(GemKind.Ruby, 2), 1)), (2, new ItemSlot(Rough, 5)));
+        Wallet wallet = GemKit.Wallet(Purse);
+
+        SocketAttempt attempt = CombineAll(wallet, bag, GemKind.Ruby);
+
+        long gold = (9 * 20L) + (3 * 60L) + 200L;
+        attempt.Should().Be(new SocketAttempt(SocketError.None, GemKit.GemId(GemKind.Ruby, 4), gold));
+        Held(bag, GemKind.Ruby).Should().Equal(2, 1, 0, 1, 0);
+        bag.CountItem(Rough).Should().Be(5);
+        wallet.Gold.Should().Be(Purse - gold);
+    }
+
+    [Fact]
+    public void CombineAll_StopsWhereTheGoldEnds_LowestLevelsFirst()
+    {
+        InventoryContainer bag = GemKit.Bag((0, new ItemSlot(Ruby, 27)));
+        Wallet wallet = GemKit.Wallet((9 * 20L) + 60L + 59L);
+
+        SocketAttempt attempt = CombineAll(wallet, bag, GemKind.Ruby);
+
+        attempt.Should().Be(new SocketAttempt(SocketError.None, GemKit.GemId(GemKind.Ruby, 3), 240L));
+        Held(bag, GemKind.Ruby).Should().Equal(0, 6, 1, 0, 0);
+        wallet.Gold.Should().Be(59L);
+    }
+
+    [Theory]
+    [InlineData("too few gems", SocketError.NotEnoughGems)]
+    [InlineData("too little gold", SocketError.NotEnoughGold)]
+    [InlineData("a bag that cannot take what comes out", SocketError.BagFull)]
+    [InlineData("a kind there is not", SocketError.InvalidRequest)]
+    public void CombineAll_ThatIsRefused_ChangesNoItemAndNoGold(string refusal, SocketError expected)
+    {
+        (InventoryContainer bag, long gold, GemKind kind) = refusal switch
+        {
+            "too few gems" => (GemKit.Bag((0, new ItemSlot(Ruby, 2))), Purse, GemKind.Ruby),
+            "too little gold" => (GemKit.Bag((0, new ItemSlot(Ruby, 3))), 19L, GemKind.Ruby),
+            "a bag that cannot take what comes out" => (Filled((0, new ItemSlot(Ruby, 4))), Purse, GemKind.Ruby),
+            _ => (GemKit.Bag((0, new ItemSlot(Ruby, 3))), Purse, (GemKind)Gem.Kinds),
+        };
+        ItemSlot[] before = bag.Slots.ToArray();
+        Wallet wallet = GemKit.Wallet(gold);
+
+        SocketAttempt attempt = CombineAll(wallet, bag, kind);
+
+        attempt.Error.Should().Be(expected);
+        bag.Slots.ToArray().Should().Equal(before);
+        wallet.Gold.Should().Be(gold);
     }
 
     [Theory]
@@ -155,7 +236,8 @@ public sealed class GemWorkshopTests
     [InlineData("cut a non-gem", SocketError.NotAGem)]
     [InlineData("cut into a full bag", SocketError.BagFull)]
     [InlineData("combine two gems", SocketError.NotEnoughGems)]
-    [InlineData("combine a level three gem", SocketError.NotAGem)]
+    [InlineData("combine a level five gem", SocketError.NotAGem)]
+    [InlineData("combine with no gold", SocketError.NotEnoughGold)]
     [InlineData("combine into a full bag", SocketError.BagFull)]
     public void ARefusal_ChangesNoItemAndNoGold(string refusal, SocketError expected)
     {
@@ -190,9 +272,19 @@ public sealed class GemWorkshopTests
             "cut a non-gem" => (GemKit.Bag((0, ruby)), Purse, SocketAction.Cut, 0, 0, 0),
             "cut into a full bag" => (Filled((0, new ItemSlot(Rough, 2))), Purse, SocketAction.Cut, 0, 0, 0),
             "combine two gems" => (GemKit.Bag((0, new ItemSlot(Ruby, 2))), Purse, SocketAction.Combine, 0, 0, 0),
-            "combine a level three gem" => (GemKit.Bag((0, new ItemSlot(GemKit.GemId(GemKind.Ruby, 3), 3))), Purse, SocketAction.Combine, 0, 0, 0),
+            "combine a level five gem" => (GemKit.Bag((0, new ItemSlot(GemKit.GemId(GemKind.Ruby, 5), 3))), Purse, SocketAction.Combine, 0, 0, 0),
+            "combine with no gold" => (GemKit.Bag((0, new ItemSlot(Ruby, 3))), 19L, SocketAction.Combine, 0, 0, 0),
             _ => (Filled((0, new ItemSlot(Ruby, 4))), Purse, SocketAction.Combine, 0, 0, 0),
         };
+    }
+
+    private static int[] Held(InventoryContainer bag, GemKind kind) =>
+        [.. Enumerable.Range(1, Gem.Levels).Select(level => bag.CountItem(GemKit.GemId(kind, level)))];
+
+    private static SocketAttempt CombineAll(Wallet wallet, InventoryContainer bag, GemKind kind)
+    {
+        DeterministicRandom random = new(7UL);
+        return GemWorkshop.TryApply(GemKit.Economy.ItemRules, wallet, bag, new SocketOrder(SocketAction.CombineAll, SlotIndex: 0, Kind: kind), ref random);
     }
 
     // Every other bag slot holds an unrelated item.

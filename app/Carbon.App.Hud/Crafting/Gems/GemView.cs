@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.World.Ports;
@@ -22,7 +21,7 @@ namespace Carbon.App.Hud.Crafting.Gems;
 
 /// <summary>
 /// Draws the gem tab: the piece large on its stage with its sockets at the foot and what they hold beside it, under it
-/// the bag's gems with what the chosen one will do, or the gems a combine takes and the one that comes out.
+/// the bag's gems with what the chosen one will do.
 /// </summary>
 internal sealed class GemView
 {
@@ -70,6 +69,8 @@ internal sealed class GemView
         Vector2? mouse = frame.Window.Mouse;
         RectangleF stage = GetStageRect(forge.Ox, forge.Oy);
         ThingStage.DrawWell(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
+        RectangleF open = CombineOpenRect(forge.Ox, forge.Oy);
+        UiButton.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in open, UiButtonKind.Secondary, UiButton.Resolve(in open, mouse, frame.PointerDown));
         for (int i = 0; i < plan.Sockets; i++)
         {
             RectangleF cell = SocketRect(forge.Ox, forge.Oy, i, plan.Sockets);
@@ -85,13 +86,6 @@ internal sealed class GemView
         if (plan.Sockets > 0 && !plan.Drill.IsOffered)
         {
             GemShelf.DrawSkin(in frame, shown);
-        }
-
-        for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)
-        {
-            RectangleF cell = CombineRect(forge.Ox, forge.Oy, i, plan.Need);
-            ItemCellState state = GemCells.Combine(in forge, in plan, i) with { Hover = mouse is { } m && cell.Contains(m) };
-            ItemCell.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in cell, in state);
         }
 
         if (!plan.Target.IsEmpty && !plan.Drill.IsOffered)
@@ -139,10 +133,6 @@ internal sealed class GemView
             GemShelf.DrawGeometry(in frame, shown);
         }
 
-        for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)
-        {
-            Icon(in frame, CombineRect(forge.Ox, forge.Oy, i, plan.Need), GemCells.Combine(in forge, in plan, i));
-        }
     }
 
     /// <summary>Writes the gems' amounts, which have a font of their own.</summary>
@@ -159,6 +149,13 @@ internal sealed class GemView
         ForgeContext forge = frame.Forge;
         int held = plan.Sockets > 0 ? GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, shown.Kind) : 0;
         _words.Read(forge.Rules, _inventory, in plan, shown, held);
+        RectangleF open = CombineOpenRect(forge.Ox, forge.Oy);
+        UiButton.DrawLabel(
+            frame.Window.SpriteBatch,
+            frame.Window.Font,
+            GameText.Get("forge.combine.open"),
+            in open,
+            UiButton.Resolve(in open, frame.Window.Mouse, frame.PointerDown));
         RectangleF name = GetNoteRect(forge.Ox, forge.Oy, 0f, 40f);
         if (plan.Target.IsEmpty)
         {
@@ -177,23 +174,16 @@ internal sealed class GemView
             return;
         }
 
-        if (plan.Sockets > 0)
+        if (plan.Sockets > 0 && !CombineBag.HoldsAny(forge.Rules, forge.Slots))
+        {
+            Words(in frame, GameText.Get("forge.combine.none"), NoGemRect(forge.Ox, forge.Oy), UiPalette.TextMuted, UiMetrics.BodyScale);
+        }
+        else if (plan.Sockets > 0)
         {
             RectangleF kind = KindWordRect(forge.Ox, forge.Oy);
             Words(in frame, _words.Kind, kind with { Height = 40f }, UiPalette.TextWarm, UiMetrics.BodyScale);
             Words(in frame, _words.Carried, new RectangleF(kind.X, kind.Y + 40f, kind.Width, 22f), held > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, UiMetrics.CaptionScale);
             Words(in frame, _words.Effect, EffectRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, UiMetrics.BodyScale);
-        }
-        else
-        {
-            Words(in frame, _words.Held, SocketWordRect(forge.Ox, forge.Oy, 0), UiPalette.TextWarm, UiMetrics.BodyScale);
-            _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, _words.Effect, CombineWordRect(forge.Ox, forge.Oy), UiPalette.TextPrimary, centered: plan.Need > 0, UiMetrics.BodyScale);
-            if (plan.Need > 0)
-            {
-                RectangleF result = CombineRect(forge.Ox, forge.Oy, plan.Need, plan.Need);
-                RectangleF last = CombineRect(forge.Ox, forge.Oy, plan.Need - 1, plan.Need);
-                signs.Add(UiPixelGlyph.ArrowRight, new Vector2(MathF.Floor((last.Right + result.X) * 0.5f), MathF.Floor(result.Y + (result.Height * 0.5f))), UiPalette.TextMuted);
-            }
         }
 
         if (plan.Reason is { } reason)
@@ -231,15 +221,6 @@ internal sealed class GemView
         if (plan.Sockets > 0 && !plan.Drill.IsOffered && GemShelf.TryHover(mouse, in context, shown, out uint onShelf, out RectangleF shelfCell))
         {
             (id, anchor) = (onShelf, shelfCell);
-        }
-
-        if (plan.Need > 0)
-        {
-            RectangleF cell = CombineRect(context.Ox, context.Oy, plan.Need, plan.Need);
-            if (cell.Contains(mouse))
-            {
-                (id, anchor) = (context.Rules.Gems.ItemOf(plan.Result), cell);
-            }
         }
 
         item = id == 0U ? ItemSlot.Empty : ForgeHover.Stack(context.Rules, id);

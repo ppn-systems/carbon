@@ -10,6 +10,7 @@ using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Gems;
 using Carbon.Economy.Gems.Drilling;
+using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Inventory.Forge;
 
@@ -66,6 +67,10 @@ internal sealed class ForgeRequests(WorldCommandQueue commands) : IWorldForgeSer
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCombineGemsAsync(ulong connectionId, ushort slotIndex) =>
         this.SocketingAsync(connectionId, SocketAction.Combine, slotIndex, 0, 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCombineAllGemsAsync(ulong connectionId, GemKind kind) =>
+        this.SocketingAsync(connectionId, SocketAction.CombineAll, 0, (byte)kind, 0);
 
     // How the world's own command holds the work; the tick reads it back.
     private ValueTask<WorldMutationOutcome> EnchantingAsync(

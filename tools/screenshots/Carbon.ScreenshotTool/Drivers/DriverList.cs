@@ -39,6 +39,7 @@ internal static class DriverList
             new ChestCaptureDriver(setup),
             new AuctionCaptureDriver(setup),
             new SaleWarningCaptureDriver(setup),
+            new CombineCaptureDriver(setup),
         ];
         drivers.Add(new ModalDriver(setup, drivers.Exists(static driver => driver.OpensItsOwnWindow)));
         return drivers;

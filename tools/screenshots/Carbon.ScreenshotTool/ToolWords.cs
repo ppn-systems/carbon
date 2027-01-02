@@ -68,6 +68,9 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_FISHING</c>, the fishing plan.</summary>
     public string? Fishing { get; init; }
 
+    /// <summary>Gets <c>CARBON_CAPTURE_COMBINE</c>, the gem kind to combine and <c>:all</c> for all of it.</summary>
+    public string? Combine { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_SUMMON</c>, the monsters to call.</summary>
     public string Summon { get; init; } = string.Empty;
 
@@ -130,6 +133,7 @@ internal sealed class ToolWords
             Fly = get("CARBON_CAPTURE_FLY") == "1",
             Voyage = get("CARBON_CAPTURE_VOYAGE"),
             Fishing = get("CARBON_CAPTURE_FISHING"),
+            Combine = get("CARBON_CAPTURE_COMBINE"),
             Summon = get("CARBON_CAPTURE_SUMMON") ?? string.Empty,
             Steps = get("CARBON_CAPTURE_STEPS") ?? string.Empty,
             EquipArmor = get("CARBON_EQUIP_ARMOR") == "1",

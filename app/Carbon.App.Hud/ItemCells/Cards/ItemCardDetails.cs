@@ -45,6 +45,17 @@ internal static class ItemCardDetails
         {
             content.Text(GameText.Format("tooltip.gem_weapon", new TextArg("effect", GemText.Effect(rules, loose, inWeapon: true))), UiPalette.TextPrimary);
             content.Text(GameText.Format("tooltip.gem_armor", new TextArg("effect", GemText.Effect(rules, loose, inWeapon: false))), UiPalette.TextPrimary);
+            if (loose.Level < Gem.Levels)
+            {
+                Gem next = Gem.Of(loose.Kind, loose.Level + 1);
+                content.Group();
+                content.Text(
+                    GameText.Format("tooltip.gem_next", new TextArg("count", rules.Gems.CombineCount), new TextArg("gem", GemText.Name(rules, next))),
+                    UiPalette.TextWarm);
+                content.Text(GameText.Format("tooltip.gem_weapon", new TextArg("effect", GemText.Effect(rules, next, inWeapon: true))), UiPalette.TextMuted);
+                content.Text(GameText.Format("tooltip.gem_armor", new TextArg("effect", GemText.Effect(rules, next, inWeapon: false))), UiPalette.TextMuted);
+            }
+
             return;
         }
 

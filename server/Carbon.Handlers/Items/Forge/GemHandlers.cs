@@ -11,6 +11,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Handlers.Session;
+using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -89,4 +90,13 @@ public sealed class GemHandlers
     public ValueTask HandleCombineGemsAsync(IPacketContext<CombineGems> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CombineGems, _forge, static (forge, connId, req) =>
             forge.Resolve(connId).SubmitCombineGemsAsync(connId, req.SlotIndex));
+
+    /// <summary>Combines every gem of one kind that can be (ADR-226).</summary>
+    [PacketOpcode(ItemOpCode.CombineAllGems)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5, PolicyId = Budget)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleCombineAllGemsAsync(IPacketContext<CombineAllGems> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CombineAllGems, _forge, static (forge, connId, req) =>
+            forge.Resolve(connId).SubmitCombineAllGemsAsync(connId, (GemKind)req.Kind));
 }
