@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -9,6 +10,7 @@ using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Underworld;
 
 namespace Carbon.Maps.Generators;
@@ -18,7 +20,7 @@ namespace Carbon.Maps.Generators;
 /// size and frequency of the surface, so that a tile of it lies under the same tile. Its ground is a function of seed, tile
 /// and the small record of the tile's cell, which its workers make ahead of the walkers.
 /// </summary>
-public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
+public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites, IPlaceWorld
 {
     private const float ShallowDepth = 0.03f;
     private const float DeepDepth = 0.12f;
@@ -56,7 +58,7 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
             _caves = surface.Caves;
         }
 
-        (_shafts, _cells, _ground, _prewarmer) = Below(settings, _caves);
+        (_shafts, _cells, this.Lairs, _ground, _prewarmer) = Below(settings, _caves);
         _spawnTile = this.LazySpawnTile();
     }
 
@@ -71,19 +73,24 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
         this.Structures = surface.Structures;
         _surface = surface;
         _caves = surface.Caves;
-        (_shafts, _cells, _ground, _prewarmer) = Below(surface.Settings, _caves);
+        (_shafts, _cells, this.Lairs, _ground, _prewarmer) = Below(surface.Settings, _caves);
         _spawnTile = this.LazySpawnTile();
     }
 
-    private static (DeepShaftResolver, UnderworldCellResolver, UnderworldGround, UnderworldPrewarmer) Below(
+    private static (DeepShaftResolver, UnderworldCellResolver, UnderworldLairs, UnderworldGround, UnderworldPrewarmer) Below(
         WorldGenerationConfig settings, CaveEntranceResolver caves)
     {
         ulong seed = settings.Seed;
         float tileSize = settings.TileSize;
         DeepShaftResolver shafts = new(caves, site => DeepShaftSurvey.Of(seed, in site, tileSize, MineCatalog.Shipped));
         UnderworldCellResolver cells = new(seed, shafts);
-        return (shafts, cells, new UnderworldGround(seed, cells), new UnderworldPrewarmer(cells));
+        UnderworldLairs lairs = new(seed, caves, shafts, cells);
+        UnderworldGround ground = new(seed, cells, lairs);
+        return (shafts, cells, lairs, ground, new UnderworldPrewarmer(cells, ground.Ruins));
     }
+
+    /// <summary>Gets where the keeper of the Root Fire lairs.</summary>
+    public UnderworldLairs Lairs { get; }
 
     /// <inheritdoc/>
     public ulong Seed => this.Settings.Seed;
@@ -96,6 +103,9 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
 
     /// <inheritdoc/>
     public PointOfInterestResolver? Landmarks => null;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<PlaceSites> Places => _ground.Ruins;
 
     /// <inheritdoc/>
     CaveEntranceResolver? IWorldGenerator.Caves => _caves;
@@ -153,9 +163,9 @@ public sealed class UnderworldWorldGenerator : IAheadGenerator, IDeepShaftSites
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 int x = baseX + lx;
-                UnderworldTile ground = _ground.SampleTile(x, y);
+                UnderworldTile ground = _ground.SampleTile(x, y, out bool keptBare);
                 chunk.SetTile(lx, ly, this.TileOf(x, y, ground));
-                if (!_ground.IsLanding(x, y) &&
+                if (!keptBare &&
                     (UnderworldVeins.TryPlace(this.Seed, x, y, in ground, size, out MapProp prop) ||
                         UnderworldScatter.TryPlace(this.Seed, x, y, in ground, size, out prop)))
                 {

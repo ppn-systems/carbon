@@ -15,7 +15,8 @@ internal sealed class UnderworldRig
         this.Shafts = new DeepShaftResolver(
             surface.Caves, site => DeepShaftSurvey.Of(seed, in site, DeepShaftMine.TileSize, MineCatalog.Shipped));
         this.Cells = new UnderworldCellResolver(seed, this.Shafts);
-        this.Ground = new UnderworldGround(seed, this.Cells);
+        this.Lairs = new UnderworldLairs(seed, surface.Caves, this.Shafts, this.Cells);
+        this.Ground = new UnderworldGround(seed, this.Cells, this.Lairs);
     }
 
     public DeepShaftResolver Shafts { get; }
@@ -23,4 +24,6 @@ internal sealed class UnderworldRig
     public UnderworldCellResolver Cells { get; }
 
     public UnderworldGround Ground { get; }
+
+    public UnderworldLairs Lairs { get; }
 }
