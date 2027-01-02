@@ -1,0 +1,388 @@
+{
+  "schemaVersion": 1,
+  "itemId": 567,
+  "id": "aquamarine_5",
+  "displayName": "Aquamarine V",
+  "tier": 6,
+  "categoryLabel": "Gem",
+  "accentColor": "#22D3EE",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.06,
+          -7.06
+        ],
+        [
+          2.44,
+          2.44
+        ],
+        [
+          -7.06,
+          7.06
+        ],
+        [
+          -2.44,
+          -2.44
+        ]
+      ],
+      "color": "#F59E0B"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          7.06,
+          7.06
+        ],
+        [
+          -2.44,
+          2.44
+        ],
+        [
+          -7.06,
+          -7.06
+        ],
+        [
+          2.44,
+          -2.44
+        ]
+      ],
+      "color": "#F59E0B"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -9.3
+        ],
+        [
+          3.1,
+          0.0
+        ],
+        [
+          0.0,
+          9.3
+        ],
+        [
+          -3.1,
+          0.0
+        ]
+      ],
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          9.3,
+          0.0
+        ],
+        [
+          0.0,
+          3.1
+        ],
+        [
+          -9.3,
+          0.0
+        ],
+        [
+          0.0,
+          -3.1
+        ]
+      ],
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.01,
+          -7.56
+        ],
+        [
+          1.01,
+          -7.56
+        ],
+        [
+          7.56,
+          -2.36
+        ],
+        [
+          4.71,
+          7.23
+        ],
+        [
+          -4.71,
+          7.23
+        ],
+        [
+          -7.56,
+          -2.36
+        ]
+      ],
+      "color": "#F59E0B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.27,
+          -7.29
+        ],
+        [
+          0.58,
+          -7.29
+        ],
+        [
+          6.6,
+          -2.51
+        ],
+        [
+          3.97,
+          6.29
+        ],
+        [
+          -4.66,
+          6.29
+        ],
+        [
+          -7.29,
+          -2.51
+        ]
+      ],
+      "color": "#FDE68A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.83,
+          -6.2
+        ],
+        [
+          0.83,
+          -6.2
+        ],
+        [
+          6.2,
+          -1.93
+        ],
+        [
+          3.86,
+          5.92
+        ],
+        [
+          -3.86,
+          5.92
+        ],
+        [
+          -6.2,
+          -1.93
+        ]
+      ],
+      "color": "#22D3EE",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.08,
+          -4.33
+        ],
+        [
+          1.43,
+          -4.33
+        ],
+        [
+          5.84,
+          -0.83
+        ],
+        [
+          3.92,
+          5.61
+        ],
+        [
+          -2.4,
+          5.61
+        ],
+        [
+          -4.33,
+          -0.83
+        ]
+      ],
+      "color": "#0E7490"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.23,
+          -5.64
+        ],
+        [
+          0.12,
+          -5.64
+        ],
+        [
+          4.53,
+          -2.14
+        ],
+        [
+          2.61,
+          4.31
+        ],
+        [
+          -3.71,
+          4.31
+        ],
+        [
+          -5.64,
+          -2.14
+        ]
+      ],
+      "color": "#CFFAFE"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.51,
+          -3.84
+        ],
+        [
+          0.51,
+          -3.84
+        ],
+        [
+          3.84,
+          -1.2
+        ],
+        [
+          2.39,
+          3.67
+        ],
+        [
+          -2.39,
+          3.67
+        ],
+        [
+          -3.84,
+          -1.2
+        ]
+      ],
+      "color": "#22D3EE",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.07,
+      "y": 2.34,
+      "x2": -0.69,
+      "y2": 1.38,
+      "thickness": 0.83,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.69,
+      "y": 1.38,
+      "x2": 0.69,
+      "y2": 2.34,
+      "thickness": 0.83,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.69,
+      "y": 2.34,
+      "x2": 2.07,
+      "y2": 1.38,
+      "thickness": 0.83,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.41,
+      "y": 0.0,
+      "x2": 4.41,
+      "y2": 0.0,
+      "thickness": 0.96,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -4.41,
+      "x2": 0.0,
+      "y2": 4.41,
+      "thickness": 0.96,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.79,
+      "y": -1.79,
+      "x2": 1.79,
+      "y2": 1.79,
+      "thickness": 0.55,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.79,
+      "y": 1.79,
+      "x2": 1.79,
+      "y2": -1.79,
+      "thickness": 0.55,
+      "color": "#FFFFFF"
+    }
+  ]
+}

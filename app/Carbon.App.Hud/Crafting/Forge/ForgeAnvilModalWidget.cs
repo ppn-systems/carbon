@@ -196,6 +196,11 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         ForgeContext context = this.Context(ox, oy);
+        if (this.Shown.WholeWidth)
+        {
+            return this.Shown.Click(mouse, in context);
+        }
+
         if (_gear.HandleScrollBar(mouse, ox, oy, pressed: true))
         {
             return null;
@@ -231,7 +236,11 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         ForgeContext context = this.Context(ox, oy);
-        _gear.CollectFocus(targets, ox, oy);
+        if (!this.Shown.WholeWidth)
+        {
+            _gear.CollectFocus(targets, ox, oy);
+        }
+
         this.Shown.CollectFocus(targets, in context);
         targets.Add(GetCloseButtonRect(ox, oy));
     }

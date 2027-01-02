@@ -160,6 +160,18 @@ internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, Anvi
         return true;
     }
 
+    /// <inheritdoc/>
+    public bool TryCombineAllGems(GemKind kind)
+    {
+        if (!_outbox.CanSend)
+        {
+            return false;
+        }
+
+        _requests.SendCombineAllGems(kind);
+        return true;
+    }
+
     private bool MayAsk(ushort slotIndex, EnchantAction action, ushort scrollItemId, out ushort expectedItemId)
     {
         expectedItemId = 0;

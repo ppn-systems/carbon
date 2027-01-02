@@ -9,7 +9,7 @@ using Carbon.Primitives.Random;
 namespace Carbon.Economy.Gems;
 
 /// <summary>
-/// Runs one forge socket action atomically (ADR-093, ADR-099): insert, remove, cut or combine. Every check passes before
+/// Runs one forge socket action atomically (ADR-093, ADR-099): insert, remove, cut, combine or combine all. Every check passes before
 /// anything is spent, so a refusal keeps every item and all gold. Gems move only between sockets and the bag
 /// (<c>0..35</c>). The caller holds the world lock, checks the forge, persists and replicates.
 /// </summary>
@@ -43,7 +43,12 @@ public static class GemWorkshop
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(inventory);
-        (SocketAction action, int slotIndex, int socketIndex, int gemSlotIndex) = order;
+        (SocketAction action, int slotIndex, int socketIndex, int gemSlotIndex, GemKind kind) = order;
+        if (action == SocketAction.CombineAll)
+        {
+            return CombineAll(rules, inventory, kind);
+        }
+
         if ((uint)slotIndex >= (uint)inventory.Capacity || inventory.GetSlot(slotIndex).IsEmpty)
         {
             return new SocketAttempt(SocketError.InvalidRequest);
@@ -55,7 +60,7 @@ public static class GemWorkshop
             SocketAction.Remove => Remove(rules, wallet, inventory, slotIndex, socketIndex, tick),
             SocketAction.Cut => Cut(rules, inventory, slotIndex, ref random),
             SocketAction.Combine => Combine(rules, inventory, slotIndex),
-            _ => new SocketAttempt(SocketError.InvalidRequest),
+            SocketAction.CombineAll or _ => new SocketAttempt(SocketError.InvalidRequest),
         };
     }
 
@@ -222,6 +227,79 @@ public static class GemWorkshop
 
         AddOne(inventory, target, resultItem);
         return new SocketAttempt(SocketError.None, resultItem);
+    }
+
+    // Level by level from the lowest, so what one level makes counts towards the next. Only the bag's loose gems are
+    // touched; when what comes out does not all fit, the bag is put back as it was.
+    private static SocketAttempt CombineAll(ItemRules rules, InventoryContainer inventory, GemKind kind)
+    {
+        if ((uint)kind >= Gem.Kinds)
+        {
+            return new SocketAttempt(SocketError.InvalidRequest);
+        }
+
+        int bag = Math.Min(PlayerInventoryLayout.BagLimit, inventory.Capacity);
+        Span<ItemSlot> before = stackalloc ItemSlot[PlayerInventoryLayout.BagLimit];
+        for (int i = 0; i < bag; i++)
+        {
+            before[i] = inventory.GetSlot(i);
+        }
+
+        Span<int> change = stackalloc int[Gem.Levels];
+        int highest = 0;
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            uint item = rules.Gems.ItemOf(Gem.Of(kind, level));
+            int carried = InventoryContainer.CountItem(before[..bag], item) + change[level - 1];
+            int made = level < Gem.Levels ? carried / rules.Gems.CombineCount : 0;
+            if (made > 0)
+            {
+                change[level - 1] -= made * rules.Gems.CombineCount;
+                change[level] += made;
+                highest = level + 1;
+            }
+        }
+
+        if (highest == 0)
+        {
+            return new SocketAttempt(SocketError.NotEnoughGems);
+        }
+
+        // Every gem that goes leaves first, so the room it frees is there for the ones that come.
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            uint item = rules.Gems.ItemOf(Gem.Of(kind, level));
+            int left = -change[level - 1];
+            for (int i = 0; i < bag && left > 0; i++)
+            {
+                if (!inventory.GetSlot(i).IsEmpty && inventory.GetSlot(i).ItemId == item)
+                {
+                    left = Take(inventory, i, left);
+                }
+            }
+        }
+
+        for (int level = 1; level <= Gem.Levels; level++)
+        {
+            uint item = rules.Gems.ItemOf(Gem.Of(kind, level));
+            for (int n = 0; n < change[level - 1]; n++)
+            {
+                int target = FindRoom(rules, inventory, item);
+                if (target < 0)
+                {
+                    for (int i = 0; i < bag; i++)
+                    {
+                        inventory.SetSlot(i, in before[i]);
+                    }
+
+                    return new SocketAttempt(SocketError.BagFull);
+                }
+
+                AddOne(inventory, target, item);
+            }
+        }
+
+        return new SocketAttempt(SocketError.None, rules.Gems.ItemOf(Gem.Of(kind, highest)));
     }
 
     private static bool IsBagSlot(InventoryContainer inventory, int slot) =>

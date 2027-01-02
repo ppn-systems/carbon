@@ -10,6 +10,6 @@ public sealed class GemEffectDefinition
     /// <summary>Gets or sets the stat.</summary>
     public GemStat Stat { get; set; }
 
-    /// <summary>Gets or sets the percent of levels 1, 2 and 3.</summary>
+    /// <summary>Gets or sets the percent of each level, level I first.</summary>
     public IReadOnlyList<float> Values { get; set; } = [];
 }

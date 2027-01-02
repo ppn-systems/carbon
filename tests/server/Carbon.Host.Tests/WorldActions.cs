@@ -261,6 +261,7 @@ internal static class WorldActions
             SocketAction.Remove => world.Features.ForgeRequests.SubmitRemoveGemAsync(connectionId, slotIndex, socketIndex),
             SocketAction.Cut => world.Features.ForgeRequests.SubmitCutGemAsync(connectionId, slotIndex),
             SocketAction.Combine => world.Features.ForgeRequests.SubmitCombineGemsAsync(connectionId, slotIndex),
+            SocketAction.CombineAll => world.Features.ForgeRequests.SubmitCombineAllGemsAsync(connectionId, (GemKind)socketIndex),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 

@@ -1,0 +1,76 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.App.Abstractions.Session;
+using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Crafting.Forge;
+using Carbon.App.Hud.Crafting.Gems;
+using Carbon.Items.Containers;
+
+namespace Carbon.ScreenshotTool.Drivers;
+
+/// <summary>
+/// The combine page (<c>CARBON_CAPTURE_COMBINE=&lt;kind&gt;[:all]</c>, ADR-226): opens it and presses that kind's button, a real
+/// request the server checks. The capture waits for the gems to arrive, so that <c>CARBON_CAPTURE_FRAMES</c> films them.
+/// </summary>
+/// <param name="setup">What the drivers are built from.</param>
+internal sealed class CombineCaptureDriver(CaptureSetup setup) : CaptureDriver
+{
+    private const int OpenFrame = 45;
+    private const int PressFrame = 100;
+    private const int GiveUpFrame = 900;
+
+    private readonly string? _spec = setup.Words.Combine;
+    private readonly IWorldSession _session = setup.Session;
+    private readonly HudOverlay _hud = setup.Hud;
+    private int _width;
+    private int _height;
+    private bool _pressed;
+
+    public override bool OpensItsOwnWindow => _spec is not null;
+
+    public override string? Failure => _spec is not null && !this.Played ? "the combined gem" : null;
+
+    private bool Played => _hud.ForgeWindow.Widget.Sockets.Combine.Moment.Made.IsValid;
+
+    public override void Update(int frame)
+    {
+        if (_spec is null)
+        {
+            return;
+        }
+
+        if (frame == OpenFrame)
+        {
+            _hud.State.Windows.CloseAll();
+            _hud.State.Windows.Open(_hud.ForgeWindow);
+            _hud.ForgeWindow.SocketMode = true;
+            _hud.ForgeWindow.Widget.Sockets.Combining = true;
+        }
+
+        if (frame >= PressFrame && !_pressed && _width > 0)
+        {
+            _pressed = true;
+            this.Press();
+        }
+    }
+
+    public override bool IsCaptureWaiting(in CaptureFrame view)
+    {
+        (_width, _height) = ((int)view.Window.X, (int)view.Window.Y);
+        return _spec is not null && !this.Played && view.Frame < GiveUpFrame;
+    }
+
+    private void Press()
+    {
+        string[] words = _spec!.Split(':');
+        GemKind kind = Enum.Parse<GemKind>(words[0], ignoreCase: true);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(_width, _height);
+        Vector2 at = ForgeAnvilLayout.Center(words.Length > 1 ? CombineLayout.AllRect(ox, oy, kind) : CombineLayout.OneRect(ox, oy, kind));
+        if (_hud.ForgeWindow.Widget.Click(at, _width, _height) is { } request && request.TrySend(_session.Forge))
+        {
+            _hud.ForgeWindow.Widget.Sent();
+        }
+    }
+}

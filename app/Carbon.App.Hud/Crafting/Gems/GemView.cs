@@ -70,6 +70,8 @@ internal sealed class GemView
         Vector2? mouse = frame.Window.Mouse;
         RectangleF stage = GetStageRect(forge.Ox, forge.Oy);
         ThingStage.DrawWell(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
+        RectangleF open = CombineOpenRect(forge.Ox, forge.Oy);
+        UiButton.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in open, UiButtonKind.Secondary, UiButton.Resolve(in open, mouse, frame.PointerDown));
         for (int i = 0; i < plan.Sockets; i++)
         {
             RectangleF cell = SocketRect(forge.Ox, forge.Oy, i, plan.Sockets);
@@ -159,6 +161,13 @@ internal sealed class GemView
         ForgeContext forge = frame.Forge;
         int held = plan.Sockets > 0 ? GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, shown.Kind) : 0;
         _words.Read(forge.Rules, _inventory, in plan, shown, held);
+        RectangleF open = CombineOpenRect(forge.Ox, forge.Oy);
+        UiButton.DrawLabel(
+            frame.Window.SpriteBatch,
+            frame.Window.Font,
+            GameText.Get("forge.combine.open"),
+            in open,
+            UiButton.Resolve(in open, frame.Window.Mouse, frame.PointerDown));
         RectangleF name = GetNoteRect(forge.Ox, forge.Oy, 0f, 40f);
         if (plan.Target.IsEmpty)
         {

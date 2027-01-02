@@ -2,7 +2,8 @@
 """Draws the gem icons from one source: `python3 -I tools/assets/gem_art.py` from anywhere.
 
 Each kind has its own cut (a silhouette), palette and mark; the grade is the number of stones, and
-grade III sits in a gold setting. The script writes resources/art/items/<kind>_<grade>.cvg.json.
+grade III sits in a gold setting. Grades IV and V are one large stone with a light within, in a gold setting of four and
+of eight points. The script writes resources/art/items/<kind>_<grade>.cvg.json.
 The item ids come from resources/config/items.json; catalog.cvg.json is edited by hand.
 """
 
@@ -65,7 +66,7 @@ MARKS = {
     "onyx": [(-7.6, 1.0, 7.6, -1.0, 1.2)],
 }
 
-ROMAN = {1: "I", 2: "II", 3: "III"}
+ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V"}
 
 
 def placed(points, cx, cy, scale, grow=1.0, dx=0.0, dy=0.0):
@@ -254,9 +255,67 @@ def drawing(kind, grade):
         main = cradled(kind, 0.0, 0.0, 0.86)
         return main + beside(kind, main, 1.0, 0.95, 0.42)
 
+    if grade >= 4:
+        return crowned(kind, grade)
+
     # Grade III: the large stone in a gold bezel over two small ones.
     main = bezel(kind, 1.0) + large(kind, 0.0, 0.0, 1.0)
     return main + beside(kind, main, -0.62, 1.0, 0.39) + beside(kind, main, 0.62, 1.0, 0.39)
+
+
+def ray(angle, reach, half, color, outline=True):
+    """Two opposite gold points of the setting: a thin diamond across the middle."""
+    ux, uy = math.sin(angle), -math.cos(angle)
+    points = [(ux * reach, uy * reach), (-uy * half, ux * half), (-ux * reach, -uy * reach), (uy * half, -ux * half)]
+    return polygon(points, color, outline=outline)
+
+
+def glint(kind, reach, thickness):
+    """The light within the stone: a white four-point star."""
+    return [stroke(-reach, 0.0, reach, 0.0, thickness, "#FFFFFF"),
+            stroke(0.0, -reach, 0.0, reach, thickness, "#FFFFFF")]
+
+
+# How a kind's points differ where its cut would hide them: the turn of grade IV in turns of a circle and its reach, then
+# the reach of grade V's slanting and upright points.
+SETTING = {"emerald": (0.125, 13.0, 18.0, 13.5), "turquoise": (0.0625, 13.5, 16.0, 15.0), "topaz": (0.0625, 13.5, 14.5, 13.5)}
+PLAIN = (0.0, 14.5, 14.5, 13.5)
+
+
+def point(kind, i, reach, half, color, turn=0.0):
+    """A pair of opposite points: gold spikes, or for the jade ring gold beads, which leave its hole open."""
+    angle = (i / 8 + turn) * math.tau
+    if KINDS[kind][0] is not None:
+        return [ray(angle, reach, half, color, outline=False)]
+
+    ux, uy = math.sin(angle), -math.cos(angle)
+    beads = []
+    for side in (1.0, -1.0):
+        at = (ux * (reach - 2.0) * side, uy * (reach - 2.0) * side)
+        bead = [(at[0] + x, at[1] + y) for x, y in oval(half * 0.62, half * 0.62, 8)]
+        beads.append(polygon(bead, color, outline=True))
+
+    return beads
+
+
+def crowned(kind, grade):
+    """Grades IV and V: one stone, as large as the box allows, in a gold setting with points and a light within.
+    Four points are IV and eight are V, so the grade is still read in black."""
+    turn, reach, slanting, upright = SETTING.get(kind, PLAIN)
+    if grade == 4:
+        rays = point(kind, 1, reach, 5.5, GOLD, turn) + point(kind, 3, reach, 5.5, GOLD, turn)
+        light = glint(kind, 4.6, 1.1)
+    else:
+        rays = point(kind, 1, slanting, 5.0, GOLD) + point(kind, 3, slanting, 5.0, GOLD)
+        rays += point(kind, 0, upright, 4.5, GOLD_LIGHT) + point(kind, 2, upright, 4.5, GOLD_LIGHT)
+        light = glint(kind, 6.4, 1.4) + [stroke(-2.6, -2.6, 2.6, 2.6, 0.8, "#FFFFFF"), stroke(-2.6, 2.6, 2.6, -2.6, 0.8, "#FFFFFF")]
+
+    # The light within takes the place of the large stone's one glint. A pearl keeps its half shell.
+    stone = cradled(kind, 0.0, 0.0, 1.0)
+    if KINDS[kind][0] is not None:
+        stone = stone[:-1]
+
+    return rays + bezel(kind, 1.0) + stone + light
 
 
 def bezel(kind, scale):
@@ -272,14 +331,14 @@ def main():
     items = json.loads((ROOT / "resources" / "config" / "items.json").read_text(encoding="utf-8"))
     ids = {item["code"]: item["id"] for item in find_items(items)}
     for kind, (_, base, *_) in KINDS.items():
-        for grade in (1, 2, 3):
+        for grade in (1, 2, 3, 4, 5):
             name = f"{kind}_{grade}"
             document = {
                 "schemaVersion": 1,
                 "itemId": ids[name],
                 "id": name,
                 "displayName": f"{kind.capitalize()} {ROMAN[grade]}",
-                "tier": 2 + grade,
+                "tier": min(2 + grade, 6),
                 "categoryLabel": "Gem",
                 "accentColor": base,
                 "gripX": 0.0,

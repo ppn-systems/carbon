@@ -33,10 +33,19 @@ internal sealed class GemTab : IForgeTab
         _economy = economy;
         _view = new GemView(inventory, economy);
         this.Drill = new DrillPane(inventory, economy);
+        this.Combine = new CombinePage(inventory, economy);
     }
 
     /// <summary>Gets what drills a socket not yet drilled (ADR-197).</summary>
     public DrillPane Drill { get; }
+
+    /// <summary>Gets the combine page (ADR-226).</summary>
+    public CombinePage Combine { get; }
+
+    /// <summary>Gets or sets whether the combine page is shown in place of the sockets.</summary>
+    public bool Combining { get; set; }
+
+    public bool WholeWidth => this.Combining;
 
     /// <summary>Gets what the tab means for the chosen piece.</summary>
     internal GemPlan Plan(in ForgeContext context)
@@ -51,10 +60,14 @@ internal sealed class GemTab : IForgeTab
     {
         _guard.Forget();
         this.Drill.Forget();
+        this.Combine.Forget();
+        this.Combining = false;
     }
 
     public void Step(float dt, in ForgeContext context, bool reduceMotion)
     {
+        // Watched on both pages, so that opening the page plays nothing that happened before.
+        this.Combine.Step(in context);
         this.Follow(in context);
         this.Drill.Step(dt, in context);
         GemPlan plan = this.Plan(in context);
@@ -64,6 +77,25 @@ internal sealed class GemTab : IForgeTab
 
     public IForgeRequest? Click(Vector2 mouse, in ForgeContext context)
     {
+        if (this.Combining)
+        {
+            if (CombineLayout.BackRect(context.Ox, context.Oy).Contains(mouse))
+            {
+                this.Combining = false;
+                _guard.Forget();
+                return null;
+            }
+
+            _asksDrill = false;
+            return this.Combine.Click(mouse, in context);
+        }
+
+        if (CombineOpenRect(context.Ox, context.Oy).Contains(mouse))
+        {
+            this.Combining = true;
+            return null;
+        }
+
         this.Follow(in context);
         GemPlan plan = this.Plan(in context);
         for (int i = 0; i < plan.Sockets; i++)
@@ -110,6 +142,13 @@ internal sealed class GemTab : IForgeTab
     public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
+        if (this.Combining)
+        {
+            this.Combine.CollectFocus(targets, in context);
+            return;
+        }
+
+        targets.Add(CombineOpenRect(context.Ox, context.Oy));
         GemPlan plan = this.Plan(in context);
         for (int i = 0; i < plan.Sockets; i++)
         {
@@ -135,6 +174,12 @@ internal sealed class GemTab : IForgeTab
 
     public void DrawSkin(in ForgeFrame frame)
     {
+        if (this.Combining)
+        {
+            CombinePainter.DrawSkin(in frame, this.Combine);
+            return;
+        }
+
         GemPlan plan = this.Plan(frame.Forge);
         _view.DrawSkin(in frame, in plan, this.Shown(frame.Forge));
         this.Drill.View.DrawSkin(in frame, in plan);
@@ -142,15 +187,36 @@ internal sealed class GemTab : IForgeTab
 
     public void DrawGeometry(in ForgeFrame frame)
     {
+        if (this.Combining)
+        {
+            CombinePainter.DrawGeometry(in frame, this.Combine);
+            return;
+        }
+
         GemPlan plan = this.Plan(frame.Forge);
         _view.DrawGeometry(in frame, in plan, this.Shown(frame.Forge));
         this.Drill.View.DrawGeometry(in frame, in plan);
     }
 
-    public void DrawCellText(in ForgeFrame frame) => GemView.DrawCellText(in frame, this.Plan(frame.Forge), this.Shown(frame.Forge));
+    public void DrawCellText(in ForgeFrame frame)
+    {
+        if (this.Combining)
+        {
+            CombinePainter.DrawCellText(in frame);
+            return;
+        }
+
+        GemView.DrawCellText(in frame, this.Plan(frame.Forge), this.Shown(frame.Forge));
+    }
 
     public void DrawText(in ForgeFrame frame, UiGlyphQueue signs)
     {
+        if (this.Combining)
+        {
+            this.Combine.Painter.DrawText(in frame, this.Combine);
+            return;
+        }
+
         GemPlan plan = this.Plan(frame.Forge);
         _view.DrawText(in frame, signs, in plan, this.Shown(frame.Forge));
         this.Drill.View.DrawText(in frame, signs, in plan);
@@ -158,6 +224,11 @@ internal sealed class GemTab : IForgeTab
 
     public bool TryHover(Vector2 mouse, in ForgeContext context, out ItemSlot item, out RectangleF anchor)
     {
+        if (this.Combining)
+        {
+            return CombinePage.TryHover(mouse, in context, out item, out anchor);
+        }
+
         GemPlan plan = this.Plan(in context);
         return DrillPaneView.TryHover(mouse, in context, in plan, out item, out anchor) ||
             GemView.TryHover(mouse, in context, in plan, this.Shown(in context), out item, out anchor);

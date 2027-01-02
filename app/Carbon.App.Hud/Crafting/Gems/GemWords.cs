@@ -55,7 +55,7 @@ internal sealed class GemWords
         this.Button = plan.Target.IsEmpty ? string.Empty : GameText.Get(plan.Action switch
         {
             SocketAction.Remove => "forge.socket.remove",
-            SocketAction.Combine => "forge.socket.combine",
+            SocketAction.Combine or SocketAction.CombineAll => "forge.socket.combine",
             SocketAction.Cut => "forge.socket.cut",
             SocketAction.Insert or _ => "forge.socket.insert",
         });

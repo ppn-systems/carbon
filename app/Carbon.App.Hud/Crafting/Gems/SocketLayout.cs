@@ -20,6 +20,8 @@ internal static class SocketLayout
     private const float SocketWordTop = 46f;
     private const float SocketWordPitch = 58f;
     private const float SocketWordHeight = 50f;
+    private const float CombineOpenTop = 184f;
+    private const float CombineOpenHeight = 26f;
     private const float GemTop = UiMetrics.Space3;
     private const float GemPitch = ItemCell.Medium + ItemCell.Gap;
     private const int KindColumns = 6;
@@ -38,6 +40,9 @@ internal static class SocketLayout
         return new RectangleF(
             MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)) + (index * SocketPitch), stage.Bottom - SocketFoot, ItemCell.Medium, ItemCell.Medium);
     }
+
+    /// <summary>The way to the combine page, at the foot of the notes beside the stage.</summary>
+    internal static RectangleF CombineOpenRect(float ox, float oy) => GetNoteRect(ox, oy, CombineOpenTop, CombineOpenHeight);
 
     /// <summary>The word of socket <paramref name="index"/>, beside the stage.</summary>
     internal static RectangleF SocketWordRect(float ox, float oy, int index) => GetNoteRect(ox, oy, SocketWordTop + (index * SocketWordPitch), SocketWordHeight);
