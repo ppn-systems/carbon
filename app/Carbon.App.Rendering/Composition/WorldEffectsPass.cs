@@ -68,11 +68,9 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         this.Feel(in frame);
         _moments.DrawGround(batch, views.Terrain, own.Combat, frame.Plain, lights, frame.Dt);
         _ = _structureEffects.Refresh(frame.Chunks);
-        if (frame.Chunks.Generator is UnderworldWorldGenerator)
+        if (frame.Chunks.Generator is UnderworldWorldGenerator && !frame.Plain && !frame.Feel.ReduceMotion)
         {
-            LavaSurface.Draw(
-                batch, lights, frame.Chunks, frame.View, frame.Time, frame.Plain || frame.Feel.ReduceMotion,
-                frame.Sky.Gloom > 0.02f);
+            LavaSurface.Draw(batch, frame.Chunks, frame.View, frame.Time);
         }
 
         MineMouths.Draw(batch, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), art.Library, frame.View);

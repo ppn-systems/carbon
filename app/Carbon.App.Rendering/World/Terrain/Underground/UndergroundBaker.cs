@@ -74,7 +74,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
             }
             else
             {
-                LavaPainter.Paint(in canvas, in around);
+                LavaPainter.Paint(in canvas, in around, spot.Region);
             }
 
             return;
@@ -107,6 +107,20 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 
         FloorShadePainter.Paint(in canvas, in around);
         this.PaintOnFloor(in canvas);
+    }
+
+    /// <summary>Lays on a tile of the underworld's floor what reaches onto it from a lake of lava beside it.</summary>
+    /// <param name="builder">Destination builder.</param>
+    /// <param name="lx">Column in the chunk.</param>
+    /// <param name="ly">Row in the chunk.</param>
+    /// <param name="tileX">World column.</param>
+    /// <param name="tileY">World row.</param>
+    public void BakeLavaShore(ChunkMeshBuilder builder, int lx, int ly, int tileX, int tileY)
+    {
+        ChunkWorld2D world = _world ?? throw new InvalidOperationException("Begin names the world first.");
+        TileCanvas canvas = new(builder, tileX, tileY, world.TileSize);
+        RockNeighbourhood around = new(tiles, lx, ly);
+        LavaPainter.PaintShore(in canvas, in around, UndergroundPlaces.At(world.Generator, tileX, tileY).Region);
     }
 
     // The pool of a thin fall lies on the floor below its wall.

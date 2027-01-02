@@ -2,86 +2,260 @@
 
 using System;
 using Carbon.App.Rendering.Atmospherics;
+using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Terrain.Shores.Edges;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.App.Rendering.World.Terrain.Underground;
 
 /// <summary>
-/// The still bed of molten rock, the same wherever a tile is baked from: dark plates of cooling skin with the bright melt
-/// showing in the cracks between them and in open pools, and where it meets ground a black crust, broken along a bright
-/// seam that warns (ADR-227 D8). The plates lie where they are in the world, so they cross tiles and show no grid.
+/// A lake of molten rock and its shore (ADR-227 D8), in art pixels fixed to the world. The shore is not the tiles' edge:
+/// it follows the waves of <see cref="ShoreLine"/> and rounds the corners, so that a stair of tiles reads as one flowing
+/// line. From the land inward lie singed ground, a bank of the land's own things, a broken hot line, darker melt with
+/// much crust, and then large dark plates. Walking and the harm follow the tiles; this is the picture only.
 /// </summary>
 internal static class LavaPainter
 {
-    private const float Cell = 2f;
-    private const int Cells = (int)(TileCanvas.Side / Cell);
-    private const float PlateSpan = 26f;
-    private const float CrackWidth = 1.4f;
-    private const float HeatWidth = 5f;
-    private const float OpenShare = 0.16f;
+    private const float Pixel = ArtPixels.Size;
+    private const int Around = 2;
+    private const int Span = (2 * Around) + 1;
+    private const float Window = TileCanvas.Side;
+
+    // Art pixels from the shore line: how wide the first, cooler melt is, and how far the singed ground reaches.
+    private const float CoolWidth = 11f;
+    private const float SingedWidth = 18f;
+    private const float OpenWater = 100f;
+
+    private const uint BankSalt = 211u;
+    private const uint HotSalt = 223u;
+    private const uint SingedSalt = 227u;
+    private const uint ThingSalt = 229u;
+    private const uint FlakeSalt = 233u;
     private const uint PlaceXSalt = 53u;
     private const uint PlaceYSalt = 54u;
     private const uint SkinSalt = 55u;
-    private const int CrustSalt = 211;
 
-    private static readonly ColorRgba s_open = new(0xFF, 0x8A, 0x14, 255);
-    private static readonly ColorRgba s_heat = new(0xC8, 0x42, 0x0C, 255);
-    private static readonly ColorRgba s_plate = new(0x6E, 0x1C, 0x0C, 255);
-    private static readonly ColorRgba s_plateDark = new(0x4A, 0x12, 0x0A, 255);
-    private static readonly ColorRgba s_crust = new(0x16, 0x0A, 0x0A, 255);
-    private static readonly ColorRgba s_crustLit = new(0x5A, 0x24, 0x16, 255);
-    private static readonly ColorRgba s_seam = new(0xFF, 0xD2, 0x52, 255);
+    private static readonly ColorRgba s_bright = new(0xFF, 0xEA, 0x80, 255);
+    private static readonly ColorRgba s_hot = new(0xFF, 0xB4, 0x28, 255);
+    private static readonly ColorRgba s_seam = new(0xE8, 0x70, 0x0E, 255);
+    private static readonly ColorRgba s_bed = new(0x8A, 0x22, 0x0A, 255);
+    private static readonly ColorRgba s_plate = new(0x4C, 0x14, 0x0A, 255);
+    private static readonly ColorRgba s_plateDark = new(0x38, 0x0E, 0x08, 255);
+    private static readonly ColorRgba s_cool = new(0x2E, 0x0C, 0x08, 255);
+    private static readonly ColorRgba s_coolCrack = new(0x8A, 0x2A, 0x0A, 255);
+    private static readonly ColorRgba s_flake = new(0x34, 0x10, 0x0A, 255);
 
-    /// <summary>Paints the lava tile of <paramref name="canvas"/>.</summary>
-    public static void Paint(in TileCanvas canvas, in RockNeighbourhood around)
+    /// <summary>Paints the lava tile of <paramref name="canvas"/> in <paramref name="land"/>.</summary>
+    public static void Paint(in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land) => Draw(in canvas, in around, land, molten: true);
+
+    /// <summary>Paints what of a lake's shore lies on the floor tile of <paramref name="canvas"/>, if a lake is near.</summary>
+    public static void PaintShore(in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land) => Draw(in canvas, in around, land, molten: false);
+
+    // Row by row, each stretch of one colour as one rectangle; a pixel cut by the tile's edge is clipped by the canvas.
+    private static void Draw(in TileCanvas canvas, in RockNeighbourhood around, BiomeKind land, bool molten)
     {
-        PaintSkin(in canvas);
-        PaintCrust(in canvas, in around);
-    }
-
-    // Row by row, each stretch of one colour as one rectangle.
-    private static void PaintSkin(in TileCanvas canvas)
-    {
-        for (int cy = 0; cy < Cells; cy++)
+        Span<bool> lava = stackalloc bool[Span * Span];
+        int count = 0;
+        for (int dy = -Around; dy <= Around; dy++)
         {
-            float y = (canvas.TileY * TileCanvas.Side) + (cy * Cell) + (Cell * 0.5f);
-            int from = 0;
-            ColorRgba run = SkinAt((canvas.TileX * TileCanvas.Side) + (Cell * 0.5f), y);
-            for (int cx = 1; cx <= Cells; cx++)
+            for (int dx = -Around; dx <= Around; dx++)
             {
-                ColorRgba next = cx < Cells ? SkinAt((canvas.TileX * TileCanvas.Side) + (cx * Cell) + (Cell * 0.5f), y) : default;
-                if (cx < Cells && next.Equals(run))
+                bool here = around.Lava(dx, dy);
+                lava[((dy + Around) * Span) + dx + Around] = here;
+                count += here ? 1 : 0;
+            }
+        }
+
+        if (count == 0)
+        {
+            return;
+        }
+
+        Shore shore = new(lava, canvas.TileX, canvas.TileY, open: count == lava.Length);
+        LavaShoreStyle style = LavaShoreStyle.Of(land);
+        int left = ArtPixels.At(canvas.Left);
+        int right = ArtPixels.At(canvas.Left + TileCanvas.Side - 0.01f);
+        int bottom = ArtPixels.At(canvas.Top + TileCanvas.Side - 0.01f);
+        for (int py = ArtPixels.At(canvas.Top); py <= bottom; py++)
+        {
+            int from = left;
+            ColorRgba run = ColorAt(left, py, in shore, in style, molten);
+            for (int px = left + 1; px <= right + 1; px++)
+            {
+                ColorRgba next = px <= right ? ColorAt(px, py, in shore, in style, molten) : default;
+                if (px <= right && next.Equals(run))
                 {
                     continue;
                 }
 
-                canvas.Local(from * Cell, cy * Cell, (cx - from) * Cell, Cell, run);
-                from = cx;
+                if (run.A > 0)
+                {
+                    canvas.Fill(from * Pixel, py * Pixel, px * Pixel, (py + 1) * Pixel, run);
+                }
+
+                from = px;
                 run = next;
             }
         }
     }
 
-    // The plate a point is on is the one whose middle is nearest; the crack runs where the next one is about as near.
-    private static ColorRgba SkinAt(float x, float y)
+    private static ColorRgba ColorAt(int px, int py, in Shore shore, in LavaShoreStyle style, bool molten)
     {
+        float at = shore.At(px, py);
+        if (at > 0f)
+        {
+            // Where the land lies to the north, one sees the low face of its bank, and its warm foot.
+            if (at < 6f)
+            {
+                if (shore.At(px, py - 2) <= 0f)
+                {
+                    return style.Face;
+                }
+
+                if (shore.At(px, py - 3) <= 0f)
+                {
+                    return s_bed;
+                }
+            }
+
+            return Melt(px, py, at);
+        }
+
+        float width = ShoreLine.Reach(px, py, -1, 5, BankSalt);
+
+        // On a lava tile there is no ground to show through, so what is land there is bank.
+        if (at > -MathF.Max(width, 0f) || molten)
+        {
+            return Bank(px, py, at, MathF.Max(width, 1f), in shore, in style);
+        }
+
+        return Singed(px, py, -at - MathF.Max(width, 0f), in style);
+    }
+
+    private static ColorRgba Bank(int px, int py, float at, float width, in Shore shore, in LavaShoreStyle style)
+    {
+        // The edge takes the light from the upper left: bright where the lava lies up or left of it.
+        if (at > -1.2f)
+        {
+            return shore.At(px - 1, py - 1) > 0f ? style.Lip : style.Bank;
+        }
+
+        float edge = Math.Clamp(-at / width, 0f, 1f);
+        uint thing = TerrainSurface.Hash(px >> 1, py >> 1, ThingSalt);
+        switch (style.Detail)
+        {
+            case LavaBankDetail.Roots:
+                // A glowing thread here and there, alive away from the edge and dying toward it.
+                if (edge > 0.35f && thing % 17u == 0u)
+                {
+                    return style.Thing with { A = (byte)(255f * edge) };
+                }
+
+                return ShoreLine.Noise(px + (py / 2), py, 3, ThingSalt) > 0.25f ? style.Dark : style.Bank;
+            case LavaBankDetail.Mud:
+                if (thing % 11u == 0u)
+                {
+                    return (py & 1) == 0 ? style.Thing : style.Thing with { R = 0x48, G = 0x46, B = 0x50 };
+                }
+
+                return MathF.Abs(ShoreLine.Noise(px, py, 4, ThingSalt)) < 0.09f ? style.Dark : style.Bank;
+            case LavaBankDetail.Crystals:
+                if (thing % 9u == 0u)
+                {
+                    ColorRgba crystal = edge < 0.5f ? new ColorRgba(0xFF, 0x62, 0x5A, 255) : style.Thing;
+                    return (py & 1) == 0 && (px & 1) == 0 ? new ColorRgba(0xF4, 0xEC, 0xFF, 255) : crystal;
+                }
+
+                return ShoreLine.Noise(px, py, 5, ThingSalt) > 0.1f ? style.Bank : style.Dark;
+            case LavaBankDetail.Basalt:
+            default:
+                return thing % 9u == 0u ? style.Thing : ShoreLine.Noise(px, py, 5, ThingSalt) > 0f ? style.Bank : style.Dark;
+        }
+    }
+
+    // Loose patches, thinner the farther from the bank, with a bare stretch now and then.
+    private static ColorRgba Singed(int px, int py, float beyond, in LavaShoreStyle style)
+    {
+        if (beyond > SingedWidth || ShoreLine.Noise(px, py, 23, SingedSalt) < -0.5f)
+        {
+            return default;
+        }
+
+        float share = beyond / SingedWidth;
+        float patch = ShoreLine.Noise(px, py, 5, SingedSalt + 1u) + (0.5f * ShoreLine.Noise(px, py, 3, SingedSalt + 2u));
+        return patch < (share * 1.5f) - 0.7f ? default : style.Singed with { A = (byte)(share < 0.25f ? 170 : share < 0.6f ? 120 : 80) };
+    }
+
+    // From the shore inward: the broken hot line, darker melt thick with crust and flakes, and the open lake.
+    private static ColorRgba Melt(int px, int py, float at)
+    {
+        if (at <= 1.4f)
+        {
+            return ShoreLine.Noise(px, py, 4, HotSalt) > -0.2f ? ShoreLine.Noise(px, py, 11, HotSalt) > 0.2f ? s_bright : s_hot : s_cool;
+        }
+
+        float x = (px + 0.5f) * Pixel;
+        float y = (py + 0.5f) * Pixel;
+
         // The point is pushed about before it is looked up, so no crack runs straight.
-        float bentX = x + (4f * MathF.Sin((y * 0.17f) + (x * 0.05f))) + (2f * MathF.Sin(y * 0.43f));
-        float bentY = y + (4f * MathF.Sin((x * 0.15f) - (y * 0.04f))) + (2f * MathF.Sin(x * 0.39f));
-        x = bentX;
-        y = bentY;
-        int gx = (int)MathF.Floor(x / PlateSpan);
-        int gy = (int)MathF.Floor(y / PlateSpan);
+        float bentX = x + (6f * MathF.Sin((y * 0.11f) + (x * 0.031f))) + (2f * MathF.Sin(y * 0.37f));
+        float bentY = y + (6f * MathF.Sin((x * 0.097f) - (y * 0.027f))) + (2f * MathF.Sin(x * 0.33f));
+
+        // A few cooled flakes have drifted off the shore.
+        if (at is > 3f and < 14f && ShoreLine.Noise(px, py, 4, FlakeSalt) > 0.62f)
+        {
+            return s_flake;
+        }
+
+        if (at < CoolWidth + (6f * ShoreLine.Noise(px, py, 13, FlakeSalt + 1u)) + (3f * ShoreLine.Noise(px, py, 5, FlakeSalt + 2u)))
+        {
+            float small = Crack(bentX, bentY, 17f, out _);
+            return small < 1.6f ? s_coolCrack : s_cool;
+        }
+
+        // One or two open pools in a view.
+        float open = ShoreLine.Noise(px, py, 61, SkinSalt) + (0.25f * ShoreLine.Noise(px, py, 9, SkinSalt));
+        if (open > 0.7f)
+        {
+            return open > 0.8f ? s_hot : s_seam;
+        }
+
+        float gap = Crack(bentX, bentY, 46f, out int plate);
+        if (gap < 2f)
+        {
+            return ShoreLine.Noise(px, py, 37, HotSalt) > 0.35f ? s_hot : s_seam;
+        }
+
+        if (gap < 4f || open > 0.62f)
+        {
+            return s_bed;
+        }
+
+        // Toward the shore the great rafts are broken into small ones.
+        if (at < 30f && Crack(bentX, bentY, 19f, out _) < 1.5f)
+        {
+            return s_bed;
+        }
+
+        return AmbientAnimator.Hash01(SkinSalt, plate) < 0.5f ? s_plate : s_plateDark;
+    }
+
+    // The plate a point is on is the one whose middle is nearest; the crack runs where the next one is about as near.
+    private static float Crack(float x, float y, float span, out int plate)
+    {
+        int gx = (int)MathF.Floor(x / span);
+        int gy = (int)MathF.Floor(y / span);
         float nearest = float.MaxValue;
         float second = float.MaxValue;
-        int plate = 0;
+        plate = 0;
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
             {
                 int place = ((gy + dy) * 7919) + gx + dx;
-                float px = (gx + dx + 0.1f + (0.8f * AmbientAnimator.Hash01(PlaceXSalt, place))) * PlateSpan;
-                float py = (gy + dy + 0.1f + (0.8f * AmbientAnimator.Hash01(PlaceYSalt, place))) * PlateSpan;
+                float px = (gx + dx + 0.1f + (0.8f * AmbientAnimator.Hash01(PlaceXSalt, place))) * span;
+                float py = (gy + dy + 0.1f + (0.8f * AmbientAnimator.Hash01(PlaceYSalt, place))) * span;
                 float distance = MathF.Sqrt(((px - x) * (px - x)) + ((py - y) * (py - y)));
                 if (distance < nearest)
                 {
@@ -96,92 +270,67 @@ internal static class LavaPainter
             }
         }
 
-        float gap = second - nearest;
-        if (gap < CrackWidth)
-        {
-            return s_seam;
-        }
-
-        float skin = AmbientAnimator.Hash01(SkinSalt, plate);
-        if (gap < HeatWidth)
-        {
-            return s_heat;
-        }
-
-        // Slow waves across the lake: where they run high the skin has broken up, where low it has cooled into rafts.
-        float heat = (MathF.Sin((x * 0.021f) + (2f * MathF.Sin(y * 0.013f))) + MathF.Sin((y * 0.017f) - (x * 0.008f))) * 0.5f;
-        if (heat > 0.45f)
-        {
-            return skin < 0.55f ? s_open : s_heat;
-        }
-
-        if (heat < -0.4f)
-        {
-            return s_plateDark;
-        }
-
-        return skin < OpenShare ? s_open : skin < 0.6f ? s_plate : s_plateDark;
+        return second - nearest;
     }
 
-    // The crust lies on the sides and the corners that are not lava. It is ragged, and drawn cell by cell.
-    private static void PaintCrust(in TileCanvas canvas, in RockNeighbourhood around)
+    // How far an art pixel lies from the drawn shore, in art pixels: above zero on the lava's side. The edge is where a
+    // tile-wide square about the point holds as much lava as ground, which rounds every corner, and the waves of the
+    // coast push it to and fro.
+    private readonly ref struct Shore(ReadOnlySpan<bool> lava, int tileX, int tileY, bool open)
     {
-        bool north = !around.Lava(0, -1);
-        bool south = !around.Lava(0, 1);
-        bool west = !around.Lava(-1, 0);
-        bool east = !around.Lava(1, 0);
-        bool northWest = !around.Lava(-1, -1);
-        bool northEast = !around.Lava(1, -1);
-        bool southWest = !around.Lava(-1, 1);
-        bool southEast = !around.Lava(1, 1);
-        if (!(north || south || west || east || northWest || northEast || southWest || southEast))
-        {
-            return;
-        }
+        private readonly ReadOnlySpan<bool> _lava = lava;
 
-        Span<int> along = stackalloc int[Cells];
-        Span<int> down = stackalloc int[Cells];
-        RaggedEdge.Fill(along, CrustSalt + (canvas.TileX * 31) + canvas.TileY, 3, 5);
-        RaggedEdge.Fill(down, CrustSalt + (canvas.TileY * 37) + canvas.TileX, 3, 5);
-        for (int cy = 0; cy < Cells; cy++)
+        public float At(int px, int py)
         {
-            for (int cx = 0; cx < Cells; cx++)
+            if (open)
             {
-                // How many cells the crust still reaches past this one, from whichever shore is nearest; none below one.
-                int deep = 0;
-                Reach(north, along[cx] - cy, ref deep);
-                Reach(south, along[cx] - (Cells - 1 - cy), ref deep);
-                Reach(west, down[cy] - cx, ref deep);
-                Reach(east, down[cy] - (Cells - 1 - cx), ref deep);
-                Reach(northWest, 3 - Math.Max(cx, cy), ref deep);
-                Reach(northEast, 3 - Math.Max(Cells - 1 - cx, cy), ref deep);
-                Reach(southWest, 3 - Math.Max(cx, Cells - 1 - cy), ref deep);
-                Reach(southEast, 3 - Math.Max(Cells - 1 - cx, Cells - 1 - cy), ref deep);
-
-                // A shore turns a corner on a round: the cells two shores both reach are crust.
-                if ((north || south) && (west || east))
-                {
-                    int fromSide = Math.Min(north ? cy : Cells, south ? Cells - 1 - cy : Cells);
-                    int fromEnd = Math.Min(west ? cx : Cells, east ? Cells - 1 - cx : Cells);
-                    Reach(true, 8 - fromSide - fromEnd, ref deep);
-                }
-
-                if (deep <= 0)
-                {
-                    continue;
-                }
-
-                ColorRgba color = deep == 1 ? s_seam : deep == 2 ? s_crustLit : s_crust;
-                canvas.Local(cx * Cell, cy * Cell, Cell, Cell, color);
+                return OpenWater;
             }
-        }
-    }
 
-    private static void Reach(bool shore, int cells, ref int deep)
-    {
-        if (shore && cells > deep)
+            float x = ((px + 0.5f) * Pixel) - (tileX * TileCanvas.Side);
+            float y = ((py + 0.5f) * Pixel) - (tileY * TileCanvas.Side);
+            float share = this.Share(x, y);
+            float away = share <= 0f ? -this.Nearest(x, y, true) : share >= 1f ? this.Nearest(x, y, false) : (share - 0.5f) * Window;
+            return (away / Pixel) + ShoreLine.Wave(px, py);
+        }
+
+        private bool IsLava(int dx, int dy) =>
+            _lava[((Math.Clamp(dy, -Around, Around) + Around) * Span) + Math.Clamp(dx, -Around, Around) + Around];
+
+        // The share of the square about the point that is lava.
+        private float Share(float x, float y)
         {
-            deep = cells;
+            const float Half = Window * 0.5f;
+            int x0 = (int)MathF.Floor((x - Half) / TileCanvas.Side);
+            int y0 = (int)MathF.Floor((y - Half) / TileCanvas.Side);
+            float acrossFirst = (((x0 + 1) * TileCanvas.Side) - (x - Half)) / Window;
+            float downFirst = (((y0 + 1) * TileCanvas.Side) - (y - Half)) / Window;
+            return (acrossFirst * downFirst * (this.IsLava(x0, y0) ? 1f : 0f)) +
+                ((1f - acrossFirst) * downFirst * (this.IsLava(x0 + 1, y0) ? 1f : 0f)) +
+                (acrossFirst * (1f - downFirst) * (this.IsLava(x0, y0 + 1) ? 1f : 0f)) +
+                ((1f - acrossFirst) * (1f - downFirst) * (this.IsLava(x0 + 1, y0 + 1) ? 1f : 0f));
+        }
+
+        // How far the nearest tile that is lava, or is not, lies, in picture units.
+        private float Nearest(float x, float y, bool molten)
+        {
+            float least = Around * TileCanvas.Side;
+            for (int dy = -Around; dy <= Around; dy++)
+            {
+                for (int dx = -Around; dx <= Around; dx++)
+                {
+                    if (this.IsLava(dx, dy) != molten)
+                    {
+                        continue;
+                    }
+
+                    float ex = MathF.Max(MathF.Max((dx * TileCanvas.Side) - x, x - ((dx + 1) * TileCanvas.Side)), 0f);
+                    float ey = MathF.Max(MathF.Max((dy * TileCanvas.Side) - y, y - ((dy + 1) * TileCanvas.Side)), 0f);
+                    least = MathF.Min(least, MathF.Sqrt((ex * ex) + (ey * ey)));
+                }
+            }
+
+            return least;
         }
     }
 }
