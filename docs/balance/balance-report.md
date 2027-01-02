@@ -253,6 +253,16 @@ Expected kills of one solo player to the first piece by the direct drop or by cr
 | gnoll_warchief | warchief_fang_talisman | 4 | 50.0 | 18.9 | 15.7 | shadeclaw_ring | 1.04 |
 | boss_crypt_warden | warden_grave_axe | 5 | 50.0 | 26.3 | 20.2 | emberite_saber | 1.03 |
 
+## Great rocks: what one holds against two ore veins (ADR-228 D3)
+
+Sale value of what a rock holds besides its stone, a monster counted as the ore given when none can come. An ore vein is the mean of the band's veins in the kind of mine where that is least. A miner who seeks rocks out breaks 8 an hour of mining; the rough gems from them stay under 1 an hour.
+
+| From tier | Rock | Two ore veins | Rocks an hour | Rough gems an hour |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 9.9 | 12.5 | 8 | 0.32 |
+| 1 | 23.8 | 24.0 | 8 | 0.56 |
+| 3 | 39.9 | 49.0 | 8 | 0.72 |
+
 ## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)
 
 | Event | Tokens | Kills per hour | Hours |

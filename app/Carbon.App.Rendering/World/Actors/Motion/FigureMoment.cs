@@ -47,6 +47,9 @@ internal readonly record struct FigureMoment(
 
     public bool Flying { get; init; }
 
+    /// <summary>Gets the art pixels the knees give as a flight starts or ends.</summary>
+    public float KneeSink { get; init; }
+
     public bool Down { get; init; }
 
     /// <summary>Gets the clip held over the chosen one, at the same time: a line out.</summary>

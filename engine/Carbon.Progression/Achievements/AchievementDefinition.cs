@@ -26,4 +26,10 @@ public sealed record AchievementDefinition
 
     /// <summary>Gets whether earning it is announced to the guild (ADR-108 D5).</summary>
     public bool Rare { get; init; }
+
+    /// <summary>Gets whether the list leaves it out until it is earned, so that it tells nothing ahead (ADR-223 D6).</summary>
+    public bool Hidden { get; init; }
+
+    /// <summary>Gets whether the list of a player who has, or has not, earned it shows it.</summary>
+    public bool IsListed(bool earned) => earned || !this.Hidden;
 }

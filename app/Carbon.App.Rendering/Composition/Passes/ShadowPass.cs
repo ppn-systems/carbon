@@ -36,7 +36,15 @@ internal sealed class ShadowPass(PropsInView props, LoadedArt art, WeatherMarks 
         ReadOnlySpan<MapProp> remnants = props.Remnants;
         for (int i = 0; i < remnants.Length; i++)
         {
-            VectorPropRenderer.DrawDestroyedRemnant(batch, in remnants[i], art.Library);
+            if (remnants[i].Type == MapPropKind.GreatRock)
+            {
+                GreatRockPainter.DrawRemnant(batch, in remnants[i], art.Library, GreatRockPainter.MineOf(frame.Chunks, in remnants[i]));
+            }
+            else
+            {
+                VectorPropRenderer.DrawDestroyedRemnant(batch, in remnants[i], art.Library);
+            }
+
             marks.Caps.OnRemnant(batch, frame.Chunks, in remnants[i], art.Library);
         }
     }

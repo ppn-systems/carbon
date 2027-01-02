@@ -65,4 +65,7 @@ internal enum AchievementDeed : byte
 
     /// <summary>An outpost this player fought at fell with its banner (ADR-205 D6). Subject: <c>OutpostKind</c>.</summary>
     OutpostFreed,
+
+    /// <summary>The story ended with the last answer taken (ADR-223 D6). Subject: the answer to <c>root_fire</c>, 1 or 2.</summary>
+    StoryEnded,
 }

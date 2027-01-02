@@ -47,6 +47,8 @@
     { "id": "rift_20", "group": "exploration", "counter": "riftTier", "goal": 20, "title": "rift_walker", "rare": true },
     { "id": "world_boss_1", "group": "social", "counter": "worldBossWins", "goal": 1 },
     { "id": "world_boss_10", "group": "social", "counter": "worldBossWins", "goal": 10 },
-    { "id": "world_boss_50", "group": "social", "counter": "worldBossWins", "goal": 50, "title": "giant_slayer", "rare": true }
+    { "id": "world_boss_50", "group": "social", "counter": "worldBossWins", "goal": 50, "title": "giant_slayer", "rare": true },
+    { "id": "story_keeper", "group": "life", "counter": "fireKept", "goal": 1, "title": "fire_keeper", "hidden": true },
+    { "id": "story_returner", "group": "life", "counter": "fireReturned", "goal": 1, "title": "fire_returner", "hidden": true }
   ]
 }

@@ -104,6 +104,8 @@ public sealed class ShippedMergeKeyTests
         ["treasure:mineBands"] = Appended,
         ["treasure:mineBands[].crypt"] = Appended,
         ["treasure:mineBands[].cache"] = Appended,
+        ["treasure:greatRocks.bands"] = Appended,
+        ["treasure:greatRocks.bands[].contents"] = Appended,
         ["village_chests:house.loot"] = Appended,
         ["village_chests:smithy.loot"] = Appended,
         ["village_chests:store.loot"] = Appended,

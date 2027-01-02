@@ -64,6 +64,9 @@ public sealed record TreasureDocument
     /// <summary>Gets or sets what a motherlode pays and when it is back (ADR-194 D8, D10).</summary>
     public MotherlodeEntry Motherlode { get; set; } = new();
 
+    /// <summary>Gets or sets what the great rocks hold (ADR-228 D3).</summary>
+    public GreatRockEntry GreatRocks { get; set; } = new();
+
     /// <summary>Gets or sets the chance a landed fish comes with a map.</summary>
     public float FishingMapChance { get; set; }
 

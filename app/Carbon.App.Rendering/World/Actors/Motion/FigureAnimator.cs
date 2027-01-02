@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.App.Abstractions.World;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Rendering.Common.LightingAndWeather;
+using Carbon.App.Rendering.World.Actors.Clouds;
 using Carbon.App.Rendering.World.Actors.Poses;
 using Carbon.App.VectorArt.Animation;
 using Carbon.App.VectorArt.Compiled.Rigs;
@@ -79,7 +80,9 @@ internal sealed class FigureAnimator
     /// </summary>
     public FigureFrame Pose(in FigureMoment moment)
     {
-        (string clip, float time, bool normalized) = (moment.Clip, moment.Time, moment.Normalized);
+        // A flyer stands on its cloud (ADR-078): it never walks, whoever chose the clip.
+        string chosen = moment.Flying && moment.Clip == Stride.WalkClip ? ActorClipResolver.IdleClip : moment.Clip;
+        (string clip, float time, bool normalized) = (chosen, moment.Time, moment.Normalized);
         ref FigureRecord felt = ref _memory.Of(moment.Key, moment.AnimTime);
         Struck struck = felt.Hit.Step(moment.HitFlash, moment.BlowAway, moment.Facing, moment.BlowShare, moment.AnimTime);
         Feeling feeling = moment.Seen is { } seen
@@ -101,10 +104,6 @@ internal sealed class FigureAnimator
         {
             LocomotionSample stride = this.Walk(moment.Key, moment.Rig, moment.Velocity, moment.AnimTime, moment.Gait);
             (clip, time, runLean, legSwing) = (stride.Clip, stride.Time, stride.RunLean, stride.LegSwing);
-            if (moment.Flying && ActorGait.IsDrawnWalking(moment.Velocity))
-            {
-                (runLean, legSwing) = (0.09f, 1f);
-            }
         }
 
         clip = moment.Held ?? clip;
@@ -123,18 +122,27 @@ internal sealed class FigureAnimator
         {
             RunLean = runLean,
             LegSwing = legSwing,
-            SinkPixels = bearing.SinkPixels,
-            LeanRadians = bearing.LeanRadians,
+            SinkPixels = bearing.SinkPixels + moment.KneeSink,
+            LeanRadians = bearing.LeanRadians + (moment.Flying && !moment.Down
+                ? Math.Clamp(moment.Velocity.X / FlightCloudLook.FullStretchAt, -1f, 1f) * FlightCloudLook.LeanRadians
+                : 0f),
             Act = bearing.Act,
-            CapeRadians = springs.CapeRadians,
-            TailRadians = springs.TailRadians,
-            LegsClip = moment.LegsClip,
+            CapeRadians = springs.CapeRadians + Flutter(in moment),
+            TailRadians = springs.TailRadians + Flutter(in moment),
+            LegsClip = moment.Flying ? null : moment.LegsClip,
             LegsTime = moment.LegsTime,
             Upright = moment.Upright,
         };
         FigureFrame frame = new(clip, time, normalized, ActorMotion.WithHit(layers, moment.HitFlash, moment.Down));
         return Reactions.Onto(in frame, in moment, in feeling, in struck);
     }
+
+    // Cape and tail flutter in the wind of a flight.
+    private static float Flutter(in FigureMoment moment) =>
+        moment.Flying && !moment.Down && !moment.Feel.ReduceMotion
+            ? MathF.Sin(moment.AnimTime * FlightCloudLook.FlutterRadiansPerSecond) * FlightCloudLook.FlutterRadians
+                * Math.Min(1f, moment.Velocity.Length() / FlightCloudLook.FullStretchAt)
+            : 0f;
 
     /// <summary>Gets the gait of a monster or pet drawn <paramref name="drawnHeight"/> tall.</summary>
     public Gait GaitOf(MonsterCatalog catalog, ushort archetype, float drawnHeight) => new(drawnHeight, _paces.Of(catalog, archetype));
