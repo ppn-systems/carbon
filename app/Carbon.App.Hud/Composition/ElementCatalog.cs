@@ -151,10 +151,10 @@ public sealed class ElementCatalog
     /// <summary>Gets the banner of a village entered.</summary>
     internal VillageBannerElement Village { get; }
 
-    /// <summary>Gets the name of a land of the underworld.</summary>
     /// <summary>Gets what makes the underworld's mood, as the elements that show it read it.</summary>
     internal UnderworldSense Underworld { get; }
 
+    /// <summary>Gets the name of a land of the underworld.</summary>
     internal DeepArrivalElement DeepArrival { get; }
 
     /// <summary>Gets the monster target frame.</summary>

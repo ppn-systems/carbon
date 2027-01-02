@@ -1,5 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Sprites;
+using System.IO;
+using System.Numerics;
+using System.Text.Json;
+using Carbon.App.Hud.Minimap.WorldMap;
 using Carbon.App.Abstractions.World.Exploration;
 using Carbon.App.Hud.Elements.Trackers;
 using Carbon.App.Hud.Status.Targeting;
@@ -99,7 +105,7 @@ public sealed class UnderworldMoodTests
     }
 
     [Fact]
-    public void Step_DreadEndsInOneFrame_TheMoodLetsItGoSlowly()
+    public void Step_DreadEndingAtOnce_TheMoodStillLetsItGoSlowly()
     {
         this.Pass(s_deep, dread: 1f, seconds: 5f);
 
@@ -424,6 +430,101 @@ public sealed class UnderworldMoodTests
         Over(0.3f, still: false).Should().HaveCount(1);
         Over(1f, still: true).Should().HaveCount(1);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Draw_OfTheUnexploredAtFullDread_LeavesWhatWasExploredReadable(bool stillMotion)
+    {
+        using GL gl = FrameRecorder.Create();
+        using GraphicsDevice device = new(gl);
+        using SpriteBatch sprites = new(device);
+        using HudOverlay hud = new(
+            ShownWorldSession.Over(new StillWorld()), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
+        hud.Stepper.Update(new StillWorld(), 1280, 720, 0.1f);
+        int size = Carbon.Maps.Data.Chunk2D.Size;
+        byte[] west = new byte[size * size * 4];
+        for (int i = 0; i < size * size; i++)
+        {
+            west[(i * 4) + 3] = i % size < size / 2 ? (byte)255 : (byte)0;
+        }
+
+        UnknownDark dark = new(1);
+        dark.Read(0, west);
+        UnknownDark.Chunk chunk = new(0, 0, 0, -1, -1, -1, -1);
+        WorldMapView view = new(size / 2f, size / 2f, size / 2f, new RectangleF(0f, 0f, 640f, 640f));
+        RectangleF clip = new(-640f, -640f, 1920f, 1920f);
+        float border = view.Project(size / 2f, 0f).X;
+        float cell = UnknownDark.CellTiles * view.PixelsPerTile;
+
+        for (float seconds = 0f; seconds < 14f; seconds += 0.4f)
+        {
+            hud.Surface.Resources.UiSkin.Mood = new UnderworldMood(1f, 1f, seconds, stillMotion);
+            Dictionary<(float X, float Y, float U, float V), int> drawn = FrameRecorder.Corners(() =>
+            {
+                sprites.Begin(DepthSortMode.Immediate, transformMatrix: Carbon.Graphics.Batching.Camera.ScreenProjection.TopLeft(1280, 720));
+                dark.Draw(sprites, hud.Surface.Resources.UiSkin, in chunk, in view, in clip);
+                sprites.End();
+            });
+
+            // The chunk's own west edge is unexplored too: only what lies by the middle border is asked about.
+            drawn.Keys.Should().NotContain(p => p.X > cell && p.X < border - cell && p.Y > cell && p.Y < 640f - cell,
+                "a cell two cells into explored land keeps its colour");
+            drawn.Keys.Should().Contain(p => p.X > border, "the roots grow out into the unexplored");
+        }
+
+        if (stillMotion)
+        {
+            Enumerable.Range(0, 400).Max(i => UnknownDark.Stir(new UnderworldMood(1f, 1f, 0f, true), i, 0))
+                .Should().BeLessThanOrEqualTo(0.35f);
+        }
+    }
+
+    [Fact]
+    public void ActorRect_OfEveryMonsterAtItsHighestRank_HoldsTheWholeRig()
+    {
+        string[] rigs = Directory.GetFiles(Path.Combine(RepositoryPaths.Root, "resources", "art", "monsters"), "*.cvg.json");
+        rigs.Should().NotBeEmpty();
+        foreach (string path in rigs)
+        {
+            using JsonDocument art = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            float scale = art.RootElement.GetProperty("worldHeight").GetSingle() / art.RootElement.GetProperty("designHeight").GetSingle();
+            float drawn = art.RootElement.GetProperty("worldHeight").GetSingle() * 1.24f;
+            (float side, float up) = Reach(art.RootElement);
+
+            RectangleF room = FramePainter.ActorRect(Vector2.Zero, 32f, drawn);
+
+            room.Right.Should().BeGreaterThanOrEqualTo((side * scale * 1.24f) - 0.01f, path);
+            (-room.Y).Should().BeGreaterThanOrEqualTo((up * scale * 1.24f) - 0.01f, path);
+        }
+    }
+
+    // How far a rig's shapes lie to a side of its feet and above them, in design units.
+    private static (float Side, float Up) Reach(JsonElement rig)
+    {
+        (float side, float up) = (0f, 0f);
+        foreach (JsonElement shape in rig.GetProperty("shapes").EnumerateArray())
+        {
+            if (shape.TryGetProperty("points", out JsonElement points))
+            {
+                foreach (JsonElement point in points.EnumerateArray())
+                {
+                    (side, up) = (MathF.Max(side, MathF.Abs(point[0].GetSingle())), MathF.Max(up, -point[1].GetSingle()));
+                }
+
+                continue;
+            }
+
+            float x = Number(shape, "x");
+            float y = Number(shape, "y");
+            side = MathF.Max(side, MathF.Max(MathF.Abs(x) + Number(shape, "rx"), MathF.Max(MathF.Abs(x + Number(shape, "w")), MathF.Abs(Number(shape, "x2")))));
+            up = MathF.Max(up, MathF.Max(Number(shape, "ry") - y, MathF.Max(-y, -Number(shape, "y2"))));
+        }
+
+        return (side, up);
+    }
+
+    private static float Number(JsonElement shape, string name) => shape.TryGetProperty(name, out JsonElement value) ? value.GetSingle() : 0f;
 
     private static ColorRgba Opaque(ColorRgba color) => new(color.R, color.G, color.B, 255);
 

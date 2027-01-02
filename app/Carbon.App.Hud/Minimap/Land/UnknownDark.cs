@@ -12,7 +12,8 @@ using Carbon.Maps.Data;
 namespace Carbon.App.Hud.Minimap.Land;
 
 /// <summary>
-/// The unexplored under the ground: a dark that stirs at its border, and with high dread creeps in by a cell and back.
+/// The unexplored under the ground: a dark that stirs at its border and sends roots out into itself, further with more
+/// dread. What was explored stays readable: at no dread does the dark reach more than one cell into it.
 /// On the World Map it keeps, for every chunk of the atlas, which cells of land lie at the border; on the radar it is the
 /// rim of the disc. Marks are drawn over it, so none is hidden or moved.
 /// </summary>
@@ -29,6 +30,9 @@ internal sealed class UnknownDark
     private const float StirSeconds = 2.6f;
     private const int RimCells = 88;
     private const float RimCell = 6f;
+
+    // With Reduce Motion the shade lies there for good, so it hides little.
+    private const float StillShade = 0.35f;
 
     /// <summary>The unexplored paper of the map under the ground.</summary>
     public static readonly ColorRgba Dark = new(9, 10, 24, 255);
@@ -110,7 +114,7 @@ internal sealed class UnknownDark
                 {
                     if ((sides & (1 << way)) != 0)
                     {
-                        Gnaw(spriteBatch, skin, in clip, at, side, way, TileHash.At(cellX, cellY, 149 + way));
+                        this.Gnaw(spriteBatch, skin, in chunk, in clip, at, side, x, y, way, TileHash.At(cellX, cellY, 149 + way));
                     }
                 }
             }
@@ -130,42 +134,85 @@ internal sealed class UnknownDark
         return 2 + (int)((hash >> 8) % 3u) + (int)MathF.Round((5f * mood.Dread) + creep);
     }
 
-    // Into the land from one side of a cell: a short root with a kink here and there, and past some a crumb of its own.
-    private static void Gnaw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF clip, Vector2 cell, float side, int way, uint hash)
+    // From one side of a border cell: a bite out of that cell, and a root that grows out into the unexplored, lighter than
+    // the dark it lies on, with a kink here and there and past some a crumb of its own.
+    private void Gnaw(
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, in Chunk chunk, in RectangleF clip, Vector2 cell, float side, int x, int y, int way,
+        uint hash)
     {
         UnderworldMood mood = skin.Mood;
+        int length = Root(in mood, hash);
+        if (length == 0)
+        {
+            return;
+        }
+
         float piece = MathF.Max(3f, MathF.Floor(side * 0.8f));
-        Vector2 inward = way switch { 0 => Vector2.UnitX, 1 => -Vector2.UnitX, 2 => Vector2.UnitY, _ => -Vector2.UnitY };
-        Vector2 across = new(MathF.Abs(inward.Y), MathF.Abs(inward.X));
-        Vector2 start = way switch
+        float small = MathF.Max(2f, MathF.Floor(piece * 0.6f));
+        Vector2 outward = way switch { 0 => -Vector2.UnitX, 1 => Vector2.UnitX, 2 => -Vector2.UnitY, _ => Vector2.UnitY };
+        Vector2 across = new(MathF.Abs(outward.Y), MathF.Abs(outward.X));
+        float along = ((hash >> 12) & 1u) * (side - small);
+
+        // The bite stays inside the cell.
+        Vector2 bite = way switch
         {
             0 => cell,
-            1 => cell + new Vector2(side - piece, 0f),
+            1 => cell + new Vector2(side - small, 0f),
             2 => cell,
-            _ => cell + new Vector2(0f, side - piece),
+            _ => cell + new Vector2(0f, side - small),
         };
-        start += across * (((hash >> 12) & 1u) * piece);
-        int length = Root(in mood, hash);
-        float lean = 0f;
-        for (int i = 0; i < length; i++)
+        Fill(spriteBatch, skin, new RectangleF(bite.X + (across.X * along), bite.Y + (across.Y * along), small, small), in clip, Dark.WithAlphaFactor(mood.Depth));
+
+        Vector2 start = way switch
         {
-            if (((hash >> (14 + (i % 14))) & 1u) != 0u)
+            0 => cell + new Vector2(-piece, 0f),
+            1 => cell + new Vector2(side, 0f),
+            2 => cell + new Vector2(0f, -piece),
+            _ => cell + new Vector2(0f, side),
+        };
+        start += across * along;
+        float lean = 0f;
+        for (int i = 0; i <= length; i++)
+        {
+            bool crumb = i == length;
+            if (crumb && ((hash >> 28) & 3u) != 0u)
             {
-                lean += ((hash >> (i % 7)) & 1u) != 0u ? piece : -piece;
+                break;
             }
 
-            Vector2 at = start + (inward * (i * piece)) + (across * lean);
+            if (((hash >> (14 + (i % 14))) & 1u) != 0u)
+            {
+                lean += ((hash >> (i % 7)) & 1u) != 0u ? small : -small;
+            }
 
-            // Thick where it leaves the dark, and thinner towards its end.
-            float size = i < length / 2 ? piece : MathF.Max(2f, MathF.Floor(piece * 0.6f));
-            Fill(spriteBatch, skin, new RectangleF(at.X, at.Y, size, size), in clip, Dark.WithAlphaFactor(mood.Depth));
+            Vector2 at = start + (outward * ((crumb ? i + 2 : i) * piece)) + (across * lean);
+
+            // Thick where it leaves the land, and thinner towards its end.
+            float size = i < length / 2 ? piece : small;
+
+            // A root stops short of land on the far side.
+            Vector2 middle = (at + new Vector2(size * 0.5f) - cell) / side;
+            if (this.IsExploredAbout(in chunk, x + (int)MathF.Floor(middle.X), y + (int)MathF.Floor(middle.Y)))
+            {
+                break;
+            }
+
+            Fill(spriteBatch, skin, new RectangleF(at.X, at.Y, size, size), in clip, Grain.WithAlphaFactor(mood.Depth));
         }
+    }
 
-        if (((hash >> 28) & 3u) == 0u)
+    // A cell of this chunk or of one of the four about it; what lies further off counts as explored, so nothing is drawn there.
+    private bool IsExploredAbout(in Chunk chunk, int x, int y)
+    {
+        bool offX = x is < 0 or >= Cells;
+        bool offY = y is < 0 or >= Cells;
+        if ((offX && offY) || x < -Cells || x >= Cells * 2 || y < -Cells || y >= Cells * 2)
         {
-            Vector2 at = start + (inward * ((length + 2) * piece)) + (across * (lean - piece));
-            Fill(spriteBatch, skin, new RectangleF(at.X, at.Y, piece, piece), in clip, Dark.WithAlphaFactor(0.9f * mood.Depth));
+            return true;
         }
+
+        int slot = x < 0 ? chunk.West : x >= Cells ? chunk.East : y < 0 ? chunk.North : y >= Cells ? chunk.South : chunk.Slot;
+        return this.IsExplored(slot, (x + Cells) % Cells, (y + Cells) % Cells);
     }
 
     private static void Fill(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, in RectangleF clip, ColorRgba color)
@@ -195,9 +242,9 @@ internal sealed class UnknownDark
         float alpha = 0f;
         if (own < 0.45f)
         {
-            // Still: half of them dark for good. Moving: each rises and falls in a turn of its own.
+            // Still: half of them shaded for good, and faintly. Moving: each rises and falls in a turn of its own.
             alpha = mood.StillMotion
-                ? own < 0.22f ? 0.7f : 0f
+                ? own < 0.22f ? StillShade : 0f
                 : MathF.Max(0f, MathF.Sin((mood.Seconds / StirSeconds * MathF.Tau * (0.6f + own)) + ((hash >> 8) & 0xFF))) * 0.8f;
         }
 
@@ -222,23 +269,17 @@ internal sealed class UnknownDark
         float creep = !mood.StillMotion && mood.Dread >= CreepingDread
             ? MathF.Max(0f, MathF.Sin(mood.Seconds * MathF.Tau / CreepSeconds))
             : 0f;
+
+        // One cell deep at any dread: the land on the radar stays readable. It thickens as it creeps.
         for (int i = 0; i < RimCells; i++)
         {
             (float sin, float cos) = MathF.SinCos(i * MathF.Tau / RimCells);
-            Vector2 way = new(cos, sin);
-            int deep = 1 + (int)(TileHash.At(i, 0, 137) % 3u) + (int)MathF.Round(creep);
-            if (!mood.StillMotion && TileHash.At(i, (int)(mood.Seconds / StirSeconds), 139) % 5u == 0u)
-            {
-                deep++;
-            }
-
-            for (int cell = 0; cell < deep; cell++)
-            {
-                Vector2 at = center + (way * (radius - ((cell + 0.5f) * RimCell)));
-                batch.FillRectangle(
-                    new RectangleF(MathF.Floor(at.X - (RimCell * 0.5f)), MathF.Floor(at.Y - (RimCell * 0.5f)), RimCell, RimCell),
-                    cell + 1 < deep ? Dark.WithAlphaFactor(0.75f * mood.Depth) : Grain.WithAlphaFactor(0.7f * mood.Depth));
-            }
+            Vector2 at = center + (new Vector2(cos, sin) * (radius - (0.5f * RimCell)));
+            bool turned = !mood.StillMotion && TileHash.At(i, (int)(mood.Seconds / StirSeconds), 139) % 5u == 0u;
+            float thick = turned || TileHash.At(i, 0, 137) % 3u == 0u ? 0.9f : 0.65f + (0.25f * creep);
+            batch.FillRectangle(
+                new RectangleF(MathF.Floor(at.X - (RimCell * 0.5f)), MathF.Floor(at.Y - (RimCell * 0.5f)), RimCell, RimCell),
+                Dark.WithAlphaFactor(thick * mood.Depth));
         }
     }
 

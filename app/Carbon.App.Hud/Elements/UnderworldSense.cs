@@ -58,7 +58,8 @@ internal sealed class UnderworldSense
             _depth = below
                 ? MathF.Min(1f, _depth + (dt / SetInSeconds))
                 : MathF.Max(0f, _depth - (dt / LetGoSeconds));
-            // It rises as the dread does and falls no faster than the mood lets go: a death ends the dread in one frame.
+            // It rises as the dread does and falls no faster than the mood lets go: a death ends the dread at once, and the mood
+            // still takes LetGoSeconds to let it go.
             _dread = MathF.Max(below ? dread : 0f, _dread - (dt / LetGoSeconds));
         }
 

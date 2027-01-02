@@ -222,14 +222,15 @@ In the underworld the same interface is uneasy. Nothing moves to another place a
    low and uneven like a coal (`MoodLines`). With dread the plates lose their colour, and the line is nearly out but for
    single cells.
 4. **Edge of the screen.** Dark cells that breathe (`UnderworldMood.BreathSeconds`), under every plate and never over an
-   actor. With high dread broken fingers reach in, at most `DreadEdge.FingerShare` of the screen. The low-health edge
+   actor, whose room a monster's rig sets. With high dread broken fingers reach in, at most `DreadEdge.FingerShare` of the screen. The low-health edge
    takes its place (`DreadEdge`).
 5. **Arrival.** No banner: the name of the land comes up letter after letter out of order, stands in the upper third over
    a smear of dark and goes out like a flame, with one short line under it. Its letters are bone, not brass, not quite
-   level and not equally bright (`DeepArrivalWidget`). It waits behind the film of a climb. It stays over the
+   level and not equally bright (`DeepArrivalWidget`). A land is named when the hero has
+   stayed in it for a moment, and again only after two minutes. The name waits behind the film of a climb. It stays over the
    hero's name plate, and the interact prompt waits until it is gone.
-6. **Map, compass, clock.** The unexplored gnaws at the explored with single cells and short roots, more with dread, and
-   stirs at its border (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The brass rim of the maps
+6. **Map, compass, clock.** The unexplored stirs at its border and sends short roots out into itself, further with more
+   dread; into what was explored it reaches one cell at most (`UnknownDark`). Marks lie over it, and the way to the ascent stays true. The brass rim of the maps
    is tarnished (`MapRim`). The clock has no hour: a dark dial whose hand trembles.
 7. **Portrait and death.** With high dread and no fight the portrait looks aside for a moment, a few times in an hour. At a
    death the light closes in on the hero, stays a moment and goes out (`DeathVeil`). The window has a title of its own over

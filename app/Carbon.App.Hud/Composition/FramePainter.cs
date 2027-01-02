@@ -12,9 +12,12 @@ using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Reveal;
 using Carbon.App.Rendering.Common;
+using Carbon.App.Rendering.World.Actors;
 using Carbon.App.Rendering.World.Flight;
 using Carbon.App.Ui.Fonts;
 using Carbon.App.Ui.Skin;
+using Carbon.App.VectorArt.Compiled.Rigs;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -204,22 +207,41 @@ public sealed class FramePainter
         Vector2 hero = playerCanvasPos ?? new Vector2(viewportWidth * 0.5f, viewportHeight * 0.5f);
         float scale = cameraZoom / _surface.Resources.UiScale.Scale;
         float tile = WorldGenerationConfig.DefaultTileSize * scale;
-        _actors[0] = ActorRect(hero, tile);
+        _actors[0] = ActorRect(hero, tile, 0f);
         int count = 1;
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count && count < _actors.Length; i++)
         {
             Vector2 at = hero + ((remotes[i].Position - world.LocalPlayerInterpolatedPosition) * scale);
-            if (at.X > -tile && at.X < viewportWidth + tile && at.Y > -tile && at.Y < viewportHeight + (3f * tile))
+            RemoteEntityView remote = remotes[i];
+            float drawn = this.DrawnHeight(in remote) * scale;
+            RectangleF box = ActorRect(at, tile, drawn);
+            if (box.Right > 0f && box.X < viewportWidth && box.Bottom > 0f && box.Y < viewportHeight)
             {
-                _actors[count++] = ActorRect(at, tile);
+                _actors[count++] = box;
             }
         }
 
         return count;
     }
 
-    private static RectangleF ActorRect(Vector2 feet, float tile) => new(feet.X - tile, feet.Y - (2.5f * tile), 2f * tile, 3f * tile);
+    // A monster is drawn by its rig, grown by its rank; 0 for what keeps to a person's room.
+    private float DrawnHeight(in RemoteEntityView remote) =>
+        remote.Kind == EntityKind.Monster && _surface.Art is { } art && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? rig)
+            ? ActorClipResolver.DrawnHeight(rig, in remote)
+            : 0f;
+
+    /// <summary>
+    /// Gets the room an actor takes about its feet: a person's, or more for a rig <paramref name="drawn"/> high, whose
+    /// wings and tail reach a little past its height to either side.
+    /// </summary>
+    internal static RectangleF ActorRect(Vector2 feet, float tile, float drawn)
+    {
+        // A low, long beast is wider than a person however little it stands.
+        float half = drawn > 0f ? MathF.Max(1.5f * tile, 1.1f * drawn) : tile;
+        float above = MathF.Max(2.5f * tile, 1.2f * drawn);
+        return new RectangleF(feet.X - half, feet.Y - above, 2f * half, above + (0.5f * tile));
+    }
 
     // Keyboard focus is an ember ring just outside the control, over whichever window holds it.
     private void DrawFocusRing(in RectangleF rect, in Matrix4x4 screenProj)
