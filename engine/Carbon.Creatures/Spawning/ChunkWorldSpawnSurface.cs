@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Underworld;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
@@ -132,5 +134,25 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     private bool IsBlockedByBuilding(int tx, int ty) =>
         _world.Buildings.TryGetStructure(tx, ty, out _) ||
         _world.Buildings.Roofs.IsRoofedAt(tx, ty) ||
-        _world.Buildings.Lights.IsInLight(tx, ty);
+        _world.Buildings.Lights.IsInLight(tx, ty) ||
+        this.IsWithinRuinWalls(tx, ty);
+
+    // A ruin's floor is bare of structures, and nothing is born on it all the same.
+    private bool IsWithinRuinWalls(int tx, int ty)
+    {
+        if (_world.Generator is not IPlaceWorld { Places: { } places })
+        {
+            return false;
+        }
+
+        for (int i = 0; i < places.Count; i++)
+        {
+            if (places[i] is UnderworldYardSites ruins && ruins.IsWithinWalls(tx, ty))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

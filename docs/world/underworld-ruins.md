@@ -4,7 +4,7 @@ What those left behind on the Night of the Cut Ropes built under the mines. Deci
 
 ## Where they are
 
-A ruin lies beside a way, with the level floor round it reaching onto that way, so it is always walked to. No piece of it is built within 3 tiles of a way's middle line, although the floor of a way can reach farther than that. Homes, camps and small temples keep off lakes, pools of lava and the landings round the hubs; a great temple stands at its lair whatever is there. No vein, rock or other growth stands in a ruin or its yard.
+A ruin lies beside a way, with the level floor round it reaching onto that way, so it is always walked to. No piece of it is built within 3 tiles of a way's middle line, although the floor of a way can reach farther than that. Homes, camps and small temples keep off lakes, pools of lava and the landings round the hubs; a great temple stands at its lair whatever is there. No vein, rock or other growth stands in a ruin or its yard. No monster is born within a ruin's walls, though one may walk in.
 
 A ruin is marked on the map once its ground has been seen, each kind with its own mark, and `/locate lefthome`, `minerscamp`, `roottemple` or `greattemple` answers the nearest one below. The codex has a page for a home, a camp and the temples, filled once one has been seen.
 

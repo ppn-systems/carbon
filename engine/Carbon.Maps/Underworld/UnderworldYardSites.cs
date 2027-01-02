@@ -28,6 +28,22 @@ public abstract class UnderworldYardSites : PlaceSites
         return Math.Abs(tileX - site.TileX) <= halfX && Math.Abs(tileY - site.TileY) <= halfY;
     }
 
+    /// <summary>
+    /// Gets whether the tile lies within the walls of a ruin of this kind, the floor they stand round included and the yard
+    /// outside them not. Resolves nothing: a ruin not yet resolved has no walls to be within.
+    /// </summary>
+    public bool IsWithinWalls(int tileX, int tileY)
+    {
+        (int cellX, int cellY) = this.Grid.CellOfTile(tileX, tileY);
+        if (!this.TryPeekCell(cellX, cellY, out PlaceSite site))
+        {
+            return false;
+        }
+
+        RuinLayout layout = RuinLayouts.Of(this.Kind, site.Variant);
+        return Math.Abs(tileX - site.TileX) <= layout.HalfWidth && Math.Abs(tileY - site.TileY) <= layout.HalfHeight;
+    }
+
     /// <summary>Gets how far the yard of a site reaches from its tile, each way.</summary>
     internal (int X, int Y) HalfExtent(in PlaceSite site)
     {
