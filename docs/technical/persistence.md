@@ -13,6 +13,17 @@ A server keeps its data in `Nalix.Database`, stored in the directory named by `C
 
 When a build raises the version of the world generator, a server refuses the database that another version wrote (exit code 5, see [The terrain of a world](#the-terrain-of-a-world)): a new world is needed (ADR-175 D1).
 
+## Memory
+
+Every row of every table stays in memory while the server runs. Whoever opens a directory says how much room the tables take (`DatabaseMemory`); no setting does. The rows, the schema and durability are the same for both, and a directory written by one opens with the other.
+
+| Value | Chosen for | Page size |
+| :--- | :--- | :--- |
+| `DatabaseMemory.DedicatedServer` | A dedicated server | The engine's default |
+| `DatabaseMemory.LocalWorld` | A local world, which shares the machine with the client | The engine's smallest |
+
+A table with a row takes at least one whole page, so the small page saves the unused slots of small tables. It does not shrink the rows: chunk changes are most of what a long-lived world holds. No table is tiered, because the eviction policy belongs to the table and would make a dedicated server read its disk in play.
+
 ## What is written together
 
 The world is saved every few seconds, at shutdown, and before a commit that depends on it. One transaction carries the rows that belong to each other: farm plots, the chunks holding chests and plots, the characters that exchanged something with them ([ADR-103](../adr/ADR-103-farming.md) D9), and the bounty board of a hero who claimed a reward ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D7). A server that stops before it loses the claim and the reward together, and the contract can be claimed again.

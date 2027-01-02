@@ -27,9 +27,10 @@ internal static class StoreStep
                     ?? throw new RefusedStartException(ServerExitCode.WorldInUse, "This world is already open in another game.");
             }
 
+            DatabaseMemory memory = launch.LocalWorld is null ? DatabaseMemory.DedicatedServer : DatabaseMemory.LocalWorld;
             try
             {
-                database = CarbonDatabase.OpenDirectory(launch.Database.Directory);
+                database = CarbonDatabase.OpenDirectory(launch.Database.Directory, memory: memory);
             }
             catch (SchemaVersionException refused)
             {

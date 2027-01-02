@@ -25,6 +25,11 @@ namespace Carbon.Application.Data;
 /// </summary>
 public sealed class CarbonDatabase : IDisposable
 {
+    // A table with a row rents at least one whole page, and a page of wide rows is large: at the engine's 1024 slots one
+    // character costs the room of a thousand. 64 is the smallest the engine takes. The tiered budget and its resident
+    // pages are not set, because no table is tiered: the policy belongs to the table and would reach a dedicated server.
+    private const int LocalWorldPageSlots = 64;
+
     private readonly DatabaseDataSource _dataSource;
     private readonly DatabasePartition? _partition;
     private readonly TaskManager? _ownedTaskManager;
@@ -150,8 +155,12 @@ public sealed class CarbonDatabase : IDisposable
     /// <summary>Gets the world settings store.</summary>
     public WorldSettingsStore WorldSettings { get; }
 
+    /// <summary>Gets the slots of a page of the opened database.</summary>
+    internal int PageSlotCapacity => _dataSource.Options.PageSlotCapacity;
+
     /// <summary>Opens or creates a durable <c>Nalix.Database</c> in <paramref name="directoryPath"/>.</summary>
-    public static CarbonDatabase OpenDirectory(string directoryPath, TimeProvider? time = null)
+    public static CarbonDatabase OpenDirectory(
+        string directoryPath, TimeProvider? time = null, DatabaseMemory memory = DatabaseMemory.DedicatedServer)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         string fullPath = Path.GetFullPath(directoryPath);
@@ -176,6 +185,10 @@ public sealed class CarbonDatabase : IDisposable
                 opts.CheckpointOnDispose = true;
                 opts.AutoCheckpointIntervalSeconds = 300;
             });
+            if (memory == DatabaseMemory.LocalWorld)
+            {
+                _ = builder.Configure(static opts => opts.PageSlotCapacity = LocalWorldPageSlots);
+            }
 
             dataSource = builder.Build();
             DatabaseGuard.EnsureVersion(dataSource, fullPath);
