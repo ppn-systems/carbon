@@ -5,21 +5,28 @@ using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Security;
+using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Progression.Actors;
 using Carbon.Maps.Worlds;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
@@ -98,6 +105,7 @@ public sealed class ChargeWorldTests
     [InlineData(StructureKind.WoodWall)]
     [InlineData(StructureKind.StoneWall)]
     [InlineData(StructureKind.WoodChest)]
+    [InlineData(StructureKind.FarmPlot)]
     public void WhatSomeoneBuilt_Stands(StructureKind built)
     {
         Fixture f = new("ember_charge");
@@ -109,6 +117,90 @@ public sealed class ChargeWorldTests
 
         f.H.World.Chunks.Buildings.TryGetStructure(3, 0, out StructureTile after).Should().BeTrue();
         after.Should().Be(before);
+    }
+
+    [Theory]
+    [InlineData(MapPropKind.Bush)]
+    [InlineData(MapPropKind.DryBush)]
+    [InlineData(MapPropKind.MushroomCluster)]
+    public void WhatGrows_Stands(MapPropKind plant)
+    {
+        Fixture f = new("ember_charge");
+        f.Lay(plant, 3, 0);
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.Untouched(3, 0).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TheGround_AndBedrockInIt_StayAsTheyAre()
+    {
+        Fixture f = new("ember_charge");
+        f.SetGround(4, 0, new MapTile(BiomeKind.LushPlains, 0f, 0.5f, 0.5f, IsSolid: true, Variant: 1));
+        MapTile[] before = f.GroundAround(3, 0);
+
+        f.ThrowAt(3, 0);
+        f.H.Step(Burnt);
+
+        f.GroundAround(3, 0).Should().Equal(before);
+    }
+
+    [Fact]
+    public void ACharge_DoesNotLightAnotherThatLiesInItsReach()
+    {
+        Fixture f = new("small_charge");
+        PlayerState other = f.Join(new Vector2(5f * Tile, 2f * Tile));
+        f.Lay(MapPropKind.Boulder, 5, 0);
+
+        f.ThrowAt(3, 0);
+        f.H.Step(TestWorld.TickRate);
+        f.ThrowAt(other, 4, 0);
+        f.H.Step((TestWorld.TickRate * 2) + 5);
+
+        f.Broken(5, 0).Should().BeFalse("the first has gone off and the second, beside it, still burns");
+        f.H.Step(TestWorld.TickRate);
+        f.Broken(5, 0).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ALitCharge_IsGoneAfterARestart()
+    {
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        uint item = ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("small_charge");
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        ItemSlot stack = new((ushort)item, 2);
+        bag.SetSlot(0, in stack);
+        Guid account = Guid.NewGuid();
+        CharacterRecord hero = new(Guid.NewGuid(), account, "Sapper", 1, default, 16f, 16f, 100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch);
+        _ = await db.Accounts.TryCreateAsync(new AccountRecord(account, "sapper", "SAPPER", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false));
+        _ = await db.Characters.TryCreateAsync(hero);
+        (AuthoritativeWorld World, RecordingSink Sink) Open()
+        {
+            RecordingSink sink = new();
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with { ChunkDeltaStore = db.ChunkDeltas, CharacterStore = db.Characters, WorldRows = db.WorldRows });
+            world.TryEnterWorld(1UL, hero).Status.Should().Be(OpStatus.Ok);
+            return (world, sink);
+        }
+
+        (AuthoritativeWorld first, RecordingSink heard) = Open();
+        first.EnqueueAttackInput(1UL, 0UL, new Vector2(112f, 16f), 0);
+        first.StepFixedTick();
+        heard.ChargesLit.Should().ContainSingle();
+        await first.FlushDirtyPersistenceAsync();
+
+        (AuthoritativeWorld second, RecordingSink after) = Open();
+        second.Chunks.Chunks.GetOrCreate(0, 0).Props.Add(
+            MapProp.Create(MapPropKind.Boulder, new PropSite((3, 0), new Vector2(112f, 16f)), 10f, isSolid: false, default));
+        for (int i = 0; i < Burnt; i++)
+        {
+            second.StepFixedTick();
+        }
+
+        after.ChargesLit.Should().BeEmpty();
+        second.Chunks.Props.TryGetPropAt(3, 0, out MapProp boulder).Should().BeTrue();
+        boulder.Destructibility.IsDestroyed.Should().BeFalse();
     }
 
     [Fact]
@@ -453,6 +545,15 @@ public sealed class ChargeWorldTests
             other.Inventory.SetSlot(0, new ItemSlot(_item, 5));
             return other;
         }
+
+        public void SetGround(int x, int y, in MapTile tile) =>
+            this.ChunkAt(x, y).SetTile(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), tile);
+
+        public MapTile[] GroundAround(int x, int y) =>
+        [
+            .. Enumerable.Range(-3, 7).SelectMany(dx => Enumerable.Range(-3, 7).Select(dy =>
+                this.ChunkAt(x + dx, y + dy).GetTile(Chunk2D.ToLocalCoord(x + dx), Chunk2D.ToLocalCoord(y + dy)))),
+        ];
 
         public int Lying(uint item) => this.H.World.LyingLoot.Entries.Where(e => e.Item.ItemId == item).Sum(e => e.Item.Quantity);
 
