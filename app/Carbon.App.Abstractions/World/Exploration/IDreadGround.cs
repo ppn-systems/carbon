@@ -13,4 +13,7 @@ public interface IDreadGround
 
     /// <summary>Gets whether a crystal stands on a tile with nobody beside it.</summary>
     bool IsCrystal(int tileX, int tileY);
+
+    /// <summary>Gets whether a tile is rock that something can stand behind.</summary>
+    bool IsRock(int tileX, int tileY);
 }

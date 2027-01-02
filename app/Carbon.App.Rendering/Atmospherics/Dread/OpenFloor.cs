@@ -44,6 +44,13 @@ internal static class OpenFloor
         return !HoldsProp(world, tileX, tileY, PropSpan, crystalsOnly: false);
     }
 
+    /// <summary>Gets whether a tile is solid rock: neither water nor molten.</summary>
+    public static bool IsRock(ChunkWorld2D world, int tileX, int tileY)
+    {
+        MapTile tile = world.Ground.PeekTile(tileX, tileY);
+        return tile.IsSolid && !tile.IsLava && !WaterWading.IsWater(tile.Biome);
+    }
+
     /// <summary>Gets whether a crystal stands on a tile.</summary>
     public static bool HoldsCrystal(ChunkWorld2D world, int tileX, int tileY) => HoldsProp(world, tileX, tileY, 0.75f, crystalsOnly: true);
 

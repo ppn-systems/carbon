@@ -38,7 +38,7 @@ internal sealed record DreadPin(SignKind Kind, Vector2 Tiles, float Age, float S
     public DreadView Over(in DreadView seen, Vector2 hero, float tileSize, int frames)
     {
         float seconds =
-            this.Kind == SignKind.Shape ? 2.2f
+            this.Kind == SignKind.Shape ? 4.2f
             : this.Kind == SignKind.GlowcapsDark ? 4.5f
             : this.Kind == SignKind.LanternSinks ? 1.8f
             : this.Kind == SignKind.Ripple ? 3.2f

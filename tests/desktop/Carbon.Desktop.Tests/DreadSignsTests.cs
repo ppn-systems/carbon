@@ -53,6 +53,34 @@ public sealed class DreadSignsTests
         }
     }
 
+    // The table of docs/art/dread.md: how often a sign comes in ten minutes, over a hundred seeded hours.
+    [Theory]
+    [InlineData(BiomeKind.GlowcapForest, 0.1f, 1.8f, 2.3f, 0.5f)]
+    [InlineData(BiomeKind.SunlessShore, 0.1f, 1.8f, 2.3f, 0.5f)]
+    [InlineData(BiomeKind.CrystalForest, 0.1f, 1.8f, 2.3f, 0.5f)]
+    [InlineData(BiomeKind.SeaOfFire, 0.1f, 1.8f, 2.3f, 0.5f)]
+    [InlineData(BiomeKind.GlowcapForest, 1f, 9.5f, 11.5f, 2.1f)]
+    [InlineData(BiomeKind.SunlessShore, 1f, 9.5f, 11.5f, 2.1f)]
+    [InlineData(BiomeKind.CrystalForest, 1f, 9.5f, 11.5f, 2.1f)]
+    [InlineData(BiomeKind.SeaOfFire, 1f, 9.5f, 11.5f, 2.1f)]
+    public void Signs_stay_rare(BiomeKind region, float level, float fewest, float most, float mostOfOne)
+    {
+        int[] counts = new int[(int)SignKind.Groan + 1];
+        int total = 0;
+        for (uint seed = 1; seed <= 100; seed++)
+        {
+            foreach (Heard heard in Walk(seed * 2654435761u, level, 60, region))
+            {
+                counts[(int)heard.Kind]++;
+                total++;
+            }
+        }
+
+        // A hundred hours are six hundred times ten minutes.
+        (total / 600f).Should().BeInRange(fewest, most);
+        counts.Should().OnlyContain(count => count / 600f <= mostOfOne);
+    }
+
     [Fact]
     public void The_lowest_dread_leaves_minutes_between_signs() =>
         DreadSigns.GapAt(0f).Should().BeGreaterThanOrEqualTo(180f);
@@ -157,7 +185,7 @@ public sealed class DreadSignsTests
     }
 
     // The hero walks six seconds, stands two.
-    private static List<Heard> Walk(uint chance, float level, int minutes)
+    private static List<Heard> Walk(uint chance, float level, int minutes, BiomeKind region = BiomeKind.GlowcapForest)
     {
         DreadSigns signs = new(chance);
         Ground ground = new();
@@ -169,7 +197,7 @@ public sealed class DreadSignsTests
             float time = i * Step;
             bool walking = time % 8f < 6f;
             hero.X += walking ? 3f : 0f;
-            signs.Advance(Around(hero, walking, fight: false), level, ground, Step);
+            signs.Advance(Around(hero, walking, fight: false) with { Region = region }, level, ground, Step);
             Sign sign = signs.Current;
             if (sign.Kind != SignKind.None && sign.Number != last)
             {
@@ -196,5 +224,7 @@ public sealed class DreadSignsTests
         public bool IsStillWater(int tileX, int tileY) => !this.Taken;
 
         public bool IsCrystal(int tileX, int tileY) => !this.Taken;
+
+        public bool IsRock(int tileX, int tileY) => true;
     }
 }

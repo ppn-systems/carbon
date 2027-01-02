@@ -26,15 +26,35 @@ The client does not yet know that a creature lies hidden (`DreadView.Creature` s
 | Crystal Forest | One's own figure, small and faint in a crystal, moves a moment late; now and then it turns to the hero last. |
 | Sea of Fire | A groan under the crust. |
 
+## How often
+
+Signs in ten minutes, as `Signs_stay_rare` measures them over a hundred seeded hours in each region, with the hero
+walking six seconds and standing two. There is never more than one at a time, none in a fight, and never the same one
+twice in a row.
+
+| Sign | Low dread (0.1) | High dread (1.0) |
+| :--- | ---: | ---: |
+| All signs | 2.0 to 2.1 | 10.4 to 10.5 |
+| The region's own (glowcaps, ring, reflection, groan) | 0.4 | 1.9 |
+| Shape | 0.3 | 1.5 |
+| Eyes | 0.3 | 1.4 to 1.5 |
+| Lantern sinks | 0.15 | 0.8 |
+| Stone, drag, breath, knock, whisper, each | 0.15 | 0.7 to 0.8 |
+| Steps | 0.07 | 0.3 to 0.4 |
+| Hush | 0.1 | 0.7 |
+
+Where the ground has no room for a sign (no water, no crystal, no rock to stand behind), it does not come and another
+may.
+
 ## Pictures
 
 Eyes open at the edge of the light:
 
 ![Eyes open at the edge of the light](../screenshots/477-the-dark-that-listens/sign-eyes.png)
 
-A shape passes behind the edge of the light:
+A shape steps out from behind the rock, stands facing the hero, and goes back. It has long arms and no eyes:
 
-![A shape passes behind the edge of the light](../screenshots/477-the-dark-that-listens/sign-shape.png)
+![A shape stands beside the rock and steps behind it](../screenshots/477-the-dark-that-listens/sign-shape.png)
 
 The carried light sinks and comes back:
 
@@ -44,13 +64,13 @@ A glowcap goes dark and comes back:
 
 ![A glowcap goes dark and comes back](../screenshots/477-the-dark-that-listens/sign-glowcaps-dark.png)
 
-A ring spreads on still water:
+A ring spreads on still water, and the shore cuts it off:
 
 ![A ring spreads on still water](../screenshots/477-the-dark-that-listens/sign-ripple.png)
 
 The figure in a crystal turns late:
 
-![The figure in a crystal turns late](../screenshots/477-the-dark-that-listens/sign-late-reflection.png)
+![One's own figure in a crystal still walks after the hero has stopped, and turns last](../screenshots/477-the-dark-that-listens/sign-late-reflection.png)
 
 Marks and bones in the Crystal Forest:
 
