@@ -16,8 +16,6 @@ using Carbon.App.Networking.Session;
 using Carbon.App.Networking.World.Lifecycle;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
-using Carbon.Contracts.Adventures.Towers;
-using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
@@ -33,7 +31,8 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_own</c>, <c>waystone_near</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>tower_new</c>, <c>tower_high</c>, <c>tower_chosen</c>, <c>tower_fight</c>, <c>tower_last</c>, <c>tower_rest</c>,
+/// <c>tower_chest</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_own</c>, <c>waystone_near</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -68,8 +67,21 @@ internal static class CaptureWindowSamples
                 OpenInnBoard(hud, world);
                 return true;
             case "tower":
+            case "tower_new":
+            case "tower_high":
                 hud.TowerWindow.Show(0UL);
-                Tower(world);
+                CaptureTowerSample.Window(world, modal == "tower" ? (ushort)30 : modal == "tower_high" ? (ushort)57 : (ushort)0);
+                return true;
+            case "tower_chosen":
+                hud.TowerWindow.Show(0UL);
+                CaptureTowerSample.Window(world, 30);
+                hud.TowerWindow.Choose(40);
+                return true;
+            case "tower_fight":
+            case "tower_last":
+            case "tower_rest":
+            case "tower_chest":
+                CaptureTowerSample.Run(world, modal);
                 return true;
             case "waystone":
                 ShowWaystones(hud, world);
@@ -170,34 +182,6 @@ internal static class CaptureWindowSamples
                 }
             }
         }
-    }
-
-    // Twelve floors climbed with the first reward taken: a claimed, a claimable and three locked rows.
-    private static void Tower(IWorldReadModel world)
-    {
-        if (world is not MultiplayerSession session)
-        {
-            return;
-        }
-
-        ItemCatalog catalog = world.Items.Rules.ItemCatalog;
-        ushort bread = (ushort)catalog.ResolveId("bread");
-        ushort ingot = (ushort)catalog.ResolveId("iron_ingot");
-        using TowerChangedEvent status = new()
-        {
-            IsReply = true,
-            HighestFloor = 12,
-            ClaimedMask = 1,
-            Rewards =
-            [
-                new TowerRewardWire { Gold = 200, FirstItemId = bread, FirstItemCount = 5 },
-                new TowerRewardWire { Gold = 500, FirstItemId = ingot, FirstItemCount = 4, SecondItemId = bread, SecondItemCount = 10 },
-                new TowerRewardWire { Gold = 900, FirstItemId = ingot, FirstItemCount = 8 },
-                new TowerRewardWire { Gold = 1500, FirstItemId = ingot, FirstItemCount = 12, SecondItemId = bread, SecondItemCount = 10 },
-                new TowerRewardWire { Gold = 2400, FirstItemId = ingot, FirstItemCount = 20, SecondItemId = bread, SecondItemCount = 15 },
-            ],
-        };
-        session.Feature<TowerSession>().OnStatus(status);
     }
 
     private static ushort FirstMonster(IWorldReadModel world)

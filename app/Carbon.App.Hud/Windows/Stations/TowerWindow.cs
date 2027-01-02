@@ -15,7 +15,7 @@ using Carbon.Items.Tower;
 
 namespace Carbon.App.Hud.Windows.Stations;
 
-/// <summary>The Tower Keeper's challenge tower window (ADR-095).</summary>
+/// <summary>The Tower Keeper's challenge tower window (ADR-225).</summary>
 public sealed class TowerWindow : InGameWindow
 {
     private readonly HudSurface _surface;
@@ -24,13 +24,12 @@ public sealed class TowerWindow : InGameWindow
     private readonly ITowerSession _tower;
     private readonly IWorldTerrainView _terrain;
 
-    internal TowerWindow(HudSurface surface,
-        ITowerSession tower, IWorldTerrainView terrain, IWorldInventoryView inventory)
+    internal TowerWindow(HudSurface surface, ITowerSession tower, IWorldReadModel world, IWorldInventoryView inventory)
     {
-        _widget = new TowerModalWidget(tower, inventory, surface.Cards);
+        _widget = new TowerModalWidget(tower, inventory, world, surface.Cards);
         _surface = surface;
         _tower = tower;
-        _terrain = terrain;
+        _terrain = world;
     }
 
     internal override bool TakesPointerOnly => true;
@@ -61,13 +60,23 @@ public sealed class TowerWindow : InGameWindow
         }
 
         TowerView view = _tower.View;
-        switch (TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor))
+        _widget.Follow(in view);
+        switch (_widget.HitTest(in view, in panel, p.Mouse, out int floor))
         {
             case TowerClick.Enter:
-                _ = _tower.TryEnter(this.NpcNetworkId, floor);
+                _ = _tower.TryEnter(this.NpcNetworkId, (ushort)floor);
                 break;
             case TowerClick.Claim:
-                _ = _tower.TryClaimReward(this.NpcNetworkId, floor);
+                _ = _tower.TryClaimReward(this.NpcNetworkId);
+                break;
+            case TowerClick.Floor:
+                _widget.Choose(floor);
+                break;
+            case TowerClick.Up:
+                _widget.Choose(floor + 1);
+                break;
+            case TowerClick.Down:
+                _widget.Choose(floor - 1);
                 break;
             case TowerClick.None:
             default:
@@ -75,6 +84,21 @@ public sealed class TowerWindow : InGameWindow
         }
 
         return true;
+    }
+
+    internal override bool HandleWheel(in WindowInput pointer, int notches)
+    {
+        _widget.Wheel(notches);
+        return true;
+    }
+
+    /// <summary>Enter with nothing focused climbs, so one press goes on from the highest floor.</summary>
+    internal override bool TryGetDefaultConfirm(int width, int height, out Vector2 point)
+    {
+        RectangleF panel = TowerWindowLayout.Panel(width, height);
+        RectangleF climb = TowerWindowLayout.Climb(in panel);
+        point = climb.Center;
+        return _tower.View.HasProgress;
     }
 
     /// <summary>Gets the network id of the Tower Keeper the window was opened at.</summary>
@@ -85,7 +109,16 @@ public sealed class TowerWindow : InGameWindow
     {
         this.Registry.CloseAll();
         this.NpcNetworkId = npcNetworkId;
+        _widget.Reset();
         this.Registry.Open(this);
+    }
+
+    /// <summary>Chooses a floor of the drawn tower (screenshot previews).</summary>
+    public void Choose(int floor)
+    {
+        TowerView view = _tower.View;
+        _widget.Follow(in view);
+        _widget.Choose(floor);
     }
 
     /// <summary>Opens the window at the Tower Keeper and asks the server for the player's progress.</summary>
@@ -100,21 +133,21 @@ public sealed class TowerWindow : InGameWindow
     {
         TowerView view = _tower.View;
         RectangleF panel = TowerWindowLayout.Panel(width, height);
-        for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
+        if (view.HasProgress)
         {
-            if (TowerRules.CanStartAt(TowerModalWidget.StartFloor(i), view.HighestFloor))
+            _widget.Follow(in view);
+            if (TowerRules.CanStartAt(_widget.Chosen, view.HighestFloor))
             {
-                targets.Add(TowerWindowLayout.Start(in panel, i));
+                targets.Add(TowerWindowLayout.Climb(in panel));
             }
-        }
 
-        for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
-        {
-            if (TowerModalWidget.CanClaim(in view, i))
+            if (view.HasWaiting)
             {
-                RectangleF row = TowerWindowLayout.Row(in panel, i);
-                targets.Add(TowerWindowLayout.Claim(in row));
+                targets.Add(TowerWindowLayout.Claim(in panel));
             }
+
+            targets.Add(TowerWindowLayout.Up(in panel));
+            targets.Add(TowerWindowLayout.Down(in panel));
         }
 
         targets.Add(TowerWindowLayout.Close(in panel));

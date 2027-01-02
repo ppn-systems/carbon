@@ -21,7 +21,7 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.App.Networking.Activities;
 
 /// <summary>
-/// The client side of the challenge tower (ADR-095): sends commands and follows the server's <see cref="TowerChangedEvent"/>,
+/// The client side of the challenge tower (ADR-225): sends commands and follows the server's <see cref="TowerChangedEvent"/>,
 /// both replies and run pushes.
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
@@ -49,13 +49,16 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
     public bool TryView(ulong npcNetworkId) => this.Ask<ViewTower>(p => p.NpcNetworkId = npcNetworkId);
 
     /// <inheritdoc/>
-    public bool TryEnter(ulong npcNetworkId, byte floor) => this.Ask<EnterTower>(p => (p.NpcNetworkId, p.Floor) = (npcNetworkId, floor));
+    public bool TryEnter(ulong npcNetworkId, ushort floor) => this.Ask<EnterTower>(p => (p.NpcNetworkId, p.Floor) = (npcNetworkId, floor));
 
     /// <inheritdoc/>
     public bool TryLeave() => this.Ask<LeaveTower>(static _ => { });
 
     /// <inheritdoc/>
-    public bool TryClaimReward(ulong npcNetworkId, byte floor) => this.Ask<ClaimTowerReward>(p => (p.NpcNetworkId, p.Floor) = (npcNetworkId, floor));
+    public bool TryClaimReward(ulong npcNetworkId) => this.Ask<ClaimTowerReward>(p => p.NpcNetworkId = npcNetworkId);
+
+    /// <inheritdoc/>
+    public bool TryStartNextFloor() => this.Ask<StartNextTowerFloor>(static _ => { });
 
     private bool Ask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(Action<TPacket> fill)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
@@ -83,24 +86,24 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         {
             if (packet.IsReply)
             {
-                _view = _view with { Error = packet.Error };
-
-                // Only a progress reply carries the rewards; run state comes from pushes.
-                if (packet.Error == TowerError.None && packet.Rewards.Length > 0)
+                this.Reply(packet);
+            }
+            else if (packet.PaidFloor > 0)
+            {
+                _view = _view with
                 {
-                    _view = _view with
-                    {
-                        HasProgress = true,
-                        HighestFloor = packet.HighestFloor,
-                        ClaimedMask = packet.ClaimedMask,
-                        Rewards = (TowerRewardWire[])[.. packet.Rewards],
-                    };
-                }
+                    PaidFloor = packet.PaidFloor,
+                    PaidGold = packet.Gold,
+                    Paid = (TowerItemWire[])[.. packet.Items],
+                    PaidIsHeld = packet.IsHeld,
+                    PaySerial = _view.PaySerial + 1,
+                    HighestFloor = Math.Max(_view.HighestFloor, packet.PaidFloor),
+                };
             }
             else if (packet.Phase == TowerPhase.Ended)
             {
                 reason = packet.EndReason;
-                _view = _view with { Phase = TowerPhase.None, Floor = packet.Floor, MonstersLeft = 0, SecondsLeft = 0 };
+                _view = _view with { Phase = TowerPhase.None, Floor = packet.Floor, MonstersLeft = 0, SecondsLeft = 0, LimitSeconds = 0 };
             }
             else
             {
@@ -110,6 +113,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
                     Floor = packet.Floor,
                     MonstersLeft = packet.MonstersLeft,
                     SecondsLeft = packet.SecondsLeft,
+                    LimitSeconds = packet.LimitSeconds,
                 };
             }
         }
@@ -120,12 +124,33 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         }
     }
 
+    // Only a progress reply carries the heights, and it says all that waits; run state comes from pushes.
+    private void Reply(TowerChangedEvent packet)
+    {
+        _view = _view with { Error = packet.Error };
+        if (packet.Heights.Length == 0)
+        {
+            return;
+        }
+
+        _view = _view with
+        {
+            HasProgress = true,
+            FloorSeconds = packet.LimitSeconds,
+            HighestFloor = packet.HighestFloor,
+            Heights = (TowerHeightWire[])[.. packet.Heights],
+            ChestItems = (TowerItemWire[])[.. packet.ChestItems],
+            WaitingGold = packet.Gold,
+            Waiting = (TowerItemWire[])[.. packet.Items],
+        };
+    }
+
     /// <summary>Forgets the run: the player is no longer in an arena. Progress stays.</summary>
     public void LeaveArena()
     {
         lock (_gate)
         {
-            _view = _view with { Phase = TowerPhase.None, Floor = 0, MonstersLeft = 0, SecondsLeft = 0 };
+            _view = _view with { Phase = TowerPhase.None, Floor = 0, MonstersLeft = 0, SecondsLeft = 0, LimitSeconds = 0 };
         }
     }
 
@@ -152,13 +177,12 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
     {
         string key = reason switch
         {
-            TowerEndReason.Completed => "tower.end.completed",
             TowerEndReason.Died => "tower.end.died",
             TowerEndReason.TimedOut => "tower.end.timed_out",
             TowerEndReason.Disconnected => "tower.end.disconnected",
             TowerEndReason.Left or TowerEndReason.None or _ => "tower.end.left",
         };
-        return reason == TowerEndReason.Completed ? HudNotice.Success(GameText.Get(key)) : HudNotice.Info(GameText.Get(key));
+        return HudNotice.Info(GameText.Get(key));
     }
 
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TowerChangedEvent>(this.OnStatus));

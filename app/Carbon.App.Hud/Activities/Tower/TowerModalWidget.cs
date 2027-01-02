@@ -1,80 +1,159 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Hud.ItemCells.Cards;
-using Carbon.App.Abstractions.World.Ports;
-using Carbon.App.Abstractions.World.Activities.Runs;
 using System;
 using System.Numerics;
-using Carbon.Contracts.Adventures.Towers;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
+using Carbon.App.Abstractions.World.Activities.Runs;
+using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
-using Carbon.App.Hud.Activities.Quests.Presentation;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.ItemCells;
-using Carbon.App.Ui.Controls;
+using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.App.Ui.Controls.Layout;
 using Carbon.App.Ui.Controls.Text;
 using Carbon.App.Ui.Skin;
 using Carbon.App.Ui.Skin.Elements;
 using Carbon.App.Ui.Skin.Panels;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Containers;
 using Carbon.Items.Tower;
 
 namespace Carbon.App.Hud.Activities.Tower;
 
 /// <summary>
-/// The Tower Keeper's window (ADR-095): the best floor, the floors a run may start on, and this week's milestone rewards.
-/// Everything shown comes from the server's last reply.
+/// The Tower Keeper's window (ADR-225 D9): the tower drawn floor over floor, and of the chosen floor the monsters' level
+/// beside the hero's own stage, the time, what passing it brings and what waits at the keeper. Everything shown comes from
+/// the server's last reply.
 /// </summary>
 internal sealed class TowerModalWidget
 {
-    private readonly ITowerSession _tower;
+    private const int MostCells = 40;
+    private const int WaitingCells = 4;
+    private const int FloorsAbove = 8;
+    private const int HighestRow = 5;
 
-    internal TowerModalWidget(ITowerSession tower, IWorldInventoryView inventory, ItemCardFactory cards)
+    private readonly ITowerSession _tower;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldCombatView _combat;
+    private readonly ItemCardPopup _card;
+    private readonly ScrollRange _scroll = new();
+    private readonly (RectangleF Rect, uint Id, int Count)[] _cells = new (RectangleF, uint, int)[MostCells];
+    private readonly CachedLabel<(int Floor, int Version)>[] _numbers = CachedLabel<(int Floor, int Version)>.Rows(TowerWindowLayout.VisibleFloors);
+    private readonly CachedLabel<(int Floor, int Version)> _title = new();
+    private readonly CachedLabel<(int Floor, int Stage, int Version)> _level = new();
+    private readonly CachedLabel<(int Seconds, int Version)> _time = new();
+    private readonly CachedLabel<(int Value, int Version)> _sureLine = new();
+    private readonly CachedLabel<(int Value, int Version)> _drawnLine = new();
+    private readonly CachedLabel<(int Value, int Version)> _best = new();
+    private readonly CachedLabel<(int Value, int Version)> _climb = new();
+    private readonly CachedLabel<(int Value, int Version)> _reason = new();
+    private readonly CachedLabel<(int Value, int Version)> _more = new();
+    private int _cellCount;
+    private bool _placed;
+
+    internal TowerModalWidget(ITowerSession tower, IWorldInventoryView inventory, IWorldCombatView combat, ItemCardFactory cards)
     {
         _tower = tower;
-        _rewards = CreateRewards(inventory, cards);
+        _inventory = inventory;
+        _combat = combat;
+        _card = cards.Card();
     }
 
-    private readonly CachedLabel<(int Floor, int Version)> _best = new();
-    private readonly CachedLabel<(int Floor, int Version)>[] _floors = CachedLabel<(int Floor, int Version)>.Rows(TowerRules.MilestoneCount);
-    private readonly CachedLabel<(int Floor, int Version)>[] _titles = CachedLabel<(int Floor, int Version)>.Rows(TowerRules.MilestoneCount);
-    private readonly RewardCells[] _rewards;
+    /// <summary>Gets the chosen floor.</summary>
+    public int Chosen { get; private set; } = 1;
 
-    public static int StartFloor(int index) => 1 + (index * TowerRules.MilestoneFloors);
+    /// <summary>Gets the floor of the top line of the drawn tower.</summary>
+    public int TopFloor => _scroll.Total - _scroll.First;
 
-    /// <summary>What a click asks for, if anything.</summary>
-    /// <param name="view">The server's state.</param>
-    /// <param name="panel">The window rectangle.</param>
-    /// <param name="mouse">The click.</param>
-    /// <param name="floor">The floor to start on or to claim.</param>
-    /// <returns><see cref="TowerClick.Enter"/>, <see cref="TowerClick.Claim"/>, or <see cref="TowerClick.None"/>.</returns>
-    public static TowerClick HitTest(in TowerView view, in RectangleF panel, Vector2 mouse, out byte floor)
+    /// <summary>Forgets the choice: the next view opens on the highest floor a climb may start at.</summary>
+    public void Reset()
     {
-        floor = 0;
+        _placed = false;
+        this.Chosen = 1;
+        _card.Hide();
+    }
+
+    /// <summary>Lays the tower out for <paramref name="view"/>, and on the first one chooses the floor to climb on from.</summary>
+    public void Follow(in TowerView view)
+    {
+        if (!view.HasProgress)
+        {
+            return;
+        }
+
+        int total = Math.Min(TowerRules.HighestNamedFloor, Math.Max(TowerWindowLayout.VisibleFloors, view.HighestFloor + FloorsAbove));
+        total = Math.Max(total, this.Chosen);
+        int top = this.TopFloor;
+        _scroll.Resize(total, TowerWindowLayout.VisibleFloors);
+        if (!_placed)
+        {
+            _placed = true;
+            this.Chosen = TowerRules.HighestStart(view.HighestFloor);
+            _ = _scroll.MoveTo(total - Math.Max(1, (int)view.HighestFloor) - HighestRow);
+        }
+        else if (top > 0)
+        {
+            _ = _scroll.MoveTo(total - top);
+        }
+    }
+
+    /// <summary>Turns the wheel over the tower: towards the player shows lower floors.</summary>
+    public void Wheel(int notches) => _ = _scroll.Step(notches);
+
+    /// <summary>Chooses <paramref name="floor"/> and brings it into sight, with more of the tower above as it is reached.</summary>
+    public void Choose(int floor)
+    {
+        this.Chosen = Math.Clamp(floor, 1, TowerRules.HighestNamedFloor);
+        if (this.Chosen > _scroll.Total)
+        {
+            _scroll.Resize(this.Chosen, TowerWindowLayout.VisibleFloors);
+            _ = _scroll.MoveTo(0);
+        }
+
+        _ = _scroll.Reveal(_scroll.Total - this.Chosen);
+    }
+
+    /// <summary>What a click asks for, if anything; a floor asked for is returned in <paramref name="floor"/>.</summary>
+    public TowerClick HitTest(in TowerView view, in RectangleF panel, Vector2 mouse, out int floor)
+    {
+        floor = this.Chosen;
         if (!view.HasProgress)
         {
             return TowerClick.None;
         }
 
-        for (int i = 0; i < TowerRules.MilestoneCount; i++)
+        if (TowerWindowLayout.Climb(in panel).Contains(mouse))
         {
-            if (TowerWindowLayout.Start(in panel, i).Contains(mouse) && TowerRules.CanStartAt(StartFloor(i), view.HighestFloor))
-            {
-                floor = (byte)StartFloor(i);
-                return TowerClick.Enter;
-            }
+            return TowerRules.CanStartAt(this.Chosen, view.HighestFloor) ? TowerClick.Enter : TowerClick.None;
+        }
 
-            RectangleF row = TowerWindowLayout.Row(in panel, i);
-            if (TowerWindowLayout.Claim(in row).Contains(mouse) && CanClaim(in view, i))
+        if (view.HasWaiting && TowerWindowLayout.Claim(in panel).Contains(mouse))
+        {
+            return TowerClick.Claim;
+        }
+
+        if (TowerWindowLayout.Up(in panel).Contains(mouse))
+        {
+            return TowerClick.Up;
+        }
+
+        if (TowerWindowLayout.Down(in panel).Contains(mouse))
+        {
+            return TowerClick.Down;
+        }
+
+        for (int row = 0; row < TowerWindowLayout.VisibleFloors; row++)
+        {
+            if (TowerWindowLayout.FloorRow(in panel, row).Contains(mouse) && this.TopFloor - row >= 1)
             {
-                floor = (byte)((i + 1) * TowerRules.MilestoneFloors);
-                return TowerClick.Claim;
+                floor = this.TopFloor - row;
+                return TowerClick.Floor;
             }
         }
 
@@ -85,175 +164,321 @@ internal sealed class TowerModalWidget
     public void Render(in WindowFrame f, bool pointerDown)
     {
         TowerView view = _tower.View;
+        this.Follow(in view);
         RectangleF panel = TowerWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
-        int rows = this.Fill(in view, in panel);
+        TowerChestPage page = view.HasProgress ? TowerChestPage.Of(in view, this.Chosen) : default;
+        this.Fill(in view, in panel, in page);
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        this.DrawRows(in f, in view, in panel, rows, pointerDown);
+        this.DrawSkin(in f, in view, in panel, pointerDown);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
-        for (int i = 0; i < rows; i++)
-        {
-            _rewards[i].DrawGeometry(in f);
-        }
-
+        this.DrawGeometry(in f, in view, in panel);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        this.DrawText(in f, in view, in panel, rows, pointerDown);
+        this.DrawText(in f, in view, in panel, in page, pointerDown);
         f.SpriteBatch.End();
-        this.DrawCard(in f, rows);
+        this.DrawCard(in f);
     }
 
-    internal static bool CanClaim(in TowerView view, int index) =>
-        view.HighestFloor >= (index + 1) * TowerRules.MilestoneFloors && (view.ClaimedMask & (1 << index)) == 0;
+    private bool IsTaken(in TowerView view) => this.Chosen <= view.HighestFloor;
 
-    private static RewardCells[] CreateRewards(IWorldInventoryView inventory, ItemCardFactory cards)
+    // The cells of the frame: the chest of the chosen floor, then what waits.
+    private void Fill(in TowerView view, in RectangleF panel, in TowerChestPage page)
     {
-        RewardCells[] rewards = new RewardCells[TowerRules.MilestoneCount];
-        for (int i = 0; i < rewards.Length; i++)
-        {
-            rewards[i] = new RewardCells(inventory, cards);
-        }
-
-        return rewards;
-    }
-
-    // Puts the milestones' items into their cells and returns how many milestones the server has told.
-    private int Fill(in TowerView view, in RectangleF panel)
-    {
+        _cellCount = 0;
         if (!view.HasProgress)
         {
-            return 0;
+            return;
         }
 
-        ReadOnlySpan<TowerRewardWire> rewards = view.Rewards.Span;
-        int rows = Math.Min(TowerRules.MilestoneCount, rewards.Length);
-        for (int i = 0; i < rows; i++)
+        if (!this.IsTaken(in view))
         {
-            RectangleF row = TowerWindowLayout.Row(in panel, i);
-            RectangleF line = TowerWindowLayout.Reward(in row);
-            _rewards[i].Begin(in line, ItemCellSize.Small);
-            _rewards[i].Add(rewards[i].FirstItemId, rewards[i].FirstItemCount);
-            _rewards[i].Add(rewards[i].SecondItemId, rewards[i].SecondItemCount);
+            RectangleF chest = TowerWindowLayout.Chest(in panel);
+            float drawnTop = 50f;
+            if (!page.Sure.IsEmpty)
+            {
+                this.Add(page.Sure.Span, in chest, 50f, MostCells);
+                drawnTop = 118f;
+            }
+
+            this.Add(page.Drawn.Span, in chest, drawnTop, MostCells);
         }
 
-        return rows;
+        if (view.HasWaiting)
+        {
+            RectangleF waiting = TowerWindowLayout.Waiting(in panel);
+            this.Add(view.Waiting.Span, in waiting, 34f, WaitingCells);
+        }
     }
 
-    private void DrawRows(in WindowFrame f, in TowerView view, in RectangleF panel, int rows, bool pointerDown)
+    private void Add(ReadOnlySpan<TowerItemWire> items, in RectangleF card, float top, int most)
+    {
+        for (int i = 0; i < items.Length && i < most && _cellCount < MostCells; i++)
+        {
+            _cells[_cellCount++] = (TowerWindowLayout.Cell(in card, top, i), items[i].ItemId, items[i].Count);
+        }
+    }
+
+    private void DrawSkin(in WindowFrame f, in TowerView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
         NineSliceUiSkin skin = f.Skin;
         RectangleF close = TowerWindowLayout.Close(in panel);
         UiWindowFrame.Draw(spriteBatch, skin, in panel, UiButton.Resolve(in close, f.Mouse, pointerDown));
-        for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
-        {
-            RectangleF start = TowerWindowLayout.Start(in panel, i);
-            bool open = TowerRules.CanStartAt(StartFloor(i), view.HighestFloor);
-            UiButton.Draw(spriteBatch, skin, in start, UiButtonKind.Secondary, UiButton.Resolve(in start, f.Mouse, pointerDown, open));
-        }
-
-        for (int i = 0; i < rows; i++)
-        {
-            RectangleF row = TowerWindowLayout.Row(in panel, i);
-            UiRow.Draw(spriteBatch, skin, in row, f.Mouse is { } point && row.Contains(point));
-            _rewards[i].DrawSkin(in f);
-            RectangleF claim = TowerWindowLayout.Claim(in row);
-            if ((view.ClaimedMask & (1 << i)) != 0)
-            {
-                UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Tick, new Vector2(claim.X + 12f, claim.Center.Y), UiPalette.SuccessText);
-                continue;
-            }
-
-            bool claimable = CanClaim(in view, i);
-            UiButton.Draw(
-                spriteBatch, skin, in claim, claimable ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in claim, f.Mouse, pointerDown, claimable));
-        }
-    }
-
-    private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, int rows, bool pointerDown)
-    {
-        SpriteBatch spriteBatch = f.SpriteBatch;
-        BitmapFont font = f.Font;
-        ColorRgba outline = UiPalette.TextOutline;
-        int version = GameText.Current.Version;
-        float x = panel.X + UiMetrics.WindowInset;
-        float width = panel.Width - (UiMetrics.WindowInset * 2f);
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("tower.title"), x, panel.Y, width - 40f);
-        RectangleF status = TowerWindowLayout.Status(in panel);
         if (!view.HasProgress)
         {
-            string waiting = view.Error == TowerError.None ? GameText.Get("tower.loading") : ErrorText(view.Error);
-            UiText.DrawCenteredText(spriteBatch, font, waiting, in panel, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             return;
         }
 
-        string best = _best.Get((view.HighestFloor, version), static k => GameText.Format("tower.best", TextArg.Ungrouped("floor", k.Floor)));
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, best, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("tower.start"), new Vector2(x, panel.Y + 66f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
-        for (int i = 0; i < TowerRules.MilestoneCount; i++)
+        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        UiSurface.DrawCard(spriteBatch, skin, in chest);
+        RectangleF up = TowerWindowLayout.Up(in panel);
+        UiButton.Draw(spriteBatch, skin, in up, UiButtonKind.Secondary, UiButton.Resolve(in up, f.Mouse, pointerDown));
+        RectangleF down = TowerWindowLayout.Down(in panel);
+        UiButton.Draw(spriteBatch, skin, in down, UiButtonKind.Secondary, UiButton.Resolve(in down, f.Mouse, pointerDown, this.Chosen > 1));
+        if (view.HasWaiting)
         {
-            RectangleF start = TowerWindowLayout.Start(in panel, i);
-            string number = _floors[i].Get((StartFloor(i), GameText.Current.Version), static k => NumberText.Ungrouped(k.Floor));
-            bool open = TowerRules.CanStartAt(StartFloor(i), view.HighestFloor);
-            UiButton.DrawLabel(spriteBatch, font, number, in start, UiButton.Resolve(in start, f.Mouse, pointerDown, open));
+            RectangleF waiting = TowerWindowLayout.Waiting(in panel);
+            UiSurface.DrawCard(spriteBatch, skin, in waiting);
+            RectangleF claim = TowerWindowLayout.Claim(in panel);
+            UiButton.Draw(spriteBatch, skin, in claim, UiButtonKind.Secondary, UiButton.Resolve(in claim, f.Mouse, pointerDown));
         }
 
-        ReadOnlySpan<TowerRewardWire> rewards = view.Rewards.Span;
-        for (int i = 0; i < rows; i++)
+        RectangleF climb = TowerWindowLayout.Climb(in panel);
+        bool open = TowerRules.CanStartAt(this.Chosen, view.HighestFloor);
+        UiButton.Draw(spriteBatch, skin, in climb, UiButtonKind.Primary, UiButton.Resolve(in climb, f.Mouse, pointerDown, open));
+        for (int i = 0; i < _cellCount; i++)
         {
-            RectangleF row = TowerWindowLayout.Row(in panel, i);
-            int floor = (i + 1) * TowerRules.MilestoneFloors;
-            string title = _titles[i].Get((floor, version), static k => GameText.Format("tower.floor", TextArg.Ungrouped("floor", k.Floor)));
-            RectangleF line = TowerWindowLayout.Reward(in row);
+            RectangleF cell = _cells[i].Rect;
+            ItemCell.Draw(spriteBatch, skin, in cell, this.State(i) with { Hover = f.Mouse is { } point && cell.Contains(point) });
+        }
+    }
+
+    private void DrawGeometry(in WindowFrame f, in TowerView view, in RectangleF panel)
+    {
+        if (!view.HasProgress)
+        {
+            return;
+        }
+
+        float time = f.ReduceMotion ? 0f : f.AnimTime;
+        for (int row = 0; row < TowerWindowLayout.VisibleFloors; row++)
+        {
+            int floor = this.TopFloor - row;
+            if (floor < 1)
+            {
+                break;
+            }
+
+            RectangleF line = TowerWindowLayout.FloorRow(in panel, row);
+            bool hover = f.Mouse is { } point && line.Contains(point);
+            TowerPillar.DrawFloor(f.Geometry, in line, floor, view.HighestFloor, floor == this.Chosen, hover, time);
+        }
+
+        for (int i = 0; i < _cellCount; i++)
+        {
+            RectangleF cell = _cells[i].Rect;
+            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, this.State(i), f.AnimTime, f.Quality);
+        }
+    }
+
+    private void DrawText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerChestPage page, bool pointerDown)
+    {
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        BitmapFont font = f.Font;
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("tower.title"), panel.X + UiMetrics.WindowInset, panel.Y, panel.Width - 72f);
+        if (!view.HasProgress)
+        {
+            string waiting = GameText.Get(view.Error == TowerError.None ? "tower.loading" : TowerText.ErrorKey(view.Error));
+            UiText.DrawCenteredText(spriteBatch, font, waiting, in panel, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+            return;
+        }
+
+        this.DrawTowerText(in f, in view, in panel, pointerDown);
+        this.DrawFloorText(in f, in panel);
+        this.DrawChestText(in f, in view, in panel, in page);
+        this.DrawWaitingText(in f, in view, in panel, pointerDown);
+        this.DrawClimbText(in f, in view, in panel, pointerDown);
+        for (int i = 0; i < _cellCount; i++)
+        {
+            RectangleF cell = _cells[i].Rect;
+            ItemCell.DrawText(spriteBatch, f.Skin, f.Fonts, in cell, this.State(i));
+        }
+    }
+
+    private void DrawTowerText(in WindowFrame f, in TowerView view, in RectangleF panel, bool pointerDown)
+    {
+        int version = GameText.Current.Version;
+        for (int row = 0; row < TowerWindowLayout.VisibleFloors; row++)
+        {
+            int floor = this.TopFloor - row;
+            if (floor < 1)
+            {
+                break;
+            }
+
+            RectangleF line = TowerWindowLayout.FloorRow(in panel, row);
+            RectangleF number = new(line.X + 2f, line.Y, 52f, line.Height);
+            string text = _numbers[row].Get((floor, version), static k => NumberText.Ungrouped(k.Floor));
+            UiText.DrawCenteredText(
+                f.SpriteBatch, f.Font, text, in number, floor == this.Chosen ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        }
+
+        RectangleF up = TowerWindowLayout.Up(in panel);
+        UiButton.DrawLabel(f.SpriteBatch, f.Font, "▲", in up, UiButton.Resolve(in up, f.Mouse, pointerDown), UiMetrics.CaptionScale);
+        RectangleF down = TowerWindowLayout.Down(in panel);
+        UiButton.DrawLabel(f.SpriteBatch, f.Font, "▼", in down, UiButton.Resolve(in down, f.Mouse, pointerDown, this.Chosen > 1), UiMetrics.CaptionScale);
+        RectangleF best = TowerWindowLayout.Best(in panel);
+        string highest = view.HighestFloor == 0
+            ? GameText.Get("tower.window.none")
+            : _best.Get((view.HighestFloor, version), static k => GameText.Format("tower.window.best", TextArg.Ungrouped("floor", k.Value)));
+        UiText.DrawCenteredTruncatedText(f.SpriteBatch, f.Font, highest, in best, best.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+    }
+
+    private void DrawFloorText(in WindowFrame f, in RectangleF panel)
+    {
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        BitmapFont font = f.Font;
+        int version = GameText.Current.Version;
+        ColorRgba outline = UiPalette.TextOutline;
+        RectangleF title = TowerWindowLayout.Title(in panel);
+        string name = _title.Get((this.Chosen, version), static k => GameText.Format("tower.window.floor", TextArg.Ungrouped("floor", k.Floor)));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(title.X, title.Y), title.Width * 0.6f, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
+        if (TowerRules.IsBossFloor(this.Chosen))
+        {
+            RectangleF boss = new(title.X + (title.Width * 0.6f), title.Y, title.Width * 0.4f, title.Height);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.window.boss"), in boss, boss.Width, UiPalette.DangerText, outline, UiMetrics.BodyScale);
+        }
+
+        int level = TowerRules.LevelOf(this.Chosen);
+        int stage = _combat.Progression?.Current?.StagePower.GetEquivalentStage(_combat.LocalPlayerPower) ?? 1;
+        RectangleF line = TowerWindowLayout.Level(in panel);
+        string levels = _level.Get(
+            (this.Chosen, stage, version),
+            static k => GameText.Format("tower.window.level", TextArg.Ungrouped("level", TowerRules.LevelOf(k.Floor)), TextArg.Ungrouped("stage", k.Stage)));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, levels, new Vector2(line.X, line.Y), line.Width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        RectangleF word = TowerWindowLayout.Difficulty(in panel);
+        UiText.DrawTruncatedOutlinedString(
+            spriteBatch, font, GameText.Get(TowerText.DifficultyKey(level, stage)), new Vector2(word.X, word.Y), word.Width, TowerText.DifficultyColor(level, stage), outline,
+            UiMetrics.BodyScale);
+    }
+
+    private void DrawChestText(in WindowFrame f, in TowerView view, in RectangleF panel, in TowerChestPage page)
+    {
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        BitmapFont font = f.Font;
+        int version = GameText.Current.Version;
+        ColorRgba outline = UiPalette.TextOutline;
+        RectangleF time = TowerWindowLayout.Time(in panel);
+        string limit = _time.Get((view.FloorSeconds, version), static k => GameText.Format(
+            "tower.window.time", new TextArg("minutes", k.Seconds / 60), new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, limit, new Vector2(time.X, time.Y), time.Width, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+
+        RectangleF chest = TowerWindowLayout.Chest(in panel);
+        float x = chest.X + UiMetrics.CardInset;
+        float width = chest.Width - (UiMetrics.CardInset * 2f);
+        if (this.IsTaken(in view))
+        {
+            RectangleF middle = new(x, chest.Y, width, chest.Height);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.window.taken"), in middle, width, UiPalette.SuccessText, outline, UiMetrics.TitleScale);
+            return;
+        }
+
+        bool hasChest = page.ChestFloor == this.Chosen;
+        string heading = hasChest
+            ? GameText.Get("tower.window.chest")
+            : _drawnLine.Get((-page.ChestFloor, version), static k => GameText.Format("tower.window.next_chest", TextArg.Ungrouped("floor", -k.Value)));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, heading, new Vector2(x, chest.Y + 8f), width - 90f, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
+        float money = MoneyText.Measure(f.Skin, font, page.Gold);
+        Vector2 at = new(MathF.Floor(chest.Right - UiMetrics.CardInset - money), chest.Y + 16f);
+        MoneyText.DrawSign(spriteBatch, f.Skin, at, diamond: false);
+        MoneyText.DrawText(spriteBatch, f.Skin, font, page.Gold, at, diamond: false);
+
+        float drawnTop = 28f;
+        if (!page.Sure.IsEmpty)
+        {
             UiText.DrawTruncatedOutlinedString(
-                spriteBatch, font, title, new Vector2(row.X + UiMetrics.CardInset, MathF.Floor(row.Center.Y - (font.LineHeight * UiMetrics.BodyScale * 0.5f))),
-                line.X - row.X - UiMetrics.CardInset - UiMetrics.Space2, view.HighestFloor >= floor ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, UiMetrics.BodyScale);
-            _rewards[i].DrawText(in f);
-            Vector2 money = new(_rewards[i].End + UiMetrics.Space3, row.Center.Y);
-            MoneyText.DrawSign(spriteBatch, f.Skin, money, diamond: false);
-            MoneyText.DrawText(spriteBatch, f.Skin, font, rewards[i].Gold, money, diamond: false);
-
-            RectangleF claim = TowerWindowLayout.Claim(in row);
-            if ((view.ClaimedMask & (1 << i)) != 0)
-            {
-                UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.claimed"), in claim, claim.Width - 24f, UiPalette.SuccessText, outline, UiMetrics.CaptionScale);
-                continue;
-            }
-
-            string action = GameText.Get(view.HighestFloor >= floor ? "tower.claim" : "tower.locked");
-            UiButton.DrawLabel(spriteBatch, font, action, in claim, UiButton.Resolve(in claim, f.Mouse, pointerDown, CanClaim(in view, i)), UiMetrics.CaptionScale);
+                spriteBatch, font, GameText.Get("tower.window.sure"), new Vector2(x, chest.Y + 30f), width, UiPalette.DiamondText, outline, UiMetrics.CaptionScale);
+            drawnTop = 98f;
         }
 
-        string footer = view.Error == TowerError.None ? GameText.Get("tower.weekly") : ErrorText(view.Error);
-        UiText.DrawCenteredText(spriteBatch, font, footer, in status, view.Error == TowerError.None ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        string drawn = _sureLine.Get((page.Picks, version), static k => GameText.Format("tower.window.picks", TextArg.Ungrouped("count", k.Value)));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, drawn, new Vector2(x, chest.Y + drawnTop + 2f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
     }
 
-    private void DrawCard(in WindowFrame f, int rows)
+    private void DrawWaitingText(in WindowFrame f, in TowerView view, in RectangleF panel, bool pointerDown)
     {
-        for (int i = 0; i < rows; i++)
+        if (!view.HasWaiting)
         {
-            if (!_rewards[i].DrawCard(in f))
-            {
-                _rewards[i].HideCard();
-            }
+            return;
+        }
+
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        BitmapFont font = f.Font;
+        RectangleF waiting = TowerWindowLayout.Waiting(in panel);
+        float x = waiting.X + UiMetrics.CardInset;
+        UiText.DrawTruncatedOutlinedString(
+            spriteBatch, font, GameText.Get("tower.window.waiting"), new Vector2(x, waiting.Y + 10f), waiting.Width - 24f, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
+        float after = x + (WaitingCells * (ItemCell.Medium + ItemCell.Gap)) + UiMetrics.Space2;
+        int more = view.Waiting.Length - WaitingCells;
+        if (more > 0)
+        {
+            string text = _more.Get((more, GameText.Current.Version), static k => GameText.Format("tower.window.more", TextArg.Ungrouped("count", k.Value)));
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, text, new Vector2(after, waiting.Y + 38f), 40f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+        }
+
+        if (view.WaitingGold > 0)
+        {
+            Vector2 at = new(after, waiting.Y + 66f);
+            MoneyText.DrawSign(spriteBatch, f.Skin, at, diamond: false);
+            MoneyText.DrawText(spriteBatch, f.Skin, font, view.WaitingGold, at, diamond: false);
+        }
+
+        RectangleF claim = TowerWindowLayout.Claim(in panel);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("tower.window.take"), in claim, UiButton.Resolve(in claim, f.Mouse, pointerDown), UiMetrics.BodyScale);
+    }
+
+    private void DrawClimbText(in WindowFrame f, in TowerView view, in RectangleF panel, bool pointerDown)
+    {
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        BitmapFont font = f.Font;
+        int version = GameText.Current.Version;
+        bool open = TowerRules.CanStartAt(this.Chosen, view.HighestFloor);
+        RectangleF climb = TowerWindowLayout.Climb(in panel);
+        string label = open
+            ? _climb.Get((this.Chosen, version), static k => GameText.Format("tower.window.climb", TextArg.Ungrouped("floor", k.Value)))
+            : GameText.Get("tower.window.climb_off");
+        UiButton.DrawLabel(spriteBatch, font, label, in climb, UiButton.Resolve(in climb, f.Mouse, pointerDown, open));
+        RectangleF line = TowerWindowLayout.Reason(in panel);
+        string? reason = view.Error != TowerError.None ? GameText.Get(TowerText.ErrorKey(view.Error))
+            : open ? null
+            : (this.Chosen - 1) % TowerRules.ChestFloors != 0 ? GameText.Get("tower.window.not_start")
+            : _reason.Get((this.Chosen - 1, version), static k => GameText.Format("tower.window.locked", TextArg.Ungrouped("floor", k.Value)));
+        if (reason is not null)
+        {
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, reason, in line, line.Width, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 
-    private static string ErrorText(TowerError error) => GameText.Get(error switch
+    private void DrawCard(in WindowFrame f)
     {
-        TowerError.OutOfRange => "tower.error.out_of_range",
-        TowerError.Full => "tower.error.full",
-        TowerError.FloorLocked => "tower.error.floor_locked",
-        TowerError.NotReached => "tower.error.not_reached",
-        TowerError.AlreadyClaimed => "tower.error.already_claimed",
-        TowerError.InventoryFull => "tower.error.inventory_full",
-        TowerError.WalletCapReached => "tower.error.wallet_cap",
-        TowerError.BagFrozen => "tower.error.bag_frozen",
-        TowerError.Unavailable => "tower.error.unavailable",
-        TowerError.InvalidRequest or TowerError.None or _ => "tower.error.invalid",
-    });
+        for (int i = 0; i < _cellCount; i++)
+        {
+            RectangleF cell = _cells[i].Rect;
+            if (f.Mouse is { } point && cell.Contains(point))
+            {
+                ItemSlot slot = new(_cells[i].Id, _cells[i].Count);
+                _card.Render(f.CardSurface, in slot, in cell);
+                return;
+            }
+        }
+
+        _card.Hide();
+    }
+
+    private ItemCellState State(int index) => ItemCellState.OfStack(_inventory.Items.Rules, _cells[index].Id, _cells[index].Count);
 }

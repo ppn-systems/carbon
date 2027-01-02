@@ -44,7 +44,7 @@ internal sealed class WorldInteractionInput
         ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(traders);
         ArgumentNullException.ThrowIfNull(windows);
-        _keys = new InteractionKeys(session, session, interaction, windows);
+        _keys = new InteractionKeys(session, session, interaction, windows, session.Tower);
         _pointer = new PointerOverHud(session, hud);
         _building = new BuildGesture(session.Building, session, session, hud);
         _skills = new SkillCasting(session, session, session);

@@ -8,23 +8,29 @@ using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Activities.Rift;
 using Carbon.App.Hud.Activities.Tower;
+using Carbon.App.Hud.Banners;
+using Carbon.Contracts.Adventures.Towers;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.App.Hud.Elements.Trackers;
 
-/// <summary>The challenge tower run display at the top centre (ADR-095).</summary>
+/// <summary>The challenge tower run display at the top centre (ADR-225).</summary>
 public sealed class TowerRunElement : ElementView
 {
     private readonly HudSurface _surface;
     private readonly IWorldTerrainView _terrain;
     private readonly IWorldEconomyView _economy;
+    private readonly IWorldInventoryView _inventory;
 
-    internal TowerRunElement(HudSurface surface, IWorldTerrainView terrain, IWorldEconomyView economy)
+    internal TowerRunElement(HudSurface surface, IWorldTerrainView terrain, IWorldReadModel world)
     {
         _surface = surface;
         _terrain = terrain;
-        _economy = economy;
+        _economy = world;
+        _inventory = world;
     }
+
+    private readonly TowerFloorBanner _banner = new();
 
     private readonly TowerRunWidget _widget = new();
     private readonly LeaveConfirm _leave = new();
@@ -32,14 +38,27 @@ public sealed class TowerRunElement : ElementView
     internal override void DrawSkin(SpriteBatch spriteBatch, in ElementFrame f)
     {
         TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
-        TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
+        float top = _surface.TopStack.Instance;
+        TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.Fonts.Ui, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, top);
+        _banner.ReduceMotion = _surface.Settings.Display.ReduceMotion;
+        _banner.Follow(in run, f.AnimTime);
+        _banner.DrawSkin(spriteBatch, f.Skin, in run, _inventory, f.ViewportWidth, BannerTop(top));
+    }
+
+    internal override void DrawGeometry(in ElementFrame f)
+    {
+        TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
+        _banner.DrawGeometry(f.Geometry, in f, in run, _inventory, _surface.QualityInUse, BannerTop(_surface.TopStack.Instance));
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in ElementFrame f)
     {
         TowerView run = RunCardFold.IsFolded(_terrain) ? default : _economy.Tower.View;
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
+        _banner.DrawText(spriteBatch, in f, in run, _inventory, BannerTop(_surface.TopStack.Instance));
     }
+
+    private static float BannerTop(float runTop) => runTop + TowerRunWidget.PanelH + TowerFloorBanner.Gap;
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
@@ -50,13 +69,24 @@ public sealed class TowerRunElement : ElementView
             : PlateKind.None;
     }
 
-    /// <summary>Handles a click on the run display's Leave button; returns <see langword="true"/> when it took the click.</summary>
+    /// <summary>Handles a click on the run display's buttons; returns <see langword="true"/> when it took the click.</summary>
     public bool HandleTowerRunClick(IWorldTerrainView terrain, ITowerSession tower, Vector2 mousePos, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(terrain);
         ArgumentNullException.ThrowIfNull(tower);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !tower.View.IsRunning || RunCardFold.IsFolded(terrain) || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !tower.View.IsRunning || RunCardFold.IsFolded(terrain))
+        {
+            return false;
+        }
+
+        if (tower.View.Phase == TowerPhase.Break && TowerRunWidget.SkipButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
+        {
+            _ = tower.TryStartNextFloor();
+            return true;
+        }
+
+        if (!TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }
