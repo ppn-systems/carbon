@@ -17,7 +17,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>A codex part way through: some monsters hunted, some items found, and a crafted weapon chosen.</summary>
 internal static class CaptureCodexSample
 {
-    public static void Fill(IWorldReadModel world, CodexModalState state)
+    public static void Fill(IWorldReadModel world, CodexModalState state, uint biomes = 0b0000_0000_0110_1111U)
     {
         if (world is not MultiplayerSession session)
         {
@@ -65,7 +65,7 @@ internal static class CaptureCodexSample
         found.Add(sword);
         using CodexChangedEvent status = new()
         {
-            DiscoveredBiomeMask = 0b0000_0000_0110_1111U,
+            DiscoveredBiomeMask = biomes,
             Kills = [.. species.Zip(counted, static (id, kills) => new CodexKillWire { ArchetypeId = id, Kills = kills })],
             DiscoveredItemIds = [.. found],
             Drops = [.. owners.Zip(drops, static (owner, item) => new CodexDropWire { ArchetypeId = owner, ItemId = item })],
