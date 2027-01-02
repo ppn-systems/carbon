@@ -212,6 +212,23 @@ public sealed class PropHarvestServiceTests
     }
 
     [Fact]
+    public void Broke_TheSameRockTwice_PaysOnce()
+    {
+        Harness h = new();
+        (int tx, int ty, MapProp mineral) = h.FindDestructibleProp(category: PropCategory.Mineral);
+        MapProp rock = mineral with { Type = MapPropKind.GreatRock };
+        MapProp broken = rock with { Destructibility = rock.Destructibility.ApplyDamage(float.MaxValue) };
+        _ = h.Breaking.Broke(h.Player, tx, ty, in rock, in broken);
+        int lying = h.DroppedItemIds().Count;
+
+        _ = h.Breaking.Broke(h.Player, tx, ty, in broken, in broken);
+
+        h.GreatRocks.Opened.Should().ContainSingle();
+        h.DroppedItemIds().Should().HaveCount(lying);
+        h.ExperienceGrants.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Strike_UntilAGreatRockBreaks_ItPaysOnceAndNoSwingFindsIt()
     {
         CavernWorldGenerator caverns = new(Seed);

@@ -31,7 +31,7 @@ A trap takes a share of the victim's full health that grows with the zone tier, 
 
 ## Great rocks
 
-A great rock is a boulder two tiles wide that keeps a secret (ADR-228). All great rocks of a place look alike, in the colours of its mine. It lies among the ore where some of the plain boulders would have. It breaks with a pick of the tier its place asks, gives stone, and at that moment the server draws one thing more by the strength of the place (`treasure.json:greatRocks`): nothing, coal, ore, mana crystal, a rough gem, or a monster that comes out after a short pause. Where no monster can come, it gives the band's most common ore. A broken one stays broken.
+A great rock is a boulder two tiles wide that keeps a secret (ADR-228). All great rocks of a place look alike, in the colours of its mine. It lies among the ore where some of the plain boulders would have. It breaks with a pick of the tier its place asks, gives stone, and at that moment the server draws one thing more by the strength of the place (`treasure.json:greatRocks`): nothing, coal, ore, mana crystal, a rough gem, or a monster that comes out after a short pause. Where no monster can come, it gives the band's most common ore; in the strongest band silverthorn, gold and emberite tie at 16, and it gives gold. A monster called where the mine has unloaded or nobody is near does not come, and nothing falls instead. A broken one stays broken.
 
 ![A great rock on the floor of each kind of mine beside the hero and a boulder, whole, cracked and gone](../screenshots/465-rocks-that-keep-a-secret/great_rock.png)
 

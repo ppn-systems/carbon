@@ -11,7 +11,6 @@ using Carbon.Application.World.Props;
 using Carbon.Creatures;
 using Carbon.Economy.Treasure;
 using Carbon.Items.Containers;
-using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -28,7 +27,7 @@ internal sealed class GreatRocks(
     GroundLootService groundLoot,
     WorldSimulation simulation,
     CreatureSystems creatures,
-    float tileSize,
+    GreatRockPlaces places,
     ushort tickRate) : IGreatRocks
 {
     // Beside the stone, which lies at the middle of the tile.
@@ -55,7 +54,7 @@ internal sealed class GreatRocks(
         this.Leave(tileX, tileY, in content);
     }
 
-    /// <summary>Brings out the monsters whose pause has passed.</summary>
+    /// <summary>Brings out the monsters whose pause has passed; where nobody is left to meet one, the call is dropped.</summary>
     public void StepLocked()
     {
         for (int i = _calls.Count - 1; i >= 0; i--)
@@ -64,14 +63,17 @@ internal sealed class GreatRocks(
             if (call.DueTick <= clock.CurrentTick)
             {
                 _calls.RemoveAt(i);
-                this.BringOut(in call);
+                if (places.IsWatched(call.TileX, call.TileY))
+                {
+                    this.BringOut(in call);
+                }
             }
         }
     }
 
     private void BringOut(in GreatRockCall call)
     {
-        Span<Vector2> place = [TileSpace.Middle(call.TileX, call.TileY, tileSize)];
+        Span<Vector2> place = [places.Middle(call.TileX, call.TileY)];
         Span<Entity> called = stackalloc Entity[1];
         if (creatures.Spawner.CallPack(simulation, place, clock.CurrentTick, called) == 0)
         {
@@ -91,6 +93,6 @@ internal sealed class GreatRocks(
         }
 
         ItemSlot item = new(content.ItemId, content.Quantity);
-        groundLoot.Spawn(TileSpace.Middle(tileX, tileY, tileSize) + s_beside, in item, fromProp: true);
+        groundLoot.Spawn(places.Middle(tileX, tileY) + s_beside, in item, fromProp: true);
     }
 }
