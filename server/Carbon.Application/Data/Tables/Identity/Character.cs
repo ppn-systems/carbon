@@ -57,6 +57,10 @@ internal partial struct Character
     public long QuestProgress;
     public bool QuestHidden;
     public string QuestId;
+    public byte QuestFirstEmber;
+    public byte QuestConfession;
+    public byte QuestEmbers;
+    public byte QuestRootFire;
     public int ShrineDay;
     public string ShrineTiles;
     public string HomeWorld;

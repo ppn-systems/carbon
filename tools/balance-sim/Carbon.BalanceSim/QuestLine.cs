@@ -9,7 +9,7 @@ using Carbon.Progression.Quests;
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// The quest chain (ADR-107): each quest once, in order, spread between the level goals that hold it up. A tower or world
+/// The quest chain (ADR-107): each quest once, in order, at the level it is meant for (ADR-223). A tower or world
 /// boss goal waits for the deed; a rift quest is skipped, which pays nothing, as rifts are not played.
 /// </summary>
 internal sealed class QuestLine
@@ -21,7 +21,6 @@ internal sealed class QuestLine
     private readonly PowerIncome _power;
     private readonly Func<int> _towerCleared;
     private readonly Func<int> _worldBossKills;
-    private readonly int[] _dueLevel;
 
     public QuestLine(BalanceContent content, BalanceProfile profile, CharacterState state, PowerIncome power, Func<int> towerCleared, Func<int> worldBossKills)
     {
@@ -33,7 +32,6 @@ internal sealed class QuestLine
         _power = power;
         _towerCleared = towerCleared;
         _worldBossKills = worldBossKills;
-        _dueLevel = DueLevels(_chain);
     }
 
     /// <summary>Gets the quests done, the skipped ones with them.</summary>
@@ -43,7 +41,7 @@ internal sealed class QuestLine
     /// <param name="level">Current level.</param>
     public void Collect(int level)
     {
-        while (this.Completed < _chain.Count && _dueLevel[this.Completed] <= level)
+        while (this.Completed < _chain.Count && _chain[this.Completed].RecommendedLevel <= level)
         {
             QuestDefinition quest = _chain[this.Completed];
             if (quest.Kind == QuestGoalKind.RiftTier)
@@ -60,37 +58,6 @@ internal sealed class QuestLine
             this.Pay(quest);
             this.Completed++;
         }
-    }
-
-    private static int[] DueLevels(QuestCatalog chain)
-    {
-        int[] due = new int[chain.Count];
-        int fromIndex = -1;
-        int fromLevel = 1;
-        for (int i = 0; i < chain.Count; i++)
-        {
-            if (chain[i].Kind != QuestGoalKind.Realm)
-            {
-                continue;
-            }
-
-            int toLevel = Math.Max(fromLevel, chain[i].Count);
-            for (int q = fromIndex + 1; q <= i; q++)
-            {
-                due[q] = fromLevel + ((toLevel - fromLevel) * (q - fromIndex) / (i - fromIndex));
-            }
-
-            fromIndex = i;
-            fromLevel = toLevel;
-        }
-
-        // Past the last level goal nothing holds the chain up but its own deeds.
-        for (int q = fromIndex + 1; q < chain.Count; q++)
-        {
-            due[q] = fromLevel;
-        }
-
-        return due;
     }
 
     private bool IsMet(QuestDefinition quest)

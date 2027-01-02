@@ -103,7 +103,7 @@ internal sealed class PlayerRest(
             state.RestBedTileX = bedX;
             state.RestBedTileY = bedY;
             home.ClaimLocked(state, bedX, bedY);
-            deeds.RecordQuestDeed(state, PlayerDeed.Sleep, 0U);
+            deeds.RecordQuestDeed(state, PlayerDeed.Sleep, places.IsInnBed(bedX, bedY) ? QuestGoalRules.InnBed : 0U);
         }
         else
         {
