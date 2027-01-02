@@ -44,8 +44,8 @@ public sealed class CodexBestiaryRecordTests : IDisposable
     public void Dispose() => _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     [Theory]
-    [InlineData(CodexModalTab.Bestiary, "tab:0 tab:1 tab:2 tab:3 filter:0 filter:1 filter:2 filter:3 monster+ place+ drop close")]
-    [InlineData(CodexModalTab.Biomes, "tab:0 tab:1 tab:2 tab:3 biome+ monster+ close")]
+    [InlineData(CodexModalTab.Bestiary, "tab:0 tab:1 tab:2 tab:3 tab:4 filter:0 filter:1 filter:2 filter:3 monster+ place+ drop close")]
+    [InlineData(CodexModalTab.Biomes, "tab:0 tab:1 tab:2 tab:3 tab:4 biome+ monster+ close")]
     public void Tab_WalksThePage_InTheRecordedOrder(CodexModalTab tab, string recorded)
     {
         List<string> answers = [.. this.Stops(tab).Select(stop => this.Press(tab, stop))];

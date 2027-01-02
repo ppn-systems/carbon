@@ -109,8 +109,7 @@ internal sealed class CodexAtlasPage : ICodexPage
             RectangleF tile = layout.TileRect(i);
             bool known = CodexDiscovery.Biome(_combat, _codex, biome);
             string name = GameText.Get(CodexDiscovery.BiomeNameKey(_combat, _codex, biome));
-            float top = layout.PictureRect(i).Bottom + 2f;
-            RectangleF label = new(tile.X + 2f, top, tile.Width - 4f, tile.Bottom - 2f - top);
+            RectangleF label = layout.NameRect(i);
             bool cut = TwoLineText.Draw(spriteBatch, font, name, in label, known ? UiPalette.TextPrimary : UiPalette.TextMuted, centered: true);
             if (cut && Over(tile, frame.Mouse))
             {

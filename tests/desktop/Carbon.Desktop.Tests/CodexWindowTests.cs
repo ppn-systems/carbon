@@ -14,6 +14,7 @@ using Carbon.App.Hud.Codex;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Codex.Bestiary;
 using Carbon.App.Hud.Codex.Compendium;
+using Carbon.App.Hud.Codex.Places;
 using Carbon.App.Hud.ItemCells;
 using Carbon.App.Hud.ItemCells.Cards;
 using Carbon.App.Networking.Activities;
@@ -101,6 +102,7 @@ public sealed class CodexWindowTests : IDisposable
     [Theory]
     [InlineData(CodexModalTab.Bestiary)]
     [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Places)]
     [InlineData(CodexModalTab.Compendium)]
     [InlineData(CodexModalTab.Achievements)]
     public void Wheel_TowardsThePlayer_ShowsLaterRowsAndStopsAtBothEnds(CodexModalTab tab)
@@ -245,6 +247,7 @@ public sealed class CodexWindowTests : IDisposable
     [Theory]
     [InlineData(CodexModalTab.Bestiary)]
     [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Places)]
     [InlineData(CodexModalTab.Compendium)]
     [InlineData(CodexModalTab.Achievements)]
     public void HoveredRow_SteadyFrames_AllocateNothing(CodexModalTab tab)
@@ -256,6 +259,7 @@ public sealed class CodexWindowTests : IDisposable
         {
             CodexModalTab.Bestiary => new CodexBestiaryLayout(layout).Wall(Sized()).TryGet(0, 1, out _, out RectangleF cell) ? cell : default,
             CodexModalTab.Biomes => new CodexAtlasLayout(layout).TileRect(0),
+            CodexModalTab.Places => new CodexPlacesLayout(layout).Wall(Sized()).TryGet(0, 1, out _, out RectangleF place) ? place : default,
             CodexModalTab.Compendium => new CodexCompendiumLayout(layout).CellRect(0),
             CodexModalTab.Achievements or _ => new CodexAchievementsLayout(layout).GroupRect(0),
         });
@@ -300,6 +304,7 @@ public sealed class CodexWindowTests : IDisposable
     {
         CodexModalTab.Bestiary => state.BestiaryScroll,
         CodexModalTab.Biomes => state.AtlasScroll,
+        CodexModalTab.Places => state.PlaceScroll,
         CodexModalTab.Compendium => state.CompendiumScroll,
         CodexModalTab.Achievements or _ => state.AchievementScroll,
     };

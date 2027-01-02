@@ -25,10 +25,10 @@ internal readonly record struct CodexAtlasLayout(CodexModalLayout Modal)
     public RectangleF TileRect(int index)
     {
         RectangleF pane = this.Modal.LeftPane;
-        float width = MathF.Floor((pane.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space2 * (Columns - 1))) / Columns);
+        float width = MathF.Floor((pane.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space1 * (Columns - 1))) / Columns);
         float height = MathF.Min(TileHeight, MathF.Floor((pane.Height - UiMetrics.CardInset - GridTop - UiMetrics.CardInset - (UiMetrics.Space2 * 3f)) / 4f));
         return new RectangleF(
-            pane.X + UiMetrics.CardInset + (index % Columns * (width + UiMetrics.Space2)),
+            pane.X + UiMetrics.CardInset + (index % Columns * (width + UiMetrics.Space1)),
             pane.Y + UiMetrics.CardInset + GridTop + (index / Columns * (height + UiMetrics.Space2)),
             width,
             height);
@@ -46,6 +46,14 @@ internal readonly record struct CodexAtlasLayout(CodexModalLayout Modal)
     {
         RectangleF tile = this.TileRect(index);
         return new RectangleF(tile.X + 3f, tile.Y + 3f, tile.Width - 6f, MathF.Min(PictureHeight, tile.Height - 6f));
+    }
+
+    /// <summary>Gets the room of the land's name in the tile <paramref name="index"/>, under its picture.</summary>
+    public RectangleF NameRect(int index)
+    {
+        RectangleF tile = this.TileRect(index);
+        float top = this.PictureRect(index).Bottom + 2f;
+        return new RectangleF(tile.X + 1f, top, tile.Width - 2f, tile.Bottom - 2f - top);
     }
 
     public RectangleF NativesBounds

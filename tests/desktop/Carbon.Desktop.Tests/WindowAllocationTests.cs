@@ -171,6 +171,7 @@ public sealed class WindowAllocationTests : IDisposable
     [InlineData(CodexModalTab.Bestiary)]
     [InlineData(CodexModalTab.Compendium)]
     [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Places)]
     [InlineData(CodexModalTab.Achievements)]
     public void Codex_UnchangedFrames_AllocateNothing(CodexModalTab tab)
     {

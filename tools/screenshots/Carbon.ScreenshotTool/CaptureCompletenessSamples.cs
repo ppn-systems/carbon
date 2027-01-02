@@ -9,7 +9,10 @@ using Carbon.App.Abstractions.World.Economy.Trading;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Codex;
+using Carbon.App.Hud.Codex.Places;
 using Carbon.App.Hud.Composition;
+using Carbon.App.Hud.Minimap.Exploration;
+using Carbon.App.Hud.Minimap.Pins;
 using Carbon.App.Networking.Economy;
 using Carbon.App.Networking.Session;
 using Carbon.Contracts.Adventures.Codex;
@@ -22,7 +25,8 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// The fullest contents a window has to tell (prompt 240): <c>codex_boss</c> is a boss with twelve drops,
-/// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
+/// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_balloon</c>, <c>codex_mine</c>, <c>codex_outpost</c>,
+/// <c>codex_unseen</c> and <c>codex_longest</c> pages of the places, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
 /// cannot pay, and <c>sealed_chest</c> what a crypt chest says while its warden lives.
 /// </summary>
 internal static class CaptureCompletenessSamples
@@ -60,6 +64,21 @@ internal static class CaptureCompletenessSamples
                 CaptureCodexSample.Fill(world, hud.CodexWindow.State);
                 hud.CodexWindow.State.ActiveTab = CodexModalTab.Biomes;
                 return true;
+            case "codex_balloon":
+                OpenPlace(hud, world, "balloon");
+                return true;
+            case "codex_mine":
+                OpenPlace(hud, world, "frost_mine");
+                return true;
+            case "codex_outpost":
+                OpenPlace(hud, world, "gnoll_camp");
+                return true;
+            case "codex_unseen":
+                OpenPlace(hud, world, "lighthouse");
+                return true;
+            case "codex_longest":
+                OpenPlace(hud, world, Longest());
+                return true;
             case "codex_recipe":
                 hud.Input.OpenCodexModal();
                 hud.CodexWindow.State.ActiveTab = CodexModalTab.Compendium;
@@ -75,6 +94,25 @@ internal static class CaptureCompletenessSamples
             default:
                 return false;
         }
+    }
+
+    // The places tab on one place, with a village and a balloon already on the explored map.
+    private static void OpenPlace(HudOverlay hud, IWorldReadModel world, string id)
+    {
+        hud.Input.OpenCodexModal();
+        CaptureCodexSample.Fill(world, hud.CodexWindow.State);
+        ExploredChunks explored = hud.Map.Exploration.Map.Chunks;
+        _ = explored.Mark(3, 3, MapLandmarkKind.RiverVillage);
+        _ = explored.Mark(40, 3, MapLandmarkKind.Balloon);
+        hud.CodexWindow.State.ActiveTab = CodexModalTab.Places;
+        hud.CodexWindow.State.SelectedPlaceIndex = Array.FindIndex(CodexPlaces.All, place => place.Id == id);
+    }
+
+    // The place with the most letters to its words in the language shown.
+    private static string Longest()
+    {
+        string[] parts = ["about", "where", "do", "get", "beware"];
+        return CodexPlaces.All.MaxBy(place => parts.Sum(part => GameText.Format(place.Key + "." + part, place.Numbers).Length))!.Id;
     }
 
     // The overlord hunted often with all it can drop seen, and every item of the catalogue found.

@@ -165,6 +165,10 @@ The window about the hero shows the hero. Left card: the name across it, the bus
 
 ## The codex
 
+- **Five tabs:** bestiary, biomes, places, compendium, achievements. Everything on the biome and place pages can be read from the start; only what was seen is bright.
+- **Biomes.** Each cell is a small picture of the land (`CodexBiomeScenes`: its ground and one or two of its own plants or rocks; water and sky grow none) over its name, dimmed until entered. The page says in a few lines what the land is like and what to mind, over those who live there.
+- **Places.** Every built place in a wall of pictures (`CodexPlaces`, one row each), named by the cell's tip, all on screen at once. The page has the picture, the name, how many the explored map holds where it keeps that very kind (dimmed at none), what the place is, and short lines for where, what to do, what one gets and what to beware of. A line with no words is left out. Numbers come from the rules the client has. A text too long for the page scrolls with the wheel, and with the keyboard by Left, Right, Home and End.
+- **Pictures** are drawn by `CodexScenePainter` from the art of the things themselves, fitted into their box.
 - **A wall of creatures.** The bestiary is cells (`CreatureCell.Width` by `CreatureCell.Height`), in `CodexBestiaryLayout.WallColumns` columns, scrolled by whole rows: the figure standing still, the kills at the lower right, the star of a boss at the upper right, the ember bar on the chosen one. The atlas shows who lives in a land with the same cells.
 - **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
 - **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.

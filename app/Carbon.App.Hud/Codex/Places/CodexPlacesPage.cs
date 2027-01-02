@@ -134,7 +134,10 @@ internal sealed class CodexPlacesPage : ICodexPage, IFocusSlider
     {
         CodexPlacesLayout layout = new(modal);
         layout.Wall(state.PlaceScroll).Fit(CodexPlaces.All.Length);
-        _ = (modal.RightPane.Contains(point) ? state.PlaceTextScroll : state.PlaceScroll).Step(rows);
+
+        // The wheel moves what it is over: the text when it overflows, else the wall.
+        ScrollRange range = modal.RightPane.Contains(point) && state.PlaceTextScroll.IsScrollable ? state.PlaceTextScroll : state.PlaceScroll;
+        _ = range.Step(rows);
     }
 
     public void Drag(Vector2 point, bool down, in CodexModalLayout modal, CodexModalState state)
