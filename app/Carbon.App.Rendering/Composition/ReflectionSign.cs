@@ -31,10 +31,13 @@ internal static class ReflectionSign
     public const float Late = 0.9f;
 
     // How strong it shows, how far its colours go to the crystal's, how tall and how narrow it stands in the crystal.
-    private const float Strength = 0.15f;
+    private const float Strength = 0.225f;
     private const float Tint = 0.75f;
     private const float Tall = 20f;
     private const float Narrow = 0.8f;
+
+    // How high the eyes are, as a share of the figure.
+    private const float Visor = 0.83f;
 
     // A piece of the art that reaches higher than this, in design units, stands behind the figure.
     private const float FrontHeight = 16f;
@@ -44,6 +47,7 @@ internal static class ReflectionSign
     private const float Turned = 1.2f;
 
     private static readonly ColorRgba s_crystal = new(0x8C, 0x6C, 0xD8, 0xFF);
+    private static readonly ColorRgba s_visor = new(0xF0, 0xEA, 0xFF, 0xC8);
 
     /// <summary>Draws the figure in a crystal, and the front of the crystal over it.</summary>
     public static void Draw(
@@ -84,6 +88,17 @@ internal static class ReflectionSign
             equipment: WornLoadout.Of(views.Inventory, (ushort)held.ItemId, held.UpgradeLevel, 0), art: art,
             opacity: Strength * shown, extraStretch: new Vector2(Narrow, 1f));
         batch.EndVeil(mark, float.MinValue, float.MaxValue, s_crystal, Tint);
+
+        // The clearest of it is the visor; a figure seen from behind shows none.
+        Direction8 way = DirectionExtensions.FromVector(looks);
+        if (way is not (Direction8.North or Direction8.NorthEast or Direction8.NorthWest))
+        {
+            float aside = way is Direction8.East or Direction8.SouthEast ? 2f : way is Direction8.West or Direction8.SouthWest ? -2f : 0f;
+            Vector2 eyes = foot + (new Vector2(aside * Narrow, -Tall * Visor) * stance.Scale);
+            batch.FillRectangle(
+                new RectangleF(eyes.X - (2.5f * stance.Scale), eyes.Y, 5f * stance.Scale, 1.5f * stance.Scale),
+                new ColorRgba(s_visor.R, s_visor.G, s_visor.B, (byte)(s_visor.A * shown)));
+        }
 
         DrawFront(batch, in crystal, in stance);
     }
