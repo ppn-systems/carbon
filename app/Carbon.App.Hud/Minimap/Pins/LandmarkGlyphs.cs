@@ -185,6 +185,21 @@ internal static class LandmarkGlyphs
         ".@@@@@@@@@@.",
     ];
 
+    // The Root Fire in its stone bowl.
+    private static readonly string[] s_keeperLair =
+    [
+        ".....@@.....",
+        "....@+@.....",
+        "....@++@@...",
+        "...@%++%@...",
+        "..@%+++%%@..",
+        "..@%=++=%@..",
+        ".@@@@@@@@@@.",
+        ".@^^^^^^--@.",
+        "..@@^^--@@..",
+        "....@@@@....",
+    ];
+
     // A war banner on its pole, torn at the fly: somebody holds the ground.
     private static readonly string[] s_outpostHeld =
     [
@@ -378,6 +393,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.HotSpring => new(s_hotSpring, new(new ColorRgba(255, 232, 204, 255), new ColorRgba(84, 190, 196, 255), new ColorRgba(150, 222, 220, 255), new ColorRgba(150, 156, 170, 255), new ColorRgba(150, 156, 170, 255))),
         MapLandmarkKind.Shipwreck => new(s_shipwreck, new(new ColorRgba(236, 204, 150, 255), new ColorRgba(172, 114, 66, 255), new ColorRgba(112, 72, 46, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255))),
         MapLandmarkKind.SunkenTemple => new(s_sunkenTemple, new(new ColorRgba(214, 248, 232, 255), new ColorRgba(128, 196, 178, 255), new ColorRgba(78, 134, 130, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255))),
+        MapLandmarkKind.KeeperLair => new(s_keeperLair, new(new ColorRgba(255, 244, 180, 255), new ColorRgba(255, 140, 40, 255), new ColorRgba(200, 50, 30, 255), new ColorRgba(150, 130, 140, 255), new ColorRgba(90, 76, 90, 255))),
         MapLandmarkKind.None or _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No sign is drawn for this place."),
     };
 

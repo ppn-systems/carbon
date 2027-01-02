@@ -2655,7 +2655,8 @@
         { "item": "rough_gem", "weight": 30, "min": 2, "max": 4, "minLevel": 1 },
         { "item": "small_health_potion", "weight": 22, "min": 2, "max": 4, "minLevel": 1 },
         { "item": "forge_ward_scroll", "weight": 20, "min": 1, "max": 2, "minLevel": 1 },
-        { "item": "lucky_spin_ticket", "weight": 12, "min": 1, "max": 1, "minLevel": 1 }
+        { "item": "lucky_spin_ticket", "weight": 12, "min": 1, "max": 1, "minLevel": 1 },
+        { "item": "warden_sigil", "weight": 10, "min": 1, "max": 1, "minLevel": 1 }
       ]
     }
   ]

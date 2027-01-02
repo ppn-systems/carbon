@@ -59,4 +59,7 @@ public enum MapLandmarkKind : byte
 
     /// <summary>A temple under the sea, marked once seen (ADR-211 D7).</summary>
     SunkenTemple = 18,
+
+    /// <summary>The lair of the keeper of the Root Fire, once the keeper was seen.</summary>
+    KeeperLair = 19,
 }

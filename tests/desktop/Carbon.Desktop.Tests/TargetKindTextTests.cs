@@ -31,7 +31,7 @@ public sealed class TargetKindTextTests
         string[] keys = [.. Targets().Select(static t => t.Key).Distinct(StringComparer.Ordinal)];
         Span<char> scratch = stackalloc char[128];
 
-        keys.Should().HaveCount(62, "45 monsters and 17 villagers of the art catalog");
+        keys.Should().HaveCount(63, "46 monsters and 17 villagers of the art catalog");
         List<string> wrong = [];
         foreach (string key in keys)
         {

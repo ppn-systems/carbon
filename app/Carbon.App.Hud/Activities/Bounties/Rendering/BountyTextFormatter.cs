@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Globalization;
+using Carbon.Creatures.Definitions;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.App.Abstractions.World.Activities.Runs;
@@ -59,8 +60,9 @@ internal static class BountyTextFormatter
                 new TextArg("target", target),
                 new TextArg("cur", contract.CurrentCount),
                 new TextArg("req", contract.RequiredCount)),
+            // A keeper is not met by chance, so its poster says where it lives.
             BountyObjectiveKind.KillBossOrElite => cache.Format(
-                "bounty.obj.boss",
+                contract.TargetId == RootFireKeeper.ArchetypeId ? "bounty.obj.keeper" : "bounty.obj.boss",
                 new TextArg("target", target),
                 new TextArg("cur", contract.CurrentCount),
                 new TextArg("req", contract.RequiredCount)),

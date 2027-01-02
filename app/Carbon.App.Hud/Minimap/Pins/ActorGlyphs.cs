@@ -102,6 +102,7 @@ internal static class ActorGlyphs
             case MinimapIconKind.HotSpring:
             case MinimapIconKind.Shipwreck:
             case MinimapIconKind.SunkenTemple:
+            case MinimapIconKind.KeeperLair:
             default:
                 // Every icon that is no figure is the sign of a place.
                 LandmarkGlyphs.Draw(batch, position, MapSign.PlaceOf(kind), MathF.Round(scale));

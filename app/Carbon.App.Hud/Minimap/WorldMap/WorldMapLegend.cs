@@ -45,6 +45,7 @@ internal static class WorldMapLegend
         Place("world_map.legend_hotspring", MapLandmarkKind.HotSpring),
         Place("world_map.legend_shipwreck", MapLandmarkKind.Shipwreck),
         Place("world_map.legend_sunken_temple", MapLandmarkKind.SunkenTemple),
+        Place("world_map.legend_keeper_lair", MapLandmarkKind.KeeperLair),
     ];
 
     /// <summary>Gets how many rows the card has.</summary>

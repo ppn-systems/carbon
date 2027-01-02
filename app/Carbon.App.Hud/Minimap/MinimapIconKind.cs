@@ -67,4 +67,7 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A temple under the sea (ADR-211).</summary>
     SunkenTemple,
+
+    /// <summary>The lair of the keeper of the Root Fire.</summary>
+    KeeperLair,
 }

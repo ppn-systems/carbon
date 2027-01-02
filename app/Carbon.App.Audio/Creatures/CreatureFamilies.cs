@@ -10,8 +10,8 @@ internal static class CreatureFamilies
     {
         // wild_slime, slime_king, piranha_slime, drift_jelly
         101 or 109 or 111 or 112 => CreatureFamily.Slime,
-        // rock_golem, glacial_titan, moss_warden, elder_rootwarden
-        102 or 116 or 119 or 126 => CreatureFamily.Stone,
+        // rock_golem, glacial_titan, moss_warden, elder_rootwarden, root_fire_keeper
+        102 or 116 or 119 or 126 or 154 => CreatureFamily.Stone,
         // frost_wolf, abyss_eel, abyss_leviathan, thornback_boar, bog_lurker, shade_panther,
         // cinder_salamander, plains_stalker_hound, sand_wyrm, tundra_yeti, tidecaller_hydra
         103 or 113 or 114 or 118 or 120 or 122 or 124 or 131 or 135 or 136 or 139 => CreatureFamily.Beast,

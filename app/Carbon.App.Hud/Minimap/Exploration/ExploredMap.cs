@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Minimap.Markers;
 using Carbon.App.VectorArt;
 using Carbon.Maps.Streaming;
@@ -173,6 +175,15 @@ public sealed class ExploredMap
 
         this.Chunks.Record(world, art, playerWorldPos, exploreRadiusChunks, maxChunksToBake);
         if (MotherlodeSightings.Look(world, playerWorldPos, this.Chunks))
+        {
+            _changes.Explored();
+        }
+    }
+
+    /// <summary>Marks the lair of a keeper the player sees among <paramref name="entities"/>.</summary>
+    public void SightKeeper(IReadOnlyList<RemoteEntityView> entities, float tileSize)
+    {
+        if (KeeperSightings.Look(entities, tileSize, this.Chunks))
         {
             _changes.Explored();
         }

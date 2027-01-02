@@ -130,7 +130,7 @@ public static class ItemSources
         ["tomato"] = [new(ItemSourceKind.Farming, "tomato", "found.farming")],
         ["torn_net"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
         ["warchief_banner"] = [new(ItemSourceKind.Monster, "gnoll_warchief", "monster.gnoll_warchief.name")],
-        ["warden_sigil"] = [new(ItemSourceKind.Monster, "crypt_warden", "monster.crypt_warden.name")],
+        ["warden_sigil"] = [new(ItemSourceKind.Monster, "crypt_warden", "monster.crypt_warden.name"), new(ItemSourceKind.Monster, "root_fire_keeper", "monster.root_fire_keeper.name")],
         ["wheat"] = [new(ItemSourceKind.Farming, "wheat", "found.farming"), new(ItemSourceKind.Trader, "provisioner", "found.trader.provisioner")],
         ["wild_mushroom"] = [new(ItemSourceKind.Prop, "mushroomCluster", "found.prop.mushroom_clusters"), new(ItemSourceKind.Prop, "toxicSporeVent", "found.prop.spore_vents")],
         ["wolf_fang"] = [new(ItemSourceKind.Monster, "frost_wolf", "monster.frost_wolf.name")],

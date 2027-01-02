@@ -112,6 +112,7 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.HotSpring:
             case MapMarkKind.Shipwreck:
             case MapMarkKind.SunkenTemple:
+            case MapMarkKind.KeeperLair:
             default:
                 // Every other mark is a place's, whose kind is the mark's variant.
                 LandmarkGlyphs.Draw(batch, at, (MapLandmarkKind)mark.Variant, LandmarkGlyphs.WorldMapCell);

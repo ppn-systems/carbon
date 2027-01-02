@@ -32,6 +32,7 @@ internal readonly record struct MapSign(MapMarkKind Mark, MinimapIconKind Icon, 
         MapLandmarkKind.HotSpring => new(MapMarkKind.HotSpring, MinimapIconKind.HotSpring, "world_map.landmark_hotspring"),
         MapLandmarkKind.Shipwreck => new(MapMarkKind.Shipwreck, MinimapIconKind.Shipwreck, "world_map.landmark_shipwreck"),
         MapLandmarkKind.SunkenTemple => new(MapMarkKind.SunkenTemple, MinimapIconKind.SunkenTemple, "world_map.landmark_sunken_temple"),
+        MapLandmarkKind.KeeperLair => new(MapMarkKind.KeeperLair, MinimapIconKind.KeeperLair, "world_map.landmark_keeper_lair"),
         MapLandmarkKind.None or _ => throw new ArgumentOutOfRangeException(nameof(place), place, "No sign is described for this place."),
     };
 

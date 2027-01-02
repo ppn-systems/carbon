@@ -98,7 +98,9 @@ public sealed class MapSignRecordTests : IDisposable
             "Shipwreck: Village 196 3214364c7b3e9cd5",
             "Shipwreck rim: Village 196 3214364c7b3e9cd5",
             "SunkenTemple: Village 244 2a8869bf3b9cfc11",
-            "SunkenTemple rim: Village 244 2a8869bf3b9cfc11");
+            "SunkenTemple rim: Village 244 2a8869bf3b9cfc11",
+            "KeeperLair: Village 136 742beeac2660d86d",
+            "KeeperLair rim: Village 136 742beeac2660d86d");
     }
 
     [Fact]
@@ -146,6 +148,7 @@ public sealed class MapSignRecordTests : IDisposable
             "HotSpring 16: 152 491a0d74b7a2b531",
             "Shipwreck 17: 196 203a8a5900df9f7d",
             "SunkenTemple 18: 244 4d782cd9b9374e89",
+            "KeeperLair 19: 136 393f52a7fe1ab3e5",
             "Party 0: 92 701582988a298fd5",
             "Boss 0: 176 f2df957e1f33e7c5",
             "Quest 0: 21 855087eea81e573e",
@@ -166,8 +169,8 @@ public sealed class MapSignRecordTests : IDisposable
 
         WorldMapLegend.DrawGlyphs(geometry.Batch, in layout);
 
-        Picture(geometry).Should().Be("3289 f08dded1de07b058");
-        WorldMapLayout.LegendRowCount.Should().Be(24);
+        Picture(geometry).Should().Be("3425 24f066a7cc16f6d0");
+        WorldMapLayout.LegendRowCount.Should().Be(25);
     }
 
     [Fact]
@@ -204,7 +207,8 @@ public sealed class MapSignRecordTests : IDisposable
             "Lighthouse: lasting True, world_map.landmark_lighthouse, minimap Lighthouse Village, map Lighthouse 14x11",
             "HotSpring: lasting True, world_map.landmark_hotspring, minimap HotSpring Village, map HotSpring 14x9",
             "Shipwreck: lasting True, world_map.landmark_shipwreck, minimap Shipwreck Village, map Shipwreck 14x11",
-            "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11");
+            "SunkenTemple: lasting True, world_map.landmark_sunken_temple, minimap SunkenTemple Village, map SunkenTemple 14x11",
+            "KeeperLair: lasting True, world_map.landmark_keeper_lair, minimap KeeperLair Village, map KeeperLair 12x10");
     }
 
     [Fact]
@@ -235,6 +239,7 @@ public sealed class MapSignRecordTests : IDisposable
         ],
         MapMarkKind.Village => [(byte)MapLandmarkKind.RiverVillage, (byte)MapLandmarkKind.DesertVillage, (byte)MapLandmarkKind.SnowVillage, (byte)MapLandmarkKind.SwampVillage],
         MapMarkKind.Shrine => [(byte)MapLandmarkKind.MountainShrine],
+        MapMarkKind.KeeperLair => [(byte)MapLandmarkKind.KeeperLair],
         MapMarkKind.CaveEntrance => [(byte)MapLandmarkKind.CaveEntrance],
         MapMarkKind.CaveExit => [(byte)MapLandmarkKind.CaveExit],
 

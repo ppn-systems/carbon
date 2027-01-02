@@ -50,6 +50,9 @@ internal static class CodexPlaces
             BiomeKind.FrozenTundra, CodexStamp.Of(StructureKind.HotSpring, 0f, 0f), CodexStamp.Of(StructureKind.SpringLantern, 3.2f, 0.4f))),
         Seen("shipwreck", MapLandmarkKind.Shipwreck, new(BiomeKind.DeepOcean, CodexStamp.Of(StructureKind.Shipwreck, 0f, 0f))),
         Seen("sunken_temple", MapLandmarkKind.SunkenTemple, new(BiomeKind.DeepOcean, CodexStamp.Of(StructureKind.SunkenTemple, 0f, 0f))),
+        Seen("keeper_lair", MapLandmarkKind.KeeperLair, new(
+            BiomeKind.SeaOfFire, CodexStamp.Of(MapPropKind.BasaltPillar, 0f, 0.4f), CodexStamp.Of(MapPropKind.SoulBrazier, 1.6f, 1.4f),
+            CodexStamp.Of(MapPropKind.BasaltPillar, 3f, 0.4f))),
         new("challenge_tower", new(
             BiomeKind.SkyAbyss, CodexStamp.Of(StructureKind.StoneWall, 0f, 0f), CodexStamp.Of(StructureKind.StoneWall, 2f, 0f),
             CodexStamp.Person(TowerKeeper, 1.5f, 1.8f)))

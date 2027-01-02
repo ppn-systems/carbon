@@ -31,6 +31,7 @@ internal enum MapMarkKind : byte
 
     /// <summary>A temple under the sea (ADR-211).</summary>
     SunkenTemple,
+    KeeperLair,
     Party,
     Boss,
     Quest,

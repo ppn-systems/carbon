@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Creatures.Definitions;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Combat;
@@ -13,9 +14,6 @@ namespace Carbon.Application.World.Deeds;
 /// <summary>Turns what players do into achievement progress (ADR-108 D2). Nothing done in a rift or in creative mode counts.</summary>
 internal sealed class AchievementRecorder : IStoryEnd
 {
-    /// <summary>The keeper of the Root Fire, as <c>monsters.json</c> numbers it.</summary>
-    public const uint KeeperArchetype = 154U;
-
     private readonly bool _isRiftWorld;
     private readonly Late<AchievementLedger> _ledger;
 
@@ -73,7 +71,7 @@ internal sealed class AchievementRecorder : IStoryEnd
             achievements.Add(state.SourceCharacter.Id, counted, amount);
         }
 
-        if (deed == AchievementDeed.MonsterKilled && subject == KeeperArchetype)
+        if (deed == AchievementDeed.MonsterKilled && subject == RootFireKeeper.ArchetypeId)
         {
             achievements.Add(state.SourceCharacter.Id, AchievementCounter.KeepersSlain, amount);
         }

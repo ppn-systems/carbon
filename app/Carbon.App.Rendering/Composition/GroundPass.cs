@@ -33,6 +33,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 {
     private readonly GroundMarkerRenderer _markers = new();
     private readonly SlowEffectTrail _slowTrail = new();
+    private readonly BurningGroundMarks _burning = new();
     private float _trailTime;
 
     /// <summary>The sun shadow of a tree, from the trunk's foot, as long as its crown is high.</summary>
@@ -134,6 +135,10 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 
         // The squares of arrivals and phases that lie flat, over the shadows.
         spectacle.DrawGround(batch);
+
+        // What still burns lies under the zones of the blows that are coming.
+        _burning.Update(views.Terrain.RemoteEntities, own.Combat.Monsters.Current, frame.Dt);
+        _burning.Draw(batch, animTime, feel.ReduceMotion);
 
         // Zones after every shadow and marker, so none of them hides where a blow reaches.
         for (int i = 0; i < remotes.Count; i++)

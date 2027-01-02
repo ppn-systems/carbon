@@ -45,6 +45,7 @@ internal sealed class WorldExplorationTracker
 
         this.Map.BindWorld(terrain.WorldSeed, profile.ActiveCharacterName, terrain.WorldId);
         this.Map.RecordAroundPlayer(terrain.ChunkWorld, art, terrain.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
+        this.Map.SightKeeper(terrain.RemoteEntities, terrain.ChunkWorld.TileSize);
         this.FollowDeath(profile, terrain, death);
 
         if (this.Map.Way.CheckArrival(terrain.LocalPlayerInterpolatedPosition, terrain.ChunkWorld.TileSize, 5f, out string arrivedLabel))

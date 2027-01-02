@@ -40,6 +40,14 @@ Each boss also has one signature item of its own ([economy.md](economy.md#boss-s
 
 A land boss never rises inside what players built: before each rise its lair is asked again, takes another place of its area when the old one is taken, and waits when there is none.
 
+The **keeper of the Root Fire** lairs under the ground (`spawning.json:underworld.bossLair`), one to a wide stretch of
+the underworld, in the hub of a cave cell that has no way up and stands far from every shaft
+([`UnderworldLairs`](../../engine/Carbon.Maps/Underworld/UnderworldLairs.cs)). The server looks for a lair with its
+terrain workers, never on the tick. It rises ten levels above the ground around it. Each of its blows is raised long
+enough to step out of; its spells leave the ground burning for some seconds, wider once it is wounded, and near death it
+strikes harder still. Your map marks the lair once you have seen the keeper, and the codex has a page for the keeper and
+one for the lair.
+
 When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](../world/travel-and-shrines.md)).
 
 Some ground species also appear on a schedule for everyone to fight ([world-boss.md](world-boss.md)).

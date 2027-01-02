@@ -19072,10 +19072,8 @@
             "armBack": {
               "rotDeg": 13.0
             },
-            "legLeft": {},
-            "legRight": {
-              "dy": -6.0
-            },
+            "legLeft": {"dx": 2.6},
+            "legRight": {"dy": -6.0, "dx": -2.6},
             "aura": {
               "scaleX": 0.0,
               "scaleY": 0.0
@@ -19144,10 +19142,8 @@
             "armBack": {
               "rotDeg": -13.0
             },
-            "legLeft": {
-              "dy": -6.0
-            },
-            "legRight": {},
+            "legLeft": {"dy": -6.0, "dx": -2.6},
+            "legRight": {"dx": 2.6},
             "aura": {
               "scaleX": 0.0,
               "scaleY": 0.0
@@ -19216,10 +19212,8 @@
             "armBack": {
               "rotDeg": 13.0
             },
-            "legLeft": {},
-            "legRight": {
-              "dy": -6.0
-            },
+            "legLeft": {"dx": 2.6},
+            "legRight": {"dy": -6.0, "dx": -2.6},
             "aura": {
               "scaleX": 0.0,
               "scaleY": 0.0
