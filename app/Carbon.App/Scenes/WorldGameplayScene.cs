@@ -124,6 +124,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     /// <summary>Gets the HUD's window state (tests).</summary>
     internal HudState HudState => _hudState;
 
+    /// <summary>Gets the dread of the hero, once the scene has loaded.</summary>
+    internal IHeroDread? HeroDread => _dread;
+
     internal HudOverlay? HudOverlay => _hudOverlay;
 
     /// <summary>Gets the buttons over the world (tests).</summary>

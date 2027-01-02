@@ -21,7 +21,7 @@ namespace Carbon.App.Gameplay.Underworld;
 /// Reads what the dread of the underworld goes by, once a frame, and answers what is to be shown and heard of it. It
 /// only reads the session: nothing of the world changes, and nothing is sent. Allocation-free.
 /// </summary>
-internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, uint chance)
+internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, uint chance) : IHeroDread
 {
     // In tiles: others this near are company, a monster this near is a fight.
     private const float CompanyTiles = 14f;
@@ -48,6 +48,9 @@ internal sealed class DreadWatch(IWorldTerrainView terrain, IWorldCombatView com
     private float _fight;
     private float _sinceAscent;
     private float _ascentTiles = float.PositiveInfinity;
+
+    /// <inheritdoc/>
+    public Dread Current => _dread;
 
     /// <summary>Gets what is shown and heard of the dread now.</summary>
     public DreadView View { get; private set; }

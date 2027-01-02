@@ -160,6 +160,7 @@ public sealed class DreadDrawingTests
         window.Bytes.Should().Be(0, $"the dread is watched every frame ({window})");
         watch.View.Below.Should().BeTrue();
         watch.View.Level.Should().BeGreaterThan(0f);
+        watch.Current.Level.Should().Be(watch.View.Level, "there is one dread");
     }
 
     private static ChunkWorld2D Underworld()
