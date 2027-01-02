@@ -25,6 +25,7 @@ public sealed class WorldClockPoolTests
         ThreadPool.GetMaxThreads(out int maxWorkers, out int maxPorts);
         int workers = Environment.ProcessorCount;
         using ManualResetEventSlim release = new();
+        using CountdownEvent left = new(workers);
         using CancellationTokenSource stop = new();
         CountingLoop world = new();
         WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, stop.Cancel, flushEveryTicks: int.MaxValue);
@@ -35,7 +36,14 @@ public sealed class WorldClockPoolTests
             ThreadPool.SetMaxThreads(workers, maxPorts).Should().BeTrue();
             for (int i = 0; i < workers; i++)
             {
-                _ = ThreadPool.UnsafeQueueUserWorkItem(static gate => gate.Wait(TimeSpan.FromSeconds(60)), release, preferLocal: false);
+                _ = ThreadPool.UnsafeQueueUserWorkItem(
+                    static gates =>
+                    {
+                        _ = gates.release.Wait(TimeSpan.FromSeconds(60));
+                        _ = gates.left.Signal();
+                    },
+                    (release, left),
+                    preferLocal: false);
             }
 
             SpinWait.SpinUntil(
@@ -58,7 +66,8 @@ public sealed class WorldClockPoolTests
             _ = ThreadPool.SetMinThreads(minWorkers, minPorts);
         }
 
-        run!.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue("the run ends once stopped");
+        left.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue("the pool's threads are given back");
+        SpinWait.SpinUntil(() => run!.IsCompleted, TimeSpan.FromSeconds(30)).Should().BeTrue("the run ends once stopped");
     }
 
     private sealed class CountingLoop : IWorldSimulationLoop
