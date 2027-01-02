@@ -124,7 +124,7 @@ internal static class SceneCheck
         "map_pins" or "map_far" or "map_panned" or "map_own" => state.Windows.Current is WorldMapWindow,
         "forge" or "gems" or "combine" => state.Windows.Current is ForgeWindow,
         "waystone_near" => state.Windows.Current is WaystoneWindow,
-        "map_legend" => state.Windows.Current is WorldMapWindow { Map.ShowLegend: true },
+        "map_legend" or "map_ruins" => state.Windows.Current is WorldMapWindow { Map.ShowLegend: true },
         "skill_master" => state.Windows.Current is SkillMasterWindow,
         "build" or "build_station" or "build_furniture" => state.BuildPalette.IsOpen,
         "festival" => state.Windows.Current is FestivalWindow,

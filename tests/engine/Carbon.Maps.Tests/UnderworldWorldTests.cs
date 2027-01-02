@@ -227,6 +227,12 @@ public sealed class UnderworldWorldTests
                     world.Cells.HasCell(cellX, cellY).Should().BeTrue(
                         "the chunk {0},{1} is about to load, and its cell was asked for a step ago", centre + Radius, y);
                     crossed++;
+                    foreach (UnderworldYardSites ruins in world.Places.Cast<UnderworldYardSites>())
+                    {
+                        (int ruinX, int ruinY) = ruins.Grid.CellOfTile((centre + Radius) * Chunk2D.Size, y * Chunk2D.Size);
+                        ruins.HasCell(ruinX, ruinY).Should().BeTrue(
+                            "the ground of chunk {0},{1} asks for the {2} of cell {3},{4}", centre + Radius, y, ruins.Kind, ruinX, ruinY);
+                    }
                 }
             }
 
