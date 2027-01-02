@@ -12,6 +12,8 @@ It keeps just outside the light the player carries, and never steps into the lig
 
 Struck, it fights like any creature, and flees when little of it is left.
 
+![One hunt in four moments: following beyond the light, the light sinking, the sign, the leap](../screenshots/479-the-one-that-follows/gloam_stalker_hunt.png)
+
 ## What it looks like
 
 Almost as dark as the ground, with two eyes that shine in the dark and light nothing. Once struck it is seen whole.

@@ -28,7 +28,8 @@ namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The gloam stalker (ADR-231): on the ground of each region beside the hero, in the dark with its eyes and lit when struck
-/// (<c>gloam_stalker.bmp</c>), and its clips before any light (<c>gloam_stalker_poses.bmp</c>).
+/// (<c>gloam_stalker.bmp</c>), its clips before any light (<c>gloam_stalker_poses.bmp</c>), and the four moments of one hunt
+/// (<c>gloam_stalker_hunt.bmp</c>).
 /// </summary>
 internal sealed class GloamStalkerSheet : IShowcaseSheet
 {
@@ -37,6 +38,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
     private const float Zoom = 3f;
     private const float PoseZoom = 2.4f;
     private const float LanternRadius = 150f;
+    private const float SunkShare = 0.45f;
     private const int PoseColumns = 8;
 
     private static readonly (string Name, BiomeKind Region)[] s_regions =
@@ -56,6 +58,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
 
         this.DrawRegions(surface, rig);
         this.DrawPoses(surface, rig);
+        this.DrawHunt(surface, rig);
     }
 
     private void DrawRegions(SheetSurface surface, CompiledVectorRig rig)
@@ -88,7 +91,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
                 VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.West, "idle", 0.4f, isNormalized: false, overlays: RigOverlay.HostileEyes);
                 surface.Geometry.End();
 
-                Light(surface, glows, projection, in view, s_regions[row].Region, heroFoot - new Vector2(0f, 20f));
+                Light(surface, glows, projection, in view, s_regions[row].Region, heroFoot - new Vector2(0f, 20f), LanternRadius);
 
                 // What is painted after the lighting: the eyes, and for a moment after a blow the whole of it.
                 surface.Geometry.Begin(projection);
@@ -120,9 +123,65 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
         surface.Save("gloam_stalker.bmp");
     }
 
+    // Following, the light sinking, the sign and the leap, each on the same ground beside the same hero.
+    private void DrawHunt(SheetSurface surface, CompiledVectorRig rig)
+    {
+        (string Label, float Reach, float Radius, string Clip, float Time, bool Normalized)[] moments =
+        [
+            ("1. FOLLOWING: JUST BEYOND THE LIGHT", 146f, LanternRadius, "walk", 0.3f, false),
+            ("2. THE LIGHT SINKS", 112f, LanternRadius * SunkShare, "walk", 0.9f, false),
+            ("3. THE SIGN: IT RISES AND HOLDS", 100f, LanternRadius * SunkShare, "attack_leap", 0.5f, true),
+            ("4. THE LEAP", 34f, LanternRadius * SunkShare, "attack_leap", 0.68f, true),
+        ];
+        UnderworldWorldGenerator generator = new(1337UL, 0.0008f, TileSize);
+        ChunkWorld2D below = new(generator, tileSize: TileSize);
+        using ChunkTerrainRenderer terrain = new(surface.Device, surface.Art);
+        using Texture2D glows = WorldLightingPass.CreateGlowTexture(surface.Device);
+        HeroFigures hero = new(surface);
+        surface.Clear(new Vector4(0f, 0f, 0f, 1f));
+        int panelWidth = surface.Width / 2;
+        int panelHeight = surface.Height / 2;
+        Vector2 size = new Vector2(panelWidth - 4, panelHeight - 4) / Zoom;
+        Vector2 corner = UnderworldBeastsSheet.OpenGround(generator, below, BiomeKind.CrystalForest, size);
+        for (int i = 0; i < moments.Length; i++)
+        {
+            (string _, float reach, float radius, string clip, float time, bool normalized) = moments[i];
+            surface.Device.SetViewport(
+                (i % 2 * panelWidth) + 2, surface.Height - (((i / 2) + 1) * panelHeight) + 2, (uint)(panelWidth - 4), (uint)(panelHeight - 4));
+            RectangleF view = new(corner.X, corner.Y, size.X, size.Y);
+            UndergroundSheet.Render(terrain, below, in view);
+            Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(view.X, view.X + view.Width, view.Y + view.Height, view.Y, -1f, 1f);
+            Vector2 heroFoot = corner + new Vector2(size.X * 0.22f, size.Y * 0.72f);
+            Vector2 foot = heroFoot + new Vector2(reach, 0f);
+
+            surface.Geometry.MinLineThickness = HeroFigures.ArtPixel;
+            surface.Geometry.Begin(projection);
+            hero.Draw(hero.Look(0, 1, 1), heroFoot, Direction8.East, default);
+            VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.West, clip, time, normalized, overlays: RigOverlay.HostileEyes);
+            surface.Geometry.End();
+
+            Light(surface, glows, projection, in view, BiomeKind.CrystalForest, heroFoot - new Vector2(0f, 20f), radius);
+
+            surface.Geometry.Begin(projection);
+            VectorRigRenderer.DrawEyes(surface.Geometry, rig, foot, Direction8.West, clip, time, normalized);
+            surface.Geometry.End();
+            surface.Geometry.MinLineThickness = 0f;
+        }
+
+        surface.Device.SetViewport(0, 0, (uint)surface.Width, (uint)surface.Height);
+        surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        for (int i = 0; i < moments.Length; i++)
+        {
+            surface.Label(moments[i].Label, new Vector2((i % 2 * panelWidth) + 8f, (i / 2 * panelHeight) + 6f), SheetColours.Gold, 0.7f);
+        }
+
+        surface.Sprites.End();
+        surface.Save("gloam_stalker_hunt.bmp");
+    }
+
     // The dark of the region and the hero's lantern, as the Low preset adds them.
     private static void Light(
-        SheetSurface surface, Texture2D glows, Matrix4x4 projection, in RectangleF view, BiomeKind region, Vector2 lantern)
+        SheetSurface surface, Texture2D glows, Matrix4x4 projection, in RectangleF view, BiomeKind region, Vector2 lantern, float radius)
     {
         Vector3 ambient = SkyLightRule.For(new SkyConditions(
             WorldKind.Dungeon, 12f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 0f, false, 0f, false,
@@ -132,7 +191,7 @@ internal sealed class GloamStalkerSheet : IShowcaseSheet
         AmbientWash.Draw(surface.Geometry, ambient, in bounds);
         surface.Geometry.End();
 
-        List<PointLight> lights = [new PointLight(lantern, LanternRadius, new ColorRgba(255, 214, 150), 0.75f)];
+        List<PointLight> lights = [new PointLight(lantern, radius, new ColorRgba(255, 214, 150), 0.75f)];
         surface.Sprites.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: projection);
         LampQuads.Draw(surface.Sprites, glows, lights, 1f);
         surface.Sprites.End();
