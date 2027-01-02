@@ -89,6 +89,9 @@ internal static class AudioCueIds
     public const string CraftDone = "craft_done";
     public const string SmeltDone = "smelt_done";
     public const string HarvestBreak = "harvest_break";
+
+    /// <summary>A great rock splitting (ADR-228 D1).</summary>
+    public const string RockSplit = "rock_split";
     public const string LootItem = "loot_item";
     public const string LootGold = "loot_gold";
     public const string LootDiamond = "loot_diamond";

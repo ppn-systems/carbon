@@ -522,6 +522,29 @@ public sealed class AudioSettingsAndDirectorTests
         backend.VoicesStarted.Should().Be(bitten + 1, "one snap");
     }
 
+    [Theory]
+    [InlineData(MapPropKind.GreatRock, 1)]
+    [InlineData(MapPropKind.Boulder, 0)]
+    public void Director_ARockThatBreaks_SplitsWithItsOwnSound_OnlyWhenItIsAGreatRock(MapPropKind kind, int heard)
+    {
+        // A catalogue of the split alone, so that nothing else a breaking rock plays is heard.
+        JsonNode cues = JsonNode.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")))!;
+        cues["cues"] = new JsonArray(cues["cues"]!.AsArray().Single(node => node!["id"]!.GetValue<string>() == AudioCueIds.RockSplit)!.DeepClone());
+#pragma warning disable CA2000 // GameAudio owns the engine, which disposes backend.
+        SpyAudioBackend backend = new();
+        using GameAudio audio = GameAudio.FromEngine(
+            new AudioEngine(backend, AudioCatalog.Parse(cues.ToJsonString()), new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        WorldSoundDirector director = new(audio);
+
+        director.OnPropImpact(
+            new PropImpactEvent(2, 3, new Vector2(80f, 112f), kind, PropCategory.Mineral, 10f, 0f, 100f, 2, IsDestroyed: true, WasTierBlocked: false),
+            isLocalStrike: true);
+
+        backend.VoicesStarted.Should().Be(heard);
+    }
+
     private sealed class SpyAudioBackend : IAudioBackend
     {
         private int _nextClipId = 1;
