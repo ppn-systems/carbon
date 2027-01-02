@@ -16,15 +16,15 @@ internal sealed class TowerFates(TowerRuns runs, TowerRunEnds ends, TowerClimber
     {
         climbers.Restore(victim);
         victim.HasPendingAttack = false;
-        if (runs.Find(victim.SourceCharacter.Id) is { PendingEnd: TowerEndReason.None, IsFarewell: false } run)
+        if (runs.Find(victim.SourceCharacter.Id) is { PendingEnd: TowerEndReason.None } run)
         {
             run.PendingEnd = TowerEndReason.Died;
         }
     }
 
-    /// <summary>Whether the climber's run is won or over and they only wait to be moved: nothing hurts them any more.</summary>
+    /// <summary>Whether the climber's run is over and they only wait to be moved: nothing hurts them any more.</summary>
     public bool IsLeavingTowerLocked(PlayerState victim) =>
-        runs.Find(victim.SourceCharacter.Id) is not { } run || run.PendingEnd != TowerEndReason.None || run.IsFarewell;
+        runs.Find(victim.SourceCharacter.Id) is not { } run || run.PendingEnd != TowerEndReason.None;
 
     /// <summary>Gives up the run of a climber who is moved out by another route.</summary>
     public void AbandonTowerRunLocked(Guid characterId)

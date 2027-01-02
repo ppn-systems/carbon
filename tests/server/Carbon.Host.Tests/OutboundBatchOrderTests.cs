@@ -17,7 +17,7 @@ public sealed class OutboundBatchOrderTests
 {
     private static readonly string[] s_order =
     [
-        "SendEntityEnteredViewEvent", "SendSkillCastEvent", "SendPlayerActedEvent", "SendCombatHitEvent", "SendEntityLeftViewEvent",
+        "SendEntityEnteredViewEvent", "SendSkillCastEvent", "SendPlayerActedEvent", "SendChargeLitEvent", "SendCombatHitEvent", "SendEntityLeftViewEvent",
         "SendEntityDeltaBatchEvent", "SendInventorySlotChangedEvent", "SendTreasureChangedEvent", "SendDefenceChangedEvent", "SendQuestChangedEvent",
         "SendFishingChangedEvent", "SendFishFightStartedEvent", "SendAnglerSeenEvent", "SendRiftChangedEvent", "SendTowerChangedEvent", "SendWorldBossChangedEvent",
         "SendSeasonChangedEvent", "SendShrineChangedEvent", "SendSoakChangedEvent", "SendLightningWarningEvent", "SendItemDurabilityAlertEvent", "SendPropChanged",

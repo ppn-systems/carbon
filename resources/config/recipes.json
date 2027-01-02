@@ -6051,6 +6051,81 @@
       ]
     },
     {
+      "id": 291,
+      "code": "small_charge",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "coal",
+          "qty": 4
+        },
+        {
+          "item": "bone_dust",
+          "qty": 2
+        },
+        {
+          "item": "plant_fiber",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "small_charge",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 292,
+      "code": "iron_charge",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "coal",
+          "qty": 8
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 1
+        },
+        {
+          "item": "bone_dust",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "iron_charge",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 293,
+      "code": "ember_charge",
+      "station": "alchemy",
+      "ingredients": [
+        {
+          "item": "coal",
+          "qty": 6
+        },
+        {
+          "item": "ember_shard",
+          "qty": 3
+        },
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_charge",
+          "qty": 2
+        }
+      ]
+    },
+    {
       "id": 272,
       "code": "socket_drill",
       "station": "forge",

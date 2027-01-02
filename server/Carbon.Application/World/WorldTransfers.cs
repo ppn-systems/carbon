@@ -99,6 +99,16 @@ internal sealed class WorldTransfers : IWorldJourneys
         CharacterWrite write;
         lock (_sessions.Gate)
         {
+            // Asked again under the gate: whoever stepped away while it was waited for stays where they are.
+            if (journey.PortalTile is { } held)
+            {
+                OpStatus refusal = this.CheckPassage(connectionId, source, target, held, out caveSite, out way);
+                if (refusal != OpStatus.Ok)
+                {
+                    return WorldTransferOutcome.Failed(refusal);
+                }
+            }
+
             if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, purpose == WorldTransferPurpose.Operator, refuseDead)
                 || snapshot is null)
             {

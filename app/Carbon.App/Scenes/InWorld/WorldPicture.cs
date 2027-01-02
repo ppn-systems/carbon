@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Gameplay.Duels;
+using Carbon.App.Gameplay.Interaction;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Rendering.Camera;
@@ -12,9 +14,8 @@ using Carbon.App.Rendering.Common;
 using Carbon.App.Rendering.Composition;
 using Carbon.App.Rendering.Composition.Passes;
 using Carbon.App.Rendering.Overlays;
+using Carbon.App.Rendering.World;
 using Carbon.App.Rendering.World.Frame;
-using Carbon.App.Gameplay.Duels;
-using Carbon.App.Gameplay.Interaction;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -67,11 +68,12 @@ internal sealed class WorldPicture
     /// <param name="dt">Seconds of the frame.</param>
     /// <param name="mouseScreen">The mouse, in window pixels.</param>
     /// <param name="mouseWorld">The mouse, in the world.</param>
-    public void Draw(SceneContext context, SpriteBatch spriteBatch, float dt, Vector2 mouseScreen, Vector2 mouseWorld)
+    /// <param name="charge">The charge to show on the aimed tile.</param>
+    public void Draw(SceneContext context, SpriteBatch spriteBatch, float dt, Vector2 mouseScreen, Vector2 mouseWorld, ChargeAim charge)
     {
         HudState state = _hud.State;
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
-        this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, mouseWorld);
+        this.DrawWorld(context, spriteBatch, state.IsWorldHeld ? 0f : frameDt, new AimInput(mouseWorld, state.BuildPalette, charge));
         _hud.Surface.QualityInUse = _world.Quality;
 
         // No prompt while down: there is nothing the hero can do.
@@ -102,7 +104,7 @@ internal sealed class WorldPicture
         return new OverlayText(_hud.Fonts, _hud.NumberFonts, _hud.UiScale.Scale, display.ShowCombatNumbers, display.ShowRealmTitles);
     }
 
-    private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, Vector2 mouseWorld)
+    private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, AimInput aim)
     {
         DisplaySettings display = _hud.Settings.Display;
         _world.EnsureWorldBound(_readModel);
@@ -116,7 +118,7 @@ internal sealed class WorldPicture
             _rig,
             new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _world.TimeScale),
             spriteBatch,
-            new AimInput(mouseWorld, _hud.State.BuildPalette),
+            aim,
             this.WorldText(context, display));
     }
 }

@@ -11,7 +11,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
 | `GameAudio` | `app/Carbon.App.Audio` | One per process: settings, window focus, output device, UI hover/click. |
 | `WorldSoundDirector` | same | Keeps the order in which the voices speak in a frame, and the frame before. |
-| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
+| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `FireworkVoice`, `ChargeVoice`, `CraftVoice`, `PasserVoice`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
 | `SightMemory`, `SightedRound` | same | Who is in sight, just come or gone, and one look at them shown to each voice that speaks of them. |
 | `WorldSoundProbe` | `app/Carbon.App/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
@@ -71,6 +71,7 @@ The buses are Master, Music, SFX, Ambience and UI.
 | Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
 | Footsteps | `step_grass/sand/stone/snow/water/wood`, `hoof_soft/hard`, `step_heavy`, `wing_beat`, each but the last two with an `_other` cue | See [Steps](#steps) and [Others nearby](#others-nearby). The floor tile is used first, then the biome; water when wading. |
 | Riding and boats | `mount_call`, `mount_call_other`, `boat_wash`, `boat_wash_other` | See [Animals and boats](#animals-and-boats). |
+| Charges | `charge_fuse`, `charge_fuse_long`, `charge_blast` | A charge is lit (the long fuse for a long-burning one), and it goes off where it lies. One first seen with its fuse well under way is not heard to start, one first seen long after its blast not at all. |
 | Festival | `firework_rise`, `firework_burst` | A firework is lit, and `FireworkView.RiseSeconds` later it bursts where the picture does. One already in the sky when it is first seen only bursts. |
 | Goods | `craft_done`, `smelt_done` | The goods of a craft the hero asked for arrive in the bag within `CraftWatch.PatienceSeconds` (a refusal brings none); the open furnace gives a further piece, not more often than `CraftVoice.SecondsBetweenPieces`. |
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |

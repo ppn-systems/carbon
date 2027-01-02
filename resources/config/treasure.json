@@ -30,6 +30,50 @@
     "mapChance": 0.15
   },
   "motherlode": { "shareVeins": 3, "regrowHours": 20 },
+  "greatRocks": {
+    "warningSeconds": 0.8,
+    "bands": [
+      {
+        "minTier": 0,
+        "fallback": { "item": "copper_ore", "quantity": 4 },
+        "contents": [
+          { "weight": 37 },
+          { "weight": 20, "item": "coal", "quantity": 6 },
+          { "weight": 18, "item": "copper_ore", "quantity": 4 },
+          { "weight": 12, "item": "iron_ore", "quantity": 4 },
+          { "weight": 4, "item": "mana_crystal", "quantity": 2 },
+          { "weight": 4, "item": "rough_gem", "quantity": 1 },
+          { "weight": 5, "monster": true }
+        ]
+      },
+      {
+        "minTier": 1,
+        "fallback": { "item": "iron_ore", "quantity": 4 },
+        "contents": [
+          { "weight": 32 },
+          { "weight": 20, "item": "iron_ore", "quantity": 4 },
+          { "weight": 16, "item": "silverthorn_ore", "quantity": 4 },
+          { "weight": 12, "item": "gold_ore", "quantity": 4 },
+          { "weight": 7, "item": "mana_crystal", "quantity": 3 },
+          { "weight": 7, "item": "rough_gem", "quantity": 1 },
+          { "weight": 6, "monster": true }
+        ]
+      },
+      {
+        "minTier": 3,
+        "fallback": { "item": "gold_ore", "quantity": 4 },
+        "contents": [
+          { "weight": 28 },
+          { "weight": 16, "item": "silverthorn_ore", "quantity": 4 },
+          { "weight": 16, "item": "gold_ore", "quantity": 4 },
+          { "weight": 16, "item": "emberite_ore", "quantity": 4 },
+          { "weight": 7, "item": "mana_crystal", "quantity": 4 },
+          { "weight": 9, "item": "rough_gem", "quantity": 1 },
+          { "weight": 8, "monster": true }
+        ]
+      }
+    ]
+  },
   "fishingMapChance": 0.0012,
   "maps": [
     {

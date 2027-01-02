@@ -54,16 +54,27 @@ internal sealed class TowerEntryService
             : refused;
 
     /// <summary>Starts a run on <paramref name="floor"/>.</summary>
-    public async ValueTask<TowerStatusSnapshot> EnterAsync(ulong connectionId, ulong npcNetworkId, byte floor) =>
+    public async ValueTask<TowerStatusSnapshot> EnterAsync(ulong connectionId, ulong npcNetworkId, ushort floor) =>
         this.TryAtKeeper(connectionId, npcNetworkId, out TowerKeeperService keeper, out Guid characterId, out TowerStatusSnapshot refused)
             ? await this.StartAsync(keeper, connectionId, characterId, floor).ConfigureAwait(false)
             : refused;
 
-    /// <summary>Claims the reward of a milestone floor.</summary>
-    public async ValueTask<TowerStatusSnapshot> ClaimAsync(ulong connectionId, ulong npcNetworkId, byte floor) =>
+    /// <summary>Takes what waits at the keeper.</summary>
+    public async ValueTask<TowerStatusSnapshot> ClaimAsync(ulong connectionId, ulong npcNetworkId) =>
         this.TryAtKeeper(connectionId, npcNetworkId, out TowerKeeperService keeper, out _, out TowerStatusSnapshot refused)
-            ? await keeper.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor).ConfigureAwait(false)
+            ? await keeper.ClaimTowerRewardAsync(connectionId, npcNetworkId).ConfigureAwait(false)
             : refused;
+
+    /// <summary>Ends the rest before the next floor.</summary>
+    public TowerStatusSnapshot StartNextFloor(ulong connectionId)
+    {
+        TowerError error = this.IsInTower(_journeys.WorldIdOf(connectionId))
+            ? _tower.TryStartNextFloor(connectionId)
+            : TowerError.InvalidRequest;
+        return error == TowerError.None
+            ? new TowerStatusSnapshot(OpStatus.Ok, TowerError.None, IsReply: true, TowerPhase.Break, TowerEndReason.None, 0, 0, 0)
+            : TowerStatusSnapshot.Refused(OpStatus.Invalid, error);
+    }
 
     /// <summary>Takes the player out of its run.</summary>
     public TowerStatusSnapshot Leave(ulong connectionId) =>
@@ -96,7 +107,7 @@ internal sealed class TowerEntryService
         TowerKeeperService keeper,
         ulong connectionId,
         Guid characterId,
-        byte floor)
+        ushort floor)
     {
         TowerStatusSnapshot progress = await keeper.QueryTowerAsync(characterId).ConfigureAwait(false);
         if (progress.Status != OpStatus.Ok)

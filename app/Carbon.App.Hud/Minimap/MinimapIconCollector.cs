@@ -14,7 +14,6 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
-using Carbon.Maps.Underworld;
 
 namespace Carbon.App.Hud.Minimap;
 

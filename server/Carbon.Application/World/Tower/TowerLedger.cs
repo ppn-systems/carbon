@@ -1,34 +1,47 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Core.Persistence;
+using Carbon.Economy.Tower;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Tower;
 
 /// <summary>
-/// Each climber's progress in the tower, one book for the server: what is stored, and the best floors that were cleared
-/// and wait to be. Its gate is a leaf.
+/// Each climber's progress in the tower, one book for the server: what is stored, and the floors that were passed and wait
+/// to be. Storing a floor is what pays it, once (ADR-225 D4). Its gate is a leaf.
 /// </summary>
 internal sealed class TowerLedger
 {
     private readonly TowerStore _store;
     private readonly Lock _gate = new();
     private readonly ChangedRows<int> _unsaved;
+    private TowerTable? _table;
 
     public TowerLedger(TowerStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         _unsaved = new ChangedRows<int>(_gate);
+        this.Write = (characterId, held) => _store.HoldAsync(characterId, held);
     }
 
-    /// <summary>Notes a cleared floor; the next save stores it.</summary>
+    /// <summary>Gets or sets who hands a floor's pay to the climber, once it is stored. Only the tower world has one.</summary>
+    public Func<Guid, TowerPaidFloor, Task>? Paid { get; set; }
+
+    /// <summary>Gets or sets how what waits is written back; a test holds or fails the write here.</summary>
+    public Func<Guid, TowerProgressRecord, Task> Write { get; set; }
+
+    /// <summary>Gives the ledger the tower its floors pay from.</summary>
+    public void Use(TowerTable? table) => _table = table;
+
+    /// <summary>Notes a passed floor; the next save stores and pays it.</summary>
     public void NoteTowerBest(Guid characterId, int floor)
     {
         lock (_gate)
@@ -49,13 +62,45 @@ internal sealed class TowerLedger
         return row with { HighestFloor = Math.Max(row.HighestFloor, unsaved) };
     }
 
-    /// <summary>Stores every floor that waits; one that fails is logged and tried again by the next call.</summary>
+    /// <summary>
+    /// Stores every floor that waits and hands out what it newly pays; one that fails is logged and tried again by the
+    /// next call. A stored floor whose answer was lost pays nothing the second time: its pay waits at the keeper.
+    /// </summary>
     public Task SaveTowerBestAsync(ILogger logger, CancellationToken ct) =>
-        _unsaved.SaveAsync(_store.SaveHighestFloorAsync, ex => logger.StoreFailed(ex, "Tower progress"), ct);
+        _unsaved.SaveAsync(this.StoreAsync, ex => logger.StoreFailed(ex, "Tower progress"), ct);
 
-    /// <summary>Marks a week's milestone claimed; false when it already is.</summary>
-    public Task<bool> TryClaimAsync(Guid characterId, int week, int milestoneBit) => _store.TryClaimAsync(characterId, week, milestoneBit);
+    /// <summary>Takes up to <paramref name="most"/>, or everything, out of what waits.</summary>
+    public Task<TowerProgressRecord> TakeWaitingAsync(Guid characterId, TowerProgressRecord? most = null) =>
+        _store.TakeWaitingAsync(characterId, most);
 
-    /// <summary>Gives a claim back that was not paid.</summary>
-    public Task ReleaseClaimAsync(Guid characterId, int week, int milestoneBit) => _store.ReleaseClaimAsync(characterId, week, milestoneBit);
+    /// <summary>Puts back what could not be handed over.</summary>
+    public Task HoldAsync(Guid characterId, TowerProgressRecord held) => this.Write(characterId, held);
+
+    private async Task StoreAsync(Guid characterId, int floor, CancellationToken ct)
+    {
+        IReadOnlyList<TowerPaidFloor> paid = await _store.PassAsync(characterId, floor, this.PayOf, ct).ConfigureAwait(false);
+        if (this.Paid is not { } hand)
+        {
+            return;
+        }
+
+        // Not awaited: the hand-over waits for a tick, and a save must not (a stopping world has none left).
+        foreach (TowerPaidFloor one in paid)
+        {
+            _ = hand(characterId, one);
+        }
+    }
+
+    private TowerProgressRecord PayOf(Guid characterId, int floor)
+    {
+        TowerTable table = _table ?? throw new InvalidOperationException("The tower ledger has no tower to pay from.");
+        TowerPay pay = table.PayOf(floor);
+        TowerHolding[] items = new TowerHolding[pay.Items.Count];
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = new TowerHolding(pay.Items[i].ItemId, pay.Items[i].Count);
+        }
+
+        return new TowerProgressRecord(0, pay.Gold, items);
+    }
 }

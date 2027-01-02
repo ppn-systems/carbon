@@ -15,6 +15,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 
@@ -36,7 +37,8 @@ internal sealed class AimPass(LoadedArt art)
     {
         _ghost.BeginFrame();
         _sites.BeginFrame(construction);
-        if (aim.HasTile && !_ghost.TryDraw(batch, inventory, construction, frame.Chunks, art.Library, (aim.TileX, aim.TileY), palette))
+        // Neither a ghost nor an outline tells what is behind a standing cracked wall (ADR-228 D11).
+        if (aim.HasTile && !HiddenChambers.Hides(frame.Chunks, aim.TileX, aim.TileY) && !_ghost.TryDraw(batch, inventory, construction, frame.Chunks, art.Library, (aim.TileX, aim.TileY), palette))
         {
             Highlight(batch, inventory, frame.Chunks, aim.TileX, aim.TileY);
         }

@@ -7,6 +7,7 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Caverns.Hidden;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 
@@ -36,6 +37,12 @@ internal sealed class CreativePickPress(
 
     private void Pick(int tileX, int tileY)
     {
+        // What is behind a standing cracked wall is not under the cursor (ADR-228 D11).
+        if (HiddenChambers.Hides(terrain.ChunkWorld, tileX, tileY))
+        {
+            return;
+        }
+
         if (terrain.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
             !structure.IsDestroyed &&
             structure.Type != StructureKind.None)

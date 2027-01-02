@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
+using Carbon.Economy.Bags;
 using Carbon.Economy.Chests;
 using Carbon.Economy.Config;
 using Carbon.Economy.Crafting;
@@ -84,6 +85,9 @@ public sealed class GameEconomy
     /// <summary>Gets the server-only loot of village chests, or <see langword="null"/> when no <c>village_chests.json</c> was loaded.</summary>
     public VillageChestTable? VillageChests { get; private init; }
 
+    /// <summary>Gets the server-only contents of the bags (<c>item_bags.json</c>).</summary>
+    public required ItemBagTable Bags { get; init; }
+
     /// <summary>Gets the server-only challenge tower table, or <see langword="null"/> when no <c>tower.json</c> was loaded.</summary>
     public TowerTable? Tower { get; private init; }
 
@@ -110,7 +114,7 @@ public sealed class GameEconomy
 
     /// <summary>
     /// Builds the economy from the documents <paramref name="document"/> gives. Items, recipes, economy, crafting fees,
-    /// loot, enhancement and repair must be there; the shipped copy stands in for enchantments, the Lucky Wheel, item sets
+    /// loot, enhancement, repair and, with a bag among the items, the bags must be there; the shipped copy stands in for enchantments, the Lucky Wheel, item sets
     /// and gems; every other one is left out of the economy when there is none.
     /// </summary>
     /// <param name="document">Gives the text of a document by its file name, or <see langword="null"/> when there is none.</param>
@@ -127,6 +131,7 @@ public sealed class GameEconomy
         TraderCatalog? traders = document(TraderCatalog.FileName) is { } tradersJson ? TraderCatalog.LoadFromJson(tradersJson, items, config) : null;
         return new GameEconomy(rules, config, craftingFees, loot, traders)
         {
+            Bags = ItemBagTable.LoadFromJson(document(ItemBagTable.FileName), items),
             LuckyWheelOdds = document(LuckyWheelOddsTable.FileName) is { } odds ? LuckyWheelOddsTable.LoadFromJson(odds, rules.LuckyWheel) : null,
             Fishing = document(FishingTable.FileName) is { } fishing ? FishingTable.LoadFromJson(fishing, items) : null,
             Treasure = document(TreasureTable.FileName) is { } treasure ? TreasureTable.LoadFromJson(treasure, items) : null,
