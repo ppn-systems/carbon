@@ -1,0 +1,787 @@
+{
+  "schemaVersion": 2,
+  "propType": 68,
+  "id": "cracked_wall",
+  "displayName": "Cracked Wall",
+  "designRadius": 18,
+  "hasCanopy": false,
+  "allowMirror": false,
+  "isWoody": false,
+  "isIcy": false,
+  "rareLastVariantChance": 0,
+  "light": {
+    "offsetX": 0,
+    "offsetY": 4,
+    "radius": 80,
+    "color": "#D9C7A0",
+    "intensity": 0.5,
+    "rareOnly": false
+  },
+  "paletteVariants": [
+    {
+      "stoneDeep": "#3B4250",
+      "stoneShade": "#525B6B",
+      "stone": "#737E8F",
+      "stoneHi": "#A9B4C4",
+      "seam": "#D7DEE8",
+      "accent": "#557F52",
+      "accentHi": "#7FA66B",
+      "ore": "#737E8F"
+    },
+    {
+      "stoneDeep": "#46596F",
+      "stoneShade": "#61788F",
+      "stone": "#8CA3B8",
+      "stoneHi": "#C3D6E6",
+      "seam": "#EAF6FF",
+      "accent": "#E8F4FF",
+      "accentHi": "#FFFFFF",
+      "ore": "#8CA3B8"
+    },
+    {
+      "stoneDeep": "#6B4A2E",
+      "stoneShade": "#8C6540",
+      "stone": "#B5885A",
+      "stoneHi": "#DDB887",
+      "seam": "#F2DDB4",
+      "accent": "#9A5B35",
+      "accentHi": "#C97F48",
+      "ore": "#B5885A"
+    },
+    {
+      "stoneDeep": "#333327",
+      "stoneShade": "#4A4A36",
+      "stone": "#69694C",
+      "stoneHi": "#96956C",
+      "seam": "#C3C29A",
+      "accent": "#4E7A2C",
+      "accentHi": "#86B84A",
+      "ore": "#69694C"
+    },
+    {
+      "stoneDeep": "#1C1A20",
+      "stoneShade": "#2C2930",
+      "stone": "#45414A",
+      "stoneHi": "#6E6874",
+      "seam": "#A79FA8",
+      "accent": "#B4461C",
+      "accentHi": "#F28A2E",
+      "ore": "#45414A"
+    }
+  ],
+  "groundShapes": [
+    {
+      "kind": "ellipse",
+      "x": 1,
+      "y": 13,
+      "rx": 23,
+      "ry": 7,
+      "color": "#00000052"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -19.0,
+          14.0
+        ],
+        [
+          -20.0,
+          -8.0
+        ],
+        [
+          -17.0,
+          -24.0
+        ],
+        [
+          -8.0,
+          -30.0
+        ],
+        [
+          7.0,
+          -29.0
+        ],
+        [
+          17.0,
+          -23.0
+        ],
+        [
+          20.0,
+          -9.0
+        ],
+        [
+          19.0,
+          14.0
+        ],
+        [
+          8.0,
+          16.0
+        ],
+        [
+          -9.0,
+          16.0
+        ]
+      ],
+      "color": "$stoneShade",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -17.0,
+          -23.0
+        ],
+        [
+          -8.0,
+          -29.0
+        ],
+        [
+          7.0,
+          -28.0
+        ],
+        [
+          16.0,
+          -22.0
+        ],
+        [
+          9.0,
+          -17.0
+        ],
+        [
+          -3.0,
+          -19.0
+        ],
+        [
+          -12.0,
+          -16.0
+        ]
+      ],
+      "color": "$stoneHi"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -18.0,
+          -19.0
+        ],
+        [
+          -12.0,
+          -16.0
+        ],
+        [
+          -3.0,
+          -19.0
+        ],
+        [
+          9.0,
+          -17.0
+        ],
+        [
+          17.0,
+          -20.0
+        ],
+        [
+          18.0,
+          -9.0
+        ],
+        [
+          10.0,
+          -6.0
+        ],
+        [
+          -2.0,
+          -8.0
+        ],
+        [
+          -16.0,
+          -5.0
+        ]
+      ],
+      "color": "$stone"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -18.0,
+          -3.0
+        ],
+        [
+          -6.0,
+          -6.0
+        ],
+        [
+          -4.0,
+          4.0
+        ],
+        [
+          -17.0,
+          6.0
+        ]
+      ],
+      "color": "$stone"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          6.0,
+          -4.0
+        ],
+        [
+          18.0,
+          -6.0
+        ],
+        [
+          17.0,
+          7.0
+        ],
+        [
+          8.0,
+          6.0
+        ]
+      ],
+      "color": "$stone"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -18.0,
+          9.0
+        ],
+        [
+          -5.0,
+          7.0
+        ],
+        [
+          -4.0,
+          14.0
+        ],
+        [
+          -17.0,
+          13.0
+        ]
+      ],
+      "color": "$stoneDeep"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          7.0,
+          9.0
+        ],
+        [
+          18.0,
+          10.0
+        ],
+        [
+          18.0,
+          13.0
+        ],
+        [
+          8.0,
+          15.0
+        ]
+      ],
+      "color": "$stoneDeep"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          1.0,
+          -29.0
+        ],
+        [
+          3.0,
+          -18.0
+        ],
+        [
+          -2.0,
+          -11.0
+        ],
+        [
+          2.0,
+          -3.0
+        ],
+        [
+          -3.0,
+          5.0
+        ],
+        [
+          -5.0,
+          16.0
+        ],
+        [
+          5.0,
+          16.0
+        ],
+        [
+          3.0,
+          6.0
+        ],
+        [
+          6.0,
+          -3.0
+        ],
+        [
+          2.0,
+          -11.0
+        ],
+        [
+          6.0,
+          -19.0
+        ],
+        [
+          4.0,
+          -29.0
+        ]
+      ],
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": 1,
+      "y": -10,
+      "x2": -8,
+      "y2": -13,
+      "thickness": 1.8,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": 0,
+      "y": -11,
+      "x2": -9,
+      "y2": -14,
+      "thickness": 1.8,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": -8,
+      "y": -13,
+      "x2": -12,
+      "y2": -21,
+      "thickness": 1.4,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": -9,
+      "y": -14,
+      "x2": -13,
+      "y2": -22,
+      "thickness": 1.4,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": -8,
+      "y": -13,
+      "x2": -15,
+      "y2": -9,
+      "thickness": 1.2,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": -9,
+      "y": -14,
+      "x2": -16,
+      "y2": -10,
+      "thickness": 1.2,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": 5,
+      "y": -2,
+      "x2": 13,
+      "y2": -8,
+      "thickness": 1.8,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": 4,
+      "y": -3,
+      "x2": 12,
+      "y2": -9,
+      "thickness": 1.8,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": 13,
+      "y": -8,
+      "x2": 20,
+      "y2": -7,
+      "thickness": 1.3,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": 12,
+      "y": -9,
+      "x2": 19,
+      "y2": -8,
+      "thickness": 1.3,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": 13,
+      "y": -8,
+      "x2": 15,
+      "y2": -16,
+      "thickness": 1.2,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": 12,
+      "y": -9,
+      "x2": 14,
+      "y2": -17,
+      "thickness": 1.2,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": -1,
+      "y": 5,
+      "x2": -10,
+      "y2": 3,
+      "thickness": 1.6,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": -2,
+      "y": 4,
+      "x2": -11,
+      "y2": 2,
+      "thickness": 1.6,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": -10,
+      "y": 3,
+      "x2": -12,
+      "y2": 11,
+      "thickness": 1.2,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": -11,
+      "y": 2,
+      "x2": -13,
+      "y2": 10,
+      "thickness": 1.2,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": 5,
+      "y": 7,
+      "x2": 13,
+      "y2": 11,
+      "thickness": 1.4,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": 4,
+      "y": 6,
+      "x2": 12,
+      "y2": 10,
+      "thickness": 1.4,
+      "color": "#14161D"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": -19,
+      "x2": 7,
+      "y2": -28,
+      "thickness": 1.2,
+      "color": "$seam"
+    },
+    {
+      "kind": "line",
+      "x": 6,
+      "y": -3,
+      "x2": 4,
+      "y2": 6,
+      "thickness": 1.2,
+      "color": "$seam"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -15.0,
+          18.0
+        ],
+        [
+          -11.0,
+          14.0
+        ],
+        [
+          -7.0,
+          17.0
+        ],
+        [
+          -9.0,
+          20.0
+        ]
+      ],
+      "color": "$stone",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.0,
+          19.0
+        ],
+        [
+          12.0,
+          16.0
+        ],
+        [
+          16.0,
+          19.0
+        ],
+        [
+          13.0,
+          21.0
+        ]
+      ],
+      "color": "$stone",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -3.0,
+          20.0
+        ],
+        [
+          0.0,
+          18.0
+        ],
+        [
+          2.0,
+          21.0
+        ],
+        [
+          -1.0,
+          22.0
+        ]
+      ],
+      "color": "$stone",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    }
+  ],
+  "canopyShapes": [],
+  "remnantShapes": [
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 9,
+      "rx": 22,
+      "ry": 8,
+      "color": "#0000002E"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -22.0,
+          8.0
+        ],
+        [
+          -18.0,
+          1.0
+        ],
+        [
+          -12.0,
+          3.0
+        ],
+        [
+          -11.0,
+          10.0
+        ],
+        [
+          -18.0,
+          12.0
+        ]
+      ],
+      "color": "$stoneShade",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          13.0,
+          6.0
+        ],
+        [
+          18.0,
+          0.0
+        ],
+        [
+          23.0,
+          5.0
+        ],
+        [
+          20.0,
+          11.0
+        ],
+        [
+          14.0,
+          11.0
+        ]
+      ],
+      "color": "$stoneShade",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -9.0,
+          15.0
+        ],
+        [
+          -6.0,
+          10.0
+        ],
+        [
+          -1.0,
+          12.0
+        ],
+        [
+          -2.0,
+          17.0
+        ]
+      ],
+      "color": "$stone",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          5.0,
+          16.0
+        ],
+        [
+          8.0,
+          12.0
+        ],
+        [
+          12.0,
+          15.0
+        ],
+        [
+          9.0,
+          18.0
+        ]
+      ],
+      "color": "$stone",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -16.0,
+          -6.0
+        ],
+        [
+          -13.0,
+          -10.0
+        ],
+        [
+          -10.0,
+          -7.0
+        ],
+        [
+          -12.0,
+          -4.0
+        ]
+      ],
+      "color": "$stoneDeep",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          11.0,
+          -6.0
+        ],
+        [
+          15.0,
+          -9.0
+        ],
+        [
+          17.0,
+          -5.0
+        ],
+        [
+          13.0,
+          -3.0
+        ]
+      ],
+      "color": "$stoneDeep",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -3.0,
+          3.0
+        ],
+        [
+          0.0,
+          1.0
+        ],
+        [
+          2.0,
+          4.0
+        ],
+        [
+          -1.0,
+          6.0
+        ]
+      ],
+      "color": "$stoneHi",
+      "outlineColor": "#14161D",
+      "outlineThickness": 1.5
+    }
+  ]
+}
