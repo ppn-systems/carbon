@@ -1,6 +1,6 @@
 # Prompt template
 
-Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. Add a section when the work needs one (for example a wire layout or a target folder tree). Leave the Verification section out only when the prompt changes no code.
+Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. Add a section when the work needs one (for example a wire layout or a target folder tree). The Verification section names the test projects and classes that prove the change; CI runs the rest. Leave it out only when the prompt changes no code.
 
 ````markdown
 # <N> — <imperative title>
@@ -35,12 +35,12 @@ Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. A
 
 - [ ] <Observable behaviour with the exact status, field or state.>
 - [ ] <Test `<Class>.<Method>` passes, and fails when the change is reverted.>
-- [ ] <Every Verification command ends with 0 warnings and 0 errors.>
+- [ ] <The Verification commands pass, and `CI OK` is green.>
 
 ## Verification
 
 ```bash
-dotnet test tests/Carbon.<Layer>.Tests.slnx -c Release
+dotnet test tests/<layer>/<Project> -c Release --filter "FullyQualifiedName~<Class>"
 dotnet test tests/Carbon.Architecture.Tests.slnx -c Release
 ```
 

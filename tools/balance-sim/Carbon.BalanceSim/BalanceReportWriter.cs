@@ -207,15 +207,7 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
-        Line(md, $"Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket from `bounty.minTicketStage` up. A spin above the stake is critical from stage {LuckyWheelRewardModel.EnforcedStage} up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.");
-        Line(md, $"");
-        Line(md, $"| Stages | Spin value | Stake |");
-        Line(md, $"| --- | ---: | ---: |");
-        foreach (LuckyWheelRow w in data.Wheel)
-        {
-            Line(md, $"| {w.MinLevel}–{w.MaxLevel} | {w.ExpectedValue:N0} | {w.Stake:N0} |");
-        }
-
+        Line(md, $"A lucky ticket is worth {data.TicketValue:N0} gold, the mean prize of its spin; a bounty counts it on top of its gold.");
         Line(md, $"");
         Line(md, $"## Gear tiers: sequential completion (no player level lock, ADR-080)");
         Line(md, $"");

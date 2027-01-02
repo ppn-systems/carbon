@@ -90,11 +90,17 @@ public static class BountyBoardLayout
         return new RectangleF(row.X + UiMetrics.Space4, row.Y, row.Width - (UiMetrics.Space4 * 2f), row.Height);
     }
 
-    /// <summary>Gets the caption over the reward.</summary>
-    public static RectangleF RewardCaption(in RectangleF panel) => Row(in panel, 296f, 18f);
+    /// <summary>Gets the line of the gold a contract is sure to pay.</summary>
+    public static RectangleF SureReward(in RectangleF panel) => Row(in panel, 276f, 22f);
 
-    /// <summary>Gets the line of the three things a contract may pay.</summary>
-    public static RectangleF Reward(in RectangleF panel) => Row(in panel, 320f, 24f);
+    /// <summary>Gets the caption over what may come with the gold.</summary>
+    public static RectangleF RewardCaption(in RectangleF panel) => Row(in panel, 302f, 16f);
+
+    /// <summary>Gets the line of the diamonds, the ticket and the minutes a contract may also bring.</summary>
+    public static RectangleF Reward(in RectangleF panel) => Row(in panel, 320f, 22f);
+
+    /// <summary>Gets the line that says what the minutes need.</summary>
+    public static RectangleF LessonNote(in RectangleF panel) => Row(in panel, 346f, 16f);
 
     /// <summary>Gets the chosen contract's button.</summary>
     public static RectangleF Button(in RectangleF panel)

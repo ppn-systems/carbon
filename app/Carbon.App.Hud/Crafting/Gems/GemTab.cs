@@ -27,6 +27,7 @@ internal sealed class GemTab : IForgeTab
     private Gem _gem;
     private bool _asksDrill;
     private (int Slot, ulong InstanceId, uint ItemId) _piece = (-1, 0UL, 0U);
+    private Gem _wanted;
 
     public GemTab(IWorldInventoryView inventory, IWorldEconomyView economy)
     {
@@ -37,6 +38,14 @@ internal sealed class GemTab : IForgeTab
 
     /// <summary>Gets what drills a socket not yet drilled (ADR-197).</summary>
     public DrillPane Drill { get; }
+
+    /// <summary>Takes the gem the player asked to see on the combine tab, once (ADR-226).</summary>
+    public bool TryTakeCombine(out Gem gem)
+    {
+        gem = _wanted;
+        _wanted = default;
+        return gem.IsValid;
+    }
 
     /// <summary>Gets what the tab means for the chosen piece.</summary>
     internal GemPlan Plan(in ForgeContext context)
@@ -51,6 +60,7 @@ internal sealed class GemTab : IForgeTab
     {
         _guard.Forget();
         this.Drill.Forget();
+        _wanted = default;
     }
 
     public void Step(float dt, in ForgeContext context, bool reduceMotion)
@@ -64,6 +74,12 @@ internal sealed class GemTab : IForgeTab
 
     public IForgeRequest? Click(Vector2 mouse, in ForgeContext context)
     {
+        if (CombineOpenRect(context.Ox, context.Oy).Contains(mouse))
+        {
+            _wanted = this.Shown(in context);
+            return null;
+        }
+
         this.Follow(in context);
         GemPlan plan = this.Plan(in context);
         for (int i = 0; i < plan.Sockets; i++)
@@ -110,6 +126,7 @@ internal sealed class GemTab : IForgeTab
     public void CollectFocus(FocusTargets targets, in ForgeContext context)
     {
         ArgumentNullException.ThrowIfNull(targets);
+        targets.Add(CombineOpenRect(context.Ox, context.Oy));
         GemPlan plan = this.Plan(in context);
         for (int i = 0; i < plan.Sockets; i++)
         {
@@ -124,7 +141,7 @@ internal sealed class GemTab : IForgeTab
 
         if (plan.Sockets > 0)
         {
-            GemShelf.CollectFocus(targets, in context);
+            GemShelf.CollectFocus(targets, in context, this.Shown(in context));
         }
 
         if (plan.Enabled)

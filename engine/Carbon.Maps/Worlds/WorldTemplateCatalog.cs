@@ -38,6 +38,11 @@ public sealed class WorldTemplateCatalog
                 throw new InvalidDataException($"World '{template.WorldId}' must specify positive TileSize and Frequency.");
             }
 
+            if (!WorldGeneratorKinds.IsKnown(template.GeneratorKind))
+            {
+                throw new InvalidDataException($"World '{template.WorldId}' names the unknown generator '{template.GeneratorKind}'.");
+            }
+
             if (!_byId.TryAdd(template.WorldId, template))
             {
                 throw new InvalidDataException($"Duplicate world template id '{template.WorldId}'.");
@@ -49,12 +54,28 @@ public sealed class WorldTemplateCatalog
             }
         }
 
-        RequireCavernsOnTheSurfaceSeed(all);
+        RequireOneTerrainToASeed(all);
+        RequireUndergroundOnTheSurfaceSeed(all);
         this.StarterDefault = starter ?? all[0];
     }
 
-    // A cavern grows its own copy of the surface from its seed: with another seed the entrances of the two do not meet.
-    private static void RequireCavernsOnTheSurfaceSeed(List<WorldTemplate> all)
+    // The entrances of a terrain are kept by seed, frequency and tile size (CaveEntranceBook): worlds of one seed are
+    // meant to lie over one another, so they share the other two.
+    private static void RequireOneTerrainToASeed(List<WorldTemplate> all)
+    {
+        for (int i = 1; i < all.Count; i++)
+        {
+            WorldTemplate first = all.Find(world => world.OwnSeed == all[i].OwnSeed)!;
+            if (all[i].Frequency != first.Frequency || all[i].TileSize != first.TileSize)
+            {
+                throw new InvalidDataException(
+                    $"World '{all[i].WorldId}' has the seed of '{first.WorldId}', so it must have its frequency and tileSize.");
+            }
+        }
+    }
+
+    // A world under the ground grows its own copy of the surface from its seed: with another seed the ways between the two do not meet.
+    private static void RequireUndergroundOnTheSurfaceSeed(List<WorldTemplate> all)
     {
         WorldTemplate? surface = all.Find(world => world.IsSurface);
         if (surface is null)
@@ -64,7 +85,7 @@ public sealed class WorldTemplateCatalog
 
         for (int i = 0; i < all.Count; i++)
         {
-            if (all[i].IsCavern && all[i].OwnSeed != surface.OwnSeed)
+            if (all[i].IsUnderground && all[i].OwnSeed != surface.OwnSeed)
             {
                 throw new InvalidDataException(
                     $"World '{all[i].WorldId}' must have the worldSeed of '{surface.WorldId}', or neither has one: its entrances lie above.");

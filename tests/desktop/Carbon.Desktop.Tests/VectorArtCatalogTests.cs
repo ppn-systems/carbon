@@ -38,14 +38,19 @@ public sealed class VectorArtCatalogTests
         int bodyRigs = RaceCatalog.LoadShippedDefaults().Races.SelectMany(r => r.Bodies).Select(b => b.Rig).Distinct(StringComparer.Ordinal).Count();
         summary.CharactersValidated.Should().Be(bodyRigs, "catalog.cvg.json lists each body rig races.json names, once, keyed by file (ADR-042)");
         using JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "resources", "config", "monsters.json")));
+        // Archetypes 146-154 (prompt #463) are drawn ahead of their entries in monsters.json.
         int monsterArchetypes = monsters.RootElement.GetProperty("monsters").EnumerateArray()
-            .Select(m => m.GetProperty("archetypeId").GetUInt16()).Distinct().Count();
-        summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype has a rig");
+            .Select(m => (int)m.GetProperty("archetypeId").GetUInt16()).Union(Enumerable.Range(146, 9)).Count();
+        summary.MonstersValidated.Should().Be(monsterArchetypes, "every monsters.json archetype and every rig drawn ahead has a rig");
         summary.NpcsValidated.Should().Be(17, "guard, shrine keeper, blacksmith, village merchant, general trader, ore broker, provisioner, scroll merchant, fortune teller, auctioneer, wandering trader, tower keeper, rift keeper, elder, festival keeper, innkeeper, old angler");
         summary.ItemsValidated.Should().Be(ItemRules.LoadShippedDefaults().ItemCatalog.Count, "every items.json item has art");
-        summary.PropsValidated.Should().Be(Enum.GetValues<MapPropKind>().Length - 1, "every non-None prop type has art");
-        summary.BiomesValidated.Should().Be(Enum.GetValues<BiomeKind>().Length);
-        summary.StructuresValidated.Should().Be(Enum.GetValues<StructureKind>().Length - 1, "every non-None structure type has art");
+        // The land below is drawn ahead of the enums that will name it (prompt 464); LandBelowArtTests holds it by number.
+        int propsAhead = LandBelowArtTests.Props.Count(n => !Enum.IsDefined((MapPropKind)n));
+        int biomesAhead = LandBelowArtTests.Biomes.Count(n => !Enum.IsDefined((BiomeKind)n));
+        int structuresAhead = LandBelowArtTests.Structures.Count(n => !Enum.IsDefined((StructureKind)n));
+        summary.PropsValidated.Should().Be(Enum.GetValues<MapPropKind>().Length - 1 + propsAhead, "every non-None prop type has art");
+        summary.BiomesValidated.Should().Be(Enum.GetValues<BiomeKind>().Length + biomesAhead);
+        summary.StructuresValidated.Should().Be(Enum.GetValues<StructureKind>().Length - 1 + structuresAhead, "every non-None structure type has art");
         summary.RasterImagesFound.Should().Be(0, "declarative vector pipeline uses zero PNG/JPG images");
 
         string? uiPanelDir = PanelPictureSource.TryFindPanelDirectory(TestMachine.Resources);

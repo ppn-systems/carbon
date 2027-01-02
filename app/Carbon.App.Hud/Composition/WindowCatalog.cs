@@ -3,6 +3,7 @@
 using System;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Hud.Inventory;
+using Carbon.App.Hud.Status.StatusEffects;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Common.Toasts;
 using Carbon.App.Hud.Economy.Stations;
@@ -51,7 +52,7 @@ internal sealed class WindowCatalog : IDisposable
         this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget, session.Social, session.Chat, session, session));
         this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface, session.Bounties, session, session));
         this.InnBoardWindow = windows.Register(new InnBoardWindow(surface, map.Villages, session));
-        this.CodexWindow = windows.Register(new CodexWindow(surface, session, session, session.Codex, session.Achievements));
+        this.CodexWindow = windows.Register(new CodexWindow(surface, session, session, session.Codex, session.Achievements, map.Exploration.Map.Chunks, new CodexStatusIcons()));
         this.PetsWindow = windows.Register(new PetsWindow(surface, time, session, session.Pets, session));
         this.WorldMapWindow = windows.Register(map.Window);
         _ = new StationScreenSwitcher(stations, this.PlayerWindow, this.CraftingTab, forge, repair, session);

@@ -240,7 +240,7 @@ internal static class StructureTileBaker
                 }
 
                 // Cloth hangs still under a roof and in a cave.
-                bool inWind = !world.Buildings.Roofs.IsRoofedAt(wtx, wty) && world.Ground.PeekTile(wtx, wty).Biome != BiomeKind.Cavern;
+                bool inWind = !world.Buildings.Roofs.IsRoofedAt(wtx, wty) && !BiomeLand.IsUnderground(world.Ground.PeekTile(wtx, wty).Biome);
                 if (drawing.ByFootprint)
                 {
                     VectorMeshBaker.StampFootprintShapes(

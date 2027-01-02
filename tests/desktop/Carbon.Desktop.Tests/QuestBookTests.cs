@@ -6,6 +6,7 @@ using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.World.Activities.Runs;
 using Carbon.App.Abstractions.World.Views;
 using Carbon.App.Hud.Activities.Quests;
+using Carbon.App.Hud.Activities.Quests.Story;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Composition;
@@ -101,7 +102,7 @@ public sealed class QuestBookTests : System.IDisposable
         }
 
         world.Quests.DidNotReceiveWithAnyArgs().TryAccept();
-        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
+        world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default, default);
         world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
         world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
         FocusTargetsContain(window, QuestWindowLayout.Primary(in panel)).Should().BeFalse();
@@ -145,7 +146,7 @@ public sealed class QuestBookTests : System.IDisposable
 
         QuestOffer.CanTurnIn(world, world.Quests, npc).Should().Be(turnsIn);
         QuestOffer.BlockedKey(world, world.Quests, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
-        world.Quests.Received(turnsIn ? 1 : 0).TryTurnIn(npc);
+        world.Quests.Received(turnsIn ? 1 : 0).TryTurnIn(npc, 0);
     }
 
     // The first talk quest, accepted, with the character it names and another one in sight.
@@ -176,18 +177,18 @@ public sealed class QuestBookTests : System.IDisposable
             // Every letter as wide as a wide average letter of the game's UI face (Inter), so real text is narrower.
             using Texture2D texture = new(_device.Gl, _device.StateCache, 16, 16);
             BitmapFontAtlas atlas = new(texture);
-            foreach (char letter in Enumerable.Range(0, s_quests.Count).SelectMany(i => QuestLetter.BodyText(s_quests[i].Id)).Distinct())
+            foreach (char letter in Enumerable.Range(0, s_quests.Count).SelectMany(i => QuestLetter.Words("quest." + s_quests[i].Id + ".text")).Distinct())
             {
                 atlas.AddGlyph(new FontGlyph(letter, new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8.6f));
             }
 
             using BitmapFont font = new("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
-            RectangleF words = QuestWindowLayout.Words(QuestWindowLayout.Panel(Width, Height), speaker: true);
-            float title = System.MathF.Round(font.LineHeight * UiMetrics.TitleScale) + UiMetrics.Space2;
+            RectangleF body = QuestWindowLayout.Body(QuestWindowLayout.Panel(Width, Height), speaker: true);
             for (int i = 0; i < s_quests.Count; i++)
             {
-                float height = font.MeasureString(QuestLetter.BodyText(s_quests[i].Id), words.Width, wordWrap: true, UiMetrics.BodyScale).Height;
-                (title + height).Should().BeLessThanOrEqualTo(words.Height, "{0} in {1}", s_quests[i].Id, language);
+                float height = font.MeasureString(
+                    QuestLetter.Words("quest." + s_quests[i].Id + ".text"), QuestProse.TextWidth(in body), wordWrap: true, UiMetrics.BodyScale).Height;
+                height.Should().BeLessThanOrEqualTo(body.Height, "{0} in {1} is read without scrolling", s_quests[i].Id, language);
             }
         }
         finally

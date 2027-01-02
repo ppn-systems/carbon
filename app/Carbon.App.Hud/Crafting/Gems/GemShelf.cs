@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.App.Hud.Common;
 using Carbon.App.Hud.Crafting.Forge;
@@ -11,28 +12,32 @@ using static Carbon.App.Hud.Crafting.Gems.SocketLayout;
 namespace Carbon.App.Hud.Crafting.Gems;
 
 /// <summary>
-/// The gems one picks from on the gem tab (ADR-198): the twelve kinds with how many of each the bag holds, lit when it
-/// holds any, and under them the three levels of the shown kind.
+/// The gems one picks from on the gem tab (ADR-198): the kinds the bag holds a gem of, with how many, and under them the
+/// levels it holds of the shown kind.
 /// </summary>
 internal static class GemShelf
 {
     /// <summary>Gets the gem under <paramref name="mouse"/>: a kind gives its best carried level, a level itself.</summary>
     public static bool TryPick(Vector2 mouse, in ForgeContext context, Gem shown, out Gem picked)
     {
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(context.Rules, context.Slots, shown.Kind, levels);
+        for (int place = 0; place < carried; place++)
         {
-            if (KindRect(context.Ox, context.Oy, (GemKind)kind).Contains(mouse))
+            if (KindRect(context.Ox, context.Oy, place).Contains(mouse))
             {
-                picked = GemPlanner.Best(context.Rules, context.Slots, (GemKind)kind);
+                picked = GemPlanner.Best(context.Rules, context.Slots, kinds[place]);
                 return true;
             }
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        for (int place = 0; place < held; place++)
         {
-            if (LevelRect(context.Ox, context.Oy, level).Contains(mouse))
+            if (LevelRect(context.Ox, context.Oy, place).Contains(mouse))
             {
-                picked = Gem.Of(shown.Kind, level);
+                picked = Gem.Of(shown.Kind, levels[place]);
                 return true;
             }
         }
@@ -41,16 +46,20 @@ internal static class GemShelf
         return false;
     }
 
-    public static void CollectFocus(FocusTargets targets, in ForgeContext context)
+    public static void CollectFocus(FocusTargets targets, in ForgeContext context, Gem shown)
     {
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(context.Rules, context.Slots, shown.Kind, levels);
+        for (int place = 0; place < carried; place++)
         {
-            targets.Add(KindRect(context.Ox, context.Oy, (GemKind)kind));
+            targets.Add(KindRect(context.Ox, context.Oy, place));
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        for (int place = 0; place < held; place++)
         {
-            targets.Add(LevelRect(context.Ox, context.Oy, level));
+            targets.Add(LevelRect(context.Ox, context.Oy, place));
         }
     }
 
@@ -58,64 +67,80 @@ internal static class GemShelf
     public static void DrawSkin(in ForgeFrame frame, Gem shown)
     {
         ForgeContext forge = frame.Forge;
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, shown.Kind, levels);
+        for (int place = 0; place < carried; place++)
         {
-            Cell(in frame, KindRect(forge.Ox, forge.Oy, (GemKind)kind), KindState(in forge, (GemKind)kind), (GemKind)kind == shown.Kind);
+            Cell(in frame, KindRect(forge.Ox, forge.Oy, place), KindState(in forge, kinds[place]), kinds[place] == shown.Kind);
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        for (int place = 0; place < held; place++)
         {
-            Cell(in frame, LevelRect(forge.Ox, forge.Oy, level), LevelState(in forge, Gem.Of(shown.Kind, level)), shown.Level == level);
+            Cell(in frame, LevelRect(forge.Ox, forge.Oy, place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])), shown.Level == levels[place]);
         }
     }
 
     public static void DrawGeometry(in ForgeFrame frame, Gem shown)
     {
         ForgeContext forge = frame.Forge;
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, shown.Kind, levels);
+        for (int place = 0; place < carried; place++)
         {
-            Icon(in frame, KindRect(forge.Ox, forge.Oy, (GemKind)kind), KindState(in forge, (GemKind)kind));
+            Icon(in frame, KindRect(forge.Ox, forge.Oy, place), KindState(in forge, kinds[place]));
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        for (int place = 0; place < held; place++)
         {
-            Icon(in frame, LevelRect(forge.Ox, forge.Oy, level), LevelState(in forge, Gem.Of(shown.Kind, level)));
+            Icon(in frame, LevelRect(forge.Ox, forge.Oy, place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])));
         }
     }
 
     public static void DrawCellText(in ForgeFrame frame, Gem shown)
     {
         ForgeContext forge = frame.Forge;
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(forge.Rules, forge.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(forge.Rules, forge.Slots, shown.Kind, levels);
+        for (int place = 0; place < carried; place++)
         {
-            Amount(in frame, KindRect(forge.Ox, forge.Oy, (GemKind)kind), KindState(in forge, (GemKind)kind));
+            Amount(in frame, KindRect(forge.Ox, forge.Oy, place), KindState(in forge, kinds[place]));
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        for (int place = 0; place < held; place++)
         {
-            Amount(in frame, LevelRect(forge.Ox, forge.Oy, level), LevelState(in forge, Gem.Of(shown.Kind, level)));
+            Amount(in frame, LevelRect(forge.Ox, forge.Oy, place), LevelState(in forge, Gem.Of(shown.Kind, levels[place])));
         }
     }
 
     /// <summary>Gets the gem item under <paramref name="mouse"/>, for its card.</summary>
     public static bool TryHover(Vector2 mouse, in ForgeContext context, Gem shown, out uint itemId, out RectangleF anchor)
     {
-        for (int kind = 0; kind < Gem.Kinds; kind++)
+        Span<GemKind> kinds = stackalloc GemKind[Gem.Kinds];
+        int carried = CombineBag.CarriedKinds(context.Rules, context.Slots, kinds);
+        Span<int> levels = stackalloc int[Gem.Levels];
+        int held = CombineBag.CarriedLevels(context.Rules, context.Slots, shown.Kind, levels);
+        for (int place = 0; place < carried; place++)
         {
-            anchor = KindRect(context.Ox, context.Oy, (GemKind)kind);
+            anchor = KindRect(context.Ox, context.Oy, place);
             if (anchor.Contains(mouse))
             {
-                itemId = context.Rules.Gems.ItemOf(GemPlanner.Best(context.Rules, context.Slots, (GemKind)kind));
+                itemId = context.Rules.Gems.ItemOf(GemPlanner.Best(context.Rules, context.Slots, kinds[place]));
                 return true;
             }
         }
 
-        for (int level = 1; level <= Gem.Levels; level++)
+        for (int place = 0; place < held; place++)
         {
-            anchor = LevelRect(context.Ox, context.Oy, level);
+            anchor = LevelRect(context.Ox, context.Oy, place);
             if (anchor.Contains(mouse))
             {
-                itemId = context.Rules.Gems.ItemOf(Gem.Of(shown.Kind, level));
+                itemId = context.Rules.Gems.ItemOf(Gem.Of(shown.Kind, levels[place]));
                 return true;
             }
         }
@@ -125,19 +150,19 @@ internal static class GemShelf
         return false;
     }
 
-    // A kind shows its best carried level (level I when none) and all of it the bag holds.
+    // A kind shows its best carried level and all of it the bag holds.
     private static ItemCellState KindState(in ForgeContext forge, GemKind kind)
     {
         int owned = GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, kind);
         uint itemId = forge.Rules.Gems.ItemOf(GemPlanner.Best(forge.Rules, forge.Slots, kind));
-        return ItemCellState.OfStack(forge.Rules, itemId, owned) with { Refused = owned == 0 };
+        return ItemCellState.OfStack(forge.Rules, itemId, owned);
     }
 
     private static ItemCellState LevelState(in ForgeContext forge, Gem gem)
     {
         uint itemId = forge.Rules.Gems.ItemOf(gem);
         int owned = GemPlanner.Carried(forge.Slots, itemId);
-        return ItemCellState.OfStack(forge.Rules, itemId, owned) with { Refused = owned == 0 };
+        return ItemCellState.OfStack(forge.Rules, itemId, owned);
     }
 
     private static void Cell(in ForgeFrame frame, in RectangleF cell, ItemCellState state, bool chosen) => ItemCell.Draw(

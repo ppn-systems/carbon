@@ -70,7 +70,7 @@ public sealed class ChangedControlTests : IDisposable
         _forge.SocketMode = true;
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), Width, Height);
-        _ = this.ClickForge(SocketLayout.KindRect(ox, oy, gem.Kind));
+        _ = this.ClickForge(SocketLayout.KindRect(ox, oy, 0));
         _forge.Update(LaterSeconds);
         this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy))!.Action.Should().Be(SocketAction.Insert);
 

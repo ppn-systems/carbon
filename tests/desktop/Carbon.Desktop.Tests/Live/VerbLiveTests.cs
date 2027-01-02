@@ -57,6 +57,8 @@ public sealed class VerbLiveTests
 
             // The live server stands a double in for the achievement ledger, whose answers its own tests cover.
             await verbs.ReachedAsync<ListAchievements>().ConfigureAwait(true);
+            // Apart from the other gem verbs: six in a row are more than the burst of their one budget.
+            await verbs.MutatedAsync<CombineAllGems>().ConfigureAwait(true);
             await verbs.ReachedAsync<SelectTitle>(p => p.TitleId = string.Empty).ConfigureAwait(true);
             await verbs.AnsweredAsync<ListBounties, BountyBoardReply>().ConfigureAwait(true);
             await verbs.AnsweredAsync<AcceptBounty, BountyBoardReply>().ConfigureAwait(true);
@@ -119,7 +121,7 @@ public sealed class VerbLiveTests
                 typeof(RenameWaystone), typeof(LockPlayerTrade), typeof(UnlockPlayerTrade), typeof(ConfirmPlayerTrade), typeof(CancelPlayerTrade),
                 typeof(AddCreativeItem), typeof(SetCreativeSlot), typeof(ClearCreativeBackpack), typeof(BuyAuction), typeof(CancelAuction),
                 typeof(ClaimAuction), typeof(ClaimMail), typeof(DeleteMail), typeof(MarkMailRead), typeof(EnchantItem), typeof(CleanseEnchant),
-                typeof(RerollEnchant), typeof(SetGem), typeof(RemoveGem), typeof(CutGem), typeof(CombineGems), typeof(DrillSocket));
+                typeof(RerollEnchant), typeof(SetGem), typeof(RemoveGem), typeof(CutGem), typeof(CombineGems), typeof(CombineAllGems), typeof(DrillSocket));
 
             // Six of each of the four Rift verbs at once: a budget per verb would let twenty through, one budget about five.
             int answered = await verbs.AnsweredWhenRefusedAsync<RiftChangedEvent>(async () =>

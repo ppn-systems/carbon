@@ -23,6 +23,7 @@ public sealed class GemCatalog
     private readonly ImmutableArray<(GemStat Stat, float Value)> _effects;
     private readonly ImmutableArray<uint> _itemByCode;
     private readonly FrozenDictionary<uint, byte> _codeByItem;
+    private readonly ImmutableArray<long> _combineGold;
     private readonly long _insertGoldPerTier;
     private readonly int _removeCostMultiplier;
 
@@ -43,6 +44,7 @@ public sealed class GemCatalog
         this.RoughGemItemId = craft.RoughGemItemId;
         this.CutCount = craft.CutCount;
         this.CombineCount = craft.CombineCount;
+        _combineGold = craft.CombineGold;
         this.Drill = drill;
     }
 
@@ -54,6 +56,11 @@ public sealed class GemCatalog
 
     /// <summary>Gets how many equal gems combine into one of the next level.</summary>
     public int CombineCount { get; }
+
+    /// <summary>Gets the gold of one combination that makes a gem of <paramref name="level"/> (ADR-226).</summary>
+    /// <param name="level">Level made, from 2.</param>
+    /// <returns>Gold.</returns>
+    public long GetCombineGold(int level) => _combineGold[Math.Clamp(level - 2, 0, _combineGold.Length - 1)];
 
     /// <summary>Gets what drilling a socket costs and how likely it is (ADR-197).</summary>
     public DrillRules Drill { get; }

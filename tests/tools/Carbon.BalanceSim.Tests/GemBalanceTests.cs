@@ -19,15 +19,15 @@ using Xunit.Abstractions;
 namespace Carbon.BalanceSim.Tests;
 
 /// <summary>
-/// ADR-093 D5: with every socket filled by a level III gem, chosen for the most gain, no tier kills or survives more than
-/// 8 % better in the simulation (values: ADR-100).
+/// ADR-093 D5 and ADR-226 D3: with every socket filled by a gem of one level, chosen for the most gain, no tier kills or
+/// survives more than 8 % better in the simulation at level III, nor more than 14 % at level V.
 /// </summary>
 public sealed class GemBalanceTests(ITestOutputHelper output)
 {
-    private const double Limit = 0.08d;
-
-    [Fact]
-    public void Simulate_EveryTierKit_FullLevelThreeGemsStayWithinEightPercent()
+    [Theory]
+    [InlineData(3, 0.08d)]
+    [InlineData(5, 0.14d)]
+    public void Simulate_EveryTierKit_FullGemsOfOneLevelStayWithinTheLimit(int gemLevel, double limit)
     {
         BalanceContent content = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory);
         BalanceProfile profile = BalanceProfile.Fast;
@@ -50,12 +50,12 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
                 socketed++;
                 (double killBare, double lifeBare) = Measure(content, combat, hero, level);
                 Fill(hero, sockets, []);
-                double kill = Best(content, combat, hero, sockets, level, m => -m.Kill, out (double Kill, double Life) fastest) ? (killBare / fastest.Kill) - 1d : 0d;
+                double kill = Best(content, combat, hero, sockets, level, gemLevel, m => -m.Kill, out (double Kill, double Life) fastest) ? (killBare / fastest.Kill) - 1d : 0d;
                 Fill(hero, sockets, []);
-                double life = Best(content, combat, hero, sockets, level, m => m.Life, out (double Kill, double Life) toughest) ? (toughest.Life / lifeBare) - 1d : 0d;
-                string row = string.Create(CultureInfo.InvariantCulture, $"tier {tier} +{forge}, {sockets.Count} sockets: kill speed {kill:+0.0%;-0.0%}, survival {life:+0.0%;-0.0%}");
+                double life = Best(content, combat, hero, sockets, level, gemLevel, m => m.Life, out (double Kill, double Life) toughest) ? (toughest.Life / lifeBare) - 1d : 0d;
+                string row = string.Create(CultureInfo.InvariantCulture, $"level {gemLevel}, tier {tier} +{forge}, {sockets.Count} sockets: kill speed {kill:+0.0%;-0.0%}, survival {life:+0.0%;-0.0%}");
                 output.WriteLine(row);
-                if (kill > Limit || life > Limit)
+                if (kill > limit || life > limit)
                 {
                     over.Add(row);
                 }
@@ -63,7 +63,7 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
         }
 
         socketed.Should().BeGreaterThan(0, "the ladder reaches tiers with sockets");
-        over.Should().BeEmpty("ADR-093 D5");
+        over.Should().BeEmpty("ADR-226 D3");
     }
 
     // What the simulation reads from the gems: their effect on kill speed and survival is held by the test above.
@@ -73,26 +73,29 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
         GemStat.ExecuteDamagePercent, GemStat.ThornsPercent, GemStat.MaxHealthPercent, GemStat.ArmorPercent,
     ];
 
-    private static readonly (GemStat Stat, float Bound)[] s_bounded =
+    // The bounds of level III, and of level V at about 1.8 times them (ADR-226 D2).
+    private static readonly (GemStat Stat, float BoundAtThree, float BoundAtFive)[] s_bounded =
     [
-        (GemStat.MaxManaPercent, 32f),
-        (GemStat.StaminaRegenPercent, 24f),
-        (GemStat.HealthRegenPercent, 8f),
-        (GemStat.StaminaCostPercent, 4f),
-        (GemStat.MoveSpeedPercent, 6f),
-        (GemStat.BurnWardPercent, 32f),
-        (GemStat.PoisonWardPercent, 32f),
-        (GemStat.FrostWardPercent, 32f),
-        (GemStat.DurabilityLossPercent, 12f),
+        (GemStat.MaxManaPercent, 32f, 58f),
+        (GemStat.StaminaRegenPercent, 24f, 44f),
+        (GemStat.HealthRegenPercent, 8f, 15f),
+        (GemStat.StaminaCostPercent, 4f, 7f),
+        (GemStat.MoveSpeedPercent, 6f, 11f),
+        (GemStat.BurnWardPercent, 32f, 58f),
+        (GemStat.PoisonWardPercent, 32f, 58f),
+        (GemStat.FrostWardPercent, 32f, 58f),
+        (GemStat.DurabilityLossPercent, 12f, 22f),
     ];
 
     /// <summary>ADR-198 D6: the fighting stats the simulation does not read have a bound each on what a full kit gives.</summary>
     [Fact]
     public void AFullKit_OfAStatTheSimulationDoesNotRead_StaysWithinItsBound()
     {
-        foreach ((GemStat stat, float bound) in s_bounded)
+        foreach ((GemStat stat, float atThree, float atFive) in s_bounded)
         {
-            FullKit(stat).Should().BeGreaterThan(0f).And.BeLessThanOrEqualTo(bound, "{0}", stat);
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{stat}: level III {FullKit(stat, 3)} of {atThree}, level V {FullKit(stat, 5)} of {atFive}"));
+            FullKit(stat, 3).Should().BeGreaterThan(0f).And.BeLessThanOrEqualTo(atThree, "{0}", stat);
+            FullKit(stat, 5).Should().BeGreaterThan(0f).And.BeLessThanOrEqualTo(atFive, "{0}", stat);
         }
     }
 
@@ -105,12 +108,12 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
             .Should().Equal(Enum.GetValues<GemStat>().Where(s => s != GemStat.None).Order());
     }
 
-    // Two weapon sockets and eight armour sockets, all of the highest level of whichever kind gives the most of the stat.
-    private static float FullKit(GemStat stat)
+    // Two weapon sockets and eight armour sockets, all of one level of whichever kind gives the most of the stat.
+    private static float FullKit(GemStat stat, int level)
     {
         GemCatalog gems = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory).Economy.ItemRules.Gems;
         float Most(bool inWeapon) => Enum.GetValues<GemKind>()
-            .Select(kind => gems.GetEffect(Gem.Of(kind, Gem.Levels), inWeapon))
+            .Select(kind => gems.GetEffect(Gem.Of(kind, level), inWeapon))
             .Where(effect => effect.Stat == stat)
             .Select(effect => effect.Value)
             .DefaultIfEmpty(0f)
@@ -144,13 +147,14 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
         }
     }
 
-    // Greedy choice of one level III gem per socket, twice over, keeping whatever scores highest.
+    // Greedy choice of one gem of the level per socket, twice over, keeping whatever scores highest.
     private static bool Best(
         BalanceContent content,
         CombatModel combat,
         CharacterLoadout hero,
         List<(int Slot, int Socket)> sockets,
         int level,
+        int gemLevel,
         Func<(double Kill, double Life), double> score,
         out (double Kill, double Life) best)
     {
@@ -164,7 +168,7 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
                 Gem pick = default;
                 for (int kind = 0; kind < Gem.Kinds; kind++)
                 {
-                    chosen[i] = Gem.Of((GemKind)kind, Gem.Levels);
+                    chosen[i] = Gem.Of((GemKind)kind, gemLevel);
                     Fill(hero, sockets, chosen);
                     (double Kill, double Life) measured = Measure(content, combat, hero, level);
                     if (score(measured) > top)

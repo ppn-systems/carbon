@@ -1,31 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Economy;
 using Carbon.Items.LuckyWheel;
 
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// The lucky wheel (ADR-082). No shop sells a ticket, so its stake is the gold a bounty contract pays when it rolls gold
-/// instead of the ticket, under the cap of the band's stage. The prizes do not scale with the stage, so a spin above its
-/// stake is critical from <see cref="EnforcedStage"/> up and a warning below. Diamonds have no gold price and count for
-/// nothing on either side.
+/// The lucky wheel (ADR-082): what a ticket is worth, which a bounty contract that brings one counts as its income
+/// (ADR-224). Diamonds have no gold price and count for nothing.
 /// </summary>
 internal static class LuckyWheelRewardModel
 {
-    /// <summary>First stage at which a band's wheel above its stake fails the run.</summary>
-    public const int EnforcedStage = 35;
-
-    public static IReadOnlyList<LuckyWheelRow> Measure(GameEconomy economy, SimulationResult run)
+    /// <summary>The mean gold and sale value of the spins one ticket buys, zero without a configured wheel.</summary>
+    public static double SpinValue(GameEconomy economy)
     {
         ArgumentNullException.ThrowIfNull(economy);
         if (economy.LuckyWheelOdds is not { IsConfigured: true } odds)
         {
-            return [];
+            return 0d;
         }
 
         double value = 0d;
@@ -38,51 +31,7 @@ internal static class LuckyWheelRewardModel
             value += worth * odds.GetWeight(i) / odds.TotalWeight;
         }
 
-        int minTicketStage = economy.Config.Bounty.MinTicketStage;
-        List<LuckyWheelRow> rows = [];
-        foreach ((int min, int max, int level, _) in IncomeSourceRow.Bands(run))
-        {
-            if (max < minTicketStage)
-            {
-                continue;
-            }
-
-            rows.Add(new LuckyWheelRow(min, max, value, Stake(economy, level)));
-        }
-
-        return rows;
-    }
-
-    public static void Check(IReadOnlyList<LuckyWheelRow> rows, List<Violation> violations)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        foreach (LuckyWheelRow row in rows)
-        {
-            if (row.ExpectedValue > row.Stake)
-            {
-                violations.Add(new Violation(
-                    row.MinLevel >= EnforcedStage ? Severity.Critical : Severity.Warning,
-                    "wheel-stake",
-                    string.Create(CultureInfo.InvariantCulture, $"lucky wheel {row.MinLevel}-{row.MaxLevel}"),
-                    string.Create(CultureInfo.InvariantCulture, $"a spin is worth {row.ExpectedValue:N0} gold, above its stake of {row.Stake:N0}")));
-            }
-        }
-    }
-
-    // The bounty gold one spin's tickets are rolled in place of, for a hero of the stage.
-    private static double Stake(GameEconomy economy, int stage)
-    {
-        double gold = 0d;
-        double tickets = 0d;
-        long cap = economy.Config.Bounty.GetGoldCap(stage);
-        for (int slot = 0; slot < BountyTierCatalog.TierCount; slot++)
-        {
-            BountyTierSpec spec = BountyTierCatalog.ForSlot(slot);
-            double chance = spec.TicketChancePercent / 100d;
-            gold += chance * BountyRewardModel.MeanCapped(spec.MinGold, spec.MaxGold, cap);
-            tickets += chance * (spec.MinTickets + spec.MaxTickets) * 0.5d;
-        }
-
-        return tickets <= 0d ? 0d : gold / tickets * economy.ItemRules.LuckyWheel.SingleSpinCost;
+        // A spin may cost more than one ticket.
+        return value / economy.ItemRules.LuckyWheel.SingleSpinCost;
     }
 }

@@ -20,7 +20,7 @@ Solo floors without a top, entered from the Tower Keeper in Skyhaven. Decided by
 ## Rewards
 
 - A floor pays once, the first time it is passed. There are no weekly rewards.
-- Every floor passed for the first time pays gold. A fifth floor also opens a chest: more gold and a few things drawn from the chest of that height. A tenth floor's chest holds a gem for certain, of a higher level higher up.
+- Every floor passed for the first time pays gold. A fifth floor also opens a chest: more gold and a few things drawn from the chest of that height. A tenth floor's chest holds a gem for certain, of a higher level higher up: I from floor 1, II from floor 31, III from floor 71. Gems of levels IV and V are rare extra draws of the chests from floors 131 and 211.
 - The pay is handed over at once. What the bag or the purse cannot hold waits at the Tower Keeper, where one button takes all of it.
 - The roll belongs to the character and the floor, under a secret key of the server, so a restart, a second try or a lost answer gives the same and gives it once. Storing the passed floor is what records the pay.
 - The client is told which things the chest of a height can hold, never their chances, nor the roll.

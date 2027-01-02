@@ -406,6 +406,78 @@
       "level": 20,
       "accentColor": "#2DD4BF",
       "file": "monsters/crypt_warden.cvg.json"
+    },
+    {
+      "archetypeId": 146,
+      "id": "glowcap_brute",
+      "title": "Glowcap Brute",
+      "level": 34,
+      "accentColor": "#5EEAD4",
+      "file": "monsters/glowcap_brute.cvg.json"
+    },
+    {
+      "archetypeId": 147,
+      "id": "spore_drifter",
+      "title": "Spore Drifter",
+      "level": 32,
+      "accentColor": "#BEF264",
+      "file": "monsters/spore_drifter.cvg.json"
+    },
+    {
+      "archetypeId": 148,
+      "id": "gloom_snapper",
+      "title": "Gloom Snapper",
+      "level": 38,
+      "accentColor": "#CBD5E1",
+      "file": "monsters/gloom_snapper.cvg.json"
+    },
+    {
+      "archetypeId": 149,
+      "id": "pale_wader",
+      "title": "Pale Wader",
+      "level": 40,
+      "accentColor": "#E2E8F0",
+      "file": "monsters/pale_wader.cvg.json"
+    },
+    {
+      "archetypeId": 150,
+      "id": "shard_stag",
+      "title": "Shard Stag",
+      "level": 44,
+      "accentColor": "#A5B4FC",
+      "file": "monsters/shard_stag.cvg.json"
+    },
+    {
+      "archetypeId": 151,
+      "id": "prism_weaver",
+      "title": "Prism Weaver",
+      "level": 46,
+      "accentColor": "#F0ABFC",
+      "file": "monsters/prism_weaver.cvg.json"
+    },
+    {
+      "archetypeId": 152,
+      "id": "magma_tortoise",
+      "title": "Magma Tortoise",
+      "level": 50,
+      "accentColor": "#FB923C",
+      "file": "monsters/magma_tortoise.cvg.json"
+    },
+    {
+      "archetypeId": 153,
+      "id": "kiln_hound",
+      "title": "Kiln Hound",
+      "level": 48,
+      "accentColor": "#F97316",
+      "file": "monsters/kiln_hound.cvg.json"
+    },
+    {
+      "archetypeId": 154,
+      "id": "root_fire_keeper",
+      "title": "Keeper of the Root Fire",
+      "level": 55,
+      "accentColor": "#FBBF24",
+      "file": "monsters/root_fire_keeper.cvg.json"
     }
   ],
   "npcs": [
@@ -2307,6 +2379,22 @@
       "file": "items/ruby_3.cvg.json"
     },
     {
+      "itemId": 554,
+      "id": "ruby_4",
+      "displayName": "Ruby IV",
+      "tier": 6,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_4.cvg.json"
+    },
+    {
+      "itemId": 555,
+      "id": "ruby_5",
+      "displayName": "Ruby V",
+      "tier": 6,
+      "accentColor": "#DC2626",
+      "file": "items/ruby_5.cvg.json"
+    },
+    {
       "itemId": 391,
       "id": "sapphire_1",
       "displayName": "Sapphire I",
@@ -2329,6 +2417,22 @@
       "tier": 5,
       "accentColor": "#2563EB",
       "file": "items/sapphire_3.cvg.json"
+    },
+    {
+      "itemId": 556,
+      "id": "sapphire_4",
+      "displayName": "Sapphire IV",
+      "tier": 6,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_4.cvg.json"
+    },
+    {
+      "itemId": 557,
+      "id": "sapphire_5",
+      "displayName": "Sapphire V",
+      "tier": 6,
+      "accentColor": "#2563EB",
+      "file": "items/sapphire_5.cvg.json"
     },
     {
       "itemId": 394,
@@ -2355,6 +2459,22 @@
       "file": "items/emerald_3.cvg.json"
     },
     {
+      "itemId": 558,
+      "id": "emerald_4",
+      "displayName": "Emerald IV",
+      "tier": 6,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_4.cvg.json"
+    },
+    {
+      "itemId": 559,
+      "id": "emerald_5",
+      "displayName": "Emerald V",
+      "tier": 6,
+      "accentColor": "#16A34A",
+      "file": "items/emerald_5.cvg.json"
+    },
+    {
       "itemId": 397,
       "id": "topaz_1",
       "displayName": "Topaz I",
@@ -2377,6 +2497,22 @@
       "tier": 5,
       "accentColor": "#EAB308",
       "file": "items/topaz_3.cvg.json"
+    },
+    {
+      "itemId": 560,
+      "id": "topaz_4",
+      "displayName": "Topaz IV",
+      "tier": 6,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_4.cvg.json"
+    },
+    {
+      "itemId": 561,
+      "id": "topaz_5",
+      "displayName": "Topaz V",
+      "tier": 6,
+      "accentColor": "#EAB308",
+      "file": "items/topaz_5.cvg.json"
     },
     {
       "itemId": 400,
@@ -2403,6 +2539,22 @@
       "file": "items/amethyst_3.cvg.json"
     },
     {
+      "itemId": 562,
+      "id": "amethyst_4",
+      "displayName": "Amethyst IV",
+      "tier": 6,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_4.cvg.json"
+    },
+    {
+      "itemId": 563,
+      "id": "amethyst_5",
+      "displayName": "Amethyst V",
+      "tier": 6,
+      "accentColor": "#9333EA",
+      "file": "items/amethyst_5.cvg.json"
+    },
+    {
       "itemId": 510,
       "id": "citrine_1",
       "displayName": "Citrine I",
@@ -2425,6 +2577,22 @@
       "tier": 5,
       "accentColor": "#F97316",
       "file": "items/citrine_3.cvg.json"
+    },
+    {
+      "itemId": 564,
+      "id": "citrine_4",
+      "displayName": "Citrine IV",
+      "tier": 6,
+      "accentColor": "#F97316",
+      "file": "items/citrine_4.cvg.json"
+    },
+    {
+      "itemId": 565,
+      "id": "citrine_5",
+      "displayName": "Citrine V",
+      "tier": 6,
+      "accentColor": "#F97316",
+      "file": "items/citrine_5.cvg.json"
     },
     {
       "itemId": 513,
@@ -2451,6 +2619,22 @@
       "file": "items/aquamarine_3.cvg.json"
     },
     {
+      "itemId": 566,
+      "id": "aquamarine_4",
+      "displayName": "Aquamarine IV",
+      "tier": 6,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_4.cvg.json"
+    },
+    {
+      "itemId": 567,
+      "id": "aquamarine_5",
+      "displayName": "Aquamarine V",
+      "tier": 6,
+      "accentColor": "#22D3EE",
+      "file": "items/aquamarine_5.cvg.json"
+    },
+    {
       "itemId": 516,
       "id": "pearl_1",
       "displayName": "Pearl I",
@@ -2473,6 +2657,22 @@
       "tier": 5,
       "accentColor": "#E2E8F0",
       "file": "items/pearl_3.cvg.json"
+    },
+    {
+      "itemId": 568,
+      "id": "pearl_4",
+      "displayName": "Pearl IV",
+      "tier": 6,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_4.cvg.json"
+    },
+    {
+      "itemId": 569,
+      "id": "pearl_5",
+      "displayName": "Pearl V",
+      "tier": 6,
+      "accentColor": "#E2E8F0",
+      "file": "items/pearl_5.cvg.json"
     },
     {
       "itemId": 519,
@@ -2499,6 +2699,22 @@
       "file": "items/garnet_3.cvg.json"
     },
     {
+      "itemId": 570,
+      "id": "garnet_4",
+      "displayName": "Garnet IV",
+      "tier": 6,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_4.cvg.json"
+    },
+    {
+      "itemId": 571,
+      "id": "garnet_5",
+      "displayName": "Garnet V",
+      "tier": 6,
+      "accentColor": "#9F1239",
+      "file": "items/garnet_5.cvg.json"
+    },
+    {
       "itemId": 522,
       "id": "turquoise_1",
       "displayName": "Turquoise I",
@@ -2521,6 +2737,22 @@
       "tier": 5,
       "accentColor": "#0D9488",
       "file": "items/turquoise_3.cvg.json"
+    },
+    {
+      "itemId": 572,
+      "id": "turquoise_4",
+      "displayName": "Turquoise IV",
+      "tier": 6,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_4.cvg.json"
+    },
+    {
+      "itemId": 573,
+      "id": "turquoise_5",
+      "displayName": "Turquoise V",
+      "tier": 6,
+      "accentColor": "#0D9488",
+      "file": "items/turquoise_5.cvg.json"
     },
     {
       "itemId": 525,
@@ -2547,6 +2779,22 @@
       "file": "items/jade_3.cvg.json"
     },
     {
+      "itemId": 574,
+      "id": "jade_4",
+      "displayName": "Jade IV",
+      "tier": 6,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_4.cvg.json"
+    },
+    {
+      "itemId": 575,
+      "id": "jade_5",
+      "displayName": "Jade V",
+      "tier": 6,
+      "accentColor": "#A7D9A0",
+      "file": "items/jade_5.cvg.json"
+    },
+    {
       "itemId": 528,
       "id": "onyx_1",
       "displayName": "Onyx I",
@@ -2569,6 +2817,22 @@
       "tier": 5,
       "accentColor": "#3F3F5E",
       "file": "items/onyx_3.cvg.json"
+    },
+    {
+      "itemId": 576,
+      "id": "onyx_4",
+      "displayName": "Onyx IV",
+      "tier": 6,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_4.cvg.json"
+    },
+    {
+      "itemId": 577,
+      "id": "onyx_5",
+      "displayName": "Onyx V",
+      "tier": 6,
+      "accentColor": "#3F3F5E",
+      "file": "items/onyx_5.cvg.json"
     },
     {
       "itemId": 403,
@@ -3647,6 +3911,126 @@
       "id": "motherlode",
       "displayName": "Motherlode",
       "file": "props/motherlode.cvg.json"
+    },
+    {
+      "propType": 47,
+      "id": "giant_glowcap",
+      "displayName": "Giant Glowcap",
+      "file": "props/giant_glowcap.cvg.json"
+    },
+    {
+      "propType": 48,
+      "id": "mossy_boulder",
+      "displayName": "Mossy Boulder",
+      "file": "props/mossy_boulder.cvg.json"
+    },
+    {
+      "propType": 49,
+      "id": "spore_pods",
+      "displayName": "Spore Pods",
+      "file": "props/spore_pods.cvg.json"
+    },
+    {
+      "propType": 50,
+      "id": "dripstone_cluster",
+      "displayName": "Dripstone Cluster",
+      "file": "props/dripstone_cluster.cvg.json"
+    },
+    {
+      "propType": 51,
+      "id": "glowcap_bed",
+      "displayName": "Glowcap Bed",
+      "file": "props/glowcap_bed.cvg.json"
+    },
+    {
+      "propType": 52,
+      "id": "drowned_pillar",
+      "displayName": "Drowned Pillar",
+      "file": "props/drowned_pillar.cvg.json"
+    },
+    {
+      "propType": 53,
+      "id": "light_reeds",
+      "displayName": "Light Reeds",
+      "file": "props/light_reeds.cvg.json"
+    },
+    {
+      "propType": 54,
+      "id": "wave_worn_rock",
+      "displayName": "Wave Worn Rock",
+      "file": "props/wave_worn_rock.cvg.json"
+    },
+    {
+      "propType": 55,
+      "id": "shell_heap",
+      "displayName": "Shell Heap",
+      "file": "props/shell_heap.cvg.json"
+    },
+    {
+      "propType": 56,
+      "id": "pearl_clam",
+      "displayName": "Pearl Clam",
+      "file": "props/pearl_clam.cvg.json"
+    },
+    {
+      "propType": 57,
+      "id": "crystal_spire",
+      "displayName": "Crystal Spire",
+      "file": "props/crystal_spire.cvg.json"
+    },
+    {
+      "propType": 58,
+      "id": "crystal_fan",
+      "displayName": "Crystal Fan",
+      "file": "props/crystal_fan.cvg.json"
+    },
+    {
+      "propType": 59,
+      "id": "geode_boulder",
+      "displayName": "Geode Boulder",
+      "file": "props/geode_boulder.cvg.json"
+    },
+    {
+      "propType": 60,
+      "id": "singing_shards",
+      "displayName": "Singing Shards",
+      "file": "props/singing_shards.cvg.json"
+    },
+    {
+      "propType": 61,
+      "id": "resonant_vein",
+      "displayName": "Resonant Vein",
+      "file": "props/resonant_vein.cvg.json"
+    },
+    {
+      "propType": 62,
+      "id": "cinder_chimney",
+      "displayName": "Cinder Chimney",
+      "file": "props/cinder_chimney.cvg.json"
+    },
+    {
+      "propType": 63,
+      "id": "obsidian_blades",
+      "displayName": "Obsidian Blades",
+      "file": "props/obsidian_blades.cvg.json"
+    },
+    {
+      "propType": 64,
+      "id": "cooled_flow",
+      "displayName": "Cooled Flow",
+      "file": "props/cooled_flow.cvg.json"
+    },
+    {
+      "propType": 65,
+      "id": "ember_geode",
+      "displayName": "Ember Geode",
+      "file": "props/ember_geode.cvg.json"
+    },
+    {
+      "propType": 66,
+      "id": "slagheart_vein",
+      "displayName": "Slagheart Vein",
+      "file": "props/slagheart_vein.cvg.json"
     }
   ],
   "biomes": [
@@ -3745,6 +4129,30 @@
       "id": "cavern",
       "displayName": "Subterranean Cavern",
       "file": "biomes/cavern.cvg.json"
+    },
+    {
+      "biomeId": 16,
+      "id": "glowcap_forest",
+      "displayName": "Glowcap Forest",
+      "file": "biomes/glowcap_forest.cvg.json"
+    },
+    {
+      "biomeId": 17,
+      "id": "sunless_shore",
+      "displayName": "Sunless Shore",
+      "file": "biomes/sunless_shore.cvg.json"
+    },
+    {
+      "biomeId": 18,
+      "id": "crystal_forest",
+      "displayName": "Crystal Forest",
+      "file": "biomes/crystal_forest.cvg.json"
+    },
+    {
+      "biomeId": 19,
+      "id": "sea_of_fire",
+      "displayName": "Sea of Fire",
+      "file": "biomes/sea_of_fire.cvg.json"
     }
   ],
   "structures": [
@@ -4257,6 +4665,18 @@
       "id": "spring_bench",
       "displayName": "Bathing Bench",
       "file": "structures/spring_bench.cvg.json"
+    },
+    {
+      "structureType": 88,
+      "id": "deep_shaft",
+      "displayName": "Deep Shaft",
+      "file": "structures/deep_shaft.cvg.json"
+    },
+    {
+      "structureType": 89,
+      "id": "deep_ascent",
+      "displayName": "Deep Ascent",
+      "file": "structures/deep_ascent.cvg.json"
     }
   ],
   "houses": [

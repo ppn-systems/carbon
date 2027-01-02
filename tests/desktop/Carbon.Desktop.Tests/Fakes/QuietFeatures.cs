@@ -109,7 +109,7 @@ internal sealed class QuietFeatures :
 
     bool IQuestSession.TryAccept() => false;
 
-    bool IQuestSession.TryTurnIn(ulong npcNetworkId) => false;
+    bool IQuestSession.TryTurnIn(ulong npcNetworkId, byte answer) => false;
 
     bool IQuestSession.TryTrack(bool tracked) => false;
 
@@ -183,6 +183,8 @@ internal sealed class QuietFeatures :
     bool IForgeSession.TryRemoveGem(ushort slotIndex, byte socketIndex) => false;
     bool IForgeSession.TryCutGem(ushort slotIndex) => false;
     bool IForgeSession.TryCombineGems(ushort slotIndex) => false;
+
+    bool IForgeSession.TryCombineAllGems(Carbon.Items.Containers.GemKind kind) => false;
 
     float IForgeSession.FeedbackTimer => 0f;
 

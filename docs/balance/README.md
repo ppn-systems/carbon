@@ -33,7 +33,7 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 - Hours of play a week (`BalanceProfile.HoursPerWeek`): a skill goes on training while the player is away.
 - The time between fights (`BalanceProfile.SecondsBetweenKills`) and the split of time between fighting, gathering foliage and veins, and town (`BalanceProfile.CombatShare`, `BalanceProfile.GatherShare`).
 - Gathering goes to the ore the next kit and the forge still lack, scarcest first, and is spread over the veins worth working when nothing is missing. An hour at a vein gives the veins an hour times the yield in `props.json`.
-- Quests pay once each, in order; once a week the hero climbs the tower a few floors further, as far as they fall in time, and each floor pays once; the world boss gives one turn every `world_boss.json:periodSeconds` of play; treasure maps drop from kills. Each costs its time.
+- Quests pay once each, in order; once a week the hero climbs the tower a few floors further, no higher than floors five levels under their stage and as far as they fall in time, and each floor pays once; the world boss gives one turn every `world_boss.json:periodSeconds` of play; treasure maps drop from kills. Each costs its time.
 - Gear: it wears the highest tier it can pay for now, in any slot. It farms only for the next piece of its lowest kit (in tier order): most fights (`BalanceProfile.FarmShare`) target the monster (or vein) that drops a missing material, and low-cap biome drops are banked on the way up. A melee or bow build never upgrades to a magic focus.
 - Surplus materials above the gear reserve floor become accessories, potions, wards, station masonry, and a capped stock of enchanting scrolls and blessed forge scrolls (`Supplies`).
 - An enchantment takes the scroll only when the wallet can also pay the gold.
@@ -59,7 +59,6 @@ Quests, the tower, the world boss and treasure maps give the character gold, ite
 | Rule | Severity | Check |
 | --- | --- | --- |
 | `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `IncomeSourceRow.Limit` times the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
-| `wheel-stake` | Critical from `LuckyWheelRewardModel.EnforcedStage`, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below that stage a rare spin is luck, not an income. |
 | `pacing` | Critical | A stage of an hour or more takes over `stageOverNeighbours` times the mean of its neighbours, or spends over `veinShare` of its time at veins (medians of the judged keys). |
 | `realm-hours` | Critical | A realm of `realmHours` is reached outside its hours by more than `realmHoursTolerance`. |
 | `kit-ore` | Critical | The ore of a tier's kit takes over `kitOreHours` at its ore veins. |
@@ -107,7 +106,6 @@ The reward models add rules of their own (rift, tower, world boss, season shop a
 ### Accepted warnings
 
 - `ttk-outlier` (`bloom_moth`, `skeleton_archer`): frail species with low base health keep appearing at the high stages, next to species made for them.
-- `wheel-stake` below `LuckyWheelRewardModel.EnforcedStage`: see the rule above.
 
 The loot tables of the species that go on keep their old `maxLevel`: the server does not read it when it rolls loot, but `HunterIncome.GoldPerHour` does, so the estimate of kill gold at high levels leaves these species out (issue #568).
 

@@ -5,7 +5,6 @@ using Carbon.App.Hud.Crafting.Enhancing;
 using Carbon.App.Hud.Crafting.Forge;
 using Carbon.App.Hud.Crafting.Gems;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;
 
@@ -34,7 +33,7 @@ internal static class ForgeWindowPlaces
 
     public static RectangleF Socket(int index) => SocketLayout.SocketRect(Origin.Ox, Origin.Oy, index, 2);
 
-    public static RectangleF Kind(GemKind kind) => SocketLayout.KindRect(Origin.Ox, Origin.Oy, kind);
+    public static RectangleF Kind(int place) => SocketLayout.KindRect(Origin.Ox, Origin.Oy, place);
 
-    public static RectangleF Level(int level) => SocketLayout.LevelRect(Origin.Ox, Origin.Oy, level);
+    public static RectangleF Level(int place) => SocketLayout.LevelRect(Origin.Ox, Origin.Oy, place);
 }

@@ -33,6 +33,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly IWorldInventoryView _inventory;
     private readonly IForgeSession _anvil;
+    private readonly IWorldEconomyView _economy;
     private ForgeTab _tab;
     private double _time;
 
@@ -46,8 +47,10 @@ internal sealed class ForgeAnvilModalWidget
         this.Enhance = new EnhanceTab(this.Vfx, _work, inventory, economy);
         this.Enchanting = new EnchantTab(inventory, economy);
         this.Sockets = new GemTab(inventory, economy);
+        this.Combining = new CombineTab(inventory, economy);
+        _economy = economy;
         _selection = new ForgeSelection(this.Enchanting.Show, _work);
-        _tabs = [this.Enhance, this.Enchanting, this.Sockets];
+        _tabs = [this.Enhance, this.Enchanting, this.Sockets, this.Combining];
     }
 
     /// <summary>Gets the hammer-on-anvil animation shown in the enhance stage (ADR-024).</summary>
@@ -60,6 +63,9 @@ internal sealed class ForgeAnvilModalWidget
 
     /// <summary>Gets the gem tab (ADR-093).</summary>
     public GemTab Sockets { get; }
+
+    /// <summary>Gets the combine tab (ADR-226).</summary>
+    public CombineTab Combining { get; }
 
     internal ForgeGearList Gear => _gear;
 
@@ -196,6 +202,11 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         ForgeContext context = this.Context(ox, oy);
+        if (this.Shown.WholeWidth)
+        {
+            return this.Shown.Click(mouse, in context);
+        }
+
         if (_gear.HandleScrollBar(mouse, ox, oy, pressed: true))
         {
             return null;
@@ -215,7 +226,16 @@ internal sealed class ForgeAnvilModalWidget
             return null;
         }
 
-        return this.Shown.Click(mouse, in context);
+        IForgeRequest? request = this.Shown.Click(mouse, in context);
+
+        // The socket tab offers the way to the combine tab for the gem it shows.
+        if (this.Sockets.TryTakeCombine(out Gem gem))
+        {
+            this.Tab = ForgeTab.Combine;
+            this.Combining.Choose(gem);
+        }
+
+        return request;
     }
 
     /// <summary>Takes that the request <see cref="Click"/> gave went out.</summary>
@@ -231,7 +251,11 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         ForgeContext context = this.Context(ox, oy);
-        _gear.CollectFocus(targets, ox, oy);
+        if (!this.Shown.WholeWidth)
+        {
+            _gear.CollectFocus(targets, ox, oy);
+        }
+
         this.Shown.CollectFocus(targets, in context);
         targets.Add(GetCloseButtonRect(ox, oy));
     }
@@ -243,7 +267,8 @@ internal sealed class ForgeAnvilModalWidget
         return new ForgeFrame(window, this.Context(ox, oy), pointerDown, reduceFlashes, sheen);
     }
 
-    public void DrawSkin(in ForgeFrame frame) => _painter.DrawSkin(in frame, _tab, _gear, this.Shown);
+    public void DrawSkin(in ForgeFrame frame) => _painter.DrawSkin(
+        in frame, _tab, _gear, this.Shown, CombineBag.CanCombineSomething(frame.Forge.Rules, frame.Forge.Slots, _economy.LocalPlayerGold));
 
     public void DrawGeometry(in ForgeFrame frame) => ForgeWindowPainter.DrawGeometry(in frame, _gear, this.Shown);
 

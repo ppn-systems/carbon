@@ -183,7 +183,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             for (int lx = -CavernBorder; lx < Chunk2D.Size + CavernBorder; lx++)
             {
                 ref readonly MapTile tile = ref _ground.Tile(lx, ly);
-                if (tile.Biome != BiomeKind.Cavern || !tile.IsSolid)
+                if (!BiomeLand.IsUnderground(tile.Biome) || !tile.IsSolid)
                 {
                     return false;
                 }
@@ -230,7 +230,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             {
                 float tileWorldX = cMinX + (lx * tileSize);
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                if (_isUnderground && tile.Biome == BiomeKind.Cavern)
+                if (_isUnderground && BiomeLand.IsUnderground(tile.Biome))
                 {
                     int painted = builder.VertexCount;
                     _underground.Bake(builder, lx, ly, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly);
@@ -313,7 +313,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 SkyReach reach = _sky[lx, ly];
                 int first = builder.VertexCount;
 
-                bool painted = _isUnderground && tile.Biome == BiomeKind.Cavern;
+                bool painted = _isUnderground && BiomeLand.IsUnderground(tile.Biome);
                 if (!painted && !tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
                 {
                     bool nearWater = _finder.IsNearWater(lx, ly, in tile);

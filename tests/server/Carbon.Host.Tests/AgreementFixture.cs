@@ -33,7 +33,7 @@ internal sealed class AgreementFixture
         {
             WorldSeed = 0UL,
             WorldKind = kind,
-            GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
+            GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "procedural",
             Creatures = TestCreatures.WithoutWanderers(),
         });
         this.World.Shared.BlockList.Set(this.Blocks);

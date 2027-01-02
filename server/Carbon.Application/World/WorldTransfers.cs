@@ -10,9 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Maps.Worlds;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World;
@@ -22,20 +20,20 @@ internal sealed class WorldTransfers : IWorldJourneys
 {
     private readonly WorldSessions _sessions;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
-    private readonly IReadOnlyDictionary<string, IReadOnlyList<WorldPortalLink>> _portals;
+    private readonly WorldPassages _passages;
     private readonly Persistence.Characters.CharacterWriteLedger _characterWrites;
     private readonly ILogger? _logger;
 
     public WorldTransfers(
         WorldSessions sessions,
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
-        IReadOnlyDictionary<string, IReadOnlyList<WorldPortalLink>> portals,
+        WorldPassages passages,
         Persistence.Characters.CharacterWriteLedger characterWrites,
         ILogger? logger)
     {
         _sessions = sessions;
         _worlds = worlds;
-        _portals = portals;
+        _passages = passages;
         _characterWrites = characterWrites;
         _logger = logger;
     }
@@ -84,11 +82,10 @@ internal sealed class WorldTransfers : IWorldJourneys
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }
 
-        bool isCaveTransition = source.WorldKind == WorldKind.Dungeon || target.WorldKind == WorldKind.Dungeon;
         Carbon.Maps.Caverns.CaveEntranceSite caveSite = default;
         if (journey.PortalTile is { } portal)
         {
-            OpStatus refusal = this.CheckPortal(connectionId, source, target, portal, isCaveTransition, out caveSite);
+            OpStatus refusal = this.CheckPassage(connectionId, source, target, portal, out caveSite);
             if (refusal != OpStatus.Ok)
             {
                 return WorldTransferOutcome.Failed(refusal);
@@ -187,60 +184,37 @@ internal sealed class WorldTransfers : IWorldJourneys
         return transfer;
     }
 
-    // A packet names a tile and a target, both chosen by the client: the source world must hold a real exit at that tile,
-    // within reach, that leads to that target.
-    private OpStatus CheckPortal(
+    // A packet names a tile and a target, both chosen by the client: the source world must list a way to that target, and the
+    // tile must hold what the way is used by, within reach.
+    private OpStatus CheckPassage(
         ulong connectionId,
         AuthoritativeWorld source,
         AuthoritativeWorld target,
         (int X, int Y) tile,
-        bool isCaveTransition,
         out Carbon.Maps.Caverns.CaveEntranceSite caveSite)
     {
         caveSite = default;
-        if (isCaveTransition)
-        {
-            // A cave leads between the overworld and the caverns under it, and nowhere else.
-            if (source.WorldKind != WorldKind.Overworld && target.WorldKind != WorldKind.Overworld)
-            {
-                return OpStatus.Invalid;
-            }
-
-            return !source.IsNearPortalTile(connectionId, tile.X, tile.Y) ? OpStatus.OutOfRange
-                : source.TryResolveCavePortalAt(tile.X, tile.Y, out caveSite) ? OpStatus.Ok
-                : OpStatus.NotFound;
-        }
-
-        if (!this.HasPortalTo(source.WorldId, target.WorldId))
+        if (!_passages.TryFind(source.WorldId, target.WorldId, out WorldPassage passage))
         {
             return OpStatus.Invalid;
         }
 
-        return source.Features.StationAccess.TryValidateStructureAccess(connectionId, tile.X, tile.Y, StructureKind.AirshipBalloon, out _)
-            ? OpStatus.Ok
-            : OpStatus.OutOfRange;
+        if (passage.Structure == StructureKind.AirshipBalloon)
+        {
+            return source.Features.StationAccess.TryValidateStructureAccess(connectionId, tile.X, tile.Y, passage.Structure, out _)
+                ? OpStatus.Ok
+                : OpStatus.OutOfRange;
+        }
+
+        return !source.IsNearPortalTile(connectionId, tile.X, tile.Y) ? OpStatus.OutOfRange
+            : source.TryResolveCavePortalAt(tile.X, tile.Y, out caveSite) ? OpStatus.Ok
+            : OpStatus.NotFound;
     }
 
     /// <inheritdoc/>
     public OpStatus CheckBalloon(ulong connectionId, string targetWorldId, int tileX, int tileY) =>
         !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target) ? OpStatus.NotFound
-        : this.CheckPortal(connectionId, _sessions.WorldOf(connectionId), target, (tileX, tileY), isCaveTransition: false, out _);
-
-    private bool HasPortalTo(string sourceWorldId, string targetWorldId)
-    {
-        if (_portals.TryGetValue(sourceWorldId, out IReadOnlyList<WorldPortalLink>? links))
-        {
-            for (int i = 0; i < links.Count; i++)
-            {
-                if (string.Equals(links[i].TargetWorldId, targetWorldId, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
+        : this.CheckPassage(connectionId, _sessions.WorldOf(connectionId), target, (tileX, tileY), out _);
 
     private readonly struct CharacterWrite(Persistence.Characters.CharacterWriteLedger writes, Guid characterId) : IDisposable
     {

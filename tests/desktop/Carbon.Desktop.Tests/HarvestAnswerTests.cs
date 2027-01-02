@@ -87,7 +87,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
             PlayerNetworkId = 10UL,
             WorldId = "overworld_2",
             WorldKind = WorldKind.Overworld,
-            GeneratorKind = "overworld",
+            GeneratorKind = "procedural",
             WorldSeed = Seed,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
             PositionX = this.Stone.X,
@@ -152,7 +152,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
             playerNetworkId: 9UL,
             worldId: "overworld",
             worldKind: WorldKind.Overworld,
-            generatorKind: "overworld",
+            generatorKind: "procedural",
             worldSeed: Seed,
             frequency: ProceduralWorldGenerator.DefaultFrequency,
             position: position));

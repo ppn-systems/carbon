@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-27
 - **Status:** Accepted
+- **Amended by:** [ADR-224](ADR-224-a-bounty-worth-its-rank.md) (2027-01-02: D1 to D3; the stage gate of the ticket goes).
 - **Scope:** `engine/Carbon.Economy`, `server/Carbon.Application`, `resources/config`, `tools/balance-sim`, `tests/`
 - **Amends:**
   - [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md) (daily bounty ticket payouts)

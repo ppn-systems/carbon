@@ -193,10 +193,6 @@ public sealed class ForgeWorkTests : IDisposable
     [InlineData("empty socket, gem carried", SocketAction.Insert, true)]
     [InlineData("empty socket, no gem", SocketAction.Insert, false)]
     [InlineData("set socket", SocketAction.Remove, true)]
-    [InlineData("rough gem", SocketAction.Cut, true)]
-    [InlineData("enough gems", SocketAction.Combine, true)]
-    [InlineData("too few gems", SocketAction.Combine, false)]
-    [InlineData("highest gem", SocketAction.Combine, false)]
     [InlineData("no gold", SocketAction.Insert, false)]
     [InlineData("no forge", SocketAction.Insert, false)]
     public void TheGemTab_NamesOneAction(string situation, SocketAction action, bool enabled)
@@ -211,18 +207,6 @@ public sealed class ForgeWorkTests : IDisposable
             case "set socket":
                 target = target with { Sockets = default(ItemSockets).With(0, gem) };
                 break;
-            case "rough gem":
-                target = new ItemSlot(_items.Rules.Gems.RoughGemItemId, 1);
-                break;
-            case "enough gems":
-                target = new ItemSlot(_items.Rules.Gems.ItemOf(gem), (ushort)_items.Rules.Gems.CombineCount);
-                break;
-            case "too few gems":
-                target = new ItemSlot(_items.Rules.Gems.ItemOf(gem), 1);
-                break;
-            case "highest gem":
-                target = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, Gem.Levels)), 50);
-                break;
             case "no gold":
                 _world.Inner.LocalPlayerGold.Returns(0L);
                 break;
@@ -234,11 +218,6 @@ public sealed class ForgeWorkTests : IDisposable
         }
 
         _world.Inventory[0] = target;
-        if (situation is "too few gems")
-        {
-            _world.Inventory[1] = ItemSlot.Empty;
-        }
-
         GemPlan plan = GemPlanner.Plan(_items.Rules, _world.Inventory, in target, 0, picked, _world);
 
         plan.Action.Should().Be(action);

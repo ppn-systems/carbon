@@ -15,6 +15,4 @@ internal static class QuestWords
     public static bool NamesHorn(QuestDefinition quest, ItemRules rules) => quest.Kind == QuestGoalKind.WorldBoss && rules.HasBossHorn;
 
     public static string GoalKey(string questId, bool namesHorn) => "quest." + questId + (namesHorn ? ".goal_horn" : ".goal");
-
-    public static string TextKey(string questId, bool namesHorn) => "quest." + questId + (namesHorn ? ".text_horn" : ".text");
 }

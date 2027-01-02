@@ -120,8 +120,8 @@ internal sealed class WorldArenas : IStoredBests
 
     private static bool IsLasting(AuthoritativeWorld world) =>
         string.Equals(world.GeneratorKind, WorldGeneratorKinds.Skyhaven, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(world.GeneratorKind, "procedural", StringComparison.OrdinalIgnoreCase) ||
-        world.IsCavern;
+        string.Equals(world.GeneratorKind, WorldGeneratorKinds.Procedural, StringComparison.OrdinalIgnoreCase) ||
+        world.IsUnderground;
 
     private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace, List<ArenaReturn> ways)
     {
