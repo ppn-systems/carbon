@@ -7,6 +7,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Underworld;
 
 namespace Carbon.Application.World.Caverns;
 

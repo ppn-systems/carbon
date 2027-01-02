@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Landmarks.Places;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Underworld;
 
 /// <summary>
 /// What the ruins of the underworld are built of (ADR-227 D12), two or three layouts each. Every one is broken open on

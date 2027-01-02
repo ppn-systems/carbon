@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Maps.Building;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Underworld;
 
 /// <summary>One piece of a ruin, from the ruin's tile.</summary>
 /// <param name="X">Tiles east of it.</param>

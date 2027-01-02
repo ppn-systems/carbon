@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Landmarks.Places;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Underworld;
 
 /// <summary>The ruins of one kind in the underworld: each stands in a yard, which is laid level and bare.</summary>
 public abstract class UnderworldYardSites : PlaceSites

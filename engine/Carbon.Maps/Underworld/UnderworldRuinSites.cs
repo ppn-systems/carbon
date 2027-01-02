@@ -4,12 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Settlements;
-using Carbon.Maps.Underworld;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Random;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Underworld;
 
 /// <summary>
 /// The ruins of the underworld (ADR-227 D12). Each lies beside a way, with its yard reaching onto it, so that one always

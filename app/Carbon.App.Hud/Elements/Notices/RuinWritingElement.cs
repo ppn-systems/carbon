@@ -6,6 +6,7 @@ using Carbon.App.Hud.Status.Targeting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Places;
+using Carbon.Maps.Underworld;
 using Carbon.Primitives.Hashing;
 
 namespace Carbon.App.Hud.Elements.Notices;

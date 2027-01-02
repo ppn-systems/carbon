@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Underworld;
 
 /// <summary>One drawn layout of a ruin, read from rows of signs of odd size with the ruin's tile in the middle.</summary>
 internal sealed class RuinLayout

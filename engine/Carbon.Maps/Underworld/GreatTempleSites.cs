@@ -4,10 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Settlements;
-using Carbon.Maps.Underworld;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Underworld;
 
 /// <summary>
 /// The great temples of the Root Fire, one round each lair of its keeper (ADR-227 D10, D12). It is the one ruin that
